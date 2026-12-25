@@ -1,0 +1,240 @@
+/* Dấu Ấn Tinh Tú — title, trail tracker and field journal. */
+.at-title :is(#gear,#fpsBadge,#toast,#hud,#awStoryTracker),#startScreen [hidden],#hud [hidden]{display:none!important}
+#startScreen{
+  background:linear-gradient(90deg,rgba(5,12,32,.52),rgba(5,12,32,.12) 41%,transparent 60%),url('../art/starfall.png') 62% center/cover no-repeat #0d1730;
+  padding:0 0 0 clamp(36px,7.6vw,180px);overflow:auto;
+}
+#startScreen.hidden{visibility:hidden;transition:opacity .55s,visibility 0s .55s}
+.title-stack{position:relative;text-align:center;color:#ffe3a5;width:clamp(310px,36vw,620px);padding:24px 0;margin:auto 0}
+.title-stack>svg{width:52%;display:block;margin:0 auto 2.2vh;filter:drop-shadow(0 1px 7px #d7a1528c)}
+#startScreen h1{
+  font:normal min(8.1vw,15vh,139px)/.93 Georgia,'Times New Roman',serif;letter-spacing:.054em;
+  color:#fff8e5;text-shadow:0 2px 2px #654b34,0 4px 20px #070918;filter:none;background:none
+}
+#startScreen h1 span{font-size:.79em;letter-spacing:.087em}
+#startScreen h2{display:flex;align-items:center;gap:14px;white-space:nowrap;padding:0;
+  border:0;color:#ffe3a5;font:600 clamp(11px,1.17vw,18px) 'Segoe UI',sans-serif;letter-spacing:.36em;margin:2.6vh 0 6.5vh}
+#startScreen h2::before,#startScreen h2::after{content:'';height:1px;background:linear-gradient(90deg,transparent,#ffdc96);flex:1}
+#startScreen h2::after{transform:scaleX(-1)}
+#startScreen button,#atlas button,#journeyHud button,#sealPrompt{font-family:inherit;cursor:pointer;transition:background-color .18s,color .18s,filter .18s,border-color .18s}
+#startScreen button:focus-visible,#atlas button:focus-visible,#journeyHud button:focus-visible{outline:2px solid #ffe2a2;outline-offset:3px}
+.title-play{display:flex;align-items:center;justify-content:space-between;width:85%;min-height:54px;margin:auto;padding:14px 23px;
+  background:linear-gradient(100deg,#edcc8e,#fff4d4 50%,#edcc8e);color:#172438;border:1px solid #d3ac64;outline:1px solid #ffe5ad;outline-offset:4px;
+  font-weight:700;font-size:clamp(14px,1.2vw,20px);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 4px 38px #100d2a77}
+.title-play::before,.title-play::after{content:'✦';color:#926230;font-size:15px}
+.title-play:hover{filter:brightness(1.1);box-shadow:0 0 42px #ffd17a55}
+.title-tools{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:3.5vh}
+.title-tools button,.title-link{background:none;border:none;color:#fff3db;font-weight:500;font-size:clamp(14px,1vw,18px);padding:7px;text-shadow:0 1px 7px #020919}
+.title-tools button:hover,.title-link:hover{color:#ffd383;text-decoration:underline;text-underline-offset:5px}
+.title-link{margin:2vh 0 -1vh;letter-spacing:.06em}
+#savePreview{margin:-3.6vh 0 2.7vh;font-size:14px;text-shadow:0 1px 6px #090f22}
+.star-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.star-dust::before,.star-dust::after{content:'';position:absolute;inset:-15%;background:radial-gradient(circle,#ffe098 0 1px,transparent 2px) 0 0/271px 257px,radial-gradient(circle,#fff7c9 0 1px,transparent 2px) 132px 27px/352px 295px;animation:dustFloat 14s linear infinite}
+.star-dust::after{animation-delay:-7s;transform:scale(.73);background-size:432px 318px,211px 338px}
+@keyframes dustFloat{0%,100%{opacity:0}50%{opacity:.87}100%{translate:4% -10%}}
+@media(max-aspect-ratio:1/1){
+  #startScreen{padding:0;justify-content:flex-end;align-items:center;background-position:72% center;background-image:linear-gradient(0deg,#07132bf5 3%,#0c1a36aa 50%,transparent 82%),url('../art/starfall.png')}
+  .title-stack{width:min(84vw,450px);margin:0 0 3vh}#startScreen h1{font-size:min(18vw,11vh)}#startScreen h2{margin-bottom:5vh}
+}
+@media(max-height:560px) and (min-aspect-ratio:1/1){
+  .title-stack{padding:18px 0}.title-stack>svg{width:36%}#startScreen h1{font-size:12vh}.title-play{min-height:38px;padding:9px 16px}
+  .title-tools{margin-top:12px}
+}
+
+/* Compact Top-Left Utility Strip & Sleek Floating Compass Chip */
+#journeyHud{position:absolute;left:52px;top:12px;display:flex;align-items:center;gap:5px;flex-wrap:nowrap;width:auto;max-width:320px;pointer-events:none}
+#journeyHud button,#sealPrompt{background:rgba(14,20,36,.66);color:#fff2ce;display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(232,212,162,.42);border-radius:15px;backdrop-filter:blur(8px);pointer-events:auto;padding:4px 9px;height:30px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 3px 10px rgba(6,10,24,.36)}
+#journeyHud kbd,#sealPrompt kbd,#atlas kbd{min-width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;font:700 10px/1 'Segoe UI',sans-serif;text-align:center;border:1px solid rgba(248,215,139,.66);color:#ffe5b4;background:rgba(251,229,178,.10);border-radius:4px;padding:0 3px;flex-shrink:0}
+#journeyHud #hudCleanBtn{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%;font-size:13px;line-height:1}
+body.aw-hud-zen #journeyHud #hudCleanBtn{border-color:rgba(118,240,255,.88);color:#9af6ff;background:rgba(18,44,68,.88);box-shadow:0 0 10px rgba(118,240,255,.32)}
+#journeyHud #guide{position:fixed;left:14px;top:48px;height:24px;padding:3px 9px;border-radius:12px;border-left:2.5px solid #ffdb8d;background:linear-gradient(96deg,rgba(12,20,38,.72),rgba(16,26,46,.56));text-align:left;font-size:10.5px;line-height:1.2;max-width:212px;gap:5px;overflow:hidden}
+#journeyHud #guide span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#guide i{font:normal 13px/1 Georgia;color:#ffda8a;display:inline-block;flex-shrink:0}
+#journeyHud button:hover,#sealPrompt:hover{background-color:rgba(36,52,78,.88);border-color:#ffebae}
+#pendingPoints{color:#90f4e5;font-size:10.5px;font-weight:700}#pendingPoints:empty{display:none}
+#sealPrompt{position:fixed;left:50%;transform:translateX(-50%);bottom:112px;z-index:23;height:auto;padding:7px 16px;border-radius:8px;box-shadow:0 0 18px #ffdc8444;font-size:13px}
+body.aw-cinema-mode #journeyHud,body.aw-cinema-mode #sealPrompt{display:none}
+body:has(#awChapterCard.show) #zone{visibility:hidden}
+body.giant-battle :is(#zone,#awChapterCard){visibility:hidden}
+body.giant-battle #toast.underRaid{top:63%;font-size:14px;max-width:45vw}
+@media(max-width:1020px){
+  body.giant-battle #awRaidBossHud{width:clamp(275px,44vw,420px);top:8px}
+  .giant-battle .awrb-name{font-size:12px;letter-spacing:.05em}
+  .giant-battle .awrb-phase{font-size:9px;letter-spacing:.04em}
+  .giant-battle .awrb-sub,.giant-battle .awrb-stars{display:none}
+  .giant-battle .awrb-warn{margin-top:3px;font-size:10px}
+  .giant-battle #fpsBadge{max-width:calc(28vw - 76px);overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:540px){
+  body.giant-battle #awRaidBossHud{top:5px}
+  .giant-battle :is(.awrb-stars,.awrb-sub){display:none}
+  .giant-battle .awrb-right{flex-direction:row;align-items:center;gap:8px}
+  .giant-battle .awrb-head{align-items:center}
+  .giant-battle .awrb-hptrack{height:12px}
+  .giant-battle .awrb-warn{padding:2px 9px;font-size:10px;margin-top:2px}
+}
+body:has(#awChapterCard.show) #toast{top:calc(clamp(56px,10.2vh,96px) + 143px)}
+#toast{max-width:75vw;white-space:normal;text-align:center;font-size:clamp(14px,1.5vw,22px);letter-spacing:.11em}
+@media(max-width:1080px),(max-height:640px){
+  #awChapterCard{width:min(48vw,560px);padding:8px 10px}
+  #awChTitle{font-size:16px;letter-spacing:.06em}
+  #awChSub{font-size:11px;letter-spacing:.04em}
+  #awChapterCard .aw-ch-ornament,#awChapterCard .aw-ch-ornament-bot{width:90%;margin:4px auto}
+  body:has(#awChapterCard.show) #toast{top:calc(clamp(56px,10.2vh,96px) + 110px)}
+  #toast{max-width:48vw;padding:5px 10px;letter-spacing:.05em}
+}
+@media(max-width:860px){
+  #journeyHud{left:50px;top:12px}
+  #journeyHud button{padding:3px 7px;font-size:10.5px;height:28px}
+  #journeyHud #hudCleanBtn{width:28px;height:28px;padding:0}
+  #journeyHud #guide{left:12px;top:46px;max-width:190px;height:22px}
+  #fpsBadge{left:12px;top:74px}
+  #awRealmExitBtn,#awBossArenaExitBtn{top:102px}
+  #quest{display:none}
+  body #awStoryTracker{top:138px;bottom:auto;right:12px;width:196px}
+  #log{max-width:190px}
+}
+@media(max-width:1200px){
+  .panel{left:14px;transform:none;width:min(30vw,256px)}
+  .panel .bar.mini{width:85%}.panel .bar.xp-bar{width:70%}
+  #log{bottom:70px}
+}
+@media(max-height:640px){
+  #log,#quest{display:none}
+  #mapWrap{width:108px;height:108px;right:14px;top:10px}
+  body #awStoryTracker{top:126px;bottom:auto;right:14px;width:204px;padding:5px 9px}
+  #awStoryTracker .aw-st-head,#bossSub{display:none}
+  #bossName{letter-spacing:.08em;font-size:12px}
+  #bossHpText{white-space:nowrap}
+  #awStoryTracker .aw-st-ch,#awStoryTracker .aw-st-obj{font-size:10.5px}
+}
+@media(max-width:960px),(max-height:520px){
+  #skills{gap:6px;right:14px;bottom:12px}
+  #skills .skill{width:38px;height:38px;font-size:15px}
+  #skills :is(.ult,.skyult){width:46px;height:46px;font-size:19px}
+  #swordToggleBtn{bottom:68px;right:14px;padding:4px 9px}
+  #flyBadge,#swimBadge{bottom:68px;max-width:50vw;white-space:normal;text-align:center;letter-spacing:0}
+  #sealPrompt,#doorPrompt{bottom:108px}
+}
+@media(max-width:760px){
+  #mapWrap{width:94px;height:94px;right:10px;top:10px}
+  #zone{font-size:10px;letter-spacing:.12em;padding:3px 8px}
+  #fpsBadge{max-width:26vw;overflow:hidden;text-overflow:ellipsis}
+  .panel{left:12px;width:38vw}
+  .panel .name{letter-spacing:0;white-space:nowrap;gap:4px}
+}
+@media(max-width:600px){
+  #awChapterCard{width:94vw}
+  body:has(#awChapterCard.show) #journeyHud{visibility:hidden}
+  .panel{width:68vw;bottom:74px;left:16vw}
+  #skills{left:50%;right:auto;transform:translateX(-50%)}
+  #swordToggleBtn{bottom:136px;right:10px}
+  #flyBadge,#swimBadge{bottom:136px;left:10px;transform:none}
+  #zone,#log,#fpsBadge{display:none}
+  #sealPrompt,#doorPrompt{bottom:188px}
+  body #awStoryTracker{top:114px;right:10px;width:176px}
+}
+@media(max-height:390px){body #awStoryTracker{display:none!important}}
+
+/* Journal navigation and detail pages */
+#atlas{--line:#ecd69b40;--ink:#fff5dc;--gold:#f1d395;--quiet:#c0ccdf;
+  margin:auto;width:min(940px,95vw);max-width:none;max-height:94dvh;background:radial-gradient(ellipse at 90% -20%,#304765,#132039 58%,#0d182b);
+  color:var(--ink);box-shadow:0 25px 90px #030712ab;border:1px solid #c5a971;border-radius:12px;overflow:auto;scrollbar-color:#a89a7f #152134}
+#atlas.compact{width:min(720px,94vw)}
+#atlas[open]{display:flex;flex-direction:column;overflow:hidden}
+.atlas-shell{display:contents}
+#atlas header,#atlas nav,#atlas footer{flex-shrink:0}
+.atlas-main{overflow:auto;overscroll-behavior:contain}
+#atlas::backdrop{background:#060d20b8;backdrop-filter:blur(6px)}
+#atlas button{font-size:14px;font-weight:600;background:transparent;color:var(--ink);border:1px solid transparent;padding:10px 14px;border-radius:5px}
+#atlas button:hover:not(:disabled){background-color:#ffffff12;color:white;border-color:#e9ca8a70}
+#atlas button:disabled{cursor:not-allowed;opacity:.48}
+#atlas header,#atlas footer,#atlas nav,.atlas-actions,.seal-total,.stat-line{display:flex;align-items:center;gap:12px}
+#atlas header{padding:21px 30px 15px}
+#atlas h2,#atlas h3{font:normal clamp(24px,2.25vw,34px)/1.22 'Times New Roman',serif}
+#atlas h3{font-size:25px;margin:6px 0 10px}
+#atlas small{display:block;font-size:11px;letter-spacing:.16em;font-weight:600;color:var(--gold);margin-bottom:5px}
+#atlas .close-atlas{margin-left:auto;font:normal 28px/1 Georgia;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%}
+.seal-total{margin-left:14px;color:var(--gold);font-size:14px}
+#atlas svg{width:20px;height:20px;flex-shrink:0}
+#atlas nav{padding:0 25px;gap:8px;border-bottom:1px solid var(--line);background:#0c14274d}
+#atlas nav button{color:var(--quiet);border-radius:0;white-space:nowrap}
+#atlas nav button[aria-pressed=true]{color:var(--gold);border-bottom:2px solid var(--gold)}
+#atlas footer{padding:12px 25px;border-top:1px solid var(--line);font-size:12px;color:#addecf;flex-wrap:wrap}
+#saveStatus{margin-right:auto}
+#atlas footer button,.atlas-actions button{border-color:var(--line)}
+#atlas .gold-action{background:#f3dbab;color:#16233a;padding:10px 20px}
+#atlas .gold-action:not(:disabled):hover{background:#ffedc9;color:#16233a}
+.atlas-main{padding:22px 30px}
+#atlas p,.story-line{font-size:14px;line-height:1.65;color:var(--quiet)}
+.atlas-actions{margin-top:18px;flex-wrap:wrap}
+.seal-grid{display:grid;grid-template-columns:minmax(235px,34%) 1fr;gap:22px}
+.seal-list{display:flex;flex-direction:column;gap:5px}
+#atlas .seal-list button{flex:1;text-align:left;display:flex;align-items:center;gap:13px;padding:9px 14px;background:#050e202e}
+#atlas .seal-list small{font-size:11px;color:var(--quiet);letter-spacing:.03em;margin-bottom:2px;font-weight:400}
+#atlas .seal-list button[aria-pressed=true]{background:linear-gradient(100deg,#40516a,#2c3c53);border-color:#dfc487}
+.seal-list svg{margin-left:auto;color:var(--gold)}
+.seal-index{color:var(--tint);font:20px Georgia}
+.seal-detail,.path-grid section,.bag-grid section{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:linear-gradient(145deg,#24365388,#0b152885)}
+.seal-banner{height:clamp(84px,16vh,158px);background:linear-gradient(0deg,#101d34d9,transparent 70%),url('../art/starfall.png') 70% 48%/cover;display:grid;place-items:center}
+.seal-banner span,.path-icon{color:var(--tint);display:grid;place-items:center;width:65px;height:65px;border-radius:50%;background:#101d34eb;border:1px solid;outline:1px solid #ffeba150;outline-offset:5px;box-shadow:0 0 38px -8px}
+#atlas .seal-banner svg,#atlas .path-icon svg{width:35px;height:35px}
+.seal-copy{padding:16px 22px 19px}
+#atlas .seal-copy small{color:var(--tint)}
+.seal-loot{font-size:13px;margin-top:14px;color:#ffda98}
+.story-line{border-left:2px solid #eed089;padding:2px 12px;margin-top:16px;font-size:13px}
+.atlas-intro{margin-bottom:20px}
+.path-grid,.bag-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.bag-grid{grid-template-columns:1fr 1fr}
+.path-grid section,.bag-grid section{padding:22px;text-align:center;display:flex;align-items:center;flex-direction:column;gap:10px}
+.bag-grid section+section{align-items:stretch;text-align:left}
+.stat-line{justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.path-icon{color:#92eadd;margin:8px auto 6px}
+.path-grid section:first-child .path-icon{color:#ffaf91}
+.path-grid section:nth-child(2) .path-icon{color:#eac28c}
+#atlas strong{color:var(--gold);font-size:14px;font-weight:600}
+#atlas section p{font-size:14px}
+.pips{display:flex;gap:10px;padding:10px;margin-top:auto}
+.pips i{display:block;width:11px;height:11px;transform:rotate(45deg);border:1px solid #f6d489aa}
+.pips .earned{background:var(--gold);box-shadow:0 0 9px #ffce8299}
+#atlas .help{margin:14px 0 0;padding:14px 16px;max-width:100%;line-height:2.3;font-size:14px;box-shadow:none}
+@media(max-width:680px){
+ #atlas header,#atlas footer,.atlas-main{padding:14px}
+ #atlas nav{overflow-x:auto;padding:0 8px;gap:0}#atlas nav button{font-size:13px;padding:10px}
+ .seal-grid,.path-grid,.bag-grid{grid-template-columns:1fr;gap:12px}
+ .seal-list{display:grid;grid-template-columns:1fr 1fr}
+ #atlas .seal-list button{font-size:12px;padding:7px;gap:6px}
+ .seal-index{font-size:15px}#atlas .seal-list svg{width:14px}
+ .seal-total{margin-left:0;gap:4px;font-size:12px}
+ .seal-copy{padding:14px}#atlas footer{gap:4px}#atlas footer button{font-size:12px;padding:7px}
+ #saveStatus{width:100%}#sealPrompt{width:max-content;max-width:95vw}
+}
+@media(max-height:680px){
+  #atlas header{padding:9px 16px}
+  #atlas header small{display:none}
+  #atlas h2,#atlas h3{font-size:20px}
+  #atlas nav{padding:0 10px;gap:4px}
+  #atlas button,#atlas .gold-action{padding:7px 10px;font-size:13px}
+  #atlas footer{padding:6px 14px;gap:6px}
+  .atlas-main{padding:10px 16px}
+  .seal-grid{gap:14px}
+  #atlas .seal-list button{padding:4px 10px}
+  #atlas .seal-list small{font-size:10px}
+  .seal-banner{height:56px}
+  .seal-banner span,.path-icon{width:36px;height:36px;outline-offset:2px}
+  #atlas .seal-banner svg,#atlas .path-icon svg{width:22px;height:22px}
+  .seal-copy,.path-grid section,.bag-grid section{padding:10px 14px}
+  .atlas-actions,.seal-loot,.story-line{margin-top:8px}
+  #atlas section p,.story-line,.atlas-intro p{font-size:13px;line-height:1.4}
+  #atlas h3{margin:3px 0 5px}.atlas-intro{margin-bottom:8px}
+  .path-grid section,.bag-grid section{gap:4px}
+  .pips{padding:6px}.path-icon{margin:2px auto 4px}
+}
+@media(max-height:500px) and (min-width:681px){
+  .seal-list{gap:3px}
+  #atlas .seal-list small{display:none}
+  .seal-banner{height:46px}
+  .atlas-intro{display:flex;gap:12px;align-items:center}
+  #atlas .atlas-intro h3{white-space:nowrap;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.star-dust{display:none}}

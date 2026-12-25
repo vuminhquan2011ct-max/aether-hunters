@@ -1,0 +1,695 @@
+{
+  "version": 1,
+  "batch": "forest_monsters_b",
+  "generatedAt": "2026-12-22T09:55:15.658Z",
+  "generator": "scripts/optimize_forest_monsters_b.mjs",
+  "monsters": {
+    "rachnera": {
+      "id": "rachnera",
+      "file": "rachnera.glb",
+      "source": "rachnera__monster_musume.glb",
+      "bytes": 1696168,
+      "sizeMB": 1.6962,
+      "targetHeightMeters": 2.6,
+      "actualHeightMeters": 2.6,
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "+Z",
+        "left": "+X",
+        "right": "-X",
+        "units": "meters"
+      },
+      "bounds": {
+        "min": [
+          -1.821,
+          0,
+          -1.5567
+        ],
+        "max": [
+          1.821,
+          2.6,
+          1.5567
+        ],
+        "size": [
+          3.6419,
+          2.6,
+          3.1134
+        ]
+      },
+      "verts": 23683,
+      "tris": 38356,
+      "meshCount": 9,
+      "meshes": [
+        {
+          "name": "Hair_MAT_02_0",
+          "material": "MAT_02",
+          "verts": 1092,
+          "tris": 1706
+        },
+        {
+          "name": "0",
+          "material": "MAT_02",
+          "verts": 804,
+          "tris": 1262
+        },
+        {
+          "name": "1",
+          "material": "MAT_EYES",
+          "verts": 540,
+          "tris": 828
+        },
+        {
+          "name": "SpiderBody_MAT_01_0",
+          "material": "MAT_01",
+          "verts": 12342,
+          "tris": 21040
+        },
+        {
+          "name": "Hat_MAT_03_0",
+          "material": "MAT_03",
+          "verts": 390,
+          "tris": 600
+        },
+        {
+          "name": "SwimSuit_Top_MAT_03_0",
+          "material": "MAT_03",
+          "verts": 1177,
+          "tris": 1932
+        },
+        {
+          "name": "SwimSuit_Bottom_MAT_03_0",
+          "material": "MAT_03",
+          "verts": 210,
+          "tris": 300
+        },
+        {
+          "name": "MainBody1_MAT_02_0",
+          "material": "MAT_02",
+          "verts": 1050,
+          "tris": 1808
+        },
+        {
+          "name": "MainBody1_MAT_01_0",
+          "material": "MAT_01",
+          "verts": 6078,
+          "tris": 8880
+        }
+      ],
+      "boneCount": 27,
+      "boneNames": [
+        "root",
+        "hips",
+        "abdomen",
+        "spine",
+        "chest",
+        "neck",
+        "head",
+        "arm_L",
+        "forearm_L",
+        "arm_R",
+        "forearm_R",
+        "spleg_1_L",
+        "spknee_1_L",
+        "spleg_2_L",
+        "spknee_2_L",
+        "spleg_3_L",
+        "spknee_3_L",
+        "spleg_4_L",
+        "spknee_4_L",
+        "spleg_1_R",
+        "spknee_1_R",
+        "spleg_2_R",
+        "spknee_2_R",
+        "spleg_3_R",
+        "spknee_3_R",
+        "spleg_4_R",
+        "spknee_4_R"
+      ],
+      "boneParents": [
+        -1,
+        0,
+        1,
+        1,
+        3,
+        4,
+        5,
+        4,
+        7,
+        4,
+        9,
+        1,
+        11,
+        1,
+        13,
+        1,
+        15,
+        1,
+        17,
+        1,
+        19,
+        1,
+        21,
+        1,
+        23,
+        1,
+        25
+      ],
+      "bonePositions": {
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "hips": [
+          0,
+          1.4053,
+          0.3877
+        ],
+        "abdomen": [
+          0,
+          1.5727,
+          -0.0621
+        ],
+        "spine": [
+          0,
+          1.4923,
+          0.5713
+        ],
+        "chest": [
+          0,
+          1.8443,
+          0.6917
+        ],
+        "neck": [
+          0,
+          2.1167,
+          0.6056
+        ],
+        "head": [
+          0,
+          2.2293,
+          0.625
+        ],
+        "arm_L": [
+          0.1867,
+          2.06,
+          0.6191
+        ],
+        "forearm_L": [
+          0.3925,
+          1.8525,
+          0.5398
+        ],
+        "arm_R": [
+          -0.1869,
+          2.06,
+          0.6183
+        ],
+        "forearm_R": [
+          -0.3925,
+          1.9288,
+          0.7976
+        ],
+        "spleg_1_L": [
+          0.1846,
+          1.211,
+          0.2692
+        ],
+        "spknee_1_L": [
+          0.5687,
+          1.7811,
+          0.9441
+        ],
+        "spleg_2_L": [
+          0.1988,
+          1.2511,
+          0.1698
+        ],
+        "spknee_2_L": [
+          0.8955,
+          1.7362,
+          0.6253
+        ],
+        "spleg_3_L": [
+          0.1988,
+          1.3024,
+          0.0429
+        ],
+        "spknee_3_L": [
+          1.0299,
+          1.7887,
+          0.012
+        ],
+        "spleg_4_L": [
+          0.1867,
+          1.3491,
+          -0.0726
+        ],
+        "spknee_4_L": [
+          0.9799,
+          1.7917,
+          -0.3938
+        ],
+        "spleg_1_R": [
+          -0.1846,
+          1.211,
+          0.2692
+        ],
+        "spknee_1_R": [
+          -0.5687,
+          1.7811,
+          0.9441
+        ],
+        "spleg_2_R": [
+          -0.1988,
+          1.2511,
+          0.1698
+        ],
+        "spknee_2_R": [
+          -0.8955,
+          1.7362,
+          0.6253
+        ],
+        "spleg_3_R": [
+          -0.1988,
+          1.3024,
+          0.0429
+        ],
+        "spknee_3_R": [
+          -1.0299,
+          1.7887,
+          0.012
+        ],
+        "spleg_4_R": [
+          -0.1867,
+          1.3491,
+          -0.0726
+        ],
+        "spknee_4_R": [
+          -0.9799,
+          1.7917,
+          -0.3938
+        ]
+      },
+      "materials": [
+        {
+          "name": "MAT_02",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.72,
+          "metallicFactor": 0.06,
+          "hasEmissive": false
+        },
+        {
+          "name": "MAT_EYES",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.72,
+          "metallicFactor": 0.06,
+          "hasEmissive": true
+        },
+        {
+          "name": "MAT_01",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.72,
+          "metallicFactor": 0.06,
+          "hasEmissive": false
+        },
+        {
+          "name": "MAT_03",
+          "alphaMode": "BLEND",
+          "doubleSided": true,
+          "roughnessFactor": 0.72,
+          "metallicFactor": 0.06,
+          "hasEmissive": false
+        }
+      ],
+      "textures": [
+        {
+          "name": "rachnera_mat02_base",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 74225
+        },
+        {
+          "name": "rachnera_mat01_base",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 61665
+        },
+        {
+          "name": "rachnera_mat03_alpha",
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 364595
+        }
+      ],
+      "verification": {
+        "bytes": 1696168,
+        "verts": 23683,
+        "tris": 38356,
+        "nanInf": 0,
+        "maxBindErr": 1.1920928955078125e-7,
+        "maxNormalLenErr": 0,
+        "imagesDecoded": "3/3",
+        "kinematics": {
+          "spiderLeg1SwingM": 0.4066,
+          "headLeak": 0
+        },
+        "threeR170": {
+          "ok": true,
+          "threeRevision": "170",
+          "skinnedMeshes": 9,
+          "standardMaterials": 9,
+          "bones": 27,
+          "bonesMatch": true,
+          "ibmNan": 0,
+          "clonedSkinnedCount": 9,
+          "cloneBoneMatrixNan": 0,
+          "cloneIndependent": true
+        }
+      }
+    },
+    "miia": {
+      "id": "miia",
+      "file": "miia.glb",
+      "source": "miia__monster_musume.glb",
+      "bytes": 1408052,
+      "sizeMB": 1.4081,
+      "targetHeightMeters": 2.15,
+      "actualHeightMeters": 2.15,
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "+Z",
+        "left": "+X",
+        "right": "-X",
+        "units": "meters"
+      },
+      "bounds": {
+        "min": [
+          -1.3553,
+          0,
+          -3.3831
+        ],
+        "max": [
+          0.718,
+          2.15,
+          0.3962
+        ],
+        "size": [
+          2.0732,
+          2.15,
+          3.7792
+        ]
+      },
+      "verts": 19979,
+      "tris": 34308,
+      "meshCount": 6,
+      "meshes": [
+        {
+          "name": "0",
+          "material": "SNKBody_AiSMAT",
+          "verts": 3166,
+          "tris": 5404
+        },
+        {
+          "name": "Ears_SNKBody_AiSMAT_0",
+          "material": "SNKBody_AiSMAT",
+          "verts": 653,
+          "tris": 1186
+        },
+        {
+          "name": "Hair_SNKHair_AiSMAT_0",
+          "material": "SNKHair_AiSMAT",
+          "verts": 5270,
+          "tris": 9102
+        },
+        {
+          "name": "Clothes_SNKClothes_AiSMAT_0",
+          "material": "SNKClothes_AiSMAT",
+          "verts": 3982,
+          "tris": 6384
+        },
+        {
+          "name": "Body_SNKBody_AiSMAT_0",
+          "material": "SNKBody_AiSMAT",
+          "verts": 5415,
+          "tris": 9674
+        },
+        {
+          "name": "Body_SNKTail_AiSMAT_0",
+          "material": "SNKTail_AiSMAT",
+          "verts": 1493,
+          "tris": 2558
+        }
+      ],
+      "boneCount": 20,
+      "boneNames": [
+        "root",
+        "hips",
+        "spine",
+        "chest",
+        "neck",
+        "head",
+        "arm_L",
+        "forearm_L",
+        "arm_R",
+        "forearm_R",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "tail_6",
+        "tail_7",
+        "tail_8",
+        "tail_9",
+        "tail_10"
+      ],
+      "boneParents": [
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        3,
+        6,
+        3,
+        8,
+        1,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "bonePositions": {
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "hips": [
+          0,
+          1.1938,
+          0
+        ],
+        "spine": [
+          0.0077,
+          1.3831,
+          0.0666
+        ],
+        "chest": [
+          0.017,
+          1.5875,
+          0.063
+        ],
+        "neck": [
+          0.0103,
+          1.8008,
+          0.0241
+        ],
+        "head": [
+          0.0034,
+          1.8884,
+          0.0165
+        ],
+        "arm_L": [
+          0.1402,
+          1.7969,
+          0.0424
+        ],
+        "forearm_L": [
+          0.2496,
+          1.5154,
+          0.0312
+        ],
+        "arm_R": [
+          -0.1013,
+          1.7788,
+          -0.0025
+        ],
+        "forearm_R": [
+          -0.3908,
+          1.8316,
+          0.0661
+        ],
+        "tail_1": [
+          -0.0011,
+          1.1938,
+          0
+        ],
+        "tail_2": [
+          -0.1287,
+          0.6605,
+          0.2185
+        ],
+        "tail_3": [
+          -0.4584,
+          0.2021,
+          -0.1322
+        ],
+        "tail_4": [
+          -0.1743,
+          0.1727,
+          -0.8552
+        ],
+        "tail_5": [
+          0.5335,
+          0.1727,
+          -1.9687
+        ],
+        "tail_6": [
+          0.2695,
+          0.1727,
+          -3.0728
+        ],
+        "tail_7": [
+          -0.8523,
+          0.1727,
+          -3.1416
+        ],
+        "tail_8": [
+          -1.2739,
+          0.1727,
+          -2.3246
+        ],
+        "tail_9": [
+          -0.8247,
+          0.2252,
+          -1.61
+        ],
+        "tail_10": [
+          -0.8613,
+          1.0005,
+          -1.0179
+        ]
+      },
+      "materials": [
+        {
+          "name": "SNKBody_AiSMAT",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.7,
+          "metallicFactor": 0.05,
+          "hasEmissive": true
+        },
+        {
+          "name": "SNKHair_AiSMAT",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.7,
+          "metallicFactor": 0.05,
+          "hasEmissive": false
+        },
+        {
+          "name": "SNKClothes_AiSMAT",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.7,
+          "metallicFactor": 0.05,
+          "hasEmissive": false
+        },
+        {
+          "name": "SNKTail_AiSMAT",
+          "alphaMode": "OPAQUE",
+          "doubleSided": true,
+          "roughnessFactor": 0.7,
+          "metallicFactor": 0.05,
+          "hasEmissive": false
+        }
+      ],
+      "textures": [
+        {
+          "name": "miia_body_base",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 106358
+        },
+        {
+          "name": "miia_body_emissive",
+          "mimeType": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 2853
+        },
+        {
+          "name": "miia_hair_base",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 44827
+        },
+        {
+          "name": "miia_clothes_base",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 94299
+        },
+        {
+          "name": "miia_tail_base",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 141149
+        }
+      ],
+      "verification": {
+        "bytes": 1408052,
+        "verts": 19979,
+        "tris": 34308,
+        "nanInf": 0,
+        "maxBindErr": 5.960464477539063e-8,
+        "maxNormalLenErr": 0,
+        "imagesDecoded": "5/5",
+        "kinematics": {
+          "tailMaxSwingM": 0.4335,
+          "headLeak": 0
+        },
+        "threeR170": {
+          "ok": true,
+          "threeRevision": "170",
+          "skinnedMeshes": 6,
+          "standardMaterials": 6,
+          "bones": 20,
+          "bonesMatch": true,
+          "ibmNan": 0,
+          "clonedSkinnedCount": 6,
+          "cloneBoneMatrixNan": 0,
+          "cloneIndependent": true
+        }
+      }
+    }
+  }
+}

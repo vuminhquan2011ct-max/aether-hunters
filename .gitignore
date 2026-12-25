@@ -1,0 +1,37 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+qa-screenshots/*.png
+*.log
+.DS_Store
+Thumbs.db
+
+# Local QA, editor & duplicate raw archives
+.hill-qa/
+.cursor/
+.github/modernize/
+Intel/
+dragon-nemesis-the-infernal-wyrm/
+
+# Ignore raw unoptimized source 3D dumps at models/ root (many > 100 MB, rejected by GitHub)
+# while keeping 100% of optimized & live runtime models used by the game!
+models/*
+!models/bosses/
+!models/dragons/
+!models/grass/
+!models/hills/
+!models/monsters/
+!models/npcs/
+!models/trees/
+
+# Live playable VRM/GLB characters, bosses & city loaded directly from models/ root
+!models/kaito.vrm
+!models/100Avatars_001_Crimsom.vrm
+!models/AwesomeLemon.vrm
+!models/SnailKid.vrm
+!models/Buffedwolf.vrm
+!models/DrakeTheTrader (1).vrm
+!models/igris-bosssolo_leveling_arsie.glb
+!models/deep_sea_king_monster_form.glb
+!models/dragon_nemesis__the_infernal_wyrm.glb
+!models/cyberpunk_city.glb

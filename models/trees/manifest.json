@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-15T02:57:43.961Z",
+  "normalizedHeight": 1,
+  "pivot": "trunk_base_origin_y0",
+  "totalBytes": 10390908,
+  "trees": {
+    "lowpoly_a": {
+      "file": "lowpoly_a.glb",
+      "source": "low_poly_tree_scene_free.glb",
+      "tris": 4599,
+      "meshes": 2,
+      "bytes": 990848,
+      "origSize": [
+        6.2889,
+        8.7243,
+        6.944
+      ],
+      "unitFootprintR": 0.4315,
+      "trunkRadiusUnit": 0.0245,
+      "foliageMeshNames": [
+        "leaves"
+      ],
+      "barkMeshNames": [
+        "bark"
+      ]
+    },
+    "lowpoly_b": {
+      "file": "lowpoly_b.glb",
+      "source": "low_poly_tree_scene_free.glb",
+      "tris": 1806,
+      "meshes": 2,
+      "bytes": 891036,
+      "origSize": [
+        4.5258,
+        7.4549,
+        4.4191
+      ],
+      "unitFootprintR": 0.3282,
+      "trunkRadiusUnit": 0.0249,
+      "foliageMeshNames": [
+        "leaves"
+      ],
+      "barkMeshNames": [
+        "bark"
+      ]
+    },
+    "realistic_tree": {
+      "file": "realistic_tree.glb",
+      "source": "realistic_tree.glb",
+      "tris": 19921,
+      "meshes": 2,
+      "bytes": 1538144,
+      "origSize": [
+        14.3502,
+        16.0548,
+        11.7247
+      ],
+      "unitFootprintR": 0.5031,
+      "trunkRadiusUnit": 0.0502,
+      "foliageMeshNames": [
+        "leaves"
+      ],
+      "barkMeshNames": [
+        "bark"
+      ]
+    },
+    "ancient_tree": {
+      "file": "ancient_tree.glb",
+      "source": "tree_gn.glb",
+      "tris": 22567,
+      "meshes": 5,
+      "bytes": 3360256,
+      "origSize": [
+        21.1254,
+        22.4809,
+        24.0573
+      ],
+      "unitFootprintR": 0.5717,
+      "trunkRadiusUnit": 0.0518,
+      "foliageMeshNames": [
+        "leaves_cluster",
+        "leaves_vines",
+        "leaves_twigs"
+      ],
+      "barkMeshNames": [
+        "bark",
+        "cortex"
+      ]
+    },
+    "pine_tree": {
+      "file": "pine_tree.glb",
+      "source": "pine_forest_at_sunset.glb",
+      "tris": 8278,
+      "meshes": 2,
+      "bytes": 1592144,
+      "origSize": [
+        7.7612,
+        12.1494,
+        7.8238
+      ],
+      "unitFootprintR": 0.3723,
+      "trunkRadiusUnit": 0.0274,
+      "foliageMeshNames": [
+        "leaves"
+      ],
+      "barkMeshNames": [
+        "bark"
+      ]
+    },
+    "banana_tree": {
+      "file": "banana_tree.glb",
+      "source": "banana_tree.glb",
+      "tris": 48232,
+      "meshes": 1,
+      "bytes": 2018480,
+      "origSize": [
+        24.2849,
+        26.1575,
+        22.2206
+      ],
+      "unitFootprintR": 0.4803,
+      "trunkRadiusUnit": 0.0187,
+      "foliageMeshNames": [
+        "banana_tree"
+      ],
+      "barkMeshNames": []
+    }
+  }
+}

@@ -1,0 +1,384 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-15T08:17:24.396Z",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "anatomicalLeft": "+X",
+    "anatomicalRight": "-X"
+  },
+  "totalBytes": 10477596,
+  "dragons": {
+    "velkhana": {
+      "file": "velkhana.glb",
+      "source": "monster_hunter_world_iceborne_-_velkhana.glb",
+      "bytes": 7155580,
+      "tris": 146028,
+      "verts": 107977,
+      "meshes": 4,
+      "meshNames": [
+        "velkhana_eye",
+        "velkhana_body",
+        "velkhana_ice",
+        "velkhana_crest"
+      ],
+      "joints": 216,
+      "uprightBounds": {
+        "min": [
+          -1.6488,
+          0.2056,
+          -2.1232
+        ],
+        "max": [
+          1.636,
+          1.1465,
+          0.9508
+        ],
+        "size": [
+          3.2848,
+          0.9408,
+          3.074
+        ]
+      },
+      "wingspan": 3.2848,
+      "length": 3.074,
+      "height": 0.9408,
+      "rootY": 0.7444,
+      "keyBones": {
+        "root": "Root_00",
+        "pelvis": "BoneFunction.000_01",
+        "spine": [
+          "BoneFunction.001_02",
+          "BoneFunction.002_03"
+        ],
+        "chest": "BoneFunction.002_03",
+        "neck": [
+          "BoneFunction.100_05",
+          "BoneFunction.101_06",
+          "BoneFunction.102_07",
+          "BoneFunction.103_08"
+        ],
+        "head": "BoneFunction.003_09",
+        "jaw": "BoneFunction.004_012",
+        "tongue": "BoneFunction.120_013",
+        "leftWing": [
+          "BoneFunction.021_081",
+          "BoneFunction.022_082",
+          "BoneFunction.023_083",
+          "BoneFunction.024_084"
+        ],
+        "rightWing": [
+          "BoneFunction.025_045",
+          "BoneFunction.026_046",
+          "BoneFunction.027_047",
+          "BoneFunction.028_048"
+        ],
+        "leftWingFingers": [
+          [
+            "BoneFunction.151_085",
+            "BoneFunction.152_086",
+            "BoneFunction.153_087",
+            "BoneFunction.154_088"
+          ],
+          [
+            "BoneFunction.200_089",
+            "BoneFunction.201_090",
+            "BoneFunction.202_091",
+            "BoneFunction.203_092"
+          ],
+          [
+            "BoneFunction.155_093",
+            "BoneFunction.156_094",
+            "BoneFunction.157_095",
+            "BoneFunction.158_096"
+          ],
+          [
+            "BoneFunction.204_097",
+            "BoneFunction.205_098",
+            "BoneFunction.206_099",
+            "BoneFunction.207_0100"
+          ],
+          [
+            "BoneFunction.159_0101",
+            "BoneFunction.160_0102",
+            "BoneFunction.161_0103",
+            "BoneFunction.162_0104"
+          ]
+        ],
+        "rightWingFingers": [
+          [
+            "BoneFunction.171_049",
+            "BoneFunction.172_050",
+            "BoneFunction.173_051",
+            "BoneFunction.174_052"
+          ],
+          [
+            "BoneFunction.220_053",
+            "BoneFunction.221_054",
+            "BoneFunction.222_055",
+            "BoneFunction.223_056"
+          ],
+          [
+            "BoneFunction.175_057",
+            "BoneFunction.176_058",
+            "BoneFunction.177_059",
+            "BoneFunction.178_060"
+          ],
+          [
+            "BoneFunction.224_061",
+            "BoneFunction.225_062",
+            "BoneFunction.226_063",
+            "BoneFunction.227_064"
+          ],
+          [
+            "BoneFunction.179_065",
+            "BoneFunction.180_066",
+            "BoneFunction.181_067",
+            "BoneFunction.182_068"
+          ]
+        ],
+        "leftWingTip": "BoneFunction.158_096",
+        "rightWingTip": "BoneFunction.178_060",
+        "tail": [
+          "BoneFunction.140_0143",
+          "BoneFunction.141_0144",
+          "BoneFunction.142_0145",
+          "BoneFunction.143_0146",
+          "BoneFunction.144_0147",
+          "BoneFunction.145_0148",
+          "BoneFunction.146_0149",
+          "BoneFunction.147_0150",
+          "BoneFunction.148_0151",
+          "BoneFunction.149_0152"
+        ],
+        "legs": {
+          "frontLeft": [
+            "BoneFunction.005_017",
+            "BoneFunction.006_018",
+            "BoneFunction.007_019",
+            "BoneFunction.008_020",
+            "BoneFunction.040_021"
+          ],
+          "frontRight": [
+            "BoneFunction.009_031",
+            "BoneFunction.010_032",
+            "BoneFunction.011_033",
+            "BoneFunction.012_034",
+            "BoneFunction.060_035"
+          ],
+          "hindLeft": [
+            "BoneFunction.013_0131",
+            "BoneFunction.014_0132",
+            "BoneFunction.015_0133",
+            "BoneFunction.016_0134",
+            "BoneFunction.080_0135"
+          ],
+          "hindRight": [
+            "BoneFunction.017_0119",
+            "BoneFunction.018_0120",
+            "BoneFunction.019_0121",
+            "BoneFunction.020_0122",
+            "BoneFunction.090_0123"
+          ]
+        }
+      },
+      "verifiedIKMaxErr": 0
+    },
+    "red_dragon": {
+      "file": "red_dragon.glb",
+      "source": "red_dragon.glb",
+      "bytes": 3322016,
+      "tris": 59692,
+      "verts": 34525,
+      "meshes": 2,
+      "meshNames": [
+        "red_dragon_body",
+        "red_dragon_eyes"
+      ],
+      "joints": 266,
+      "uprightBounds": {
+        "min": [
+          -1.801,
+          -0.0021,
+          -1.8265
+        ],
+        "max": [
+          1.801,
+          0.3752,
+          0.649
+        ],
+        "size": [
+          3.6019,
+          0.3773,
+          2.4755
+        ]
+      },
+      "wingspan": 3.6019,
+      "length": 2.4755,
+      "height": 0.3773,
+      "rootY": 0,
+      "keyBones": {
+        "root": "Origin_04",
+        "pelvis": "pelvis_038",
+        "spine": [
+          "spine4_039",
+          "spine3_040",
+          "spine2_041",
+          "spine1_042"
+        ],
+        "chest": "chest_043",
+        "neck": [
+          "neck1_044",
+          "neck2_045",
+          "neck3_046",
+          "neck4_047",
+          "neck5_048"
+        ],
+        "head": "head_049",
+        "jaw": "jaw_050",
+        "tongue": "tongue1_055",
+        "leftWing": [
+          "upperWing.L_084",
+          "lowerWing.L_085",
+          "wingHand.L_08"
+        ],
+        "rightWing": [
+          "upperWing.R_090",
+          "lowerWing.R_091",
+          "wingHand.R_0147"
+        ],
+        "leftWingFingers": [
+          [
+            "wingPointer1.L_09",
+            "wingPointer2.L_010",
+            "wingPointer3.L_011",
+            "wingPointer4.L_012",
+            "wingPointer5.L_013"
+          ],
+          [
+            "wingThumb1.L_014",
+            "wingThumb2.L_015"
+          ],
+          [
+            "wingMiddle1.L_016",
+            "wingMiddle2.L_017",
+            "wingMiddle3.L_018",
+            "wingMiddle4.L_019",
+            "wingMiddle5.L_020",
+            "wingMiddle6.L_021",
+            "wingMiddle6.L.001_022",
+            "wingMiddle7.L_023"
+          ],
+          [
+            "wingRing1.L_024",
+            "wingRing2.L_025",
+            "wingRing3.L_026",
+            "wingRing4.L_027",
+            "wingRing5.L_028",
+            "wingRing6.L_029",
+            "wingRing7.L_030",
+            "wingRing8.L_031"
+          ],
+          [
+            "wingPinky1.L_032",
+            "wingPinky2.L_033",
+            "wingPinky3.L_034",
+            "wingPinky4.L_035",
+            "wingPinky5.L_036",
+            "wingPinky6.L_037"
+          ]
+        ],
+        "rightWingFingers": [
+          [
+            "wingPointer1.R_0148",
+            "wingPointer2.R_0149",
+            "wingPointer3.R_0150",
+            "wingPointer4.R_0151",
+            "wingPointer5.R_0152"
+          ],
+          [
+            "wingThumb1.R_0153",
+            "wingThumb2.R_0154"
+          ],
+          [
+            "wingMiddle1.R_0155",
+            "wingMiddle2.R_0156",
+            "wingMiddle3.R_0157",
+            "wingMiddle4.R_0158",
+            "wingMiddle5.R_0159",
+            "wingMiddle6.R_0160",
+            "wingMiddle6.R.001_0161",
+            "wingMiddle7.R_0162"
+          ],
+          [
+            "wingRing1.R_0163",
+            "wingRing2.R_0164",
+            "wingRing3.R_0165",
+            "wingRing4.R_0166",
+            "wingRing5.R_0167",
+            "wingRing6.R_0168",
+            "wingRing7.R_0169",
+            "wingRing8.R_0170"
+          ],
+          [
+            "wingPinky1.R_0171",
+            "wingPinky2.R_0172",
+            "wingPinky3.R_0173",
+            "wingPinky4.R_0174",
+            "wingPinky5.R_0175",
+            "wingPinky6.R_0176"
+          ]
+        ],
+        "leftWingTip": "wingMiddle7.L_end_0206",
+        "rightWingTip": "wingMiddle7.R_end_0250",
+        "tail": [
+          "tail1_099",
+          "tail2_0100",
+          "tail3_0101",
+          "tail4_0102",
+          "tail5_0103",
+          "tail6_0104",
+          "tail7_0105",
+          "tail8_0106",
+          "tail9_0107",
+          "tail10_0108",
+          "tail11_0109",
+          "tail12_0110",
+          "tail13_0111",
+          "tail14_0112"
+        ],
+        "legs": {
+          "frontLeft": [
+            "shoulder.L_086",
+            "upperArm.L_087",
+            "elbow.L_088",
+            "forearm.L_089",
+            "hand.L_0122"
+          ],
+          "frontRight": [
+            "shoulder.R_092",
+            "upperArm.R_093",
+            "elbow.R_094",
+            "forearm.R_095",
+            "hand.R_0177"
+          ],
+          "hindLeft": [
+            "Hip.L_0113",
+            "thigh.L_0114",
+            "lowerLeg.L_0115",
+            "ankle.L_0116",
+            "foot.L_0133"
+          ],
+          "hindRight": [
+            "Hip.R_0117",
+            "thigh.R_0118",
+            "lowerLeg.R_0119",
+            "ankle.R_0121",
+            "foot.R_0188"
+          ]
+        }
+      },
+      "verifiedIKMaxErr": 1.893e-7
+    }
+  }
+}

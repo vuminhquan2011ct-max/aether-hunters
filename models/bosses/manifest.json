@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-20T12:40:25.676Z",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "anatomicalLeft": "+X",
+    "anatomicalRight": "-X",
+    "pivot": "feet_midpoint_ground"
+  },
+  "file": "sonar_titan.glb",
+  "source": "battle-armour_sonar_titan__virlance.glb",
+  "bytes": 4740452,
+  "tris": 105307,
+  "verts": 79870,
+  "meshes": 17,
+  "joints": 20,
+  "bounds": {
+    "min": [
+      -0.969,
+      0,
+      -0.6034
+    ],
+    "max": [
+      1.1671,
+      1.9078,
+      0.8795
+    ],
+    "size": [
+      2.1361,
+      1.9078,
+      1.4829
+    ]
+  },
+  "height": 1.9078,
+  "headCrownY": 1.7691,
+  "chestCorePos": [
+    0.0022,
+    1.2648,
+    0.1324
+  ],
+  "bladeTipL": [
+    1.1671,
+    0.6055,
+    0.6729
+  ],
+  "bladeTipR": [
+    -0.969,
+    0.6361,
+    0.8795
+  ],
+  "cannonPosL": [
+    0.3158,
+    1.6991,
+    -0.2502
+  ],
+  "cannonPosR": [
+    -0.3637,
+    1.6973,
+    -0.2313
+  ],
+  "keyBones": {
+    "root": "root",
+    "pelvis": "pelvis",
+    "spine": "spine",
+    "chest": "chest",
+    "neck": "neck",
+    "head": "head",
+    "leftArm": [
+      "shoulder_L",
+      "elbow_L",
+      "wrist_L"
+    ],
+    "rightArm": [
+      "shoulder_R",
+      "elbow_R",
+      "wrist_R"
+    ],
+    "shoulder_L": "shoulder_L",
+    "elbow_L": "elbow_L",
+    "wrist_L": "wrist_L",
+    "shoulder_R": "shoulder_R",
+    "elbow_R": "elbow_R",
+    "wrist_R": "wrist_R",
+    "cannons_L": "cannons_L",
+    "cannons_R": "cannons_R",
+    "leftLeg": [
+      "hip_L",
+      "knee_L",
+      "ankle_L"
+    ],
+    "rightLeg": [
+      "hip_R",
+      "knee_R",
+      "ankle_R"
+    ],
+    "hip_L": "hip_L",
+    "knee_L": "knee_L",
+    "ankle_L": "ankle_L",
+    "hip_R": "hip_R",
+    "knee_R": "knee_R",
+    "ankle_R": "ankle_R"
+  },
+  "jointNames": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder_L",
+    "elbow_L",
+    "wrist_L",
+    "shoulder_R",
+    "elbow_R",
+    "wrist_R",
+    "cannons_L",
+    "cannons_R",
+    "hip_L",
+    "knee_L",
+    "ankle_L",
+    "hip_R",
+    "knee_R",
+    "ankle_R"
+  ],
+  "emissiveMaterialNames": [
+    "titan_carbon_armor_emissive",
+    "titan_chest_core_emissive",
+    "titan_speaker_core_emissive",
+    "titan_blade_plasma_emissive",
+    "titan_cannon_vents_emissive"
+  ],
+  "metalMaterialNames": [
+    "titan_cannon_metal",
+    "titan_dark_trim_metal",
+    "titan_shoulder_fin_metal",
+    "titan_carbon_armor_emissive",
+    "titan_jetpack_metal",
+    "titan_head_visor_metal",
+    "titan_core_frame_metal",
+    "titan_limb_plates_metal",
+    "titan_blade_steel_metal",
+    "titan_speaker_grille_metal",
+    "titan_shoulder_rail_metal",
+    "titan_cannon_ring_metal"
+  ],
+  "recommendedScale": 6,
+  "recommendedHeightMeters": 11.45
+}

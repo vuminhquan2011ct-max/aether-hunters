@@ -1,0 +1,784 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-20T14:02:01.426Z",
+  "file": "shadowflame_samurai.glb",
+  "source": "shadowflame_samurai.glb",
+  "credit": "Shadowflame Samurai by dark_igorek (Sketchfab), CC-BY-4.0",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "right": "-X",
+    "units": "meters",
+    "pivot": "feet_midpoint_ground",
+    "pivotShiftApplied": [
+      -0.0056,
+      0.0021,
+      0.0377
+    ]
+  },
+  "bytes": 4927264,
+  "tris": 74032,
+  "verts": 49531,
+  "meshes": [
+    {
+      "name": "Samurai_armor_mat_0",
+      "primitives": [
+        {
+          "material": "armor_mat",
+          "verts": 8684,
+          "tris": 13082
+        }
+      ]
+    },
+    {
+      "name": "Samurai_body_mat_0",
+      "primitives": [
+        {
+          "material": "body_mat",
+          "verts": 2913,
+          "tris": 4254
+        }
+      ]
+    },
+    {
+      "name": "Samurai_top_mat_0",
+      "primitives": [
+        {
+          "material": "top_mat",
+          "verts": 12674,
+          "tris": 17887
+        }
+      ]
+    },
+    {
+      "name": "Samurai_legs_mat_0",
+      "primitives": [
+        {
+          "material": "legs_mat",
+          "verts": 4264,
+          "tris": 7044
+        }
+      ]
+    },
+    {
+      "name": "Samurai_details_mat_0",
+      "primitives": [
+        {
+          "material": "details_mat",
+          "verts": 16112,
+          "tris": 24038
+        }
+      ]
+    },
+    {
+      "name": "Samurai_weapon_mat_0",
+      "primitives": [
+        {
+          "material": "weapon_solid_mat",
+          "verts": 2512,
+          "tris": 4166
+        },
+        {
+          "material": "weapon_fringe_mat",
+          "verts": 250,
+          "tris": 320
+        },
+        {
+          "material": "weapon_orb_mat",
+          "verts": 1221,
+          "tris": 1968
+        }
+      ]
+    },
+    {
+      "name": "katana_weapon_mat_0",
+      "primitives": [
+        {
+          "material": "weapon_solid_mat",
+          "verts": 901,
+          "tris": 1273
+        }
+      ]
+    }
+  ],
+  "joints": 26,
+  "bounds": {
+    "min": [
+      -0.8584,
+      0,
+      -0.5864
+    ],
+    "max": [
+      0.4747,
+      1.8997,
+      0.8136
+    ]
+  },
+  "height": 1.8997,
+  "headCrownY": 1.8997,
+  "eyesCenterPos": [
+    0.0233,
+    1.6778,
+    0.1334
+  ],
+  "hipOrbPos": [
+    0.255,
+    0.9775,
+    0.0211
+  ],
+  "katanaGripPos": [
+    -0.4741,
+    0.9295,
+    -0.043
+  ],
+  "katanaTsubaPos": [
+    -0.5309,
+    0.8967,
+    0.0836
+  ],
+  "katanaTipPos": [
+    -0.8584,
+    0.7076,
+    0.8136
+  ],
+  "katanaPommelPos": [
+    -0.4174,
+    0.9623,
+    -0.1695
+  ],
+  "katanaBladeDir": [
+    -0.3983,
+    -0.23,
+    0.8879
+  ],
+  "katanaLength": 1.1072,
+  "jointNames": [
+    "root",
+    "hip",
+    "pelvis",
+    "tasset_front",
+    "tasset_back",
+    "scabbard",
+    "waist",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "clavicle_L",
+    "upperarm_L",
+    "forearm_L",
+    "hand_L",
+    "clavicle_R",
+    "upperarm_R",
+    "forearm_R",
+    "hand_R",
+    "katana",
+    "thigh_L",
+    "calf_L",
+    "foot_L",
+    "thigh_R",
+    "calf_R",
+    "foot_R"
+  ],
+  "jointParents": [
+    -1,
+    0,
+    1,
+    2,
+    2,
+    1,
+    1,
+    6,
+    7,
+    8,
+    9,
+    8,
+    11,
+    12,
+    13,
+    8,
+    15,
+    16,
+    17,
+    18,
+    2,
+    20,
+    21,
+    2,
+    23,
+    24
+  ],
+  "bonePositions": {
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "hip": [
+      -0.0056,
+      1.0584,
+      0.0377
+    ],
+    "pelvis": [
+      -0.0056,
+      1.0584,
+      0.0377
+    ],
+    "tasset_front": [
+      -0.0056,
+      1.002,
+      0.1465
+    ],
+    "tasset_back": [
+      -0.0056,
+      0.9924,
+      -0.1207
+    ],
+    "scabbard": [
+      -0.222,
+      1.1428,
+      0.0777
+    ],
+    "waist": [
+      -0.0056,
+      1.1535,
+      0.0391
+    ],
+    "spine": [
+      -0.0056,
+      1.2004,
+      0.0415
+    ],
+    "chest": [
+      -0.0057,
+      1.3175,
+      0.0475
+    ],
+    "neck": [
+      -0.0053,
+      1.5555,
+      -0.0154
+    ],
+    "head": [
+      0.0001,
+      1.6327,
+      0.0105
+    ],
+    "clavicle_L": [
+      0.1203,
+      1.5327,
+      -0.0148
+    ],
+    "upperarm_L": [
+      0.1905,
+      1.48,
+      -0.0218
+    ],
+    "forearm_L": [
+      0.3128,
+      1.2326,
+      -0.049
+    ],
+    "hand_L": [
+      0.3991,
+      1.0012,
+      0.0695
+    ],
+    "clavicle_R": [
+      -0.1204,
+      1.5221,
+      -0.0164
+    ],
+    "upperarm_R": [
+      -0.2113,
+      1.4708,
+      -0.0126
+    ],
+    "forearm_R": [
+      -0.3518,
+      1.2414,
+      -0.0669
+    ],
+    "hand_R": [
+      -0.4841,
+      1.0063,
+      -0.0459
+    ],
+    "katana": [
+      -0.4741,
+      0.9295,
+      -0.043
+    ],
+    "thigh_L": [
+      0.068,
+      0.9843,
+      0.0073
+    ],
+    "calf_L": [
+      0.2234,
+      0.545,
+      0.134
+    ],
+    "foot_L": [
+      0.3517,
+      0.0879,
+      0.0144
+    ],
+    "thigh_R": [
+      -0.0792,
+      0.9843,
+      0.0073
+    ],
+    "calf_R": [
+      -0.2364,
+      0.541,
+      0.023
+    ],
+    "foot_R": [
+      -0.3542,
+      0.0887,
+      -0.1043
+    ]
+  },
+  "emissiveMaterialNames": [
+    "top_mat",
+    "weapon_orb_mat"
+  ],
+  "materialNames": [
+    "armor_mat",
+    "body_mat",
+    "top_mat",
+    "legs_mat",
+    "details_mat",
+    "weapon_solid_mat",
+    "weapon_fringe_mat",
+    "weapon_orb_mat"
+  ],
+  "materials": [
+    {
+      "name": "armor_mat",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "emissiveStrength": null
+    },
+    {
+      "name": "body_mat",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "emissiveStrength": null
+    },
+    {
+      "name": "top_mat",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "emissiveStrength": 4.617157
+    },
+    {
+      "name": "legs_mat",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "emissiveStrength": null
+    },
+    {
+      "name": "details_mat",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "emissiveStrength": null
+    },
+    {
+      "name": "weapon_solid_mat",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "emissiveStrength": null
+    },
+    {
+      "name": "weapon_fringe_mat",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "emissiveStrength": null
+    },
+    {
+      "name": "weapon_orb_mat",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "emissiveStrength": 1.752386
+    }
+  ],
+  "textures": [
+    {
+      "name": "armor_albedo",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 266451
+    },
+    {
+      "name": "armor_mr",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 117853
+    },
+    {
+      "name": "armor_normal",
+      "mimeType": "image/jpeg",
+      "width": 768,
+      "height": 768,
+      "bytes": 177641
+    },
+    {
+      "name": "body_albedo",
+      "mimeType": "image/jpeg",
+      "width": 768,
+      "height": 768,
+      "bytes": 112373
+    },
+    {
+      "name": "body_mr",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 96199
+    },
+    {
+      "name": "body_normal",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 88175
+    },
+    {
+      "name": "top_albedo",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 261924
+    },
+    {
+      "name": "top_mr",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 119911
+    },
+    {
+      "name": "top_normal",
+      "mimeType": "image/jpeg",
+      "width": 768,
+      "height": 768,
+      "bytes": 268863
+    },
+    {
+      "name": "top_emissive",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 29145
+    },
+    {
+      "name": "legs_albedo",
+      "mimeType": "image/jpeg",
+      "width": 768,
+      "height": 768,
+      "bytes": 105941
+    },
+    {
+      "name": "legs_mr",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 88497
+    },
+    {
+      "name": "legs_normal",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 88043
+    },
+    {
+      "name": "details_albedo",
+      "mimeType": "image/jpeg",
+      "width": 768,
+      "height": 768,
+      "bytes": 118768
+    },
+    {
+      "name": "details_mr",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 122484
+    },
+    {
+      "name": "details_normal",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 124053
+    },
+    {
+      "name": "weapon_albedo",
+      "mimeType": "image/png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 268029
+    },
+    {
+      "name": "weapon_mr",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 124466
+    },
+    {
+      "name": "weapon_normal",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 83226
+    },
+    {
+      "name": "weapon_emissive",
+      "mimeType": "image/jpeg",
+      "width": 512,
+      "height": 512,
+      "bytes": 13505
+    }
+  ],
+  "weaponIslands": [
+    {
+      "id": 0,
+      "tris": 406,
+      "role": "solid",
+      "scabbard": true,
+      "centroid": [
+        -0.1434,
+        0.9208,
+        -0.2257
+      ]
+    },
+    {
+      "id": 1,
+      "tris": 1184,
+      "role": "orb",
+      "scabbard": false,
+      "centroid": [
+        0.2604,
+        0.9905,
+        0.0441
+      ]
+    },
+    {
+      "id": 2,
+      "tris": 192,
+      "role": "solid",
+      "scabbard": false,
+      "centroid": [
+        0.1952,
+        1.0602,
+        0.0208
+      ]
+    },
+    {
+      "id": 3,
+      "tris": 448,
+      "role": "orb",
+      "scabbard": false,
+      "centroid": [
+        0.2753,
+        0.9745,
+        0.0494
+      ]
+    },
+    {
+      "id": 4,
+      "tris": 176,
+      "role": "orb",
+      "scabbard": false,
+      "centroid": [
+        0.2178,
+        0.9598,
+        -0.0581
+      ]
+    },
+    {
+      "id": 5,
+      "tris": 288,
+      "role": "solid",
+      "scabbard": false,
+      "centroid": [
+        0.1837,
+        1.0288,
+        -0.0571
+      ]
+    },
+    {
+      "id": 6,
+      "tris": 160,
+      "role": "orb",
+      "scabbard": false,
+      "centroid": [
+        0.2244,
+        0.9463,
+        -0.0583
+      ]
+    },
+    {
+      "id": 7,
+      "tris": 42,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        -0.2671,
+        0.7625,
+        -0.0046
+      ]
+    },
+    {
+      "id": 8,
+      "tris": 36,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        0.2439,
+        0.7251,
+        0.1926
+      ]
+    },
+    {
+      "id": 9,
+      "tris": 70,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        0.2028,
+        0.7297,
+        -0.0245
+      ]
+    },
+    {
+      "id": 10,
+      "tris": 10,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        -0.118,
+        0.917,
+        0.1306
+      ]
+    },
+    {
+      "id": 11,
+      "tris": 10,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        0.0949,
+        0.9365,
+        0.1429
+      ]
+    },
+    {
+      "id": 12,
+      "tris": 76,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        0.2918,
+        1.263,
+        -0.0543
+      ]
+    },
+    {
+      "id": 13,
+      "tris": 76,
+      "role": "fringe",
+      "scabbard": false,
+      "centroid": [
+        -0.3296,
+        1.2678,
+        -0.0685
+      ]
+    },
+    {
+      "id": 14,
+      "tris": 920,
+      "role": "solid",
+      "scabbard": false,
+      "centroid": [
+        -0.1972,
+        1.0747,
+        -0.0122
+      ]
+    },
+    {
+      "id": 15,
+      "tris": 2360,
+      "role": "solid",
+      "scabbard": false,
+      "centroid": [
+        0.2067,
+        1.0356,
+        0.0004
+      ]
+    }
+  ],
+  "recommendedScale": 2.5,
+  "recommendedHeightMeters": 4.75,
+  "verification": {
+    "nanInf": 0,
+    "primitives": 9,
+    "uint16Primitives": 9,
+    "tris": 74032,
+    "verts": 49531,
+    "jointOutOfRange": 0,
+    "weightSumNot255": 0,
+    "maxNormalLenErr": 0.000026,
+    "maxTangentLenErr": 0.006304,
+    "tangentOrthoBad": 0,
+    "imagesDecoded": "20/20",
+    "weaponAlphaExtrema": [
+      0,
+      255
+    ],
+    "bind": {
+      "maxBindErr": 5.587935447692871e-8,
+      "minY": 0,
+      "height": 1.8997
+    },
+    "swordSlash": {
+      "katanaLenErr": 0,
+      "katanaRigidMaxErr": 4.440892098500626e-16,
+      "leftArmLeak": 0,
+      "katanaGripHandDelta": 2.521021441640114e-8,
+      "katanaTipTravel": 1.7334,
+      "katanaTipPosed": [
+        -0.8584,
+        2.287,
+        0.0992
+      ]
+    },
+    "leftStride": {
+      "leftSoleLift": 0.2252,
+      "rightSoleRestY": 0.001327,
+      "rightSolePosedY": 0.001327,
+      "rightSoleDelta": 0,
+      "rightLegLeak": 0
+    },
+    "headTurn": {
+      "headRigidVerts": 4096,
+      "headRigidMaxErr": 4.84354817190862e-8,
+      "headMaxTravel": 0.1322,
+      "torsoShoulderLeak": 0
+    },
+    "scabbard": {
+      "scabbardVerts": 285,
+      "scabbardTravel": 0.2834,
+      "bladeArmLeak": 0,
+      "hipFollowErr": 8.647800031586995e-9
+    }
+  }
+}
