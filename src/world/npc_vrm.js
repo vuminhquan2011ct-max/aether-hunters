@@ -1,6 +1,6 @@
 // Full-body VRM humanoid animation engine for village & companion NPCs.
 // Missing file or load error -> NPC keeps its procedural mesh.
-// > SHOW_DIST: VRM hidden, procedural mesh shown. > ANIM_DIST: VRM shown, frozen pose.
+// > SHOW_DIST: procedural mesh. > ANIM_DIST: keep walking poses, skip secondary physics.
 const SHOW_DIST_SQ = 58 * 58;
 const ANIM_DIST_SQ = 44 * 44;
 
@@ -613,7 +613,8 @@ export function createNPCVRMManager(ctx = {}) {
     }
     s.wrap.rotation.y = finite(npc.rotY, 0);
 
-    if (d2 > ANIM_DIST_SQ) {
+    const distant = d2 > ANIM_DIST_SQ;
+    if (distant && !(npc.speed > 0.01 || npc.walkW > 0.01 || npc.runW > 0.01 || npc.dashW > 0.01)) {
       s.accum = 0;
       return true;
     }
@@ -1162,7 +1163,9 @@ export function createNPCVRMManager(ctx = {}) {
     }
 
     // 9. Spike-Protected SpringBone Update (never pass giant dt spikes to vrm.update!)
-    if (s.vrm && typeof s.vrm.update === 'function' && stepDt > 0) {
+    if (distant) {
+      s.vrm?.humanoid?.update?.();
+    } else if (s.vrm && typeof s.vrm.update === 'function' && stepDt > 0) {
       s.vrm.update(stepDt);
     }
     return true;

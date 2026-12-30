@@ -1,15 +1,22 @@
-// Run with Node and three@0.170.0 installed, or pass its package directory:
+// Use vendored Three.js by default, or pass a three@0.170.0 package directory:
 // node scripts/test_dragon_motion.mjs /path/to/node_modules/three
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createCreatureSystem } from '../src/world/creatures.js';
 import { createBossSystem } from '../src/world/bosses.js';
 
-const threeDir = process.argv[2] && pathToFileURL(process.argv[2] + '/');
-const THREE = await import(threeDir ? new URL('build/three.module.js', threeDir) : 'three');
-const { GLTFLoader } = await import(threeDir
-  ? new URL('examples/jsm/loaders/GLTFLoader.js', threeDir) : 'three/addons/loaders/GLTFLoader.js');
+const threeDir = process.argv[2] ? pathToFileURL(process.argv[2] + '/') : new URL('../src/vendor/three/', import.meta.url);
+const threeUrl = new URL(process.argv[2] ? 'build/three.module.js' : 'build/three.module.min.js', threeDir);
+const hooks = registerHooks({
+  resolve(specifier, ctx, next) {
+    return specifier === 'three' ? { url: threeUrl.href, shortCircuit: true } : next(specifier, ctx);
+  }
+});
+const THREE = await import(threeUrl);
+const { GLTFLoader } = await import(new URL('examples/jsm/loaders/GLTFLoader.js', threeDir));
+hooks.deregister();
 
 // Exercise the real rigs and skin weights without a WebGL context or browser
 // image decoder. Strip only material textures from an in-memory copy.
@@ -48,6 +55,26 @@ let time = 12345;
 for (const fps of [30, 60, 120]) {
   const dt = 1 / fps;
   const tick = () => game.updateDragons(dt, time += dt);
+  for (const kind of ['slime', 'wolf', 'golem']) {
+    const rig = game.buildHDMonsterRig(kind);
+    const m = { rig, ph: 1.2, st: 3, t: 0 };
+    game.animateHDMonster(m, true, dt, time);
+    const runHeight = rig.body.position.y;
+    m.st = 1;
+    game.animateHDMonster(m, false, dt, time + dt);
+    assert.ok(Math.abs(rig.body.position.y - runHeight) < 5 * dt, kind + ' snapped to idle');
+    for (let i = 1; i <= fps / 2; i++) {
+      m.t = i * dt;
+      game.animateHDMonster(m, false, dt, time + m.t);
+    }
+    const sample = () => [rig.body.position.z, rig.body.scale.y, rig.body.rotation.x,
+      rig.arms?.[0]?.sh.rotation.x ?? 0, rig.legs?.[0]?.hip.rotation.x ?? 0];
+    const before = sample();
+    m.st = 2;
+    m.t = 0;
+    game.animateHDMonster(m, false, 0, time + 0.5);
+    assert.deepEqual(sample(), before, kind + ' pose jumped at damage tick');
+  }
   const drake = { rig: game.buildHDMonsterRig('wyvern'), ph: 2 };
   let lastWing, maxGape = 0;
   for (const [st, duration] of [[0, 1], [3, 1], [1, 0.5], [2, 0.6]]) {

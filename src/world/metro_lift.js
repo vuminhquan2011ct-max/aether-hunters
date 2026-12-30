@@ -1,34 +1,18 @@
-export const RISE = 4.8;
+import { RISE, floorElevation } from './city_brands.js';
+export { RISE };
 const STEEL = 0x3d4859, BRASS = 0xd5ac69, WALNUT = 0x784530;
 const ease = p => p * p * (3 - 2 * p);
 const smoothStep5 = p => p * p * p * (p * (p * 6 - 15) + 10);
 
-function lookupFloorLabel(floorDirectory, floorNum) {
-  if (!Array.isArray(floorDirectory)) return '';
-  const hit = floorDirectory.find(e => e && e.floor === floorNum);
-  if (!hit || !hit.label) return '';
-  // Trim very long directory labels so the HUD prompt stays crisp.
-  return hit.label.length > 26 ? hit.label.slice(0, 25) + '…' : hit.label;
-}
-
-// A glazed lift facing the main aisle (-X). Supports 2F buildings [1F, 2F]
-// AND multi-storey skyscrapers [1F, 2F, Top Sky Floor N] with express travel.
-export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null, floorDirectory = null }) {
-  const hasSky = floors >= 3 && Number.isFinite(skyY) && skyY > RISE + 2.0;
-  const stops = [
-    { floor: 1, y: 0, ceilingH: RISE, label: lookupFloorLabel(floorDirectory, 1) || 'Sảnh Chính' },
-    { floor: 2, y: RISE, ceilingH: 4.35, label: lookupFloorLabel(floorDirectory, 2) || 'Tầng Lửng' },
-  ];
-  if (hasSky) {
-    stops.push({
-      floor: floors,
-      y: skyY,
-      ceilingH: 3.55,
-      label: lookupFloorLabel(floorDirectory, floors) || 'Đài Quan Sát',
-    });
-  }
-
-  const shaftTop = hasSky ? (skyY + 3.55) : 9.15;
+// A glazed lift facing the main aisle (-X). Every storey has a landing.
+export function buildLift({ box, solid, poster, accent, floors = 2, floorDirectory }) {
+  const hasSky = floors >= 3;
+  const stops = Array.from({ length: floors }, (_, i) => ({
+    floor: i + 1, y: floorElevation(i + 1),
+    ceilingH: i === 0 ? RISE : i === 1 ? 4.35 : 3.55,
+    label: floorDirectory?.[i]?.label || `Tầng ${i + 1}`,
+  }));
+  const shaftTop = stops.at(-1).y + stops.at(-1).ceilingH;
   const cabin = [];
   const panels = stops.map(() => []);
 
@@ -62,14 +46,16 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
       }
       // Sleek vertical glowing guide rails inside the express shaft
       box(8.62, extMidY, s * 1.94, 0.06, extH, 0.06, accent, 'glow');
-      // Sky floor landing cheek trim (skyY .. shaftTop)
-      const skyMid = skyY + 3.55 / 2;
-      box(4.4, skyMid, 1.93 * s, 0.31, 3.55, 1.36, WALNUT, 'wood');
-      box(4.21, skyMid, 2.5 * s, 0.07, 3.55, 0.07, BRASS, 'metal');
-      box(4.24, skyMid, 1.32 * s, 0.07, 3.55, 0.07, BRASS, 'metal');
+      box(4.4, extMidY, 1.93 * s, 0.31, extH, 1.36, WALNUT, 'wood');
+      box(4.21, extMidY, 2.5 * s, 0.07, extH, 0.07, BRASS, 'metal');
+      box(4.24, extMidY, 1.32 * s, 0.07, extH, 0.07, BRASS, 'metal');
     }
 
     // Moving cabin side walls, handrails, lighting
+    // Inner door leaves ride with the car between the fixed landing doors.
+    car(4.55, 1.47, s * .63, .072, 2.93, 1.26, 0x879aab, 'metal', s);
+    car(4.6, 1.47, s * .065, .035, 2.93, .038, BRASS, 'metal', s);
+    car(4.6, 1.47, s * 1.09, .035, 2.73, .034, 0xffe4b0, 'glow', s);
     car(6.62, 1.49, s * 1.96, 4.14, 3, 0.05, 0xaae7ee, 'glass');
     car(6.62, 1.02, s * 1.88, 4.11, 0.062, 0.09, BRASS, 'metal');
     car(6.62, 0.12, s * 1.91, 4.11, 0.24, 0.08, STEEL, 'metal');
@@ -80,9 +66,7 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
   solid(8.76, 0, 0.22, 4.22, shaftTop);
   box(8.76, shaftTop / 2, 0, 0.21, shaftTop, 4.22, STEEL, 'metal');
   if (hasSky) {
-    // Express shaft rear architectural glow strip + sky-floor collar
     box(8.6, 9.15 + (shaftTop - 9.15) / 2, 0, 0.04, shaftTop - 9.15, 0.12, accent, 'glow');
-    box(6.6, skyY - 0.12, 0, 4.44, 0.24, 4.34, STEEL, 'metal');
     box(6.6, shaftTop + 0.08, 0, 4.5, 0.18, 4.38, STEEL, 'metal');
   }
 
@@ -96,8 +80,11 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
   car(8.56, 1.5, 0, 0.06, 2.78, 2.82, 0xa5c4ce, 'metal');
   car(8.49, 1.02, 0, 0.08, 0.07, 3.84, BRASS, 'metal');
   car(8.5, 1.57, -1.61, 0.14, 0.74, 0.29, STEEL, 'metal');
-  const btnYs = hasSky ? [1.38, 1.57, 1.76] : [1.46, 1.68];
-  for (const by of btnYs) car(8.42, by, -1.61, 0.04, 0.1, 0.1, accent, 'glow');
+  const cols = Math.ceil(floors / 7);
+  for (let i = 0; i < floors; i++) {
+    const by = 1.31 + Math.floor(i / cols) * 0.085;
+    car(8.42, by, -1.61 + (i % cols - (cols - 1) / 2) * 0.065, 0.04, 0.05, 0.045, accent, 'glow');
+  }
 
   // Landing frames, call buttons, and sliding door panels at every stop
   stops.forEach((st, idx) => {
@@ -147,7 +134,13 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
     contains,
     snapToFloor,
     get riding() { return riding; },
+    get open() { return open === 1 && !lift.busy; },
     get currentFloor() { return stops[stopIdx].floor; },
+    get passingFloor() {
+      let i = 0;
+      while (i + 1 < stops.length && lift.y >= (stops[i].y + stops[i + 1].y) / 2) i++;
+      return i + 1;
+    },
     get destination() { return stops[targetIdx].floor; },
   };
 
@@ -170,8 +163,8 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
   function computeDuration(y0, y1) {
     const dist = Math.abs(y1 - y0);
     if (dist < 0.01) return 0.5;
-    // Snappy ~2.0s for 1F<->2F, exhilarating ~3.0-3.6s express ride up to 26F-28F!
-    return Math.max(1.85, Math.min(3.75, 1.85 + Math.pow(dist / 100, 0.72) * 1.65));
+    // A short ride takes at least 2.5s so the quintic easing doesn't jerk the camera.
+    return Math.max(2.5, Math.min(6, 2.25 + dist / 30));
   }
 
   function prompt(x, y, z) {
@@ -184,20 +177,23 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
       return `[E] Gọi thang máy · Tầng ${hereStop.floor}/${floors}`;
     }
     if (x >= 5) {
-      const nextStop = stops[(stopIdx + 1) % stops.length];
-      const dir = nextStop.floor > hereStop.floor ? 'lên' : 'xuống';
-      const suffix = nextStop.label ? ` (${nextStop.label})` : '';
-      return `[E] Thang máy ${dir} Tầng ${nextStop.floor}/${floors}${suffix}`;
+      if (floors === 2) return stopIdx === 0 ? '[E] Lên tầng 2' : '[E] Xuống tầng 1';
+      return `[E] Thang máy · Chọn tầng (${hereStop.floor}/${floors})`;
     }
     return null;
   }
 
-  function interact(x, y, z) {
+  function interact(x, y, z, destination) {
     if (!prompt(x, y, z)) return false;
     const hereIdx = nearestStop(y);
     if (hereIdx < 0) return false;
-    riding = x >= 5 && open === 1 && hereIdx === stopIdx;
-    targetIdx = riding ? (stopIdx + 1) % stops.length : hereIdx;
+    const boarded = x >= 5 && open === 1 && hereIdx === stopIdx;
+    if (destination != null && (!boarded || !Number.isInteger(destination) ||
+        destination < 1 || destination > floors || destination === hereIdx + 1)) return false;
+    riding = boarded;
+    // Preserve the quick 1 → 2 → lookout → lobby route for callers without a selector.
+    const express = stopIdx === 0 ? 1 : stopIdx === 1 && hasSky ? floors - 1 : 0;
+    targetIdx = riding ? (destination == null ? express : destination - 1) : hereIdx;
     fromY = lift.y;
     toY = stops[targetIdx].y;
     travelDur = computeDuration(fromY, toY);
@@ -208,7 +204,9 @@ export function buildLift({ box, solid, poster, accent, floors = 2, skyY = null,
 
   function syncMatrices(meshes) {
     for (const a of cabin) {
-      meshes[a.style].instanceMatrix.array[a.index * 16 + 13] = a.y + lift.y;
+      const data = meshes[a.style].instanceMatrix.array;
+      data[a.index * 16 + 13] = a.y + lift.y;
+      if (a.sign) data[a.index * 16 + 14] = a.z + a.sign * lift.gap;
     }
     for (let i = 0; i < panels.length; i++) {
       const g = i === stopIdx ? lift.gap : 0;

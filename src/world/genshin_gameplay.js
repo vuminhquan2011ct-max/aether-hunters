@@ -499,6 +499,7 @@ export function createGenshinGameplay(ctx) {
     addXp,
     spawnDmg,
     onAoEDamage,
+    onExplorationChange,
   } = ctx || {};
 
   let disposed = false;
@@ -1392,6 +1393,58 @@ export function createGenshinGameplay(ctx) {
   /* --------------------------------------------------------------------------
    * G. PROGRESS & QA HELPERS
    * -------------------------------------------------------------------------- */
+  // Player HP, ATK, crystals and XP are already part of the adventure save.
+  // Restore object states directly so loading never grants a second reward.
+  function snapshot() {
+    return {
+      chests: chests.filter(c => c.opened).map(c => c.id),
+      oculi: oculi.filter(o => o.collected).map(o => o.id),
+      spirits: Object.fromEntries(seelies.map(s => [s.id,s.wpIdx - (s.moving ? 1 : 0)])),
+      statueLvl,
+    };
+  }
+
+  function validate(data) {
+    const known = (ids, items) => Array.isArray(ids) && ids.length <= items.length &&
+      new Set(ids).size === ids.length && ids.every(id => items.some(item => item.id === id));
+    if (!known(data?.chests,chests) || !known(data?.oculi,oculi)) return false;
+    if (!Number.isInteger(data.statueLvl) || data.statueLvl < 1 || data.statueLvl > MAX_STATUE_LVL ||
+        (data.statueLvl-1)*OCULI_PER_STATUE_LVL > data.oculi.length) return false;
+    return seelies.every(s => {
+      const step = data.spirits?.[s.id];
+      if (!Number.isInteger(step) || step < 0 || step >= s.waypoints.length) return false;
+      return step === s.waypoints.length-1 ||
+        !chests.some(c => c.seelieIdx === s.idx && data.chests.includes(c.id));
+    });
+  }
+
+  function restore(data) {
+    if (disposed || !validate(data)) return false;
+    chestsOpened = data.chests.length;
+    oculiFound = data.oculi.length;
+    statueLvl = data.statueLvl;
+    oculiOffered = (statueLvl-1)*OCULI_PER_STATUE_LVL;
+    seeliesHome = 0;
+    for (const s of seelies) {
+      s.wpIdx = data.spirits[s.id];
+      s.moving = false;
+      s.home = s.wpIdx === s.waypoints.length-1;
+      if (s.home) seeliesHome++;
+      const wp = s.waypoints[s.wpIdx];
+      s.x = wp.x; s.z = wp.z; s.y = wp.y + (s.home ? 1.82 : s.wpIdx ? 1.55 : 1.45);
+      seelieCourtInst.setColorAt(s.idx, _col.setHex(s.home ? 0x88f8ff : 0xb8c4d8));
+    }
+    seelieCourtInst.instanceColor.needsUpdate = true;
+    for (const chest of chests) {
+      chest.opened = data.chests.includes(chest.id);
+      chest.openP = chest.opened ? 1 : 0;
+      chest.locked = chest.seelieIdx >= 0 && !seelies[chest.seelieIdx].home;
+    }
+    for (const o of oculi) o.collected = data.oculi.includes(o.id);
+    update(0,simTime);
+    return true;
+  }
+
   function getProgress() {
     return {
       chestsOpened,
@@ -1544,7 +1597,7 @@ export function createGenshinGameplay(ctx) {
 
     // 3. Animate & Auto-Collect 10 Floating Aetherculus
     let oculusActive = 0;
-    const hasPlayer = !!(P && P.pos && !P.dead);
+    const hasPlayer = dt > 0 && !!(P && P.pos && !P.dead);
     const px = hasPlayer ? P.pos.x : 0;
     const py = hasPlayer ? P.pos.y + 1.0 : 0;
     const pz = hasPlayer ? P.pos.z : 0;
@@ -1574,6 +1627,7 @@ export function createGenshinGameplay(ctx) {
           safeBurst(o.x, o.y, o.z, 26, 0x7ce8ff, 6.8, 2.2);
           safeBurst(o.x, o.y, o.z, 16, 0xffe07a, 5.4, 2.0);
           const msg = '✦ NHẶT TINH HẠCH AETHER (' + oculiFound + '/' + oculi.length + ') · +10 Max HP · +55 XP!';
+          onExplorationChange?.();
           if (typeof toast === 'function') toast(msg);
           if (typeof logMsg === 'function') logMsg(msg);
           continue;
@@ -1656,6 +1710,7 @@ export function createGenshinGameplay(ctx) {
               if (typeof toast === 'function') toast(sMsg);
               if (typeof logMsg === 'function') logMsg(sMsg);
             }
+            onExplorationChange?.();
           } else {
             s.x += (dx / dist) * step;
             s.y += (dy / dist) * step;
@@ -1793,6 +1848,7 @@ export function createGenshinGameplay(ctx) {
     getUpdraftForce,
     triggerPlungeImpact,
     getProgress,
+    snapshot, validate, restore,
     getNearestChest,
     getNearestOculus,
     getStats,

@@ -1909,7 +1909,7 @@ export function createFlightFX(ctx = {}) {
    * -------------------------------------------------------------------------- */
 
   function onTakeoff(pos) {
-    if (disposed) return;
+    if (disposed || (P && P.winglessFlight)) return;
     resolveOrigin(pos, _takeoffOrigin);
 
     // Kick dramatic spring unfurl bounce on wings
@@ -1980,7 +1980,7 @@ export function createFlightFX(ctx = {}) {
   }
 
   function onLand(pos) {
-    if (disposed) return;
+    if (disposed || (P && P.winglessFlight)) return;
     resolveOrigin(pos, _curHeroPos);
 
     // Gently pull wing unfurl spring inward for crisp fold-away
@@ -2011,7 +2011,7 @@ export function createFlightFX(ctx = {}) {
   }
 
   function onBoostStart(pos, dir) {
-    if (disposed) return;
+    if (disposed || (P && P.winglessFlight)) return;
     resolveOrigin(pos, _machOrigin);
 
     // Determine exact 3D boost flight direction with safe fallbacks
@@ -2092,6 +2092,44 @@ export function createFlightFX(ctx = {}) {
 
   function update(dtIn, tIn, state) {
     if (disposed) return;
+
+    const wingless = !!(state?.wingless || P?.winglessFlight);
+    if (wingless) {
+      unfurlVal = 0;
+      unfurlVel = 0;
+      wingAlpha = 0;
+      prevFlying = false;
+      takeoffTimer = -1;
+      machTimer = -1;
+      featherSpawnAcc = 0;
+      needleSpawnAcc = 0;
+
+      wingRig.visible = false;
+      spineCoreMesh.visible = false;
+      leftWingMesh.visible = false;
+      rightWingMesh.visible = false;
+      takeoffRuneMesh.visible = false;
+      takeoffSpiralMesh.visible = false;
+      machRingMesh.visible = false;
+
+      if (leftRibbon.count > 0 || leftRibbon.mesh.visible) resetRibbon(leftRibbon);
+      if (rightRibbon.count > 0 || rightRibbon.mesh.visible) resetRibbon(rightRibbon);
+      ribbonMat.uniforms.uAlpha.value = 0;
+
+      if (feathersActiveCount > 0 || featherInst.visible) {
+        fAlive.fill(0);
+        feathersActiveCount = 0;
+        featherInst.count = 0;
+        featherInst.visible = false;
+      }
+      if (needlesActiveCount > 0 || needleInst.visible) {
+        nAlive.fill(0);
+        needlesActiveCount = 0;
+        needleInst.count = 0;
+        needleInst.visible = false;
+      }
+      return;
+    }
 
     const dt = clamp(safeNum(dtIn, 0.016), 0, 0.1);
     simTime = Number.isFinite(tIn) ? tIn : (simTime + dt);

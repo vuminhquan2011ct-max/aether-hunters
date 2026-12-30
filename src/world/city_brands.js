@@ -5,6 +5,14 @@
 export const PODIUM_1F_H = 5.6;
 export const PODIUM_2F_H = 11.0;
 export const UPPER_FLOOR_H = 4.0;
+export const RISE = 4.8;
+
+// Elevation above the lobby finish. The façade uses the same datums for slab edges.
+export function floorElevation(floor) {
+  if (floor <= 1) return 0;
+  if (floor === 2) return RISE;
+  return PODIUM_2F_H + (floor - 3) * UPPER_FLOOR_H;
+}
 export const ROOF_CAP_H = 1.6;
 
 const NL = '\n';
@@ -661,43 +669,18 @@ const FLOOR_DIR_TEMPLATES = {
   },
 };
 
-function buildFloorDirectory(catKey, floors) {
+export function buildFloorDirectory(catKey, floors) {
   const tpl = FLOOR_DIR_TEMPLATES[catKey] || FLOOR_DIR_TEMPLATES.cafe;
-  if (floors <= 1) {
-    return [{ floor: 1, label: tpl.f1 }];
+  const out = [{ floor: 1, label: tpl.f1 }];
+  if (floors >= 2) out.push({ floor: 2, label: tpl.f2 });
+  // Group related departments on consecutive levels so the lobby sign can show ranges.
+  const count = floors - 3;
+  const departments = Math.min(count, tpl.mid.length);
+  for (let floor = 3; floor < floors; floor++) {
+    const department = Math.floor((floor - 3) * departments / count);
+    out.push({ floor, label: tpl.mid[department], department });
   }
-  if (floors === 2) {
-    return [
-      { floor: 1, label: tpl.f1 },
-      { floor: 2, label: tpl.f2 },
-    ];
-  }
-  if (floors <= 6) {
-    const out = [
-      { floor: 1, label: tpl.f1 },
-      { floor: 2, label: tpl.f2 },
-    ];
-    for (let f = 3; f < floors; f++) {
-      out.push({ floor: f, label: tpl.mid[(f - 3) % tpl.mid.length] });
-    }
-    out.push({ floor: floors, label: tpl.top });
-    return out;
-  }
-  // 7F..28F: 1F, 2F, 3-4 representative mid floors, and top floor NF
-  const out = [
-    { floor: 1, label: tpl.f1 },
-    { floor: 2, label: tpl.f2 },
-  ];
-  const marks = floors >= 16 ? [0.28, 0.52, 0.74, 0.9] : [0.35, 0.65, 0.86];
-  let prev = 2;
-  for (let i = 0; i < marks.length; i++) {
-    const f = Math.max(prev + 1, Math.min(floors - 1, Math.round(floors * marks[i])));
-    if (f > prev && f < floors) {
-      out.push({ floor: f, label: tpl.mid[i % tpl.mid.length] });
-      prev = f;
-    }
-  }
-  out.push({ floor: floors, label: tpl.top });
+  if (floors >= 3) out.push({ floor: floors, label: tpl.top });
   return out;
 }
 
@@ -1359,6 +1342,119 @@ export function assignUniqueBrands(towers, seed = 90210) {
   };
 }
 
+/* ---------- Category Luxury Anime Signboard Themes (All 20 Categories) ---------- */
+
+const CATEGORY_SIGN_THEMES = {
+  cafe:       { bg0: '#24140d', bg1: '#3b2114', bg2: '#1b0f0a', bevelHi: '#ffe0a8', bevelLo: '#6e4226', style: 'artisan',     subBg: 'rgba(20,10,6,0.52)' },
+  bakery:     { bg0: '#2b190c', bg1: '#4a2b12', bg2: '#221308', bevelHi: '#ffe59e', bevelLo: '#8a5220', style: 'artisan',     subBg: 'rgba(28,15,6,0.54)' },
+  patisserie: { bg0: '#2d1425', bg1: '#4e213e', bg2: '#211022', bevelHi: '#ffd2ec', bevelLo: '#874268', style: 'artisan',     subBg: 'rgba(28,10,22,0.52)' },
+  ramen:      { bg0: '#240c0c', bg1: '#421612', bg2: '#190a0c', bevelHi: '#ffc478', bevelLo: '#7a2418', style: 'traditional', subBg: 'rgba(24,8,8,0.56)' },
+  izakaya:    { bg0: '#1c101c', bg1: '#381920', bg2: '#140c16', bevelHi: '#ffd088', bevelLo: '#7c2b22', style: 'traditional', subBg: 'rgba(20,9,14,0.56)' },
+  dojo:       { bg0: '#1d1310', bg1: '#361f18', bg2: '#150f0d', bevelHi: '#f4d082', bevelLo: '#6b281c', style: 'traditional', subBg: 'rgba(18,10,8,0.58)' },
+  hotel:      { bg0: '#0e1628', bg1: '#1d2b48', bg2: '#111829', bevelHi: '#fce29c', bevelLo: '#8c6b2d', style: 'luxury',      subBg: 'rgba(8,14,26,0.58)' },
+  bank:       { bg0: '#101824', bg1: '#212d3d', bg2: '#141a24', bevelHi: '#f5d47a', bevelLo: '#7c622b', style: 'luxury',      subBg: 'rgba(10,14,22,0.58)' },
+  jewelry:    { bg0: '#0a0d1d', bg1: '#191d3b', bg2: '#0f1229', bevelHi: '#ffebb0', bevelLo: '#9e7c36', style: 'luxury',      subBg: 'rgba(8,10,24,0.62)' },
+  fashion:    { bg0: '#191322', bg1: '#31213d', bg2: '#14101c', bevelHi: '#f8d8a2', bevelLo: '#7a5a68', style: 'luxury',      subBg: 'rgba(16,10,22,0.56)' },
+  clinic:     { bg0: '#092229', bg1: '#123d46', bg2: '#0a1f28', bevelHi: '#9efbe6', bevelLo: '#1e6e72', style: 'medical',     subBg: 'rgba(6,24,30,0.56)' },
+  tech:       { bg0: '#081529', bg1: '#102b4d', bg2: '#09162e', bevelHi: '#92f8ff', bevelLo: '#22598a', style: 'tech',        subBg: 'rgba(6,16,32,0.60)' },
+  media:      { bg0: '#131330', bg1: '#242052', bg2: '#10142e', bevelHi: '#94ecff', bevelLo: '#5a3c8c', style: 'tech',        subBg: 'rgba(10,10,30,0.58)' },
+  cinema:     { bg0: '#240d1e', bg1: '#3e1634', bg2: '#17112c', bevelHi: '#ffe282', bevelLo: '#8c5a20', style: 'neon',        subBg: 'rgba(20,8,20,0.58)' },
+  arcade:     { bg0: '#150d34', bg1: '#2e1658', bg2: '#10173e', bevelHi: '#8cf8ff', bevelLo: '#8a248c', style: 'neon',        subBg: 'rgba(14,8,34,0.60)' },
+  karaoke:    { bg0: '#180b32', bg1: '#3a1352', bg2: '#121238', bevelHi: '#ff96f0', bevelLo: '#802294', style: 'neon',        subBg: 'rgba(18,8,36,0.60)' },
+  florist:    { bg0: '#0d2219', bg1: '#1a3e2c', bg2: '#0f241c', bevelHi: '#b6f7cf', bevelLo: '#327550', style: 'botanical',   subBg: 'rgba(8,24,16,0.54)' },
+  bookstore:  { bg0: '#1c1813', bg1: '#30271e', bg2: '#171c22', bevelHi: '#f4d99e', bevelLo: '#6b5336', style: 'artisan',     subBg: 'rgba(16,14,10,0.56)' },
+  vinyl:      { bg0: '#181326', bg1: '#2d2042', bg2: '#141224', bevelHi: '#ffd28e', bevelLo: '#6a468c', style: 'neon',        subBg: 'rgba(14,10,24,0.58)' },
+  gallery:    { bg0: '#161924', bg1: '#282d40', bg2: '#141722', bevelHi: '#f2dba2', bevelLo: '#5a627a', style: 'luxury',      subBg: 'rgba(12,14,22,0.56)' },
+};
+
+function getSignTheme(category) {
+  return CATEGORY_SIGN_THEMES[category] || CATEGORY_SIGN_THEMES.cafe;
+}
+
+function drawRoundedRectPath(g, x, y, w, h, rad) {
+  const r = Math.min(rad, w * 0.5, h * 0.5);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.lineTo(x + w - r, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r);
+  g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r);
+  g.quadraticCurveTo(x, y, x + r, y);
+  g.closePath();
+}
+
+function drawCornerBrackets(g, x, y, w, h, len, color, lw) {
+  g.save();
+  g.strokeStyle = color;
+  g.lineWidth = lw;
+  g.lineCap = 'square';
+  g.beginPath();
+  // Top-left
+  g.moveTo(x, y + len); g.lineTo(x, y); g.lineTo(x + len, y);
+  // Top-right
+  g.moveTo(x + w - len, y); g.lineTo(x + w, y); g.lineTo(x + w, y + len);
+  // Bottom-left
+  g.moveTo(x, y + h - len); g.lineTo(x, y + h); g.lineTo(x + len, y + h);
+  // Bottom-right
+  g.moveTo(x + w - len, y + h); g.lineTo(x + w, y + h); g.lineTo(x + w, y + h - len);
+  g.stroke();
+  g.restore();
+}
+
+function drawGlassSheen(g, x, y, w, h, alpha = 0.11) {
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  // Crisp diagonal glossy reflection band
+  const sheen = g.createLinearGradient(x, y, x + w * 0.65, y + h);
+  sheen.addColorStop(0, `rgba(255,255,255,${(alpha * 1.45).toFixed(3)})`);
+  sheen.addColorStop(0.32, `rgba(255,255,255,${(alpha * 0.45).toFixed(3)})`);
+  sheen.addColorStop(0.33, 'rgba(255,255,255,0)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sheen;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + w * 0.56, y);
+  g.lineTo(x + w * 0.28, y + h);
+  g.lineTo(x, y + h);
+  g.closePath();
+  g.fill();
+
+  // Secondary thin crystal glint stripe
+  g.fillStyle = `rgba(255,255,255,${(alpha * 0.65).toFixed(3)})`;
+  g.beginPath();
+  g.moveTo(x + w * 0.62, y);
+  g.lineTo(x + w * 0.68, y);
+  g.lineTo(x + w * 0.42, y + h);
+  g.lineTo(x + w * 0.36, y + h);
+  g.closePath();
+  g.fill();
+
+  // Subtle top lip highlight
+  g.fillStyle = `rgba(255,255,255,${(alpha * 1.6).toFixed(3)})`;
+  g.fillRect(x, y, w, Math.max(1.2, h * 0.035));
+  g.restore();
+}
+
+function drawCrispText(g, text, x, y, fillColor, shadowOffset = 1.6, strokeWidth = 0) {
+  g.save();
+  g.fillStyle = 'rgba(4, 6, 14, 0.90)';
+  g.fillText(text, x + shadowOffset * 0.45, y + shadowOffset);
+  if (strokeWidth > 0) {
+    g.strokeStyle = 'rgba(5, 8, 18, 0.85)';
+    g.lineWidth = strokeWidth;
+    g.lineJoin = 'round';
+    g.strokeText(text, x, y);
+  }
+  g.fillStyle = fillColor;
+  g.fillText(text, x, y);
+  g.restore();
+}
+
 /* ---------- Custom Vector Category Emblems (All 20 Categories) ---------- */
 
 export function drawCategoryEmblem(g, category, cx, cy, r, accentColor, lightColor = '#fff7e6') {
@@ -1372,297 +1468,472 @@ export function drawCategoryEmblem(g, category, cx, cy, r, accentColor, lightCol
 
   switch (category) {
     case 'cafe': {
-      // Espresso cup + saucer + steam curls
+      // Sculpted espresso cup + saucer + crema highlight + graceful rising steam curls
       g.beginPath();
-      g.moveTo(-r * 0.52, -r * 0.1);
-      g.lineTo(r * 0.36, -r * 0.1);
-      g.lineTo(r * 0.28, r * 0.48);
-      g.lineTo(-r * 0.44, r * 0.48);
+      g.moveTo(-r * 0.54, -r * 0.12);
+      g.lineTo(r * 0.36, -r * 0.12);
+      g.quadraticCurveTo(r * 0.34, r * 0.46, r * 0.18, r * 0.52);
+      g.lineTo(-r * 0.36, r * 0.52);
+      g.quadraticCurveTo(-r * 0.52, r * 0.46, -r * 0.54, -r * 0.12);
       g.closePath();
       g.fill();
-      g.beginPath();
-      g.arc(r * 0.38, r * 0.16, r * 0.2, -Math.PI * 0.48, Math.PI * 0.48);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(-r * 0.64, r * 0.62);
-      g.lineTo(r * 0.56, r * 0.62);
-      g.stroke();
+      // Crema highlight rim
       g.strokeStyle = lightColor;
-      for (const sx of [-r * 0.24, r * 0.06]) {
+      g.lineWidth = Math.max(1.2, r * 0.09);
+      g.beginPath();
+      g.moveTo(-r * 0.44, -r * 0.02);
+      g.lineTo(r * 0.26, -r * 0.02);
+      g.stroke();
+      // Cup handle + saucer
+      g.strokeStyle = accentColor;
+      g.lineWidth = Math.max(1.5, r * 0.12);
+      g.beginPath();
+      g.arc(r * 0.36, r * 0.16, r * 0.22, -Math.PI * 0.48, Math.PI * 0.48);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-r * 0.66, r * 0.64);
+      g.quadraticCurveTo(-r * 0.08, r * 0.74, r * 0.54, r * 0.64);
+      g.stroke();
+      // Double rising steam curls
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.2, r * 0.09);
+      for (const sx of [-r * 0.26, r * 0.05]) {
         g.beginPath();
-        g.moveTo(sx, -r * 0.28);
-        g.quadraticCurveTo(sx - r * 0.12, -r * 0.5, sx + r * 0.04, -r * 0.72);
+        g.moveTo(sx, -r * 0.26);
+        g.bezierCurveTo(sx - r * 0.16, -r * 0.44, sx + r * 0.16, -r * 0.56, sx - r * 0.02, -r * 0.76);
         g.stroke();
       }
       break;
     }
     case 'ramen': {
-      // Steaming ramen bowl + chopsticks
+      // Ornate steaming ramen bowl + wavy rim + crossed chopsticks + rising steam
       g.beginPath();
-      g.arc(0, r * 0.08, r * 0.62, 0, Math.PI);
+      g.arc(0, r * 0.06, r * 0.62, 0, Math.PI);
       g.closePath();
       g.fill();
-      g.fillRect(-r * 0.28, r * 0.62, r * 0.56, r * 0.14);
-      g.strokeStyle = lightColor;
-      g.beginPath();
-      g.moveTo(-r * 0.58, -r * 0.28);
-      g.lineTo(r * 0.62, -r * 0.55);
-      g.moveTo(-r * 0.54, -r * 0.12);
-      g.lineTo(r * 0.62, -r * 0.28);
-      g.stroke();
-      break;
-    }
-    case 'bakery': {
-      // Golden croissant arc with crisp scoring
-      g.beginPath();
-      g.arc(0, r * 0.18, r * 0.56, Math.PI * 1.12, Math.PI * 1.88);
-      g.quadraticCurveTo(r * 0.72, r * 0.34, r * 0.42, r * 0.5);
-      g.quadraticCurveTo(0, r * 0.05, -r * 0.42, r * 0.5);
-      g.quadraticCurveTo(-r * 0.72, r * 0.34, -r * 0.52, -r * 0.03);
-      g.closePath();
-      g.fill();
+      g.fillRect(-r * 0.30, r * 0.62, r * 0.60, r * 0.15);
+      // Decorative light rim band on bowl
       g.strokeStyle = lightColor;
       g.lineWidth = Math.max(1.2, r * 0.09);
-      for (const ang of [-0.35, 0, 0.35]) {
+      g.beginPath();
+      g.moveTo(-r * 0.52, r * 0.22);
+      g.lineTo(r * 0.52, r * 0.22);
+      g.stroke();
+      // Crossed chopsticks + steam wisps
+      g.beginPath();
+      g.moveTo(-r * 0.62, -r * 0.24);
+      g.lineTo(r * 0.64, -r * 0.56);
+      g.moveTo(-r * 0.58, -r * 0.08);
+      g.lineTo(r * 0.64, -r * 0.28);
+      g.stroke();
+      g.strokeStyle = accentColor;
+      for (const sx of [-r * 0.22, r * 0.12]) {
         g.beginPath();
-        g.moveTo(Math.sin(ang) * r * 0.42, -r * 0.34);
-        g.lineTo(Math.sin(ang) * r * 0.28, r * 0.14);
+        g.moveTo(sx, -r * 0.34);
+        g.quadraticCurveTo(sx - r * 0.12, -r * 0.54, sx + r * 0.06, -r * 0.74);
         g.stroke();
       }
       break;
     }
-    case 'patisserie': {
-      // Layered cake slice + cherry on top
+    case 'bakery': {
+      // Sculpted golden croissant arc + crisp scoring + twin crossed wheat sprigs
       g.beginPath();
-      g.moveTo(-r * 0.58, r * 0.55);
-      g.lineTo(r * 0.62, r * 0.55);
-      g.lineTo(r * 0.62, -r * 0.12);
-      g.lineTo(-r * 0.58, -r * 0.46);
+      g.arc(0, r * 0.22, r * 0.58, Math.PI * 1.12, Math.PI * 1.88);
+      g.quadraticCurveTo(r * 0.74, r * 0.38, r * 0.44, r * 0.54);
+      g.quadraticCurveTo(0, r * 0.08, -r * 0.44, r * 0.54);
+      g.quadraticCurveTo(-r * 0.74, r * 0.38, -r * 0.54, 0.0);
       g.closePath();
       g.fill();
       g.strokeStyle = lightColor;
-      g.beginPath();
-      g.moveTo(-r * 0.54, r * 0.12);
-      g.lineTo(r * 0.58, r * 0.22);
-      g.stroke();
+      g.lineWidth = Math.max(1.2, r * 0.09);
+      for (const ang of [-0.38, 0, 0.38]) {
+        g.beginPath();
+        g.moveTo(Math.sin(ang) * r * 0.42, -r * 0.32);
+        g.lineTo(Math.sin(ang) * r * 0.26, r * 0.16);
+        g.stroke();
+      }
+      // Twin golden wheat-ear accents crowning the croissant
       g.fillStyle = lightColor;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(s * r * 0.24, -r * 0.58, r * 0.14, r * 0.07, s * -0.5, 0, Math.PI * 2);
+        g.fill();
+      }
       g.beginPath();
-      g.arc(-r * 0.1, -r * 0.52, r * 0.18, 0, Math.PI * 2);
+      g.arc(0, -r * 0.68, r * 0.08, 0, Math.PI * 2);
       g.fill();
       break;
     }
-    case 'izakaya': {
-      // Traditional ribbed chochin lantern
+    case 'patisserie': {
+      // Layered French cake slice + scalloped frosting + ruby cherry + sparkle
       g.beginPath();
-      g.ellipse(0, 0, r * 0.44, r * 0.58, 0, 0, Math.PI * 2);
+      g.moveTo(-r * 0.58, r * 0.56);
+      g.lineTo(r * 0.62, r * 0.56);
+      g.lineTo(r * 0.62, -r * 0.10);
+      g.lineTo(-r * 0.58, -r * 0.44);
+      g.closePath();
       g.fill();
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.3, r * 0.10);
+      g.beginPath();
+      g.moveTo(-r * 0.54, r * 0.10);
+      g.lineTo(r * 0.58, r * 0.20);
+      g.moveTo(-r * 0.54, r * 0.34);
+      g.lineTo(r * 0.58, r * 0.40);
+      g.stroke();
+      // Cream swirl & glossy cherry
       g.fillStyle = lightColor;
-      g.fillRect(-r * 0.26, -r * 0.68, r * 0.52, r * 0.14);
-      g.fillRect(-r * 0.22, r * 0.54, r * 0.44, r * 0.12);
-      g.strokeStyle = 'rgba(20,10,12,0.55)';
+      g.beginPath();
+      g.arc(-r * 0.10, -r * 0.50, r * 0.19, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = accentColor;
+      g.beginPath();
+      g.moveTo(-r * 0.06, -r * 0.66);
+      g.quadraticCurveTo(r * 0.14, -r * 0.80, r * 0.22, -r * 0.66);
+      g.stroke();
+      break;
+    }
+    case 'izakaya': {
+      // Glowing ribbed chochin lantern + inner warm core + lacquer caps + tassel
+      g.beginPath();
+      g.ellipse(0, -r * 0.02, r * 0.46, r * 0.56, 0, 0, Math.PI * 2);
+      g.fill();
+      // Subtle luminous center core
+      g.fillStyle = lightColor;
+      g.globalAlpha = 0.38;
+      g.beginPath();
+      g.ellipse(0, -r * 0.02, r * 0.22, r * 0.36, 0, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1.0;
+      // Top & bottom lacquer caps + hanging bail & tassel
+      g.fillStyle = lightColor;
+      g.fillRect(-r * 0.28, -r * 0.68, r * 0.56, r * 0.14);
+      g.fillRect(-r * 0.24, r * 0.50, r * 0.48, r * 0.12);
+      g.strokeStyle = lightColor;
       g.lineWidth = Math.max(1.1, r * 0.08);
-      for (const ry of [-r * 0.22, 0, r * 0.22]) {
+      g.beginPath();
+      g.moveTo(0, r * 0.62);
+      g.lineTo(0, r * 0.78);
+      g.stroke();
+      g.strokeStyle = 'rgba(18,8,10,0.60)';
+      for (const ry of [-r * 0.24, -r * 0.02, r * 0.20]) {
         g.beginPath();
-        g.moveTo(-r * 0.42, ry);
-        g.lineTo(r * 0.42, ry);
+        g.moveTo(-r * 0.44, ry);
+        g.lineTo(r * 0.44, ry);
         g.stroke();
       }
       break;
     }
     case 'hotel': {
-      // Royal 3-peak crown + star crest
+      // Royal 3-peak gilded crown + jewel tips + 4-point star crest above
       g.beginPath();
-      g.moveTo(-r * 0.6, r * 0.48);
-      g.lineTo(-r * 0.66, -r * 0.24);
-      g.lineTo(-r * 0.26, r * 0.08);
-      g.lineTo(0, -r * 0.56);
-      g.lineTo(r * 0.26, r * 0.08);
-      g.lineTo(r * 0.66, -r * 0.24);
-      g.lineTo(r * 0.6, r * 0.48);
+      g.moveTo(-r * 0.60, r * 0.48);
+      g.lineTo(-r * 0.68, -r * 0.18);
+      g.lineTo(-r * 0.26, r * 0.10);
+      g.lineTo(0, -r * 0.44);
+      g.lineTo(r * 0.26, r * 0.10);
+      g.lineTo(r * 0.68, -r * 0.18);
+      g.lineTo(r * 0.60, r * 0.48);
       g.closePath();
       g.fill();
       g.fillStyle = lightColor;
-      g.fillRect(-r * 0.6, r * 0.56, r * 1.2, r * 0.14);
+      g.fillRect(-r * 0.62, r * 0.55, r * 1.24, r * 0.15);
+      // Jewel pearls on crown tips + radiant star above center peak
+      for (const [jx, jy] of [[-r * 0.68, -r * 0.24], [0, -r * 0.50], [r * 0.68, -r * 0.24]]) {
+        g.beginPath();
+        g.arc(jx, jy, r * 0.09, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.1, r * 0.08);
+      g.beginPath();
+      g.moveTo(0, -r * 0.80); g.lineTo(0, -r * 0.60);
+      g.moveTo(-r * 0.10, -r * 0.70); g.lineTo(r * 0.10, -r * 0.70);
+      g.stroke();
       break;
     }
     case 'tech': {
-      // Hexagon chip + circuit traces
+      // Cyber circuit-diamond AI core with glowing traces & terminal nodes
       g.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-        const px = Math.cos(a) * r * 0.54;
-        const py = Math.sin(a) * r * 0.54;
-        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
-      }
+      g.moveTo(0, -r * 0.62);
+      g.lineTo(r * 0.62, 0);
+      g.lineTo(0, r * 0.62);
+      g.lineTo(-r * 0.62, 0);
       g.closePath();
       g.stroke();
-      g.beginPath();
-      g.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+      // Inner luminous diamond + core dot
+      g.fillStyle = accentColor;
+      g.globalAlpha = 0.28;
       g.fill();
+      g.globalAlpha = 1.0;
+      g.fillStyle = lightColor;
+      g.beginPath();
+      g.arc(0, 0, r * 0.20, 0, Math.PI * 2);
+      g.fill();
+      // 4 radiating circuit traces with node dots
+      g.strokeStyle = accentColor;
+      g.fillStyle = lightColor;
       for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
+        const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+        const x0 = Math.cos(a) * r * 0.42;
+        const y0 = Math.sin(a) * r * 0.42;
+        const x1 = Math.cos(a) * r * 0.74;
+        const y1 = Math.sin(a) * r * 0.74;
         g.beginPath();
-        g.moveTo(Math.cos(a) * r * 0.54, Math.sin(a) * r * 0.54);
-        g.lineTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78);
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
         g.stroke();
+        g.beginPath();
+        g.arc(x1, y1, r * 0.08, 0, Math.PI * 2);
+        g.fill();
       }
       break;
     }
     case 'bank': {
-      // Classical pediment + 3 pillars + base
+      // Classical marble pediment + inner gold dot + 3 fluted pillars + stepped plinth
       g.beginPath();
-      g.moveTo(-r * 0.68, -r * 0.2);
+      g.moveTo(-r * 0.70, -r * 0.18);
       g.lineTo(0, -r * 0.68);
-      g.lineTo(r * 0.68, -r * 0.2);
+      g.lineTo(r * 0.70, -r * 0.18);
       g.closePath();
       g.fill();
-      for (const px of [-r * 0.44, 0, r * 0.44]) {
-        g.fillRect(px - r * 0.1, -r * 0.12, r * 0.2, r * 0.56);
+      g.fillStyle = lightColor;
+      g.beginPath();
+      g.arc(0, -r * 0.36, r * 0.10, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = accentColor;
+      for (const px of [-r * 0.46, 0, r * 0.46]) {
+        g.fillRect(px - r * 0.11, -r * 0.10, r * 0.22, r * 0.56);
       }
       g.fillStyle = lightColor;
-      g.fillRect(-r * 0.68, r * 0.48, r * 1.36, r * 0.16);
+      g.fillRect(-r * 0.68, r * 0.48, r * 1.36, r * 0.11);
+      g.fillRect(-r * 0.76, r * 0.60, r * 1.52, r * 0.11);
       break;
     }
     case 'clinic': {
-      // Crisp glowing medical cross inside circular ring
+      // Crisp glowing medical cross inside double concentric halo rings
       g.beginPath();
-      g.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      g.arc(0, 0, r * 0.74, 0, Math.PI * 2);
       g.stroke();
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.0, r * 0.07);
+      g.globalAlpha = 0.6;
+      g.beginPath();
+      g.arc(0, 0, r * 0.58, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1.0;
       g.fillStyle = accentColor;
-      g.fillRect(-r * 0.16, -r * 0.48, r * 0.32, r * 0.96);
-      g.fillRect(-r * 0.48, -r * 0.16, r * 0.96, r * 0.32);
+      g.fillRect(-r * 0.17, -r * 0.48, r * 0.34, r * 0.96);
+      g.fillRect(-r * 0.48, -r * 0.17, r * 0.96, r * 0.34);
+      g.fillStyle = lightColor;
+      g.fillRect(-r * 0.07, -r * 0.34, r * 0.14, r * 0.68);
+      g.fillRect(-r * 0.34, -r * 0.07, r * 0.68, r * 0.14);
       break;
     }
     case 'cinema': {
-      // Film clapperboard + star
-      g.strokeRect(-r * 0.58, -r * 0.22, r * 1.16, r * 0.78);
-      g.fillRect(-r * 0.58, -r * 0.56, r * 1.16, r * 0.28);
-      g.fillStyle = lightColor;
-      for (let i = -1; i <= 1; i++) {
-        g.fillRect(i * r * 0.34 - r * 0.08, -r * 0.52, r * 0.14, r * 0.2);
-      }
+      // Sculpted cinema film reel with circular sprocket holes + strip tail + star glint
       g.beginPath();
-      g.moveTo(-r * 0.16, -r * 0.02);
-      g.lineTo(r * 0.26, r * 0.18);
-      g.lineTo(-r * 0.16, r * 0.38);
-      g.closePath();
+      g.arc(-r * 0.04, -r * 0.04, r * 0.64, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = accentColor;
+      g.globalAlpha = 0.24;
       g.fill();
+      g.globalAlpha = 1.0;
+      // 4 film reel sprocket holes
+      g.fillStyle = lightColor;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+        g.beginPath();
+        g.arc(-r * 0.04 + Math.cos(a) * r * 0.34, -r * 0.04 + Math.sin(a) * r * 0.34, r * 0.13, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = accentColor;
+      g.beginPath();
+      g.arc(-r * 0.04, -r * 0.04, r * 0.13, 0, Math.PI * 2);
+      g.fill();
+      // Flowing film strip tail
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.5, r * 0.12);
+      g.beginPath();
+      g.moveTo(r * 0.22, r * 0.56);
+      g.quadraticCurveTo(r * 0.56, r * 0.64, r * 0.72, r * 0.46);
+      g.stroke();
       break;
     }
     case 'arcade': {
-      // Retro neon gamepad
+      // Retro neon gamepad + D-pad + twin glowing buttons + upper power spark
       g.beginPath();
-      g.ellipse(-r * 0.34, r * 0.06, r * 0.32, r * 0.36, 0, 0, Math.PI * 2);
-      g.ellipse(r * 0.34, r * 0.06, r * 0.32, r * 0.36, 0, 0, Math.PI * 2);
-      g.fillRect(-r * 0.34, -r * 0.28, r * 0.68, r * 0.52);
+      g.ellipse(-r * 0.36, r * 0.10, r * 0.32, r * 0.36, 0, 0, Math.PI * 2);
+      g.ellipse(r * 0.36, r * 0.10, r * 0.32, r * 0.36, 0, 0, Math.PI * 2);
+      g.fillRect(-r * 0.36, -r * 0.24, r * 0.72, r * 0.52);
       g.fill();
       g.fillStyle = lightColor;
-      g.fillRect(-r * 0.44, -r * 0.02, r * 0.26, r * 0.09);
-      g.fillRect(-r * 0.355, -r * 0.105, r * 0.09, r * 0.26);
+      g.fillRect(-r * 0.46, r * 0.02, r * 0.26, r * 0.09);
+      g.fillRect(-r * 0.375, -r * 0.065, r * 0.09, r * 0.26);
       g.beginPath();
-      g.arc(r * 0.28, -r * 0.06, r * 0.08, 0, Math.PI * 2);
-      g.arc(r * 0.44, r * 0.08, r * 0.08, 0, Math.PI * 2);
+      g.arc(r * 0.28, -r * 0.02, r * 0.09, 0, Math.PI * 2);
+      g.arc(r * 0.44, r * 0.12, r * 0.09, 0, Math.PI * 2);
       g.fill();
+      // Top neon sparkle
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.1, r * 0.08);
+      g.beginPath();
+      g.moveTo(0, -r * 0.70); g.lineTo(0, -r * 0.44);
+      g.moveTo(-r * 0.13, -r * 0.57); g.lineTo(r * 0.13, -r * 0.57);
+      g.stroke();
       break;
     }
     case 'bookstore': {
-      // Open book pages
+      // Open hardcover book with layered pages + bookmark ribbon
       g.beginPath();
-      g.moveTo(0, -r * 0.34);
-      g.quadraticCurveTo(-r * 0.36, -r * 0.56, -r * 0.68, -r * 0.34);
-      g.lineTo(-r * 0.68, r * 0.46);
-      g.quadraticCurveTo(-r * 0.36, r * 0.26, 0, r * 0.48);
-      g.quadraticCurveTo(r * 0.36, r * 0.26, r * 0.68, r * 0.46);
+      g.moveTo(0, -r * 0.36);
+      g.quadraticCurveTo(-r * 0.36, -r * 0.58, -r * 0.68, -r * 0.34);
+      g.lineTo(-r * 0.68, r * 0.48);
+      g.quadraticCurveTo(-r * 0.36, r * 0.26, 0, r * 0.50);
+      g.quadraticCurveTo(r * 0.36, r * 0.26, r * 0.68, r * 0.48);
       g.lineTo(r * 0.68, -r * 0.34);
-      g.quadraticCurveTo(r * 0.36, -r * 0.56, 0, -r * 0.34);
+      g.quadraticCurveTo(r * 0.36, -r * 0.58, 0, -r * 0.36);
       g.closePath();
+      g.fillStyle = accentColor;
+      g.globalAlpha = 0.24;
+      g.fill();
+      g.globalAlpha = 1.0;
       g.stroke();
       g.beginPath();
-      g.moveTo(0, -r * 0.34);
-      g.lineTo(0, r * 0.48);
+      g.moveTo(0, -r * 0.36);
+      g.lineTo(0, r * 0.50);
       g.stroke();
+      // Bookmark ribbon + page lines
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.1, r * 0.08);
+      g.beginPath();
+      g.moveTo(-r * 0.48, -r * 0.10); g.lineTo(-r * 0.16, -r * 0.14);
+      g.moveTo(-r * 0.48, r * 0.12);  g.lineTo(-r * 0.16, r * 0.08);
+      g.moveTo(r * 0.16, -r * 0.14);  g.lineTo(r * 0.48, -r * 0.10);
+      g.moveTo(r * 0.16, r * 0.08);   g.lineTo(r * 0.48, r * 0.12);
+      g.stroke();
+      g.fillStyle = lightColor;
+      g.fillRect(r * 0.24, -r * 0.44, r * 0.12, r * 0.34);
       break;
     }
     case 'vinyl': {
-      // Vinyl record disc + center label + grooves
+      // Glossy vinyl record disc + concentric grooves + specular arc + center label
       g.beginPath();
-      g.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+      g.arc(0, 0, r * 0.70, 0, Math.PI * 2);
       g.stroke();
-      g.lineWidth = Math.max(1, r * 0.07);
+      g.lineWidth = Math.max(1.0, r * 0.07);
       g.beginPath();
-      g.arc(0, 0, r * 0.46, 0, Math.PI * 2);
+      g.arc(0, 0, r * 0.48, 0, Math.PI * 2);
       g.stroke();
+      // Glossy specular sheen arc
+      g.strokeStyle = lightColor;
       g.beginPath();
-      g.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+      g.arc(0, 0, r * 0.58, -Math.PI * 0.85, -Math.PI * 0.42);
+      g.stroke();
+      g.fillStyle = accentColor;
+      g.beginPath();
+      g.arc(0, 0, r * 0.26, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = lightColor;
+      g.beginPath();
+      g.arc(0, 0, r * 0.09, 0, Math.PI * 2);
+      g.fill();
+      break;
+    }
+    case 'florist': {
+      // Lush 5-petal sakura/lotus blossom + luminous core + twin botanical leaves
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        g.beginPath();
+        g.ellipse(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36, r * 0.26, r * 0.19, a, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = lightColor;
+      g.beginPath();
+      g.arc(0, 0, r * 0.19, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = accentColor;
       g.beginPath();
       g.arc(0, 0, r * 0.08, 0, Math.PI * 2);
       g.fill();
       break;
     }
-    case 'florist': {
-      // 5-petal sakura/lotus flower
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-        g.beginPath();
-        g.arc(Math.cos(a) * r * 0.34, Math.sin(a) * r * 0.34, r * 0.24, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.fillStyle = lightColor;
-      g.beginPath();
-      g.arc(0, 0, r * 0.18, 0, Math.PI * 2);
-      g.fill();
-      break;
-    }
     case 'fashion': {
-      // Faceted luxury diamond
+      // Haute-couture diamond crest with inner facets & crown sparkle
       g.beginPath();
-      g.moveTo(-r * 0.42, -r * 0.44);
-      g.lineTo(r * 0.42, -r * 0.44);
-      g.lineTo(r * 0.68, -r * 0.06);
-      g.lineTo(0, r * 0.66);
-      g.lineTo(-r * 0.68, -r * 0.06);
+      g.moveTo(-r * 0.44, -r * 0.40);
+      g.lineTo(r * 0.44, -r * 0.40);
+      g.lineTo(r * 0.68, -r * 0.02);
+      g.lineTo(0, r * 0.68);
+      g.lineTo(-r * 0.68, -r * 0.02);
       g.closePath();
+      g.fillStyle = accentColor;
+      g.globalAlpha = 0.24;
+      g.fill();
+      g.globalAlpha = 1.0;
       g.stroke();
       g.beginPath();
-      g.moveTo(-r * 0.68, -r * 0.06);
-      g.lineTo(r * 0.68, -r * 0.06);
-      g.moveTo(-r * 0.22, -r * 0.44);
-      g.lineTo(0, r * 0.66);
-      g.lineTo(r * 0.22, -r * 0.44);
+      g.moveTo(-r * 0.68, -r * 0.02);
+      g.lineTo(r * 0.68, -r * 0.02);
+      g.moveTo(-r * 0.22, -r * 0.40);
+      g.lineTo(0, r * 0.68);
+      g.lineTo(r * 0.22, -r * 0.40);
+      g.stroke();
+      g.strokeStyle = lightColor;
+      g.lineWidth = Math.max(1.1, r * 0.08);
+      g.beginPath();
+      g.moveTo(0, -r * 0.74); g.lineTo(0, -r * 0.50);
+      g.moveTo(-r * 0.12, -r * 0.62); g.lineTo(r * 0.12, -r * 0.62);
       g.stroke();
       break;
     }
     case 'dojo': {
-      // Crossed katana blades inside circular mon crest
-      g.beginPath();
-      g.arc(0, 0, r * 0.68, 0, Math.PI * 2);
-      g.stroke();
+      // Iconic Japanese Torii gate inside a circular mon crest
       g.strokeStyle = lightColor;
-      g.lineWidth = Math.max(1.8, r * 0.13);
+      g.lineWidth = Math.max(1.1, r * 0.08);
+      g.globalAlpha = 0.55;
       g.beginPath();
-      g.moveTo(-r * 0.46, r * 0.46);
-      g.lineTo(r * 0.46, -r * 0.46);
-      g.moveTo(r * 0.46, r * 0.46);
-      g.lineTo(-r * 0.46, -r * 0.46);
+      g.arc(0, 0, r * 0.74, 0, Math.PI * 2);
       g.stroke();
+      g.globalAlpha = 1.0;
+
+      g.strokeStyle = accentColor;
+      g.fillStyle = accentColor;
+      g.lineWidth = Math.max(1.8, r * 0.14);
+      // Curved upper kasagi lintel
+      g.beginPath();
+      g.moveTo(-r * 0.62, -r * 0.44);
+      g.quadraticCurveTo(0, -r * 0.30, r * 0.62, -r * 0.44);
+      g.stroke();
+      // Lower nuki tie-beam
+      g.lineWidth = Math.max(1.5, r * 0.11);
+      g.beginPath();
+      g.moveTo(-r * 0.48, -r * 0.14);
+      g.lineTo(r * 0.48, -r * 0.14);
+      g.stroke();
+      // Twin slightly splayed hashira pillars + center gakuzuka plaque
+      g.beginPath();
+      g.moveTo(-r * 0.34, -r * 0.36); g.lineTo(-r * 0.40, r * 0.56);
+      g.moveTo(r * 0.34, -r * 0.36);  g.lineTo(r * 0.40, r * 0.56);
+      g.stroke();
+      g.fillStyle = lightColor;
+      g.fillRect(-r * 0.08, -r * 0.34, r * 0.16, r * 0.22);
       break;
     }
     case 'gallery': {
-      // Framed artwork with mountain & sun
-      g.strokeRect(-r * 0.6, -r * 0.52, r * 1.2, r * 0.96);
+      // Ornate double-framed artwork with mountain ridge & glowing sun disc
+      g.strokeRect(-r * 0.64, -r * 0.54, r * 1.28, r * 1.04);
       g.beginPath();
-      g.moveTo(-r * 0.48, r * 0.34);
-      g.lineTo(-r * 0.1, -r * 0.14);
+      g.moveTo(-r * 0.50, r * 0.36);
+      g.lineTo(-r * 0.12, -r * 0.14);
       g.lineTo(r * 0.16, r * 0.14);
-      g.lineTo(r * 0.36, -r * 0.04);
-      g.lineTo(r * 0.5, r * 0.34);
+      g.lineTo(r * 0.36, -r * 0.06);
+      g.lineTo(r * 0.52, r * 0.36);
       g.closePath();
       g.fill();
       g.fillStyle = lightColor;
       g.beginPath();
-      g.arc(r * 0.26, -r * 0.26, r * 0.12, 0, Math.PI * 2);
+      g.arc(r * 0.28, -r * 0.26, r * 0.13, 0, Math.PI * 2);
       g.fill();
       break;
     }
@@ -1676,7 +1947,7 @@ export function drawCategoryEmblem(g, category, cx, cy, r, accentColor, lightCol
       g.lineTo(-r * 0.68, -r * 0.04);
       g.closePath();
       g.fillStyle = accentColor;
-      g.globalAlpha = 0.28;
+      g.globalAlpha = 0.32;
       g.fill();
       g.globalAlpha = 1.0;
       g.strokeStyle = accentColor;
@@ -1717,19 +1988,16 @@ export function drawCategoryEmblem(g, category, cx, cy, r, accentColor, lightCol
     }
     case 'karaoke': {
       // Glowing stage microphone flanked by twin musical eighth-notes
-      // Stage mic grille head
       g.fillStyle = accentColor;
       g.beginPath();
       g.arc(0, -r * 0.30, r * 0.27, 0, Math.PI * 2);
       g.fill();
-      // Equator highlight band on mic grille
       g.strokeStyle = lightColor;
       g.lineWidth = Math.max(1.3, r * 0.09);
       g.beginPath();
       g.moveTo(-r * 0.26, -r * 0.30);
       g.lineTo(r * 0.26, -r * 0.30);
       g.stroke();
-      // Tapered mic handle & cord tail
       g.fillStyle = lightColor;
       g.beginPath();
       g.moveTo(-r * 0.14, -r * 0.02);
@@ -1745,7 +2013,6 @@ export function drawCategoryEmblem(g, category, cx, cy, r, accentColor, lightCol
       g.quadraticCurveTo(0, r * 0.68, r * 0.22, r * 0.68);
       g.stroke();
 
-      // Twin flanking musical eighth-notes (left & right)
       const drawNote = (nx, ny, dir) => {
         g.fillStyle = lightColor;
         g.strokeStyle = lightColor;
@@ -1765,17 +2032,17 @@ export function drawCategoryEmblem(g, category, cx, cy, r, accentColor, lightCol
     }
     case 'media':
     default: {
-      // Broadcast tower & signal waves
+      // Broadcast tower spire & glowing concentric signal waves
       g.beginPath();
       g.moveTo(0, -r * 0.26);
-      g.lineTo(-r * 0.32, r * 0.64);
+      g.lineTo(-r * 0.34, r * 0.64);
       g.moveTo(0, -r * 0.26);
-      g.lineTo(r * 0.32, r * 0.64);
-      g.moveTo(-r * 0.2, r * 0.26);
-      g.lineTo(r * 0.2, r * 0.26);
+      g.lineTo(r * 0.34, r * 0.64);
+      g.moveTo(-r * 0.22, r * 0.24);
+      g.lineTo(r * 0.22, r * 0.24);
       g.stroke();
       g.beginPath();
-      g.arc(0, -r * 0.34, r * 0.14, 0, Math.PI * 2);
+      g.arc(0, -r * 0.34, r * 0.15, 0, Math.PI * 2);
       g.fill();
       g.strokeStyle = lightColor;
       for (const wr of [r * 0.34, r * 0.58]) {
@@ -1796,7 +2063,7 @@ function fitTextFont(g, text, maxW, maxPx, minPx, family, weight = '900') {
   while (px > minPx) {
     g.font = `${weight} ${px}px ${family}`;
     if (g.measureText(text).width <= maxW) break;
-    px -= 2;
+    px -= 1.5;
   }
   g.font = `${weight} ${px}px ${family}`;
   return px;
@@ -1808,71 +2075,155 @@ function paintHorizontalTile(g, brand, ox, oy) {
   const W = 256;
   const H = 64;
   const accent = hexStr(brand.accentHex);
-  const bg0 = darkenHex(brand.wallHex, 0.15);
-  const bg1 = mixHexToCss(brand.trimHex, brand.accentHex, 0.24);
+  const theme = getSignTheme(brand.category);
 
   g.save();
   g.beginPath();
   g.rect(ox, oy, W, H);
   g.clip();
 
-  // Dark 2px bleed guard margin
-  g.fillStyle = '#0d1220';
+  // Dark 2px bleed guard margin (prevents atlas UV neighbor bleeding)
+  g.fillStyle = '#080c18';
   g.fillRect(ox, oy, W, H);
 
-  // Brand-tinted gradient panel
-  const grad = g.createLinearGradient(ox, oy, ox + W, oy + H);
-  grad.addColorStop(0, bg0);
-  grad.addColorStop(1, bg1);
+  // Rich category-tailored 3-stop luxury gradient backdrop
+  const grad = g.createLinearGradient(ox + 2, oy + 2, ox + W - 2, oy + H - 2);
+  grad.addColorStop(0, theme.bg0);
+  grad.addColorStop(0.52, theme.bg1);
+  grad.addColorStop(1, theme.bg2);
   g.fillStyle = grad;
   g.fillRect(ox + 2, oy + 2, W - 4, H - 4);
 
-  // Subtle horizontal accent highlight strip
-  g.fillStyle = rgbaHex(brand.accentHex, 0.16);
-  g.fillRect(ox + 4, oy + 4, W - 8, 12);
+  // Subtle brand-accent radial back-glow centered behind title
+  const radGlow = g.createRadialGradient(ox + 128, oy + 30, 8, ox + 128, oy + 30, 108);
+  radGlow.addColorStop(0, rgbaHex(brand.accentHex, 0.24));
+  radGlow.addColorStop(1, rgbaHex(brand.accentHex, 0.0));
+  g.fillStyle = radGlow;
+  g.fillRect(ox + 2, oy + 2, W - 4, H - 4);
 
-  // Crisp neon outer border
-  g.strokeStyle = accent;
-  g.lineWidth = 2.5;
-  g.strokeRect(ox + 4, oy + 4, W - 8, H - 8);
+  // Subtle architectural stripe texture tailored to sign style
+  if (theme.style === 'traditional') {
+    g.strokeStyle = rgbaHex(brand.accentHex, 0.14);
+    g.lineWidth = 1;
+    for (let sx = ox + 52; sx < ox + W - 48; sx += 16) {
+      g.beginPath();
+      g.moveTo(sx, oy + 6);
+      g.lineTo(sx, oy + H - 6);
+      g.stroke();
+    }
+  } else if (theme.style === 'tech') {
+    g.strokeStyle = rgbaHex(brand.accentHex, 0.16);
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(ox + 50, oy + 11); g.lineTo(ox + 206, oy + 11);
+    g.moveTo(ox + 50, oy + H - 11); g.lineTo(ox + 206, oy + H - 11);
+    g.stroke();
+  }
 
-  // Left vector category emblem badge
-  g.fillStyle = 'rgba(10, 14, 26, 0.65)';
+  // Diagonal glossy acrylic glass sheen
+  drawGlassSheen(g, ox + 3, oy + 3, W - 6, H - 6, 0.11);
+
+  // Sculpted double-bevel metallic/neon outer border
+  // Top & left metallic highlight bevel
+  g.strokeStyle = theme.bevelHi;
+  g.lineWidth = 2.0;
   g.beginPath();
-  g.arc(ox + 28, oy + 32, 18, 0, Math.PI * 2);
-  g.fill();
+  g.moveTo(ox + 3, oy + H - 3);
+  g.lineTo(ox + 3, oy + 3);
+  g.lineTo(ox + W - 3, oy + 3);
+  g.stroke();
+  // Bottom & right metallic shadow bevel
+  g.strokeStyle = theme.bevelLo;
+  g.lineWidth = 2.0;
+  g.beginPath();
+  g.moveTo(ox + W - 3, oy + 3);
+  g.lineTo(ox + W - 3, oy + H - 3);
+  g.lineTo(ox + 3, oy + H - 3);
+  g.stroke();
+
+  // Inner glowing neon pinstripe frame
   g.strokeStyle = accent;
   g.lineWidth = 1.6;
-  g.stroke();
-  drawCategoryEmblem(g, brand.category, ox + 28, oy + 32, 14, accent, '#fff8e8');
+  g.strokeRect(ox + 5.5, oy + 5.5, W - 11, H - 11);
 
-  // Right NF Floor Badge Pill
-  const floorText = `${brand.floors}F`;
+  // Crisp 4-corner accent brackets
+  drawCornerBrackets(g, ox + 4, oy + 4, W - 8, H - 8, 8.5, theme.bevelHi, 1.8);
+
+  // Festive marquee micro-bulbs for neon entertainment categories (cinema / karaoke / arcade / vinyl)
+  if (theme.style === 'neon') {
+    g.fillStyle = theme.bevelHi;
+    for (let bx = ox + 56; bx <= ox + 202; bx += 18) {
+      g.beginPath();
+      g.arc(bx, oy + 5.5, 1.5, 0, Math.PI * 2);
+      g.arc(bx, oy + H - 5.5, 1.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  // Left glowing circular vector emblem medallion
+  const emX = ox + 28;
+  const emY = oy + 32;
+  const emGrad = g.createRadialGradient(emX, emY - 3, 2, emX, emY, 19);
+  emGrad.addColorStop(0, rgbaHex(brand.accentHex, 0.32));
+  emGrad.addColorStop(1, 'rgba(7, 10, 20, 0.86)');
+  g.fillStyle = emGrad;
+  g.beginPath();
+  g.arc(emX, emY, 18.5, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = accent;
+  g.lineWidth = 1.8;
+  g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.35)';
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.arc(emX, emY, 15.8, 0, Math.PI * 2);
+  g.stroke();
+  drawCategoryEmblem(g, brand.category, emX, emY, 13.5, accent, '#fff9ec');
+
+  // Right sculpted beveled NF Floor Badge Pill
   const bx = ox + W - 44;
-  const by = oy + 11;
+  const by = oy + 10;
+  const bw = 34;
+  const bh = 44;
+  drawRoundedRectPath(g, bx, by, bw, bh, 4);
   g.fillStyle = accent;
-  g.fillRect(bx, by, 34, 42);
-  g.fillStyle = '#101524';
+  g.fill();
+  drawRoundedRectPath(g, bx + 2, by + 2, bw - 4, bh - 4, 2.5);
+  g.fillStyle = '#0c1120';
+  g.fill();
+  g.fillStyle = rgbaHex(brand.accentHex, 0.22);
+  g.fillRect(bx + 2, by + 2, bw - 4, 18);
+
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '900 15px "Segoe UI", sans-serif';
-  g.fillText(floorText, bx + 17, by + 16);
-  g.font = 'bold 9px "Segoe UI", sans-serif';
-  g.fillText('TẦNG', bx + 17, by + 32);
+  drawCrispText(g, `${brand.floors}F`, bx + bw * 0.5, by + 16, theme.bevelHi, 1.0);
+  g.fillStyle = accent;
+  g.fillRect(bx + 6, by + 25.5, bw - 12, 1.2);
+  g.font = '800 8.5px "Segoe UI", sans-serif';
+  g.fillStyle = '#f8f2e4';
+  g.fillText('TẦNG', bx + bw * 0.5, by + 34.5);
 
-  // Center Brand Name + Subtitle
+  // Center Brand Name (razor-sharp bold Vietnamese with drop shadow) + Stylized Tagline Pill
   const textCenterX = ox + 130;
   const maxTextW = 148;
-  g.fillStyle = '#fff9ee';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  fitTextFont(g, brand.shortName, maxTextW, 20, 11, '"Segoe UI", sans-serif', '900');
-  g.fillText(brand.shortName, textCenterX, oy + 24);
 
-  g.fillStyle = accent;
+  fitTextFont(g, brand.shortName, maxTextW, 20.5, 11, '"Segoe UI", sans-serif', '900');
+  drawCrispText(g, brand.shortName, textCenterX, oy + 23, '#fffdf5', 1.8, 2.2);
+
+  // Category sub-tagline pill strip for crisp contrast in both bright sun and glowing night
+  drawRoundedRectPath(g, ox + 54, oy + 37.5, 152, 16, 4);
+  g.fillStyle = theme.subBg;
+  g.fill();
+  g.strokeStyle = rgbaHex(brand.accentHex, 0.45);
+  g.lineWidth = 0.9;
+  g.stroke();
+
   const subText = `${brand.jpTag} · ${brand.categoryLabel}`;
-  fitTextFont(g, subText, maxTextW, 9.5, 7, '"Segoe UI", "Yu Gothic", sans-serif', 'bold');
-  g.fillText(subText, textCenterX, oy + 46);
+  fitTextFont(g, subText, maxTextW - 4, 9.5, 6.8, '"Segoe UI", "Yu Gothic", sans-serif', 'bold');
+  drawCrispText(g, subText, textCenterX, oy + 45.8, theme.bevelHi, 0.9);
 
   g.restore();
 }
@@ -1881,8 +2232,7 @@ function paintVerticalTile(g, brand, ox, oy) {
   const W = 64;
   const H = 256;
   const accent = hexStr(brand.accentHex);
-  const bg0 = darkenHex(brand.wallHex, 0.14);
-  const bg1 = mixHexToCss(brand.trimHex, brand.accentHex, 0.22);
+  const theme = getSignTheme(brand.category);
 
   g.save();
   g.beginPath();
@@ -1890,68 +2240,133 @@ function paintVerticalTile(g, brand, ox, oy) {
   g.clip();
 
   // Dark 2px bleed guard
-  g.fillStyle = '#0d1220';
+  g.fillStyle = '#080c18';
   g.fillRect(ox, oy, W, H);
 
-  // Brand-tinted gradient panel
-  const grad = g.createLinearGradient(ox, oy, ox, oy + H);
-  grad.addColorStop(0, bg0);
-  grad.addColorStop(1, bg1);
+  // Rich category-tailored 3-stop vertical gradient panel
+  const grad = g.createLinearGradient(ox + 2, oy + 2, ox + W - 2, oy + H - 2);
+  grad.addColorStop(0, theme.bg0);
+  grad.addColorStop(0.5, theme.bg1);
+  grad.addColorStop(1, theme.bg2);
   g.fillStyle = grad;
   g.fillRect(ox + 2, oy + 2, W - 4, H - 4);
 
-  // Neon frame
-  g.strokeStyle = accent;
-  g.lineWidth = 2.5;
-  g.strokeRect(ox + 4, oy + 4, W - 8, H - 8);
+  // Soft vertical accent glow down the center spine
+  const radGlow = g.createRadialGradient(ox + 32, oy + 118, 6, ox + 32, oy + 118, 92);
+  radGlow.addColorStop(0, rgbaHex(brand.accentHex, 0.24));
+  radGlow.addColorStop(1, rgbaHex(brand.accentHex, 0.0));
+  g.fillStyle = radGlow;
+  g.fillRect(ox + 2, oy + 2, W - 4, H - 4);
 
-  // Top emblem medallion
-  g.fillStyle = 'rgba(10, 14, 26, 0.65)';
+  // Glossy glass sheen
+  drawGlassSheen(g, ox + 3, oy + 3, W - 6, H - 6, 0.11);
+
+  // Sculpted double-bevel metallic border + inner neon pinstripe + corner brackets
+  g.strokeStyle = theme.bevelHi;
+  g.lineWidth = 2.0;
   g.beginPath();
-  g.arc(ox + 32, oy + 32, 19, 0, Math.PI * 2);
+  g.moveTo(ox + 3, oy + H - 3);
+  g.lineTo(ox + 3, oy + 3);
+  g.lineTo(ox + W - 3, oy + 3);
+  g.stroke();
+  g.strokeStyle = theme.bevelLo;
+  g.lineWidth = 2.0;
+  g.beginPath();
+  g.moveTo(ox + W - 3, oy + 3);
+  g.lineTo(ox + W - 3, oy + H - 3);
+  g.lineTo(ox + 3, oy + H - 3);
+  g.stroke();
+
+  g.strokeStyle = accent;
+  g.lineWidth = 1.6;
+  g.strokeRect(ox + 5.5, oy + 5.5, W - 11, H - 11);
+  drawCornerBrackets(g, ox + 4, oy + 4, W - 8, H - 8, 8.5, theme.bevelHi, 1.8);
+
+  if (theme.style === 'neon') {
+    g.fillStyle = theme.bevelHi;
+    for (let by = oy + 60; by <= oy + 206; by += 20) {
+      g.beginPath();
+      g.arc(ox + 5.5, by, 1.4, 0, Math.PI * 2);
+      g.arc(ox + W - 5.5, by, 1.4, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  // Top glowing emblem medallion
+  const emX = ox + 32;
+  const emY = oy + 31;
+  const emGrad = g.createRadialGradient(emX, emY - 3, 2, emX, emY, 19);
+  emGrad.addColorStop(0, rgbaHex(brand.accentHex, 0.34));
+  emGrad.addColorStop(1, 'rgba(7, 10, 20, 0.86)');
+  g.fillStyle = emGrad;
+  g.beginPath();
+  g.arc(emX, emY, 19, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = accent;
-  g.lineWidth = 1.5;
+  g.lineWidth = 1.8;
   g.stroke();
-  drawCategoryEmblem(g, brand.category, ox + 32, oy + 32, 14, accent, '#fff8e8');
+  g.strokeStyle = 'rgba(255,255,255,0.34)';
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.arc(emX, emY, 16.2, 0, Math.PI * 2);
+  g.stroke();
+  drawCategoryEmblem(g, brand.category, emX, emY, 13.8, accent, '#fff9ec');
 
-  // Vertical JP characters
+  // Vertical JP characters with subtle dark backing & drop shadow
   const jp = (brand.jpTag || '星光').slice(0, 4);
-  g.fillStyle = '#fff9ee';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const charCount = Math.max(1, jp.length);
   const charSize = charCount <= 2 ? 24 : (charCount === 3 ? 20 : 17);
   const stepY = charCount <= 2 ? 32 : (charCount === 3 ? 25 : 21);
-  const startY = oy + 78;
+  const startY = oy + 76;
   g.font = `900 ${charSize}px "Segoe UI", "Yu Gothic", sans-serif`;
   for (let i = 0; i < jp.length; i++) {
-    g.fillText(jp[i], ox + 32, startY + i * stepY);
+    drawCrispText(g, jp[i], ox + 32, startY + i * stepY, '#fffdf5', 1.6, 1.8);
   }
 
-  // Divider glow bar
+  // Glowing ornament divider bar with center diamond pip
   g.fillStyle = accent;
-  g.fillRect(ox + 12, oy + 168, W - 24, 2.5);
+  g.fillRect(ox + 11, oy + 165, W - 22, 2.0);
+  g.fillStyle = theme.bevelHi;
+  g.beginPath();
+  g.moveTo(ox + 32, oy + 162);
+  g.lineTo(ox + 36, oy + 166);
+  g.lineTo(ox + 32, oy + 170);
+  g.lineTo(ox + 28, oy + 166);
+  g.closePath();
+  g.fill();
 
-  // Compact brand tag (up to 2 lines)
+  // Compact bold Vietnamese brand tag (up to 2 lines) on high-contrast pill
+  drawRoundedRectPath(g, ox + 8, oy + 173, W - 16, 34, 4);
+  g.fillStyle = theme.subBg;
+  g.fill();
+  g.strokeStyle = rgbaHex(brand.accentHex, 0.36);
+  g.lineWidth = 0.8;
+  g.stroke();
+
   const words = brand.shortName.split(' ');
-  g.fillStyle = '#fff3d8';
   if (words.length >= 2) {
-    fitTextFont(g, words[0], W - 14, 11, 7, '"Segoe UI", sans-serif', '900');
-    g.fillText(words[0], ox + 32, oy + 184);
-    fitTextFont(g, words.slice(1).join(' '), W - 14, 10, 7, '"Segoe UI", sans-serif', 'bold');
-    g.fillText(words.slice(1).join(' '), ox + 32, oy + 198);
+    fitTextFont(g, words[0], W - 18, 11, 7, '"Segoe UI", sans-serif', '900');
+    drawCrispText(g, words[0], ox + 32, oy + 184, '#fff9ee', 1.1, 1.2);
+    fitTextFont(g, words.slice(1).join(' '), W - 18, 10, 6.8, '"Segoe UI", sans-serif', 'bold');
+    drawCrispText(g, words.slice(1).join(' '), ox + 32, oy + 198, theme.bevelHi, 1.0);
   } else {
-    fitTextFont(g, brand.shortName, W - 14, 11, 7, '"Segoe UI", sans-serif', '900');
-    g.fillText(brand.shortName, ox + 32, oy + 190);
+    fitTextFont(g, brand.shortName, W - 18, 11.5, 7, '"Segoe UI", sans-serif', '900');
+    drawCrispText(g, brand.shortName, ox + 32, oy + 190, '#fff9ee', 1.1, 1.2);
   }
 
-  // Bottom Floor Badge
+  // Bottom Beveled Floor Badge
+  drawRoundedRectPath(g, ox + 9, oy + 213, W - 18, 32, 4);
   g.fillStyle = accent;
-  g.fillRect(ox + 9, oy + 214, W - 18, 30);
-  g.fillStyle = '#101524';
+  g.fill();
+  drawRoundedRectPath(g, ox + 11, oy + 215, W - 22, 28, 2.5);
+  g.fillStyle = '#0c1120';
+  g.fill();
+  g.fillStyle = rgbaHex(brand.accentHex, 0.20);
+  g.fillRect(ox + 11, oy + 215, W - 22, 13);
   g.font = '900 16px "Segoe UI", sans-serif';
-  g.fillText(`${brand.floors}F`, ox + 32, oy + 229);
+  drawCrispText(g, `${brand.floors}F`, ox + 32, oy + 229, theme.bevelHi, 1.0);
 
   g.restore();
 }
@@ -1994,14 +2409,14 @@ export function createBrandSignAtlases(T, towers, quality = 2) {
 
   const size = quality <= 1 ? 1024 : 2048;
   const scale = size / 2048;
-  const aniso = quality > 1 ? 4 : 2;
+  const aniso = quality > 1 ? 8 : 2;
 
   const makeCanvas = () => {
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const g = c.getContext('2d');
-    g.fillStyle = '#0d1220';
+    g.fillStyle = '#080c18';
     g.fillRect(0, 0, size, size);
     g.scale(scale, scale);
     return { c, g };
@@ -2151,88 +2566,134 @@ export function paintStorefrontSignCanvas(canvas, brand) {
   g.scale(cw / W, ch / H);
 
   const accent = hexStr(b.accentHex || 0xffbe76);
-  const bg0 = darkenHex(b.wallHex || 0x2a3248, 0.16);
-  const bg1 = mixHexToCss(b.trimHex || 0x1a2238, b.accentHex || 0xffbe76, 0.24);
+  const theme = getSignTheme(b.category);
 
-  // Rich gradient backdrop
+  // Rich category-tailored 3-stop luxury gradient backdrop
   const grad = g.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, bg0);
-  grad.addColorStop(0.55, mixHexToCss(b.wallHex || 0x2a3248, 0x101628, 0.8));
-  grad.addColorStop(1, bg1);
+  grad.addColorStop(0, theme.bg0);
+  grad.addColorStop(0.52, theme.bg1);
+  grad.addColorStop(1, theme.bg2);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
 
-  // Subtle architectural shimmer lines
-  g.strokeStyle = 'rgba(255,255,255,0.05)';
-  g.lineWidth = 1;
-  for (let x = 28; x < W; x += 32) {
+  // Warm/neon radial halo glow behind main lettering
+  const halo = g.createRadialGradient(505, 100, 30, 505, 100, 380);
+  halo.addColorStop(0, rgbaHex(b.accentHex || 0xffbe76, 0.22));
+  halo.addColorStop(1, rgbaHex(b.accentHex || 0xffbe76, 0.0));
+  g.fillStyle = halo;
+  g.fillRect(0, 0, W, H);
+
+  // Subtle architectural pinstripe pattern
+  g.strokeStyle = 'rgba(255,255,255,0.045)';
+  g.lineWidth = 1.2;
+  for (let x = 24; x < W; x += 36) {
     g.beginPath();
     g.moveTo(x, 0);
     g.lineTo(x + 28, H);
     g.stroke();
   }
 
-  // Outer & inner neon border
-  g.strokeStyle = accent;
-  g.lineWidth = 5;
-  g.strokeRect(10, 10, W - 20, H - 20);
-  g.strokeStyle = 'rgba(255,255,255,0.28)';
-  g.lineWidth = 1.5;
-  g.strokeRect(19, 19, W - 38, H - 38);
+  // Diagonal glossy glass reflection sheen
+  drawGlassSheen(g, 8, 8, W - 16, H - 16, 0.11);
 
-  // Left circular emblem medallion
-  g.fillStyle = 'rgba(10, 14, 28, 0.72)';
+  // Sculpted double-bevel metallic outer frame
+  g.strokeStyle = theme.bevelHi;
+  g.lineWidth = 4;
   g.beginPath();
-  g.arc(102, H / 2, 58, 0, Math.PI * 2);
+  g.moveTo(8, H - 8); g.lineTo(8, 8); g.lineTo(W - 8, 8);
+  g.stroke();
+  g.strokeStyle = theme.bevelLo;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(W - 8, 8); g.lineTo(W - 8, H - 8); g.lineTo(8, H - 8);
+  g.stroke();
+
+  // Inner glowing neon pinstripe border + corner brackets
+  g.strokeStyle = accent;
+  g.lineWidth = 3.2;
+  g.strokeRect(16, 16, W - 32, H - 32);
+  g.strokeStyle = 'rgba(255,255,255,0.26)';
+  g.lineWidth = 1.2;
+  g.strokeRect(23, 23, W - 46, H - 46);
+  drawCornerBrackets(g, 11, 11, W - 22, H - 22, 26, theme.bevelHi, 4.2);
+
+  // Festive marquee bulb dots on neon entertainment signs
+  if (theme.style === 'neon') {
+    g.fillStyle = theme.bevelHi;
+    for (let mx = 195; mx <= W - 215; mx += 44) {
+      g.beginPath();
+      g.arc(mx, 16, 3.6, 0, Math.PI * 2);
+      g.arc(mx, H - 16, 3.6, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  // Left circular emblem medallion with radial luminescence
+  const emGrad = g.createRadialGradient(104, H / 2 - 8, 8, 104, H / 2, 60);
+  emGrad.addColorStop(0, rgbaHex(b.accentHex || 0xffbe76, 0.34));
+  emGrad.addColorStop(1, 'rgba(8, 12, 24, 0.88)');
+  g.fillStyle = emGrad;
+  g.beginPath();
+  g.arc(104, H / 2, 58, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = accent;
-  g.lineWidth = 3.5;
+  g.lineWidth = 3.8;
   g.stroke();
-  drawCategoryEmblem(g, b.category, 102, H / 2, 42, accent, '#fff9ec');
+  g.strokeStyle = theme.bevelHi;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.arc(104, H / 2, 50, 0, Math.PI * 2);
+  g.stroke();
+  drawCategoryEmblem(g, b.category, 104, H / 2, 40, accent, '#fff9ec');
 
-  // Right prominent floor badge shield
-  const badgeX = W - 180;
+  // Right prominent beveled floor badge shield
+  const badgeX = W - 182;
   const badgeY = 30;
   const badgeW = 148;
   const badgeH = 140;
+  drawRoundedRectPath(g, badgeX, badgeY, badgeW, badgeH, 10);
   g.fillStyle = accent;
-  g.fillRect(badgeX, badgeY, badgeW, badgeH);
-  g.fillStyle = '#111626';
-  g.fillRect(badgeX + 6, badgeY + 6, badgeW - 12, badgeH - 12);
-  g.fillStyle = accent;
+  g.fill();
+  drawRoundedRectPath(g, badgeX + 6, badgeY + 6, badgeW - 12, badgeH - 12, 6);
+  g.fillStyle = '#0d1222';
+  g.fill();
+  g.fillStyle = rgbaHex(b.accentHex || 0xffbe76, 0.18);
+  g.fillRect(badgeX + 6, badgeY + 6, badgeW - 12, 56);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const floors = Math.max(1, b.floors || 1);
   g.font = '900 58px "Segoe UI", sans-serif';
-  g.fillText(`${floors}F`, badgeX + badgeW / 2, badgeY + 56);
+  drawCrispText(g, `${floors}F`, badgeX + badgeW / 2, badgeY + 56, theme.bevelHi, 2.5);
+  g.fillStyle = accent;
+  g.fillRect(badgeX + 24, badgeY + 88, badgeW - 48, 2.5);
   g.fillStyle = '#fff5df';
-  g.font = 'bold 20px "Segoe UI", sans-serif';
-  g.fillText(`${floors} TẦNG`, badgeX + badgeW / 2, badgeY + 108);
+  g.font = '800 20px "Segoe UI", sans-serif';
+  g.fillText(`${floors} TẦNG`, badgeX + badgeW / 2, badgeY + 112);
 
   // Center typography block
   const centerX = 505;
-  const maxTextW = 630;
+  const maxTextW = 626;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
 
-  // Category & JP Tag header
-  g.fillStyle = accent;
+  // Category & JP Tag header pill
   const topLine = `${b.categoryLabel || 'CỬA HÀNG'}  ·  ${b.jpTag || '星光'}`;
-  fitTextFont(g, topLine, maxTextW, 24, 16, '"Segoe UI", "Yu Gothic", sans-serif', 'bold');
-  g.fillText(topLine, centerX, 46);
+  drawRoundedRectPath(g, centerX - 245, 29, 490, 32, 8);
+  g.fillStyle = theme.subBg;
+  g.fill();
+  g.strokeStyle = rgbaHex(b.accentHex || 0xffbe76, 0.45);
+  g.lineWidth = 1.4;
+  g.stroke();
+  fitTextFont(g, topLine, maxTextW - 40, 22, 15, '"Segoe UI", "Yu Gothic", sans-serif', 'bold');
+  drawCrispText(g, topLine, centerX, 45.5, theme.bevelHi, 1.4);
 
-  // Main unique brand name
-  g.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  g.shadowBlur = 10;
-  g.fillStyle = '#fff9ee';
+  // Main unique brand name with crisp drop shadow & outline
   fitTextFont(g, b.name || b.shortName, maxTextW, 56, 28, 'Georgia, "Segoe UI", serif', 'bold');
-  g.fillText(b.name || b.shortName, centerX, 106);
-  g.shadowBlur = 0;
+  drawCrispText(g, b.name || b.shortName, centerX, 105, '#fffdf6', 3.4, 4.2);
 
   // Subtitle
-  g.fillStyle = 'rgba(255, 244, 224, 0.86)';
   fitTextFont(g, b.sub || '', maxTextW, 21, 14, '"Segoe UI", sans-serif', '600');
-  g.fillText(b.sub || '', centerX, 158);
+  drawCrispText(g, b.sub || '', centerX, 158, 'rgba(255, 246, 228, 0.92)', 1.8);
 
   g.restore();
   return canvas;
@@ -2270,48 +2731,51 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
   g.scale(cw / W, ch / H);
 
   const accent = hexStr(b.accentHex || 0xffbe76);
+  const theme = getSignTheme(b.category);
   const floors = Math.max(1, b.floors || 1);
 
-  // Sleek dark architectural directory backing
-  const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#101729');
-  bg.addColorStop(1, '#19223a');
+  // Sleek dark category-tinted architectural directory backing
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, theme.bg0);
+  bg.addColorStop(0.55, '#121b30');
+  bg.addColorStop(1, theme.bg2);
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
 
-  // Outer brass/neon border
+  drawGlassSheen(g, 12, 12, W - 24, H - 24, 0.07);
+
+  // Outer brass/neon double-bevel border + corner brackets
   g.strokeStyle = accent;
   g.lineWidth = 4;
   g.strokeRect(12, 12, W - 24, H - 24);
-  g.strokeStyle = 'rgba(255,255,255,0.16)';
-  g.lineWidth = 1;
+  g.strokeStyle = 'rgba(255,255,255,0.20)';
+  g.lineWidth = 1.2;
   g.strokeRect(20, 20, W - 40, H - 40);
+  drawCornerBrackets(g, 9, 9, W - 18, H - 18, 22, theme.bevelHi, 3.2);
 
   // Header emblem + title
   drawCategoryEmblem(g, b.category, 68, 72, 28, accent, '#fff8e8');
 
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillStyle = accent;
   fitTextFont(g, `${b.categoryLabel || ''} · ${b.jpTag || ''}`, 365, 16, 11, '"Segoe UI", "Yu Gothic", sans-serif', 'bold');
-  g.fillText(`${b.categoryLabel || ''} · ${b.jpTag || ''}`, 112, 52);
+  drawCrispText(g, `${b.categoryLabel || ''} · ${b.jpTag || ''}`, 112, 52, theme.bevelHi, 1.2);
 
-  g.fillStyle = '#fff9ee';
   fitTextFont(g, b.name || '', 365, 28, 17, 'Georgia, "Segoe UI", serif', 'bold');
-  g.fillText(b.name || '', 112, 84);
+  drawCrispText(g, b.name || '', 112, 84, '#fffdf6', 2.0);
 
   // Total floor count banner
+  drawRoundedRectPath(g, 28, 122, W - 56, 56, 6);
   g.fillStyle = rgbaHex(b.accentHex || 0xffbe76, 0.18);
-  g.fillRect(28, 122, W - 56, 56);
+  g.fill();
   g.strokeStyle = accent;
-  g.lineWidth = 1.5;
-  g.strokeRect(28, 122, W - 56, 56);
+  g.lineWidth = 1.6;
+  g.stroke();
 
   g.textAlign = 'center';
-  g.fillStyle = accent;
   g.font = '900 22px "Segoe UI", sans-serif';
-  g.fillText(`TỔNG SỐ TẦNG: ${floors} TẦNG`, W / 2, 142);
-  g.fillStyle = '#e8effa';
+  drawCrispText(g, `TỔNG SỐ TẦNG: ${floors} TẦNG`, W / 2, 142, theme.bevelHi, 1.5);
+  g.fillStyle = '#edf3fc';
   g.font = '600 13px "Segoe UI", sans-serif';
   const modeHint = floors === 1
     ? 'KHÔNG GIAN 1 TẦNG MẶT PHỐ'
@@ -2319,9 +2783,15 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
   g.fillText(modeHint, W / 2, 164);
 
   // Floor directory entries
-  const entries = Array.isArray(b.floorDirectory) && b.floorDirectory.length > 0
+  const directory = Array.isArray(b.floorDirectory) && b.floorDirectory.length > 0
     ? b.floorDirectory
     : buildFloorDirectory(b.category, floors);
+  const entries = [];
+  for (const item of directory) {
+    const prev = entries[entries.length - 1];
+    if (prev && prev.label === item.label && prev.last + 1 === item.floor) prev.last = item.floor;
+    else entries.push({ ...item, last: item.floor });
+  }
 
   const listTop = 204;
   const listBottom = 576;
@@ -2332,30 +2802,28 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
     const y = listTop + i * rowH;
     const isTop = entry.floor === floors;
 
-    // Row highlight for top floor / 1F
     if (isTop || entry.floor === 1) {
-      g.fillStyle = 'rgba(255,255,255,0.05)';
+      g.fillStyle = 'rgba(255,255,255,0.06)';
       g.fillRect(28, y, W - 56, rowH - 8);
     }
 
-    // Floor badge box
+    drawRoundedRectPath(g, 36, y + 6, 64, rowH - 20, 4);
     g.fillStyle = isTop ? accent : 'rgba(255,255,255,0.12)';
-    g.fillRect(36, y + 6, 64, rowH - 20);
+    g.fill();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = isTop ? '#101626' : accent;
+    g.fillStyle = isTop ? '#0e1424' : theme.bevelHi;
     g.font = '900 18px "Segoe UI", sans-serif';
-    g.fillText(`${entry.floor}F`, 68, y + (rowH - 8) / 2);
+    const range = entry.last === entry.floor ? `${entry.floor}F` : `${entry.floor}–${entry.last}`;
+    g.fillText(range, 68, y + (rowH - 8) / 2, 59);
 
-    // Floor label
     g.textAlign = 'left';
-    g.fillStyle = isTop ? '#fff8e2' : '#dfe8f6';
+    g.fillStyle = isTop ? '#fff8e2' : '#e4ecf8';
     fitTextFont(g, entry.label, W - 148, 18, 13, '"Segoe UI", sans-serif', isTop ? 'bold' : '600');
     g.fillText(entry.label, 116, y + (rowH - 8) / 2);
 
-    // Subtle divider
     if (i < entries.length - 1) {
-      g.strokeStyle = 'rgba(255,255,255,0.09)';
+      g.strokeStyle = 'rgba(255,255,255,0.10)';
       g.lineWidth = 1;
       g.beginPath();
       g.moveTo(36, y + rowH - 4);
@@ -2366,7 +2834,7 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
 
   // Footer
   g.textAlign = 'center';
-  g.fillStyle = 'rgba(215, 226, 245, 0.55)';
+  g.fillStyle = 'rgba(225, 234, 248, 0.62)';
   g.font = 'bold 12px "Segoe UI", sans-serif';
   g.fillText(`THÀNH PHỐ AETHER  ·  ${String(b.id || 'AETHER').toUpperCase()}`, W / 2, H - 38);
 

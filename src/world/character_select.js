@@ -25,6 +25,7 @@ const POSES = [
 
 const FILTER_TABS = [
   { id: 'all', label: 'Tất cả' },
+  { id: 'featured', label: '★ Anime Huyền Thoại', featured: true },
   { id: 'vrm', label: 'Anime VRM' },
   { id: 'glb', label: 'Chiến Binh GLB' },
   { id: 'custom', label: 'Tải lên' },
@@ -74,12 +75,105 @@ function isCustomEntry(entry) {
   return Boolean(entry && (entry.isCustom || entry.custom || String(entry.id || '').startsWith('custom-')));
 }
 
+function isFeaturedEntry(entry) {
+  return Boolean(entry && (entry.featured === true || Boolean(entry.skillProfile)));
+}
+
+function isForm2Entry(entry) {
+  return Boolean(entry && entry.formTier === 2);
+}
+
+function isBrawlerEntry(entry) {
+  return Boolean(entry && entry.combatStyle === 'brawler');
+}
+
+function getFormBadgeLabel(entry) {
+  if (!entry) return '';
+  if (entry.formTier === 2) return String(entry.formLabel || 'Dạng 2').toUpperCase();
+  if (entry.formLabel) return String(entry.formLabel).toUpperCase();
+  if (entry.formTier === 1) return 'DẠNG 1';
+  return '';
+}
+
+function getSignatureMoves(entry) {
+  if (!entry || !Array.isArray(entry.signatureMoves)) return [];
+  return entry.signatureMoves
+    .map((m) => String(m ?? '').trim())
+    .filter((m) => m.length > 0);
+}
+
+function formatMoveChipLabel(move) {
+  return String(move || '')
+    .replace(/\s*\([^)]{1,24}\)\s*$/u, '')
+    .trim() || String(move || '').trim();
+}
+
+/**
+ * Resolve MAPPA Anime Studio hero-colored rim back-light & secondary hair/shoulder kicker colors.
+ * Keeps Gojo electric glacial cyan, Sukuna fierce crimson, Shanks royal gold-crimson, and Kaito cyan-gold.
+ */
+function resolveStudioRimPalette(entry) {
+  const id = String(entry?.id || '').toLowerCase();
+  const profile = String(entry?.skillProfile || '').toLowerCase();
+  if (profile === 'young_gojo' || id.startsWith('young-gojo')) {
+    return {
+      primary: '#68e2ff',
+      secondary: '#ffe484',
+      keyMul: 1.04,
+      fillIntensity: 0.42,
+      hemiIntensity: 0.62,
+      rimMul: 1.06,
+      accentMul: 1.08,
+    };
+  }
+  if (profile === 'goku' || id.startsWith('goku')) {
+    return {
+      primary: '#ff9d2e',
+      secondary: '#48e6ff',
+      keyMul: 1.06,
+      fillIntensity: 0.40,
+      hemiIntensity: 0.60,
+      rimMul: 1.08,
+      accentMul: 1.06,
+    };
+  }
+  if (profile === 'gojo' || id.startsWith('gojo')) {
+    return { primary: '#5eeeff', secondary: '#38c8ff', keyMul: 1.0, fillIntensity: 0.34, hemiIntensity: 0.56, rimMul: 1.0, accentMul: 1.0 };
+  }
+  if (profile === 'sukuna' || id.startsWith('sukuna')) {
+    return { primary: '#ff2a48', secondary: '#ff4a32', keyMul: 1.0, fillIntensity: 0.34, hemiIntensity: 0.56, rimMul: 1.0, accentMul: 1.0 };
+  }
+  if (profile === 'shanks' || id.startsWith('shanks')) {
+    return { primary: '#ff304c', secondary: '#ffc85c', keyMul: 1.0, fillIntensity: 0.34, hemiIntensity: 0.56, rimMul: 1.0, accentMul: 1.0 };
+  }
+  if (id === 'kaito-vrm' || id === 'kaito-proc') {
+    return { primary: '#5ef4ff', secondary: '#ffd982', keyMul: 1.0, fillIntensity: 0.34, hemiIntensity: 0.56, rimMul: 1.0, accentMul: 1.0 };
+  }
+  const base = sanitizeHex(entry?.accent, '#5ef4ff');
+  return { primary: base, secondary: base, keyMul: 1.0, fillIntensity: 0.34, hemiIntensity: 0.56, rimMul: 1.0, accentMul: 1.0 };
+}
+
 function normalizeEntry(raw, forceCustom = false) {
   if (!raw) return null;
   const format = String(raw.format || detectAvatarFormat(raw.url || raw.name || '') || 'proc').toLowerCase();
   const accent = sanitizeHex(raw.accent, format === 'glb' ? '#ff6278' : '#5ef4ff');
   const stats = raw.stats || {};
   const customFlag = forceCustom || isCustomEntry(raw);
+  const rawPairId = raw.formPairId != null ? String(raw.formPairId).trim() : '';
+  const parsedTier = raw.formTier != null ? Number(raw.formTier) : NaN;
+  const formTier = Number.isFinite(parsedTier) && parsedTier >= 1 ? Math.round(parsedTier) : null;
+  const rawFormLabel = raw.formLabel != null ? String(raw.formLabel).trim() : '';
+  const formLabel = rawFormLabel || (formTier === 2 ? 'Dạng 2' : (formTier === 1 ? 'Dạng 1' : null));
+  const rawSkillProfile = raw.skillProfile != null ? String(raw.skillProfile).trim() : '';
+  const rawCombatStyle = raw.combatStyle != null ? String(raw.combatStyle).trim() : '';
+  const rawBasicOrbIcon = raw.basicOrbIcon != null ? String(raw.basicOrbIcon).trim() : '';
+  const rawBasicOrbTitle = raw.basicOrbTitle != null ? String(raw.basicOrbTitle).trim() : '';
+  const parsedHeight = raw.targetHeight != null ? Number(raw.targetHeight) : NaN;
+  const targetHeight = Number.isFinite(parsedHeight) && parsedHeight > 0 ? parsedHeight : null;
+  const signatureMoves = Array.isArray(raw.signatureMoves)
+    ? raw.signatureMoves.map((m) => String(m ?? '').trim()).filter((m) => m.length > 0)
+    : [];
+
   return {
     ...raw,
     id: String(raw.id || `char-${Date.now()}`),
@@ -101,6 +195,25 @@ function normalizeEntry(raw, forceCustom = false) {
           ? `Mô hình ${format.toUpperCase()} tùy chỉnh tải lên từ thiết bị của bạn.`
           : 'Lữ khách tinh tú mang nguồn sức mạnh Aether cổ đại.')
     ),
+    formPairId: rawPairId || null,
+    formTier,
+    formLabel,
+    rigifyRig: Boolean(raw.rigifyRig),
+    youngGojoRig: Boolean(raw.youngGojoRig),
+    gokuRig: Boolean(raw.gokuRig),
+    igrisRig: Boolean(raw.igrisRig),
+    autoRig: Boolean(raw.autoRig),
+    shanksRig: Boolean(raw.shanksRig),
+    winglessFlight: Boolean(raw.winglessFlight),
+    skillProfile: rawSkillProfile || null,
+    legendModule: raw.legendModule != null ? String(raw.legendModule).trim() || null : null,
+    combatStyle: rawCombatStyle || null,
+    basicOrbIcon: rawBasicOrbIcon || null,
+    basicOrbTitle: rawBasicOrbTitle || null,
+    hideKaitoGear: Boolean(raw.hideKaitoGear),
+    signatureMoves,
+    featured: Boolean(raw.featured),
+    targetHeight,
     isCustom: customFlag,
     custom: customFlag,
   };
@@ -396,7 +509,8 @@ function injectStyles() {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 50% 56%, var(--cs-accent-soft) 0%, rgba(16, 24, 48, 0.25) 42%, rgba(7, 10, 22, 0) 72%);
+    radial-gradient(ellipse 56% 52% at 50% 48%, var(--cs-accent-soft) 0%, rgba(18, 28, 54, 0.22) 44%, rgba(7, 10, 22, 0.58) 82%),
+    radial-gradient(circle at 50% 62%, rgba(28, 38, 64, 0.28) 0%, rgba(5, 8, 18, 0.65) 76%);
 }
 
 .cs-astrolabe {
@@ -498,6 +612,83 @@ function injectStyles() {
   box-shadow: 0 0 12px var(--cs-accent-soft), inset 0 0 8px rgba(255, 240, 198, 0.16);
 }
 
+/* Live Form 1 <-> Form 2 Toggle Bar on 3D Preview Stage */
+.cs-stage-form-bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 8px 16px 0;
+  pointer-events: none;
+}
+.cs-form-switch-btn {
+  appearance: none;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, filter 0.16s ease;
+}
+.cs-form-switch-btn[hidden] {
+  display: none !important;
+}
+.cs-form-switch-btn.is-to-form2 {
+  color: #fffef5;
+  background: linear-gradient(135deg, rgba(16, 22, 42, 0.86) 0%, var(--pair-bg, var(--cs-accent-soft)) 65%, rgba(255, 214, 112, 0.28) 100%);
+  border: 1.5px solid var(--pair-accent, var(--cs-accent));
+  box-shadow:
+    0 6px 20px rgba(4, 8, 22, 0.54),
+    0 0 16px var(--pair-glow, var(--cs-accent-glow)),
+    inset 0 1px 0 rgba(255, 248, 220, 0.34);
+  text-shadow: 0 1px 6px rgba(6, 10, 24, 0.88);
+}
+.cs-form-switch-btn.is-to-form2:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  border-color: #fff2c6;
+  box-shadow:
+    0 8px 24px rgba(4, 8, 22, 0.62),
+    0 0 24px var(--pair-glow, var(--cs-accent-glow)),
+    inset 0 1px 0 rgba(255, 250, 228, 0.48);
+}
+.cs-form-switch-btn.is-to-form1 {
+  color: #fff7e2;
+  background: linear-gradient(135deg, rgba(14, 20, 38, 0.84) 0%, rgba(232, 212, 162, 0.18) 100%);
+  border: 1px solid rgba(242, 216, 154, 0.72);
+  box-shadow:
+    0 6px 18px rgba(4, 8, 22, 0.48),
+    0 0 12px rgba(232, 212, 162, 0.22),
+    inset 0 1px 0 rgba(255, 246, 218, 0.24);
+  text-shadow: 0 1px 4px rgba(6, 10, 24, 0.82);
+}
+.cs-form-switch-btn.is-to-form1:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #fff5d6;
+  background: linear-gradient(135deg, rgba(22, 30, 54, 0.88) 0%, rgba(245, 214, 138, 0.28) 100%);
+  box-shadow:
+    0 8px 22px rgba(4, 8, 22, 0.56),
+    0 0 18px rgba(245, 214, 138, 0.34);
+}
+.cs-form-switch-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.cs-form-switch-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none;
+}
+
 /* Loading Shimmer Overlay (non-blocking) */
 #csLoadingOverlay {
   position: absolute;
@@ -569,6 +760,9 @@ function injectStyles() {
   bottom: 16px;
   z-index: 6;
   width: min(352px, calc(100% - 32px));
+  max-width: 390px;
+  max-height: calc(100% - 132px);
+  overflow-y: auto;
   padding: 13px 15px 12px;
   border-radius: 12px;
   background: linear-gradient(155deg, rgba(13, 20, 38, 0.84) 0%, rgba(9, 13, 26, 0.88) 100%);
@@ -577,6 +771,16 @@ function injectStyles() {
   box-shadow: 0 12px 32px rgba(4, 8, 22, 0.62), inset 0 1px 0 rgba(255, 246, 220, 0.08);
   backdrop-filter: blur(12px);
   pointer-events: auto;
+}
+#csInfoPlaque.cs-plaque-featured {
+  width: min(374px, calc(100% - 32px));
+  max-width: 396px;
+  padding: 9px 12px 8px;
+  border-color: rgba(255, 224, 140, 0.48);
+  box-shadow:
+    0 12px 34px rgba(4, 8, 22, 0.68),
+    0 0 22px var(--cs-accent-soft),
+    inset 0 1px 0 rgba(255, 246, 214, 0.16);
 }
 .cs-plaque-tags {
   display: flex;
@@ -681,6 +885,72 @@ function injectStyles() {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+#csInfoPlaque.cs-plaque-featured .cs-plaque-tags {
+  margin-bottom: 4px;
+}
+#csInfoPlaque.cs-plaque-featured .cs-plaque-name {
+  font-size: clamp(19px, 1.9vw, 24px);
+}
+#csInfoPlaque.cs-plaque-featured .cs-plaque-sub {
+  font-size: 10px;
+  letter-spacing: 0.11em;
+}
+#csInfoPlaque.cs-plaque-featured .cs-plaque-desc {
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.32;
+}
+
+.cs-moves-wrap {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(232, 212, 162, 0.20);
+}
+.cs-moves-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3.5px;
+  font-size: 8.8px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--cs-gold-bright);
+  text-shadow: 0 1px 4px rgba(4, 8, 20, 0.8);
+}
+.cs-moves-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+}
+.cs-moves-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 4px;
+}
+.cs-move-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  font-size: 9.2px;
+  font-weight: 600;
+  line-height: 1.24;
+  color: #f9f3e3;
+  white-space: nowrap;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, var(--cs-accent-soft) 100%);
+  border: 1px solid var(--cs-accent-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.12);
+}
+.cs-moves-grid .cs-move-chip {
+  width: 100%;
+  justify-content: flex-start;
+}
 
 .cs-stats {
   margin-top: 9px;
@@ -689,6 +959,30 @@ function injectStyles() {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+#csInfoPlaque.cs-plaque-featured .cs-stats {
+  margin-top: 6px;
+  padding-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#csInfoPlaque.cs-plaque-featured .cs-stat-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 3px 4px;
+  font-size: 10px;
+}
+#csInfoPlaque.cs-plaque-featured .cs-stat-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 5px;
+}
+#csInfoPlaque.cs-plaque-featured .cs-stat-val {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 10px;
 }
 .cs-stat-row {
   display: grid;
@@ -797,8 +1091,8 @@ function injectStyles() {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 18px;
+  gap: 5px;
+  padding: 8px 14px;
   border-bottom: 1px solid rgba(232, 212, 162, 0.14);
   background: rgba(8, 12, 24, 0.38);
   overflow-x: auto;
@@ -811,21 +1105,34 @@ function injectStyles() {
   background: rgba(255, 255, 255, 0.03);
   color: #b7c6e0;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 5px 11px;
+  padding: 5px 9px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   transition: all 0.16s ease;
 }
 .cs-tab-btn:hover {
   color: #fff;
   border-color: rgba(232, 212, 162, 0.48);
   background: rgba(232, 212, 162, 0.10);
+}
+.cs-tab-btn.cs-tab-featured {
+  color: #ffe8a8;
+  border-color: rgba(255, 214, 112, 0.44);
+  background: linear-gradient(135deg, rgba(255, 212, 102, 0.13) 0%, rgba(232, 164, 68, 0.06) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 204, 0.14);
+}
+.cs-tab-btn.cs-tab-featured:hover {
+  color: #fff8de;
+  border-color: rgba(255, 228, 146, 0.78);
+  background: linear-gradient(135deg, rgba(255, 216, 114, 0.22) 0%, rgba(232, 164, 68, 0.12) 100%);
+  box-shadow: 0 0 12px rgba(255, 210, 102, 0.22);
 }
 .cs-tab-btn.active {
   color: #141b2e;
@@ -834,8 +1141,14 @@ function injectStyles() {
   font-weight: 700;
   box-shadow: 0 2px 12px rgba(232, 212, 162, 0.30);
 }
+.cs-tab-btn.cs-tab-featured.active {
+  color: #16140c;
+  background: linear-gradient(180deg, #fff8df 0%, #f0c462 100%);
+  border-color: #fff7d8;
+  box-shadow: 0 2px 14px rgba(255, 212, 106, 0.46);
+}
 .cs-tab-cnt {
-  font-size: 10px;
+  font-size: 9.8px;
   opacity: 0.78;
 }
 
@@ -1013,6 +1326,125 @@ function injectStyles() {
 }
 .cs-card.cs-card-custom {
   padding-right: 30px;
+}
+.cs-card.cs-card-featured {
+  border-color: rgba(245, 214, 134, 0.44);
+  background: linear-gradient(142deg, rgba(30, 38, 66, 0.84) 0%, rgba(14, 19, 38, 0.90) 64%, rgba(24, 22, 44, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 200, 0.22),
+    inset 0 0 16px var(--card-glow, rgba(245, 214, 134, 0.16)),
+    0 4px 16px rgba(4, 8, 22, 0.42);
+}
+.cs-card.cs-card-featured::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 238, 178, 0.72) 38%, var(--card-accent, #5ef4ff) 66%, transparent 100%);
+  opacity: 0.82;
+}
+.cs-card.cs-card-featured:hover {
+  border-color: rgba(255, 232, 164, 0.76);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 214, 0.30),
+    0 6px 20px rgba(4, 8, 22, 0.50),
+    0 0 18px var(--card-glow, rgba(255, 214, 114, 0.24));
+}
+.cs-card.cs-card-featured.selected {
+  border-color: #ffe299;
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 178, 0.62),
+    0 8px 24px rgba(4, 8, 22, 0.58),
+    0 0 22px var(--card-glow, rgba(255, 214, 114, 0.32));
+}
+.cs-card.cs-card-form2 {
+  border-color: var(--card-accent-line, rgba(255, 224, 132, 0.56));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.28),
+    inset 0 0 20px var(--card-glow, rgba(94, 244, 255, 0.22)),
+    0 4px 18px rgba(4, 8, 22, 0.48),
+    0 0 14px var(--card-glow-soft, rgba(94, 244, 255, 0.16));
+}
+.cs-card.cs-card-form2::after {
+  background: linear-gradient(90deg, transparent 0%, var(--card-accent, #5ef4ff) 32%, #fff2c2 52%, var(--card-accent, #5ef4ff) 72%, transparent 100%);
+  opacity: 0.95;
+}
+.cs-card-legend-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  margin-top: 2px;
+  min-width: 0;
+}
+.cs-form-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cs-form-pill.cs-form-tier2 {
+  color: #fffef5;
+  background: linear-gradient(135deg, var(--form-bg, var(--cs-accent-glow)) 0%, rgba(255, 214, 102, 0.34) 100%);
+  border: 1px solid var(--form-accent, var(--cs-accent));
+  box-shadow:
+    0 0 10px var(--form-glow, var(--cs-accent-glow)),
+    inset 0 1px 0 rgba(255, 250, 224, 0.42);
+  text-shadow: 0 1px 4px rgba(6, 10, 22, 0.9);
+}
+.cs-form-pill.cs-form-tier1 {
+  color: #dce9ff;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(232, 212, 162, 0.38);
+}
+.cs-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #fff6d6;
+  background: linear-gradient(135deg, rgba(255, 216, 108, 0.26) 0%, rgba(228, 166, 62, 0.14) 100%);
+  border: 1px solid rgba(255, 224, 132, 0.72);
+  box-shadow: 0 0 10px rgba(255, 210, 96, 0.26), inset 0 1px 0 rgba(255, 248, 216, 0.28);
+  text-shadow: 0 1px 3px rgba(10, 8, 2, 0.72);
+}
+.cs-brawler-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #ffeae2;
+  background: linear-gradient(135deg, rgba(255, 102, 72, 0.28) 0%, rgba(196, 42, 86, 0.20) 100%);
+  border: 1px solid rgba(255, 148, 108, 0.76);
+  box-shadow: 0 0 10px rgba(255, 94, 72, 0.28), inset 0 1px 0 rgba(255, 232, 220, 0.28);
+  text-shadow: 0 1px 3px rgba(14, 4, 8, 0.78);
 }
 
 .cs-crest {
@@ -1228,10 +1660,14 @@ function injectStyles() {
 }
 
 /* Responsive safeguards for 1280x720 and compact screens */
+@media (max-width: 1240px) {
+  .cs-stage-hint { display: none; }
+}
 @media (max-width: 1180px) {
   .cs-pill-btn { padding: 4px 8px; font-size: 11px; }
-  .cs-stage-hint { display: none; }
-  #csInfoPlaque { width: min(320px, calc(100% - 28px)); padding: 11px 13px; }
+  .cs-form-switch-btn { padding: 5px 11px; font-size: 11px; }
+  #csInfoPlaque,
+  #csInfoPlaque.cs-plaque-featured { width: min(320px, calc(100% - 28px)); padding: 11px 13px; }
 }
 @media (max-width: 960px) {
   .cs-shell { grid-template-columns: 46% 54%; }
@@ -1239,15 +1675,20 @@ function injectStyles() {
   .cs-stage-top { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 @media (max-height: 680px) {
+  .cs-stage-form-bar { padding: 6px 14px 0; }
   .cs-header { padding: 9px 15px 8px; }
-  .cs-tabs { padding: 6px 15px; }
+  .cs-tabs { padding: 6px 14px; }
   .cs-upload-wrap { padding: 7px 15px 4px; }
   #csUploadZone { padding: 8px 11px; }
   .cs-grid-scroll { padding: 5px 15px 10px; }
   #csFooter { padding: 8px 15px 10px; }
   .cs-btn-primary, .cs-btn-secondary { padding: 9px 14px; font-size: 12px; }
-  #csInfoPlaque { padding: 10px 12px; left: 12px; bottom: 12px; }
+  #csInfoPlaque,
+  #csInfoPlaque.cs-plaque-featured { padding: 8px 11px; left: 12px; bottom: 12px; }
   .cs-plaque-desc { -webkit-line-clamp: 1; }
+  .cs-moves-wrap { margin-top: 4px; padding-top: 4px; }
+  .cs-moves-grid { gap: 2.5px 3.5px; }
+  .cs-move-chip { font-size: 8.8px; padding: 1px 5.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cs-astrolabe, .cs-spinner { animation: none; }
@@ -1291,6 +1732,11 @@ export function createCharacterSelectUI(ctx = {}) {
     return roster.find((c) => c.id === id) || null;
   }
 
+  function getPairedEntry(entry) {
+    if (!entry || !entry.formPairId || entry.formPairId === entry.id) return null;
+    return findById(entry.formPairId);
+  }
+
   let opened = false;
   let disposed = false;
   let fromTitle = false;
@@ -1314,6 +1760,7 @@ export function createCharacterSelectUI(ctx = {}) {
   // Camera & turntable state
   let yaw = -0.18;
   let yawVel = 0;
+  let portraitFocusT = 0;
   let camDist = VIEW_PRESETS.full.dist;
   let targetDist = VIEW_PRESETS.full.dist;
   let camLookY = VIEW_PRESETS.full.lookY;
@@ -1330,11 +1777,16 @@ export function createCharacterSelectUI(ctx = {}) {
   let avatarHost = null;
   let pedestal = null;
   let previewEyeTarget = null;
+  let hemiLight = null;
+  let keyLight = null;
+  let fillLight = null;
   let rimLight = null;
   let accentPoint = null;
   let uplightPoint = null;
   let currentAccentColor = null;
   let targetAccentColor = null;
+  let currentSecondaryRimColor = null;
+  let targetSecondaryRimColor = null;
   let currentAvatar = null;
   let cachedVRMMod = null;
   let rafId = 0;
@@ -1361,6 +1813,7 @@ export function createCharacterSelectUI(ctx = {}) {
   let viewFullBtnEl = null;
   let viewPortraitBtnEl = null;
   let spinBtnEl = null;
+  let formSwitchBtnEl = null;
   let poseBtns = [];
   let panelEl = null;
 
@@ -1392,13 +1845,17 @@ export function createCharacterSelectUI(ctx = {}) {
 
   function applyThemeAccent(entry) {
     const hex = sanitizeHex(entry?.accent, '#5ef4ff');
+    const rimPalette = resolveStudioRimPalette(entry);
     if (hasDOM && modalEl) {
       modalEl.style.setProperty('--cs-accent', hex);
       modalEl.style.setProperty('--cs-accent-soft', hexToRgba(hex, 0.20));
       modalEl.style.setProperty('--cs-accent-glow', hexToRgba(hex, 0.44));
     }
     if (THREE && targetAccentColor) {
-      targetAccentColor.set(hex);
+      targetAccentColor.set(rimPalette.primary);
+    }
+    if (THREE && targetSecondaryRimColor) {
+      targetSecondaryRimColor.set(rimPalette.secondary);
     }
     if (pedestal && typeof pedestal.setAccent === 'function') {
       try { pedestal.setAccent(hex); } catch {}
@@ -1415,13 +1872,41 @@ export function createCharacterSelectUI(ctx = {}) {
     const fmt = String(e.format || 'proc').toLowerCase();
     const fmtCls = fmt === 'vrm' ? 'fmt-vrm' : fmt === 'glb' ? 'fmt-glb' : 'fmt-proc';
     const isCustom = isCustomEntry(e);
+    const isFeatured = isFeaturedEntry(e);
+    const isBrawler = isBrawlerEntry(e);
+    const formBadge = getFormBadgeLabel(e);
+    const isForm2 = isForm2Entry(e);
     const isInUse = e.id === activeGameId;
     const stats = e.stats || { atk: 88, spd: 88, mag: 86 };
+    const signatureMoves = getSignatureMoves(e);
+    const hasMoves = signatureMoves.length > 0;
+
+    infoPlaqueEl.classList.toggle('cs-plaque-featured', isFeatured || hasMoves);
+
+    const formPillHtml = formBadge
+      ? `<span class="cs-form-pill ${isForm2 ? 'cs-form-tier2' : 'cs-form-tier1'}">${isForm2 ? '⚡ ' : ''}${escHtml(formBadge)}</span>`
+      : '';
+    const brawlerPillHtml = isBrawler
+      ? `<span class="cs-brawler-pill" title="${escHtml(e.basicOrbTitle || 'Quyền cước cận chiến 6 đòn')}">👊 QUYỀN THUẬT</span>`
+      : '';
+
+    const movesHtml = hasMoves
+      ? `
+      <div class="cs-moves-wrap">
+        <div class="cs-moves-label">✦ Chiêu thức độc quyền</div>
+        <div class="cs-moves-list cs-moves-grid">
+          ${signatureMoves.map((mv) => `<span class="cs-move-chip" title="${escHtml(mv)}">${escHtml(formatMoveChipLabel(mv))}</span>`).join('')}
+        </div>
+      </div>`
+      : '';
 
     infoPlaqueEl.innerHTML = `
       <div class="cs-plaque-tags">
         <span class="cs-elem-pill"><span>${escHtml(e.badge)}</span><span>${escHtml(e.element)}</span></span>
         <span class="cs-fmt-pill ${fmtCls}">${escHtml(formatTagLabel(e))}</span>
+        ${formPillHtml}
+        ${brawlerPillHtml}
+        ${isFeatured ? '<span class="cs-legend-pill">★ CHIÊU RIÊNG</span>' : ''}
         ${isCustom ? '<span class="cs-fmt-pill fmt-custom">TẢI LÊN</span>' : ''}
         ${isInUse ? '<span class="cs-fmt-pill fmt-active">★ ĐANG DÙNG</span>' : ''}
       </div>
@@ -1430,6 +1915,7 @@ export function createCharacterSelectUI(ctx = {}) {
         <div class="cs-plaque-sub">${escHtml(e.title)}</div>
       </div>
       <div class="cs-plaque-desc">${escHtml(e.desc)}</div>
+      ${movesHtml}
       <div class="cs-stats">
         <div class="cs-stat-row">
           <span class="cs-stat-lbl">Kiếm thuật</span>
@@ -1450,11 +1936,45 @@ export function createCharacterSelectUI(ctx = {}) {
     `;
   }
 
+  function updateFormSwitchButton(entry) {
+    if (!hasDOM || !formSwitchBtnEl) return;
+    const e = entry !== undefined ? entry : (findById(selectedId) || previewEntry || null);
+    const pair = getPairedEntry(e);
+    if (!e || !pair) {
+      formSwitchBtnEl.hidden = true;
+      formSwitchBtnEl.setAttribute('aria-hidden', 'true');
+      formSwitchBtnEl.removeAttribute('data-target-id');
+      formSwitchBtnEl.removeAttribute('data-target-tier');
+      formSwitchBtnEl.classList.remove('is-to-form2', 'is-to-form1');
+      formSwitchBtnEl.disabled = false;
+      return;
+    }
+
+    const switchingToForm1 = isForm2Entry(e) || (pair.formTier === 1 && e.formTier !== 1);
+    const pairAccent = sanitizeHex(pair.accent, sanitizeHex(e.accent, '#5ef4ff'));
+    formSwitchBtnEl.hidden = false;
+    formSwitchBtnEl.setAttribute('aria-hidden', 'false');
+    formSwitchBtnEl.disabled = confirming;
+    formSwitchBtnEl.dataset.targetId = pair.id;
+    formSwitchBtnEl.dataset.targetTier = switchingToForm1 ? '1' : '2';
+    formSwitchBtnEl.classList.toggle('is-to-form1', switchingToForm1);
+    formSwitchBtnEl.classList.toggle('is-to-form2', !switchingToForm1);
+    formSwitchBtnEl.style.setProperty('--pair-accent', pairAccent);
+    formSwitchBtnEl.style.setProperty('--pair-bg', hexToRgba(pairAccent, 0.30));
+    formSwitchBtnEl.style.setProperty('--pair-glow', hexToRgba(pairAccent, 0.46));
+    formSwitchBtnEl.textContent = switchingToForm1 ? '✦ VỀ DẠNG 1' : '⚡ ĐỔI SANG DẠNG 2';
+    formSwitchBtnEl.title = `Chuyển xem trước sang ${pair.name} (${pair.title})`;
+    formSwitchBtnEl.setAttribute('aria-label', `${formSwitchBtnEl.textContent} — ${pair.name}`);
+  }
+
   function updateFooterButtons() {
     if (!hasDOM || !confirmBtnEl || !cancelBtnEl) return;
     cancelBtnEl.textContent = fromTitle ? 'Quay lại' : 'Đóng';
     cancelBtnEl.disabled = confirming;
     confirmBtnEl.disabled = confirming || !findById(selectedId);
+    if (formSwitchBtnEl && !formSwitchBtnEl.hidden) {
+      formSwitchBtnEl.disabled = confirming;
+    }
     if (confirming) {
       confirmBtnEl.textContent = '✦ Đang áp dụng...';
     } else {
@@ -1480,6 +2000,7 @@ export function createCharacterSelectUI(ctx = {}) {
   }
 
   function getFilteredRoster() {
+    if (activeFilter === 'featured') return roster.filter((c) => isFeaturedEntry(c));
     if (activeFilter === 'vrm') return roster.filter((c) => c.format === 'vrm');
     if (activeFilter === 'glb') return roster.filter((c) => c.format === 'glb');
     if (activeFilter === 'custom') return roster.filter((c) => isCustomEntry(c));
@@ -1487,6 +2008,7 @@ export function createCharacterSelectUI(ctx = {}) {
   }
 
   function countForFilter(filterId) {
+    if (filterId === 'featured') return roster.filter((c) => isFeaturedEntry(c)).length;
     if (filterId === 'vrm') return roster.filter((c) => c.format === 'vrm').length;
     if (filterId === 'glb') return roster.filter((c) => c.format === 'glb').length;
     if (filterId === 'custom') return roster.filter((c) => isCustomEntry(c)).length;
@@ -1497,8 +2019,9 @@ export function createCharacterSelectUI(ctx = {}) {
     if (!hasDOM || !tabsEl) return;
     tabsEl.innerHTML = FILTER_TABS.map((t) => {
       const cnt = countForFilter(t.id);
-      const act = activeFilter === t.id ? 'active' : '';
-      return `<button type="button" class="cs-tab-btn ${act}" data-filter="${t.id}" aria-pressed="${activeFilter === t.id}">${escHtml(t.label)} <span class="cs-tab-cnt">(${cnt})</span></button>`;
+      const act = activeFilter === t.id ? ' active' : '';
+      const feat = t.featured ? ' cs-tab-featured' : '';
+      return `<button type="button" class="cs-tab-btn${feat}${act}" data-filter="${t.id}" aria-pressed="${activeFilter === t.id}">${escHtml(t.label)} <span class="cs-tab-cnt">(${cnt})</span></button>`;
     }).join('');
   }
 
@@ -1528,26 +2051,42 @@ export function createCharacterSelectUI(ctx = {}) {
       const isSelected = entry.id === selectedId;
       const isInUse = entry.id === activeGameId;
       const custom = isCustomEntry(entry);
+      const featured = isFeaturedEntry(entry);
+      const brawler = isBrawlerEntry(entry);
+      const form2 = isForm2Entry(entry);
+      const formBadge = getFormBadgeLabel(entry);
       const fmt = String(entry.format || 'proc').toLowerCase();
       const fmtCls = fmt === 'vrm' ? 'fmt-vrm' : fmt === 'glb' ? 'fmt-glb' : 'fmt-proc';
       const accent = sanitizeHex(entry.accent);
-      const glow = hexToRgba(accent, 0.24);
+      const glow = hexToRgba(accent, form2 ? 0.34 : featured ? 0.30 : 0.24);
+      const glowSoft = hexToRgba(accent, 0.20);
+      const accentLine = hexToRgba(accent, 0.62);
+      const formBg = hexToRgba(accent, 0.38);
+      const formGlow = hexToRgba(accent, 0.48);
       const sizeStr = custom && entry.fileSize ? ` · ${formatFileSize(entry.fileSize)}` : '';
+      const hasBadgeRow = featured || brawler || Boolean(formBadge);
+      const formPillHtml = formBadge
+        ? `<span class="cs-form-pill ${form2 ? 'cs-form-tier2' : 'cs-form-tier1'}" style="--form-accent:${accent};--form-bg:${formBg};--form-glow:${formGlow}">${form2 ? '⚡ ' : ''}${escHtml(formBadge)}</span>`
+        : '';
+      const brawlerPillHtml = brawler
+        ? '<span class="cs-brawler-pill">👊 QUYỀN THUẬT</span>'
+        : '';
 
       return `
-        <div class="cs-card${isSelected ? ' selected' : ''}${custom ? ' cs-card-custom' : ''}" role="button" tabindex="0"
+        <div class="cs-card${isSelected ? ' selected' : ''}${featured ? ' cs-card-featured' : ''}${form2 ? ' cs-card-form2' : ''}${custom ? ' cs-card-custom' : ''}" role="button" tabindex="0"
              data-char-id="${escHtml(entry.id)}"
              aria-pressed="${isSelected}"
-             style="--card-accent:${accent};--card-glow:${glow}">
+             style="--card-accent:${accent};--card-glow:${glow};--card-glow-soft:${glowSoft};--card-accent-line:${accentLine}">
           ${custom ? `<button type="button" class="cs-card-del" data-del-id="${escHtml(entry.id)}" title="Xóa nhân vật đã tải lên" aria-label="Xóa ${escHtml(entry.name)}">✕</button>` : ''}
           <div class="cs-crest" aria-hidden="true">${escHtml(entry.badge)}</div>
           <div class="cs-card-body">
             <div class="cs-card-top">
-              <span class="cs-card-name">${escHtml(entry.name)}</span>
+              <span class="cs-card-name" title="${escHtml(entry.name)}">${escHtml(entry.name)}</span>
               <span class="cs-fmt-pill ${fmtCls}">${escHtml(formatShortTag(entry))}</span>
               ${custom ? '<span class="cs-fmt-pill fmt-custom">TẢI LÊN</span>' : ''}
             </div>
             <div class="cs-card-title">${escHtml(entry.title)}${escHtml(sizeStr)}</div>
+            ${hasBadgeRow ? `<div class="cs-card-legend-row">${formPillHtml}${brawlerPillHtml}${featured ? '<span class="cs-legend-pill">★ CHIÊU RIÊNG</span>' : ''}</div>` : ''}
             <div class="cs-card-foot">
               <span class="cs-card-elem">${escHtml(entry.element)}</span>
               ${isSelected
@@ -1574,18 +2113,68 @@ export function createCharacterSelectUI(ctx = {}) {
     }
   }
 
-  function setViewPreset(mode) {
-    const preset = mode === 'portrait' ? VIEW_PRESETS.portrait : VIEW_PRESETS.full;
+  function getTargetAvatarHeight(entry = previewEntry) {
+    const useAvatarH = Boolean(currentAvatar && entry && loadedPreviewId === entry.id);
+    const avatarH = useAvatarH && Number.isFinite(currentAvatar.height) && currentAvatar.height > 0.5
+      ? currentAvatar.height
+      : 0;
+    const entryH = entry && Number.isFinite(entry.targetHeight) && entry.targetHeight > 0.5
+      ? entry.targetHeight
+      : 0;
+    const rawH = avatarH || entryH || 1.74;
+    return Math.max(1.35, Math.min(2.35, rawH));
+  }
+
+  function computeCameraFraming(mode, entry = previewEntry) {
+    const h = getTargetAvatarHeight(entry);
+    const dh = h - 1.74;
+    if (mode === 'portrait') {
+      return {
+        dist: Math.max(1.36, Math.min(1.78, VIEW_PRESETS.portrait.dist + dh * 0.35)),
+        lookY: Math.max(1.26, Math.min(1.88, VIEW_PRESETS.portrait.lookY + dh * 0.65)),
+      };
+    }
+    return {
+      dist: Math.max(3.15, Math.min(4.20, VIEW_PRESETS.full.dist + dh * 1.10)),
+      lookY: Math.max(0.84, Math.min(1.24, VIEW_PRESETS.full.lookY + dh * 0.36)),
+    };
+  }
+
+  function setViewPreset(mode, entry = previewEntry, snap = false) {
+    const prevMode = viewMode;
     viewMode = mode === 'portrait' ? 'portrait' : 'full';
-    const heightRatio = Math.max(0.85, Math.min(1.2, (currentAvatar?.height || 1.74) / 1.74));
-    targetDist = preset.dist;
-    targetLookY = viewMode === 'portrait' ? preset.lookY * heightRatio : preset.lookY;
+    const framing = computeCameraFraming(viewMode, entry);
+    targetDist = framing.dist;
+    targetLookY = framing.lookY;
+    if (viewMode === 'portrait' && prevMode !== 'portrait' && !snap) {
+      portraitFocusT = 0.45;
+      yawVel = 0;
+    } else if (viewMode !== 'portrait') {
+      portraitFocusT = 0;
+    }
+    if (snap) {
+      camDist = targetDist;
+      camLookY = targetLookY;
+    }
     updateControlButtons();
+  }
+
+  function syncCameraFramingForEntry(entry, snap = false) {
+    if (viewMode === 'portrait' || viewMode === 'full') {
+      setViewPreset(viewMode, entry, snap);
+    }
   }
 
   function setPose(poseId) {
     const valid = POSES.some((p) => p.id === poseId) ? poseId : 'idle';
     currentPose = valid;
+    if (currentAvatar) {
+      if (currentAvatar.kind === 'fallback' && typeof currentAvatar.updateFallback === 'function') {
+        try { currentAvatar.updateFallback(currentPose, studioElapsed); } catch {}
+      } else if (typeof applyPreviewPose === 'function') {
+        try { applyPreviewPose(currentAvatar, currentPose, studioElapsed, 0.016); } catch {}
+      }
+    }
     updateControlButtons();
   }
 
@@ -1627,7 +2216,9 @@ export function createCharacterSelectUI(ctx = {}) {
       if (THREE.ACESFilmicToneMapping !== undefined) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
       }
-      renderer.toneMappingExposure = 1.08;
+      // Calibrated ACES Filmic exposure preserves deep matte-black outfits (Gojo F2 Shinjuku shirt)
+      // while keeping skin highlights luminous and hero-colored rim edges razor sharp.
+      renderer.toneMappingExposure = 0.96;
       if (renderer.shadowMap) {
         renderer.shadowMap.enabled = true;
         if (THREE.PCFSoftShadowMap !== undefined) {
@@ -1645,46 +2236,64 @@ export function createCharacterSelectUI(ctx = {}) {
       previewEyeTarget.position.set(0, 1.52, 2.5);
       scene.add(previewEyeTarget);
 
-      // 3-Point Anime Studio Lighting
-      const hemi = new THREE.HemisphereLight(0xd4e8ff, 0x1a213a, 1.08);
-      scene.add(hemi);
+      // MAPPA Anime 3-Point Portrait & Full-Body Lighting Rig:
+      // 1) Cool Soft Hemisphere Bounce (gentle sky fill #c8dcff + rich cool slate-indigo ground #1c2640)
+      //    so shadow sides keep rich anime chromatic depth instead of flat muddy grey!
+      hemiLight = new THREE.HemisphereLight(0xc8dcff, 0x1c2640, 0.56);
+      scene.add(hemiLight);
 
-      const keyLight = new THREE.DirectionalLight(0xfff4e0, 2.05);
-      keyLight.position.set(2.35, 4.15, 3.25);
+      // 2) Warm Key Light at ~38° off-front, slightly elevated (~30.5° above torso) for crisp
+      //    cel-shaded jawline, collarbone, and muscle definition without washing out dark outfits!
+      keyLight = new THREE.DirectionalLight(0xfff1dc, 1.88);
+      keyLight.position.set(2.82, 3.85, 3.61);
+      keyLight.target.position.set(0, 1.15, 0);
       keyLight.castShadow = true;
       if (keyLight.shadow) {
         keyLight.shadow.mapSize.set(1024, 1024);
-        keyLight.shadow.camera.near = 0.5;
-        keyLight.shadow.camera.far = 12;
-        keyLight.shadow.camera.left = -2.1;
-        keyLight.shadow.camera.right = 2.1;
-        keyLight.shadow.camera.top = 2.7;
-        keyLight.shadow.camera.bottom = -0.7;
-        keyLight.shadow.bias = -0.0005;
-        if ('normalBias' in keyLight.shadow) keyLight.shadow.normalBias = 0.02;
-        if ('radius' in keyLight.shadow) keyLight.shadow.radius = 3;
+        keyLight.shadow.camera.near = 0.8;
+        keyLight.shadow.camera.far = 11.5;
+        keyLight.shadow.camera.left = -1.65;
+        keyLight.shadow.camera.right = 1.65;
+        keyLight.shadow.camera.top = 2.35;
+        keyLight.shadow.camera.bottom = -0.45;
+        keyLight.shadow.bias = -0.00035;
+        if ('normalBias' in keyLight.shadow) keyLight.shadow.normalBias = 0.018;
+        if ('radius' in keyLight.shadow) keyLight.shadow.radius = 2.5;
       }
       scene.add(keyLight);
+      scene.add(keyLight.target);
 
-      const fillLight = new THREE.DirectionalLight(0xa4ccff, 0.56);
-      fillLight.position.set(-2.3, 1.85, 2.35);
+      // Gentle cool side fill on shadow side so facial cel-shading stays sculpted & colorful
+      fillLight = new THREE.DirectionalLight(0x8cb8ff, 0.34);
+      fillLight.position.set(-3.1, 1.65, 1.95);
+      fillLight.target.position.set(0, 1.15, 0);
       scene.add(fillLight);
+      scene.add(fillLight.target);
 
+      // 3) Dynamic Hero-Colored Rim Back-Light (behind & slightly above character, smoothly tinting per hero)
       const activeEntry = findById(selectedId) || roster[0];
       const initHex = sanitizeHex(activeEntry?.accent, '#5ef4ff');
-      currentAccentColor = new THREE.Color(initHex);
-      targetAccentColor = new THREE.Color(initHex);
+      const initRim = resolveStudioRimPalette(activeEntry);
+      currentAccentColor = new THREE.Color(initRim.primary);
+      targetAccentColor = new THREE.Color(initRim.primary);
+      currentSecondaryRimColor = new THREE.Color(initRim.secondary);
+      targetSecondaryRimColor = new THREE.Color(initRim.secondary);
 
-      rimLight = new THREE.DirectionalLight(currentAccentColor, 1.72);
-      rimLight.position.set(-2.5, 2.85, -2.95);
+      rimLight = new THREE.DirectionalLight(currentAccentColor, 2.15);
+      rimLight.position.set(-1.65, 3.15, -3.55);
+      rimLight.target.position.set(0, 1.35, 0);
       scene.add(rimLight);
+      scene.add(rimLight.target);
 
-      accentPoint = new THREE.PointLight(currentAccentColor, 2.1, 6.5, 1.8);
-      accentPoint.position.set(0.95, 1.25, -1.15);
+      // Secondary counter-side hair/shoulder rim kicker positioned strictly behind right shoulder
+      // (zero front wash; creates royal gold-crimson on Shanks, cyan-gold on Kaito, glacial cyan on Gojo, fierce crimson on Sukuna!)
+      accentPoint = new THREE.PointLight(currentSecondaryRimColor, 2.65, 5.8, 1.7);
+      accentPoint.position.set(1.35, 2.25, -1.65);
       scene.add(accentPoint);
 
-      uplightPoint = new THREE.PointLight(currentAccentColor, 1.25, 4.4, 2.0);
-      uplightPoint.position.set(0, 0.32, 0.42);
+      // Whisper-subtle rear pedestal ground bounce (kept behind ankles so it never flattens front black shirts)
+      uplightPoint = new THREE.PointLight(currentAccentColor, 0.42, 3.2, 2.2);
+      uplightPoint.position.set(0, 0.24, -0.35);
       scene.add(uplightPoint);
 
       // Celestial pedestal & character turntable host
@@ -1779,12 +2388,15 @@ export function createCharacterSelectUI(ctx = {}) {
     return buildFallbackHero(THREE, entry?.accent);
   }
 
-  async function loadPreviewForEntry(entry, forceReload = false) {
+  async function loadPreviewForEntry(entry, forceReload = false, opts = null) {
     if (!entry) return false;
     const seq = ++loadSeq;
+    const preserveYaw = Boolean(opts && opts.preserveYaw);
 
     applyThemeAccent(entry);
     updateInfoPlaque(entry);
+    updateFormSwitchButton(entry);
+    syncCameraFramingForEntry(entry);
 
     if (!opened || !scene || !THREE) {
       previewEntry = entry;
@@ -1800,9 +2412,12 @@ export function createCharacterSelectUI(ctx = {}) {
       return true;
     }
 
-    // Reset hero facing cleanly to front 3/4 showcase angle when switching models
-    yaw = -0.18;
-    yawVel = 0;
+    // Reset hero facing cleanly to front 3/4 showcase angle when switching unrelated models,
+    // while keeping smooth turntable angle when toggling Form 1 <-> Form 2 of the same hero.
+    if (!preserveYaw) {
+      yaw = -0.18;
+      yawVel = 0;
+    }
 
     if (entry.format === 'proc' || !entry.url) {
       setLoadingState(false, entry);
@@ -1821,7 +2436,7 @@ export function createCharacterSelectUI(ctx = {}) {
       previewEntry = entry;
       previewKind = procHandle.kind;
       meshCount = countMeshes(procHandle.root);
-      if (viewMode === 'portrait') setViewPreset('portrait');
+      syncCameraFramingForEntry(entry);
       return true;
     }
 
@@ -1855,8 +2470,14 @@ export function createCharacterSelectUI(ctx = {}) {
       previewEntry = entry;
       previewKind = loaded.kind || entry.format;
       meshCount = countMeshes(loaded.root);
+      if (typeof applyPreviewPose === 'function') {
+        try {
+          applyPreviewPose(loaded, currentPose, studioElapsed, 0);
+          applyPreviewPose(loaded, currentPose, studioElapsed, 0.016);
+        } catch {}
+      }
       setLoadingState(false, entry);
-      if (viewMode === 'portrait') setViewPreset('portrait');
+      syncCameraFramingForEntry(entry);
       return true;
     } catch (err) {
       if (seq !== loadSeq || disposed) return false;
@@ -1871,6 +2492,7 @@ export function createCharacterSelectUI(ctx = {}) {
       previewKind = 'fallback';
       meshCount = countMeshes(fallback.root);
       setLoadingState(false, entry);
+      syncCameraFramingForEntry(entry);
       showInlineToast(
         `Không thể tải mô hình "${entry.name}". Kiểm tra lại tệp .VRM / .GLB!`,
         'error'
@@ -1895,18 +2517,22 @@ export function createCharacterSelectUI(ctx = {}) {
     }
     rafId = requestAnimationFrame(renderFrame);
 
-    const rawDt = lastFrameMs > 0 ? (nowMs - lastFrameMs) * 0.001 : 0.016;
-    lastFrameMs = nowMs;
-    const dt = Math.min(Math.max(rawDt, 0.001), 0.04);
-    studioElapsed += dt;
+    const safeNow = Number.isFinite(nowMs) ? nowMs : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const rawDt = lastFrameMs > 0 ? (safeNow - lastFrameMs) * 0.001 : 0.016;
+    lastFrameMs = safeNow;
+    const dt = Math.min(Math.max(Number.isFinite(rawDt) ? rawDt : 0.016, 0.001), 0.04);
+    studioElapsed = Number.isFinite(studioElapsed) ? (studioElapsed + dt) : dt;
 
-    // Smooth accent studio lighting color transition
+    // Smooth hero-colored MAPPA studio rim back-light & kicker color transition
+    const kCol = 1 - Math.exp(-dt * 6.0);
     if (currentAccentColor && targetAccentColor) {
-      const kCol = 1 - Math.exp(-dt * 6.0);
       currentAccentColor.lerp(targetAccentColor, kCol);
       if (rimLight) rimLight.color.copy(currentAccentColor);
-      if (accentPoint) accentPoint.color.copy(currentAccentColor);
       if (uplightPoint) uplightPoint.color.copy(currentAccentColor);
+    }
+    if (currentSecondaryRimColor && targetSecondaryRimColor) {
+      currentSecondaryRimColor.lerp(targetSecondaryRimColor, kCol);
+      if (accentPoint) accentPoint.color.copy(currentSecondaryRimColor);
     }
 
     // Smooth camera zoom & vertical framing
@@ -1914,22 +2540,37 @@ export function createCharacterSelectUI(ctx = {}) {
     camDist += (targetDist - camDist) * kCam;
     camLookY += (targetLookY - camLookY) * kCam;
     const zoomFrac = Math.max(0, Math.min(1, (camDist - 1.35) / 2.2));
+    const activeRim = resolveStudioRimPalette(previewEntry || findById(selectedId));
+    // Subtle Portrait <-> Full-Body + per-hero MAPPA lighting balance (crisp indigo/brass/eyes on Young Gojo, vibrant Gi/hair on Goku)
+    if (keyLight) keyLight.intensity = (1.72 + zoomFrac * 0.16) * (activeRim.keyMul || 1.0);
+    if (fillLight) fillLight.intensity += ((activeRim.fillIntensity || 0.34) - fillLight.intensity) * kCol;
+    if (hemiLight) hemiLight.intensity += ((activeRim.hemiIntensity || 0.56) - hemiLight.intensity) * kCol;
+    if (rimLight) rimLight.intensity = (1.98 + zoomFrac * 0.22) * (activeRim.rimMul || 1.0);
+    if (accentPoint) accentPoint.intensity = (2.35 + zoomFrac * 0.32) * (activeRim.accentMul || 1.0);
     const camY = camLookY + 0.05 + zoomFrac * 0.25;
     camera.position.set(0, camY, camDist);
     camera.lookAt(0, camLookY, 0);
     if (previewEyeTarget) {
-      previewEyeTarget.position.set(0, camLookY + 0.36, camDist);
+      const eyeOffset = 0.08 + zoomFrac * 0.34;
+      previewEyeTarget.position.set(0, camLookY + eyeOffset, camDist);
     }
 
-    // Turntable drag inertia & auto-rotate
+    // Turntable drag inertia, portrait face focus & auto-rotate
     if (!dragging) {
-      if (Math.abs(yawVel) > 0.005) {
+      if (portraitFocusT > 0) {
+        portraitFocusT = Math.max(0, portraitFocusT - dt);
+        let dYaw = (-0.14 - yaw) % (Math.PI * 2);
+        if (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        if (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        yaw += dYaw * (1 - Math.exp(-dt * 9.5));
+        yawVel = 0;
+      } else if (Math.abs(yawVel) > 0.005) {
         yaw += yawVel * dt;
         yawVel *= Math.exp(-dt * 5.4);
       } else {
         yawVel = 0;
         if (spinning) {
-          yaw += dt * 0.28;
+          yaw += dt * (viewMode === 'portrait' ? 0.14 : 0.28);
         }
       }
     }
@@ -1963,14 +2604,40 @@ export function createCharacterSelectUI(ctx = {}) {
     rafId = requestAnimationFrame(renderFrame);
   }
 
-  async function selectById(id) {
+  async function selectById(id, opts = null) {
     const entry = findById(id);
     if (!entry) return false;
     selectedId = entry.id;
+    if (opts && opts.ensureVisible) {
+      const visible = getFilteredRoster().some((c) => c.id === entry.id);
+      if (!visible) activeFilter = 'all';
+    }
     renderGrid();
+    updateFormSwitchButton(entry);
     updateFooterButtons();
-    await loadPreviewForEntry(entry);
+    if (opts && opts.scrollIntoView && hasDOM && gridEl) {
+      const cards = gridEl.querySelectorAll('[data-char-id]');
+      for (let i = 0; i < cards.length; i += 1) {
+        if (cards[i].dataset.charId === entry.id) {
+          try { cards[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
+          break;
+        }
+      }
+    }
+    await loadPreviewForEntry(entry, false, opts);
     return true;
+  }
+
+  async function togglePairedForm() {
+    if (confirming) return false;
+    const current = findById(selectedId) || previewEntry || null;
+    const pair = getPairedEntry(current);
+    if (!pair) return false;
+    return selectById(pair.id, {
+      preserveYaw: true,
+      ensureVisible: true,
+      scrollIntoView: true,
+    });
   }
 
   async function addCustomFile(file, customName) {
@@ -2058,6 +2725,7 @@ export function createCharacterSelectUI(ctx = {}) {
         loadedPreviewId = null;
         renderGrid();
         updateInfoPlaque(null);
+        updateFormSwitchButton(null);
         updateFooterButtons();
       }
     } else {
@@ -2169,6 +2837,10 @@ export function createCharacterSelectUI(ctx = {}) {
             </div>
           </div>
 
+          <div class="cs-stage-form-bar" id="csFormBar">
+            <button type="button" class="cs-form-switch-btn" id="csFormSwitchBtn" hidden aria-hidden="true"></button>
+          </div>
+
           <div id="csLoadingOverlay" role="status" aria-live="polite">
             <span class="cs-spinner" aria-hidden="true"></span>
             <span class="cs-loading-text">✦ Đang tải mô hình 3D...</span>
@@ -2241,6 +2913,7 @@ export function createCharacterSelectUI(ctx = {}) {
     viewFullBtnEl = modalEl.querySelector('#csViewFull');
     viewPortraitBtnEl = modalEl.querySelector('#csViewPortrait');
     spinBtnEl = modalEl.querySelector('#csSpinBtn');
+    formSwitchBtnEl = modalEl.querySelector('#csFormSwitchBtn');
     poseBtns = Array.from(modalEl.querySelectorAll('[data-pose]'));
     panelEl = modalEl.querySelector('#csPanel');
 
@@ -2248,6 +2921,7 @@ export function createCharacterSelectUI(ctx = {}) {
     canvasEl.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       dragging = true;
+      portraitFocusT = 0;
       activePointerId = e.pointerId;
       dragLastX = e.clientX;
       dragLastTime = performance.now();
@@ -2288,12 +2962,13 @@ export function createCharacterSelectUI(ctx = {}) {
       (e) => {
         e.preventDefault();
         const delta = Math.sign(e.deltaY) * 0.24;
+        const portraitFrame = computeCameraFraming('portrait', previewEntry);
+        const fullFrame = computeCameraFraming('full', previewEntry);
         targetDist = Math.max(1.22, Math.min(5.2, targetDist + delta));
-        const tZoom = Math.max(0, Math.min(1, (targetDist - VIEW_PRESETS.portrait.dist) / (VIEW_PRESETS.full.dist - VIEW_PRESETS.portrait.dist)));
-        const heightRatio = Math.max(0.85, Math.min(1.2, (currentAvatar?.height || 1.74) / 1.74));
-        const portraitY = VIEW_PRESETS.portrait.lookY * heightRatio;
-        targetLookY = portraitY + (VIEW_PRESETS.full.lookY - portraitY) * tZoom;
-        viewMode = targetDist <= 1.85 ? 'portrait' : targetDist >= 2.85 ? 'full' : 'custom';
+        const denom = Math.max(0.25, fullFrame.dist - portraitFrame.dist);
+        const tZoom = Math.max(0, Math.min(1, (targetDist - portraitFrame.dist) / denom));
+        targetLookY = portraitFrame.lookY + (fullFrame.lookY - portraitFrame.lookY) * tZoom;
+        viewMode = targetDist <= portraitFrame.dist + 0.36 ? 'portrait' : targetDist >= fullFrame.dist - 0.55 ? 'full' : 'custom';
         updateControlButtons();
       },
       { passive: false }
@@ -2306,6 +2981,11 @@ export function createCharacterSelectUI(ctx = {}) {
       spinning = !spinning;
       updateControlButtons();
     });
+    if (formSwitchBtnEl) {
+      formSwitchBtnEl.addEventListener('click', () => {
+        if (!confirming) togglePairedForm().catch(() => {});
+      });
+    }
     for (const btn of poseBtns) {
       btn.addEventListener('click', () => setPose(btn.dataset.pose));
     }
@@ -2418,9 +3098,11 @@ export function createCharacterSelectUI(ctx = {}) {
     const targetEntry = findById(requestedId) || findById(selectedId) || roster[0] || null;
     if (targetEntry) {
       selectedId = targetEntry.id;
+      previewEntry = targetEntry;
     }
 
     opened = true;
+    syncCameraFramingForEntry(targetEntry, true);
 
     if (hasDOM) {
       buildDOMOnce();
@@ -2428,6 +3110,7 @@ export function createCharacterSelectUI(ctx = {}) {
       try { modalEl.focus({ preventScroll: true }); } catch {}
       renderGrid();
       updateInfoPlaque(targetEntry);
+      updateFormSwitchButton(targetEntry);
       updateFooterButtons();
       updateControlButtons();
       applyThemeAccent(targetEntry);
@@ -2447,6 +3130,7 @@ export function createCharacterSelectUI(ctx = {}) {
     if (!opened) return;
     opened = false;
     dragging = false;
+    portraitFocusT = 0;
     activePointerId = null;
     stopLoop();
 
@@ -2477,11 +3161,16 @@ export function createCharacterSelectUI(ctx = {}) {
   }
 
   function getPreviewStats() {
+    const activePreview = previewEntry || findById(selectedId) || null;
     return {
       open: opened,
       loading,
       previewId: previewEntry?.id ?? null,
       previewKind: previewKind ?? null,
+      combatStyle: activePreview?.combatStyle ?? null,
+      formTier: activePreview?.formTier ?? null,
+      formPairId: activePreview?.formPairId ?? null,
+      hasFormPair: Boolean(getPairedEntry(activePreview)),
       meshCount,
       pose: currentPose,
       zoom: Number(targetDist.toFixed(2)),
@@ -2490,6 +3179,7 @@ export function createCharacterSelectUI(ctx = {}) {
       spinning,
       drawCalls: opened && renderer ? lastDrawCalls : 0,
       hasRenderer: Boolean(renderer),
+      poseDebug: currentAvatar?.getPoseDebug?.() || null,
     };
   }
 
@@ -2522,6 +3212,16 @@ export function createCharacterSelectUI(ctx = {}) {
     camera = null;
     avatarHost = null;
     previewEyeTarget = null;
+    hemiLight = null;
+    keyLight = null;
+    fillLight = null;
+    rimLight = null;
+    accentPoint = null;
+    uplightPoint = null;
+    currentAccentColor = null;
+    targetAccentColor = null;
+    currentSecondaryRimColor = null;
+    targetSecondaryRimColor = null;
 
     if (hasDOM) {
       window.removeEventListener('keydown', onWindowKeyDown, { capture: true });
@@ -2531,6 +3231,7 @@ export function createCharacterSelectUI(ctx = {}) {
         modalEl.parentNode.removeChild(modalEl);
       }
       modalEl = null;
+      formSwitchBtnEl = null;
     }
 
     for (const url of trackedObjectUrls) {
@@ -2547,6 +3248,9 @@ export function createCharacterSelectUI(ctx = {}) {
     getPreviewCharacter,
     getRoster,
     selectById,
+    togglePairedForm,
+    setView: (mode) => setViewPreset(mode),
+    setPose,
     addCustomFile,
     getPreviewStats,
     dispose,

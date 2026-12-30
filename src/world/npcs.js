@@ -5329,7 +5329,7 @@ export function createNPCSystem(ctx = {}) {
       outlinesEnabled: true,
       detailOutlinesEnabled: true,
       lodDt: 0,
-      wasCulled: false,
+      wasCulled: true,
       setExpression(e) {
         npc.expr = e || npc.baseExpr;
       },
@@ -6905,9 +6905,8 @@ export function createNPCSystem(ctx = {}) {
   const SHADOW_DIST_SQ = 16 * 16;
   const DETAIL_OUTLINE_DIST_SQ = 14 * 14;
   const OUTLINE_DIST_SQ = 22 * 22;
-  const FULL_ANIM_DIST_SQ = 32 * 32;
+  const FULL_ANIM_DIST_SQ = 44 * 44;
   const CULL_DIST_SQ = 65 * 65;
-  let frameCount = 0;
 
   function setNPCShadows(npc, enabled) {
     if (npc.shadowsEnabled === enabled) return;
@@ -6941,7 +6940,6 @@ export function createNPCSystem(ctx = {}) {
   }
 
   function update(dt = 1 / 60, t = 0, playerPosArg, monsArg, damageMonFnArg) {
-    frameCount++;
     const safeDt = clamp(Number.isFinite(dt) ? dt : 1 / 60, 0, 0.1);
     const time = Number.isFinite(t) ? t : 0;
     const pPos = playerPosArg || (ctx.P && ctx.P.pos) || null;
@@ -6980,6 +6978,7 @@ export function createNPCSystem(ctx = {}) {
         setNPCShadows(npc, false);
         setNPCOutlines(npc, false, false);
         npc.wasCulled = true;
+        npc.lodDt = 0;
         continue;
       }
       if (!npc.root.visible && !(npc.vrmState && npc.vrmState.ok && npc.vrmState.wrap && npc.vrmState.wrap.visible)) {
@@ -7008,32 +7007,27 @@ export function createNPCSystem(ctx = {}) {
         !pPos || distSq <= DETAIL_OUTLINE_DIST_SQ || isTalking
       );
 
-      // 4. Animation LOD: full 60+ FPS within 32m, throttled ~15Hz (every 4th frame, staggered) between 32m..65m!
-      const fullRate = !pPos || distSq < FULL_ANIM_DIST_SQ || isTalking || isActiveComp || isForced || npc.wasCulled || frameCount === 1;
-      let stepDt = safeDt;
-      if (fullRate) {
-        stepDt = safeDt + npc.lodDt;
-        npc.lodDt = 0;
-        npc.wasCulled = false;
-      } else {
-        npc.lodDt += safeDt;
-        if (((frameCount + i) & 3) !== 0) {
-          if (ctx.npcVRM && npc.vrmState && npc.vrmState.ok) {
-            ctx.npcVRM.update(npc, safeDt, time, pPos ? distSq : 0, npc.root);
-          }
-          continue;
+      // Walkers need a new position and stride on every frame. Only batch distant idle poses.
+      const fullRate = distSq <= FULL_ANIM_DIST_SQ || npc.patrolPath || npc.speed > 0.01 ||
+        isTalking || isActiveComp || isForced || npc.wasCulled;
+      const animDt = safeDt + npc.lodDt;
+      if (!fullRate && animDt < 1 / 30) {
+        npc.lodDt = animDt;
+        if (ctx.npcVRM && npc.vrmState && npc.vrmState.ok) {
+          ctx.npcVRM.update(npc, safeDt, time, distSq, npc.root);
         }
-        stepDt = npc.lodDt;
-        npc.lodDt = 0;
+        continue;
       }
+      npc.lodDt = 0;
+      npc.wasCulled = false;
 
-      if (stepDt > 0 && !isForced) {
+      if (safeDt > 0 && !isForced) {
         if (isActiveComp && pPos && !isTalking) {
-          updateCompanionHaku(npc, stepDt, time, pPos, mons, damageMonFn);
+          updateCompanionHaku(npc, safeDt, time, pPos, mons, damageMonFn);
         } else if (npc.patrolPath) {
-          updatePatrollingVillager(npc, stepDt, time, distP, isTalking);
+          updatePatrollingVillager(npc, safeDt, time, distP, isTalking);
         } else {
-          npc.speed = damp(npc.speed, 0, 10, stepDt);
+          npc.speed = damp(npc.speed, 0, 10, safeDt);
           const hdx = npc.pos.x - npc.homePos.x;
           const hdz = npc.pos.z - npc.homePos.z;
           if (hdx * hdx + hdz * hdz < 1.44) {
@@ -7042,7 +7036,6 @@ export function createNPCSystem(ctx = {}) {
         }
       }
 
-      const animDt = stepDt || 0.016;
       updateMotionTelemetry(npc, animDt, time, distP, isTalking);
       animateNPCRig(npc, animDt, time, pPos, isTalking);
 

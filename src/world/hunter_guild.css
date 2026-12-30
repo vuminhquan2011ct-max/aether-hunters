@@ -1,0 +1,87 @@
+/* Hunter guild, field compass and map pins. */
+#bounty-board-modal {
+  margin:auto;width:min(970px,95vw);max-width:none;max-height:93dvh;padding:0;border:1px solid #d5b87b;
+  border-radius:18px;color:#fff7df;background:radial-gradient(ellipse at 15% -10%,#244463,#131e38 47%,#0b1328);
+  box-shadow:0 20px 75px #010617bb;scrollbar-color:#ac9967 #152039
+}
+#bounty-board-modal::backdrop{background:#060d23aa;backdrop-filter:blur(7px)}
+.bb-panel{padding:clamp(14px,2vw,29px)}
+.bb-panel header,.bb-actions,.bb-progress div,.bb-loot{display:flex;align-items:center;gap:10px}
+.bb-panel header{margin:0 0 20px;gap:20px}
+.bb-panel header small{font:600 11px 'Segoe UI',sans-serif;letter-spacing:.22em;color:#ffdb94}
+.bb-panel h2{font:normal clamp(27px,3.1vw,42px)/1.16 'Times New Roman',serif;margin-top:4px}
+.bb-tally{margin-left:auto;font-size:13px;color:#d0dfef}
+.bb-tally b{color:#ffdd95}
+.bb-panel button{font:600 13px 'Segoe UI',system-ui,sans-serif;cursor:pointer;color:#f9eed6;border:1px solid #b9cbe85e;background:#172b45;border-radius:8px}
+.bb-panel [data-bb-act=close]{width:34px;height:34px;border-radius:50%;font:normal 23px/1 Arial}
+.bb-panel button:hover,.bb-panel button:focus-visible{border-color:#f8d79a;filter:brightness(1.2)}
+.bb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.bb-card{position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;
+  background:linear-gradient(#243959,#142440 50%,#101c34);border:1px solid #7e99bc63}
+.bb-card.ready{border-color:#ffdc7d;box-shadow:0 0 18px #ffbf5d33}
+.bb-card.tracked{border-color:#64efe6;box-shadow:0 0 18px #46dceb30}
+.bb-art{position:relative;width:100%;aspect-ratio:2;background-image:url('../art/hunter-guild.webp');background-size:300% 200%}
+.bb-art::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 45%,#192d4988 78%,#192d49)}
+.bb-art strong{position:absolute;top:12px;left:15px;min-width:34px;height:36px;text-align:center;padding:5px;
+  font:700 19px/1.2 Georgia,serif;color:var(--rank);background:#091634ec;border:1px solid currentColor;border-radius:6px 6px 14px 14px}
+.bb-art span{position:absolute;bottom:6px;left:16px;letter-spacing:.14em;font:700 11px 'Segoe UI',system-ui;color:#fff4db;text-transform:uppercase;text-shadow:0 1px 3px black}
+.bb-body{display:flex;flex:1;flex-direction:column;padding:6px 16px 17px}
+.bb-body h3{font:600 18px/1.32 'Segoe UI',system-ui;color:#fff6dc;text-wrap:balance}
+.bb-body p{font-size:13px;line-height:1.5;color:#ccdaed;margin:8px 0 12px}
+.bb-body small{margin-top:auto;color:#a6e4f6;font-size:12px}
+.bb-progress{margin:14px 0;padding-top:12px;border-top:1px solid #7297bd4d;color:#e8d3a5;font-size:12px}
+.bb-progress div{justify-content:space-between}
+.bb-progress progress{display:block;width:100%;appearance:none;border:none;height:5px;margin-top:7px;accent-color:var(--rank)}
+.bb-progress progress::-webkit-progress-bar{background:#050e21;border-radius:4px}
+.bb-progress progress::-webkit-progress-value{background:var(--rank);border-radius:4px}
+.bb-loot{color:#ffda8a;font-size:13px;gap:18px}
+.bb-loot b+b{color:#9df0ff}
+.bb-relic{font-size:12px;color:#e0c2ff;margin:5px 0 14px;min-height:18px}
+.bb-actions{gap:7px}
+.bb-btn{min-height:38px;padding:6px 12px;flex:1}
+.bb-btn[data-bb-act=accept]{flex:none}
+.bb-panel .gold{color:#14213a;background:linear-gradient(110deg,#eec887,#ffedc5 55%,#eece91);border-color:#ffe4a6}
+.bb-panel footer{margin-top:18px;color:#d1dbeb;font-size:13px}
+.bb-panel details{margin-top:8px;color:#dbc5fa}
+.bb-panel summary{cursor:pointer;color:#f3d494;width:fit-content}
+.bb-panel details p{margin-top:9px}
+@media(max-width:800px) {
+  .bb-panel header{flex-wrap:wrap;gap:9px;margin-bottom:13px}
+  .bb-tally{order:3;width:100%;font-size:12px}
+  .bb-panel [data-bb-act=close]{margin-left:auto}
+  .bb-grid{grid-template-columns:1fr}
+  .bb-card{display:grid;grid-template-columns:minmax(175px,37%) 1fr}
+  .bb-art{align-self:center}
+  .bb-body{padding:14px}
+  .bb-body p,.bb-progress{margin:6px 0}
+  .bb-progress{padding:5px 0}
+  .bb-relic{min-height:0;margin:3px 0 5px}
+}
+@media(max-width:530px){
+  .bb-card{display:flex}
+  .bb-body{padding-top:5px}
+}
+#journeyHud #guide.route{border-left-color:#68f7eb;background:linear-gradient(90deg,#082e43f2,#101c33db);color:#e3ffff}
+#guide.route i{color:#78fff3}
+#journeyHud #guide.route.ready{border-color:#ffdc8d;color:#fff2b8}
+#journeyHud #bountyQuick.ready{color:#ffe5a1;border-color:#ffdb7a;box-shadow:0 0 10px #ffd75d69}
+#journeyHud #bountyQuick{position:fixed;top:76px;left:255px;height:24px;color:#fff2ce;font-size:10.5px;padding:2px 9px}
+body:has(#awRealmExitBtn.show,#awBossArenaExitBtn.show) #journeyHud #bountyQuick{top:110px}
+body.aw-hud-zen #journeyHud #bountyQuick{display:none}
+#wmRoute{display:flex;gap:10px;align-items:center;justify-content:space-between;color:#98fff1;font-size:12px;background:#183854;border:1px solid #58d7da70;padding:8px;border-radius:9px}
+#wmRoute button{flex-shrink:0;padding:6px 9px;border:1px solid #a1f2ec70;color:#bdfff6;cursor:pointer;background:#123049;border-radius:7px}
+#wmRoute button:hover{background:#2a526b}
+#wmRoute button[hidden],body.on-sea #wmRoute{display:none}
+body #awExpDrawer{max-height:calc(100dvh - 153px);overflow-y:auto;left:min(150px,100vw - 245px)}
+@media(max-width:860px){
+  #journeyHud #bountyQuick{top:102px;left:245px;height:22px}
+  body:has(#awRealmExitBtn.show,#awBossArenaExitBtn.show) #journeyHud #bountyQuick{top:134px}
+  body #hud #awExpLauncher{top:102px;left:141px;height:22px}
+  body #hud #awExpDrawer{top:130px}
+  body:has(#awRealmExitBtn.show,#awBossArenaExitBtn.show) #hud #awExpLauncher{top:134px}
+  body:has(#awRealmExitBtn.show,#awBossArenaExitBtn.show) #hud #awExpDrawer{top:162px;max-height:calc(100dvh - 170px)}
+}
+@media(max-width:500px){
+  body #journeyHud #bountyQuick{left:12px;top:160px}
+  body:has(#awRealmExitBtn.show,#awBossArenaExitBtn.show) #journeyHud #bountyQuick{top:196px}
+}

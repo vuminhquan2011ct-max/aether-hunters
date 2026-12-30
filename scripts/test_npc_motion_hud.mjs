@@ -404,6 +404,22 @@ console.log(
   `PASS 1.5-1.6: Haku companion walk(${hakuPeakWalk.toFixed(2)}) / run(${hakuPeakRun.toFixed(2)}) / dash(${hakuPeakDash.toFixed(2)}, ${hakuPeakDashSpeed.toFixed(1)} m/s) / combat(atkW=${hakuPeakAtk.toFixed(2)}, hits=${damageHits}, dmg=${totalDmgDealt})`
 );
 
+// Far patrols must advance on every rendered frame, including beyond the VRM physics radius.
+const walker = npcSys.getNPC('hana');
+walker.patrolPath = [{ x: walker.pos.x + 20, z: walker.pos.z }, { x: walker.pos.x, z: walker.pos.z }];
+walker.wpIdx = 0;
+walker.wpPause = 0;
+for (const distance of [38, 52, 60]) {
+  const observer = walker.pos.clone();
+  observer.z += distance;
+  for (let i = 0; i < 30; i++) {
+    const prevX = walker.pos.x;
+    npcSys.update(1 / 120, simT += 1 / 120, observer, []);
+    assert.ok(walker.pos.x > prevX, 'Patrol stalled at ' + distance + 'm');
+    assert.equal(walker.root.position.x, walker.pos.x, 'Visible patrol lagged behind simulation');
+  }
+}
+
 // 1.7 Clean dispose()
 const childrenBeforeDispose = scene.children.length;
 npcSys.dispose();

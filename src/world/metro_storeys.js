@@ -1,14 +1,17 @@
-import { buildFrontage, upperWindows } from './metro_frontage.js';
+import { buildFrontage, upperWindows, foliageGeometry, furnishTerraces } from './metro_frontage.js';
 import { furnishLobby } from './metro_lobby.js';
 import { furnishUpstairs } from './metro_upstairs.js';
 import { paintShopFeatureCanvas } from './metro_shop_interiors.js';
-import { buildCategorySkyFloor } from './metro_room_modules.js';
+import { buildCategorySkyFloor, buildMiddleFloor } from './metro_room_modules.js';
 import { buildStairs, stairFloor } from './metro_stairs.js';
 import { buildLift, RISE } from './metro_lift.js';
 import { createFinishes, createPrints, cushionGeometry } from './metro_finishes.js';
+import { shopGlass } from './metro_glazing.js';
 import {
   paintStorefrontSignCanvas,
   paintFloorDirectoryCanvas,
+  buildFloorDirectory,
+  floorElevation,
   PODIUM_1F_H,
   PODIUM_2F_H,
   UPPER_FLOOR_H,
@@ -49,7 +52,6 @@ function resolveTowerSpec(t, index) {
   const h = Number.isFinite(t.h)
     ? t.h
     : (floors === 1 ? PODIUM_1F_H : (floors === 2 ? PODIUM_2F_H : PODIUM_2F_H + upperFloors * UPPER_FLOOR_H));
-  const skyY = floors >= 3 ? (h - UPPER_FLOOR_H) : null;
 
   const seed = Number.isFinite(t.signSeed) ? t.signSeed : index;
   const fb = FALLBACK_BRANDS[((seed % FALLBACK_BRANDS.length) + FALLBACK_BRANDS.length) % FALLBACK_BRANDS.length];
@@ -82,43 +84,46 @@ function resolveTowerSpec(t, index) {
     floors,
     propKit: fb.category,
     roofFeature: 'sky_terrace',
-    floorDirectory: floors === 1
-      ? [{ floor: 1, label: 'Sảnh Chính' }]
-      : (floors === 2
-        ? [{ floor: 1, label: 'Sảnh Chính' }, { floor: 2, label: 'Tầng Lửng' }]
-        : [{ floor: 1, label: 'Sảnh Chính' }, { floor: 2, label: 'Tầng Lửng' }, { floor: floors, label: 'Đài Quan Sát' }]),
   };
-
-  const sky = computeSkyFootprint(t, floors, skyY);
-  return { floors, base, upperFloors, h, skyY, sky, brand, theme: brand.interiorTheme, accent: brand.accentHex };
+  if (brand.floorDirectory?.length !== floors) {
+    brand.floorDirectory = buildFloorDirectory(brand.category, floors);
+  }
+  const levels = brand.floorDirectory.map(({ floor }) => floor < 3 ? null : computeUpperFootprint(t, floor, floors));
+  const sky = levels[floors - 1];
+  return { floors, base, upperFloors, h, skyY: sky?.y, sky, levels, brand, theme: brand.interiorTheme, accent: brand.accentHex };
 }
 
-function computeSkyFootprint(t, floors, skyY) {
-  if (floors < 3 || !Number.isFinite(skyY)) return null;
-  const w = t.pw || 28;
-  const d = t.pd || 28;
-  const roomW = Math.max(8.5, w - 1.1);
-  const roomD = Math.max(8.5, d - 1.1);
-  const shaftW = Number.isFinite(t.w) ? t.w : w * 0.82;
-  const shaftD = Number.isFinite(t.d) ? t.d : d * 0.82;
-  const skyW = Math.min(roomW, Math.max(8.5, shaftW * 0.62));
-  const skyD = Math.min(roomD, Math.max(8.5, shaftD * 0.62));
-  const skyHalfZ = Math.max(4.25, skyD / 2);
-  // Keep lift opening (x=4.4, z in [-2.12, 2.12]) seamlessly integrated into the sky lounge.
-  // When the upper shaft is wide enough, wrap 360° around the lift core; otherwise anchor the
-  // east wall flush to the lift door at x=4.4 so the room fits cleanly inside the upper shaft.
-  const wrapLift = (skyW / 2) >= 9.6;
-  const xMin = -Math.min(roomW / 2, Math.max(4.6, skyW / 2));
-  const xMax = wrapLift ? Math.min(roomW / 2, skyW / 2) : 4.4;
+function computeUpperFootprint(t, floor, floors) {
+  // Fit to the narrowest part up to this floor's ceiling, including rotated setbacks.
+  const frac = (floor - 2) / (floors - 2);
+  const w = t.w || t.pw, d = t.d || t.pd;
+  let half = 0.35, shift = 0;
+  if (t.arch === 0) half = frac > t.setbacks[0] ? 0.37 : 0.45;
+  if (t.arch === 1) half = 0.38 - 0.03 * frac;
+  if (t.arch === 2) {
+    half = frac > t.setbacks[1] ? 0.27 : frac > t.setbacks[0] ? 0.38 : 0.46;
+    shift = frac > t.setbacks[1] ? 0.09 : frac > t.setbacks[0] ? 0.05 : 0;
+  }
+  const rot = t.rotIdx || 0;
+  const xShift = rot < 2 ? -shift : shift;
+  const zShift = rot === 0 || rot === 3 ? -shift : shift;
+  const east = w * (half + xShift) - 0.44;
+  const wrapLift = east >= 10.6;
+  const y = floorElevation(floor);
   return {
-    y: skyY,
-    ceiling: skyY + SKY_CEILING_H,
-    xMin,
-    xMax,
-    zMin: -skyHalfZ,
-    zMax: skyHalfZ,
+    floor, y, ceiling: y + SKY_CEILING_H,
+    xMin: w * (xShift - half) + 0.44,
+    xMax: wrapLift ? east : 4.4,
+    zMin: d * (zShift - half) + 0.44,
+    zMax: d * (zShift + half) - 0.44,
     wrapLift,
   };
+}
+
+function upperLevel(spec, y) {
+  if (y < PODIUM_2F_H - 0.65) return null;
+  const index = 2 + Math.floor((y - PODIUM_2F_H + 0.65) / UPPER_FLOOR_H);
+  return spec.levels[index] || null;
 }
 
 function createSignMaterial(T, brand, quality) {
@@ -168,17 +173,25 @@ function createFloorPlaqueMaterial(T, brand, floorNum, totalFloors, quality) {
     g.strokeStyle = accent;
     g.lineWidth = 5;
     g.strokeRect(8, 8, 496, 144);
-    g.strokeStyle = 'rgba(255,255,255,0.22)';
-    g.lineWidth = 1.5;
+    g.strokeStyle = 'rgba(245, 214, 144, 0.42)';
+    g.lineWidth = 1.8;
     g.strokeRect(16, 16, 480, 128);
+    g.fillStyle = accent;
+    for (const [cx, cy] of [[18, 18], [494, 18], [18, 142], [494, 142]]) {
+      g.beginPath();
+      g.moveTo(cx, cy - 5); g.lineTo(cx + 5, cy); g.lineTo(cx, cy + 5); g.lineTo(cx - 5, cy);
+      g.closePath(); g.fill();
+    }
 
     const dirEntry = brand.floorDirectory?.find(e => e && e.floor === floorNum);
     const floorSub = dirEntry?.label || (floorNum === 1 ? 'Sảnh Chính' : (floorNum === 2 ? 'Tầng Lửng' : 'Đài Quan Sát Toàn Cảnh'));
 
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = accent;
     g.font = '900 50px "Segoe UI", sans-serif';
+    g.fillStyle = 'rgba(4, 8, 18, 0.65)';
+    g.fillText(`TẦNG ${floorNum} / ${totalFloors}`, 258, 58, 460);
+    g.fillStyle = accent;
     g.fillText(`TẦNG ${floorNum} / ${totalFloors}`, 256, 56, 460);
 
     g.fillStyle = '#fff5df';
@@ -229,16 +242,17 @@ function pushOut(p, r, { min, max }) {
   }
 }
 
-function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList }) {
+function buildUpperFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList }) {
   const { y: sy, ceiling, xMin, xMax, zMin, zMax, wrapLift } = sky;
   const { brand, accent, h: totalH } = spec;
   const H = SKY_CEILING_H;
   const wallT = 0.24;
   const slabT = 0.28;
-  const roofH = Math.max(0.28, (totalH - FLOOR) - ceiling);
+  const isTop = sky.floor === spec.floors;
+  const roofH = isTop ? totalH - FLOOR - ceiling : UPPER_FLOOR_H - H - slabT;
   const frameHex = brand.trimHex;
   const glassHex = brand.glassHex;
-  const stoneHex = mixHex(brand.wallHex, 0xeae4d8, 0.45);
+  const stoneHex = mixHex(brand.wallHex, isTop ? 0xbdb6aa : 0x8e9295, 0.74);
   const BRASS = 0xd9ad62;
 
   const sBox = (x, y, z, sx, syH, sz, hex, style = 'matte', yaw = 0, pitch = 0) =>
@@ -262,12 +276,19 @@ function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList 
     floorSlab(xMin, xMax, zMin, zMax);
   }
 
-  // Ceiling & roof cap at exact tower top t.h
+  // Cut the ceiling around the shaft, just like the floor slab.
   const spanW = xMax - xMin, spanD = zMax - zMin;
-  const midX = (xMin + xMax) / 2, midZ = (zMin + zMax) / 2;
-  sBox(midX, H + roofH / 2, midZ, spanW + 0.3, roofH, spanD + 0.3, frameHex, 'stone');
-  sBox(midX, H - 0.06, midZ, spanW - 0.3, 0.12, spanD - 0.3, 0x222a3c, 'matte');
-  overhead.push(bounds(midX, midZ, spanW + 0.4, spanD + 0.4, sy + H + roofH + 0.5, ceiling));
+  function soffit(x0, x1, z0, z1) {
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    sBox(cx, H + roofH / 2, cz, x1 - x0, roofH, z1 - z0, isTop ? 0x283447 : 0xe9e5dc, 'matte');
+    overhead.push(bounds(cx, cz, x1 - x0, z1 - z0, ceiling + roofH, ceiling));
+  }
+  soffit(xMin, 4.4, zMin, zMax);
+  if (wrapLift) {
+    soffit(4.4, xMax, zMin, -2.12);
+    soffit(4.4, xMax, 2.12, zMax);
+    soffit(8.8, xMax, -2.12, 2.12);
+  }
 
   // Helper to build a panoramic floor-to-ceiling tinted glass wall segment
   function glassWall(x0, z0, x1, z1, outX, outZ) {
@@ -279,15 +300,16 @@ function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList 
     const isZ = Math.abs(x1 - x0) < 0.01;
     // Collision box sits flush on the outer edge of the floor slab
     sSolid(cx, cz, isZ ? wallT : len, isZ ? len : wallT, H);
-    // Low architectural sill + brass rail
+    // Low architectural sill, brushed-brass rail & recessed base cove glow
     sBox(cx, 0.2, cz, len, 0.4, wallT, frameHex, 'metal', yaw);
     sBox(cx, 0.42, cz, len, 0.05, wallT + 0.08, BRASS, 'metal', yaw);
+    sBox(cx - outX * 0.14, 0.06, cz - outZ * 0.14, Math.max(0.2, len - 0.3), 0.04, 0.045, accent, 'glow', yaw);
     // Floor-to-ceiling panoramic glass pane
     sBox(cx, 1.88, cz, len - 0.12, H - 0.68, 0.05, glassHex, 'glass', yaw);
     // Ceiling header & glowing cove strip
     sBox(cx, H - 0.14, cz, len, 0.28, wallT, frameHex, 'metal', yaw);
     sBox(cx, H - 0.31, cz, len - 0.2, 0.05, 0.08, accent, 'glow', yaw);
-    // Sleek vertical mullions every ~2.6m
+    // Sleek vertical mullions every ~2.6m with brushed-brass interior accent caps
     const bays = Math.max(2, Math.ceil(len / 2.6));
     for (let i = 0; i <= bays; i++) {
       const f = i / bays;
@@ -295,6 +317,9 @@ function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList 
       const mz = z0 + (z1 - z0) * f + outZ * (wallT / 2);
       const end = i === 0 || i === bays;
       sBox(mx, H / 2, mz, end ? 0.26 : 0.09, H, end ? 0.26 : 0.16, frameHex, 'metal', yaw);
+      if (end) {
+        sBox(mx - outX * 0.14, H / 2, mz - outZ * 0.14, 0.06, H - 0.4, 0.05, BRASS, 'metal', yaw);
+      }
     }
   }
 
@@ -319,7 +344,7 @@ function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList 
     X: spanW / 2,
     Z: spanD / 2,
     floors: spec.floors,
-    floorNum: spec.floors,
+    floorNum: sky.floor,
     hasCore: false,
     brand: spec.brand,
     accent: spec.accent,
@@ -333,12 +358,11 @@ function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList 
     addStation: (st) => { if (st) stations.push(st); },
     addDisco: (dl) => { if (dl) discoLights.push(dl); },
   };
-  buildCategorySkyFloor(skyR);
+  if (isTop) buildCategorySkyFloor(skyR);
+  else buildMiddleFloor(skyR);
 
-  // Bold glowing TẦNG N / N sky-floor plaques:
-  // 1) Directly above the Express Lift landing door (facing -X into the Sky Lounge)
-  skyPlaqueList.push({ x: 4.16, y: sy + 3.00, z: 0, sx: 2.52, sy: 0.68, sz: 1, yaw: -Math.PI / 2 });
-  // 2) Sleek backlit plaque pillar on the west observation rim (facing +X towards lift)
+  // Matching plaques over the lift doors and at the opposite end of the aisle.
+  skyPlaqueList.push({ x: 4.16, y: sy + 3.24, z: 0, sx: 2.52, sy: 0.56, sz: 1, yaw: -Math.PI / 2 });
   const pX = xMin + 0.42;
   sBox(pX, 2.75, 0, 0.14, 0.96, 2.78, BRASS, 'metal');
   sBox(pX + 0.08, 3.27, 0, 0.06, 0.05, 2.7, accent, 'glow');
@@ -347,12 +371,29 @@ function buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList 
   return { screens, stations, discoLights };
 }
 
-export function createStoreys(T, root, city, towers, setDetailed, pitch, quality, onArrival) {
+// A gathered curtain with actual folds. Both faces are visible through
+// the window, so use a closed pleated mesh for all colours and widths.
+function curtainGeometry(T) {
+  const geo = new T.BoxGeometry(1,1,1,24,1,1);
+  const p = geo.attributes.position;
+  for (let i=0; i<p.count; i++) {
+    const x = p.getX(i);
+    const fold = Math.sin(x * Math.PI * 12);
+    p.setZ(i, p.getZ(i)*.13 + fold*.43);
+    if (p.getY(i) < 0) p.setY(i, -.49 + fold*.008);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createStoreys(T, root, city, towers, setDetailed, pitch, quality, onArrival, blocks) {
   const cube = new T.BoxGeometry(), panel = new T.PlaneGeometry();
   const discoBeamGeo = new T.CylinderGeometry(0.08, 0.92, 1, 10, 1, true);
   const shapes = {
     leaf: new T.IcosahedronGeometry(0.5, 1),
     cushion: cushionGeometry(T),
+    drape: curtainGeometry(T),
+    sprig: foliageGeometry(T),
     round: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     orb: new T.SphereGeometry(0.5, 12, 8),
     ring: new T.TorusGeometry(0.5, 0.014, 6, 36).rotateX(Math.PI / 2).scale(1, 35.7, 1),
@@ -360,6 +401,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
   const shadePlane = new T.PlaneGeometry().rotateX(-Math.PI / 2);
   const shade = contactMaterial(T);
   const { materials, noise } = createFinishes(T);
+  const planting = new T.MeshLambertMaterial({ side: T.DoubleSide });
+  materials.window = shopGlass(T, blocks);
   const prints = createPrints(T);
   const floorY = city.y + FLOOR;
   const active = new Set(), lots = new Map(), entrances = [];
@@ -425,9 +468,127 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     };
   }
 
+  const LOBBY_ART_BY_CAT = {
+    cafe: ['cafe', 'art3'],
+    bakery: ['cafe', 'art3'],
+    patisserie: ['cafe', 'books'],
+    florist: ['books', 'art1'],
+    bookstore: ['books', 'art3'],
+    ramen: ['art1', 'cafe'],
+    izakaya: ['art1', 'hotel'],
+    dojo: ['art1', 'gallery'],
+    hotel: ['hotel', 'gallery'],
+    bank: ['hotel', 'gallery'],
+    jewelry: ['gallery', 'art2'],
+    clinic: ['books', 'gallery'],
+    fashion: ['art3', 'hotel'],
+    gallery: ['gallery', 'art2'],
+    tech: ['art2', 'hotel'],
+    media: ['hotel', 'art2'],
+    karaoke: ['art2', 'hotel'],
+    arcade: ['art2', 'art3'],
+    cinema: ['hotel', 'art1'],
+    vinyl: ['art3', 'art2'],
+  };
+
+  const bounds = (x, z, sx, sz, top, bottom = 0) => new T.Box3(
+    new T.Vector3(x - sx / 2, bottom, z - sz / 2), new T.Vector3(x + sx / 2, top, z + sz / 2));
+
+  const recordBox = (parts, x, y, z, sx, sy, sz, hex, style = 'matte', yaw = 0, pitchAngle = 0) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return 0;
+    if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(sz)) return 0;
+    if (sx <= 0.002 || sy <= 0.002 || sz <= 0.002) return 0;
+    let sKey = style;
+    if (sKey === 'fabric' && Math.min(sx, sy, sz) > 0.12) sKey = 'cushion';
+    if (!parts[sKey]) sKey = 'matte';
+    return parts[sKey].push({
+      x, y, z, sx, sy, sz, hex,
+      yaw: Number.isFinite(yaw) ? yaw : 0,
+      pitch: Number.isFinite(pitchAngle) ? pitchAngle : 0,
+    });
+  };
+
+  function batchInto(group, geometry, material, list) {
+    if (!list.length) return null;
+    const mesh = new T.InstancedMesh(geometry, material, list.length);
+    list.forEach(({ x, y, z, sx, sy, sz, hex, yaw, pitch = 0, tile }, i) => {
+      matrix.makeRotationFromEuler(euler.set(pitch, yaw, 0, 'YXZ')).scale(scale.set(sx, sy, sz)).setPosition(x, y, z);
+      mesh.setMatrixAt(i, matrix);
+      if (hex != null) mesh.setColorAt(i, color.setHex(hex));
+      if (tile != null) mesh.setColorAt(i, color.setRGB(tile, 1, 1));
+    });
+    group.add(mesh);
+    return mesh;
+  }
+
+  function batchParts(group, parts) {
+    const batch = (...args) => batchInto(group, ...args);
+    const meshes = {};
+    for (const style in materials) meshes[style] = batch(cube, materials[style], parts[style]);
+    for (const style in shapes) {
+      const material = style === 'sprig' ? planting : style === 'ring' ? materials.glow :
+        (style === 'cushion' || style === 'drape') ? materials.fabric : materials.matte;
+      if (parts[style].length) batch(shapes[style], material, parts[style]);
+    }
+    return meshes;
+  }
+
+  // The exterior and every lift landing stay in place. Only the occupied
+  // intermediate floor needs furniture, signs, screens and collision boxes.
+  function streamMiddle(t, level) {
+    const room = t.room;
+    if (level === room.sky) level = null;
+    const old = room.middle;
+    if (old?.level === level || (!old && !level)) return;
+    if (old) {
+      room.group.remove(old.group);
+      for (const mesh of old.group.children) mesh.dispose?.();
+      for (const screen of room.featureScreens.splice(old.screens)) {
+        screen.tex.dispose();
+        screen.mat.dispose();
+      }
+      old.plaque.map?.dispose();
+      old.plaque.dispose();
+      room.walls.length = old.walls;
+      room.overhead.length = old.overhead;
+      room.stations.length = old.stations;
+      room.middle = null;
+    }
+    if (!level) return;
+    const { walls, overhead, stations, brand, floors } = room;
+    const group = new T.Group();
+    group.name = `Tầng ${level.floor} · ${brand.floorDirectory[level.floor - 1].label}`;
+    const plaque = createFloorPlaqueMaterial(T, brand, level.floor, floors, quality);
+    room.middle = { level, group, plaque, walls: walls.length, overhead: overhead.length,
+      stations: stations.length, screens: room.featureScreens.length };
+    const parts = {}, plaques = [];
+    for (const style of [...Object.keys(materials), ...Object.keys(shapes)]) parts[style] = [];
+    const meta = buildUpperFloor({
+      sky: level, spec: t._spec, overhead, bounds, skyPlaqueList: plaques,
+      box: (...args) => recordBox(parts, ...args),
+      solid: (...args) => walls.push(bounds(...args)),
+    });
+    batchParts(group, parts);
+    batchInto(group, panel, plaque, plaques);
+    const shadows = walls.slice(room.middle.walls).filter(b => b.max.y < level.ceiling)
+      .map(({ min, max }) => ({
+        x: (min.x + max.x) / 2, y: level.y + 0.042, z: (min.z + max.z) / 2,
+        sx: max.x - min.x + 0.8, sy: 1, sz: max.z - min.z + 0.8, yaw: 0,
+      }));
+    batchInto(group, shadePlane, shade, shadows);
+    for (const st of meta.stations) stations.push({ ...st, y: level.y + (st.y || 0), floor: level.floor });
+    for (const sc of meta.screens) {
+      const screen = createFeatureScreen(sc, level.y, brand);
+      group.add(screen.mesh);
+      room.featureScreens.push(screen);
+    }
+    room.group.add(group);
+  }
+
   function build(t) {
+    if (t.room) return;
     const spec = t._spec || resolveTowerSpec(t, t.index || 0);
-    const { floors, base, h: totalH, skyY, sky, brand, theme, accent } = spec;
+    const { floors, base, sky, brand, theme, accent } = spec;
     const w = t.pw, d = t.pd;
     const h1 = floors === 1 ? CEILING_1F : (RISE - 0.3);
     const X = w / 2, Z = d / 2;
@@ -475,30 +636,28 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       }
     }
 
-    const box = (x, y, z, sx, sy, sz, hex, style = 'matte', yaw = 0, pitchAngle = 0) => {
-      if (style === 'fabric' && Math.min(sx, sy, sz) > 0.12) style = 'cushion';
-      return parts[style].push({ x, y, z, sx, sy, sz, hex, yaw, pitch: pitchAngle });
-    };
+    const box = (...args) => recordBox(parts, ...args);
     const label = (x, y, z, sx, sy, yaw) => labels.push({ x, y, z, sx, sy, sz: 1, yaw });
     const poster = (x, y, z, sx, sy, yaw, id) =>
       artwork.push({ x, y, z, sx, sy, sz: 1, yaw, tile: prints.tile(id) });
-    const bounds = (x, z, sx, sz, top, bottom = 0) => new T.Box3(
-      new T.Vector3(x - sx / 2, bottom, z - sz / 2), new T.Vector3(x + sx / 2, top, z + sz / 2));
     const solid = (x, z, sx, sz, top = 1.3, bottom = 0) => walls.push(bounds(x, z, sx, sz, top, bottom));
 
     // 1. Bespoke street-level frontage matched to brand palette & true floor count
     buildFrontage({
       w, d, h: h1, theme, accent, brand, floors,
       roofTop: base - FLOOR,
-      box, label,
+      box, label, poster,
     });
 
     // 2. Ground floor lobby (1F) — category-authentic shop interior
     const lobbyMeta = furnishLobby({ w, d, h: h1, theme, accent, brand, floors, box, solid, poster });
     collectFloorMeta(lobbyMeta, 0);
 
-    // 3. Crisp Lobby Floor Directory Board (512x640) mounted on both entrance interior cheeks
+    // 3. Crisp Lobby Floor Directory Board (512x640) & matching gold-framed gallery artwork
+    // mounted symmetrically on the front & back entrance interior cheeks (0 colliders, 0 extra DCs)
     const dirW = 1.48, dirH = 1.85;
+    const artW = 1.64, artH = 1.23; // exact 4:3 print atlas ratio
+    const artPair = LOBBY_ART_BY_CAT[brand.category] || ['cafe', 'hotel'];
     for (const side of [-1, 1]) {
       const dx = side * 3.25;
       const dz = side * (Z - 0.58);
@@ -507,6 +666,15 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       box(dx, 2.0, dz, dirW + 0.16, dirH + 0.16, 0.08, 0xd5ac69, 'metal', yaw);
       box(dx, 2.0 + dirH / 2 + 0.12, dz + nz * 0.06, dirW * 0.72, 0.04, 0.14, 0xffe4b2, 'glow', yaw);
       directories.push({ x: dx, y: 2.0, z: dz + nz * 0.052, sx: dirW, sy: dirH, sz: 1, yaw });
+
+      // Mirror entrance cheek: luxury framed Makoto Shinkai / Genshin artwork with gallery picture light
+      const ax = -dx;
+      const artId = artPair[side > 0 ? 0 : 1];
+      box(ax, 2.12, dz, artW + 0.22, artH + 0.22, 0.075, brand.trimHex, 'wood', yaw);
+      box(ax, 2.12, dz + nz * 0.015, artW + 0.11, artH + 0.11, 0.07, 0xdeb66e, 'metal', yaw);
+      box(ax, 2.12 + artH / 2 + 0.15, dz + nz * 0.07, artW * 0.62, 0.042, 0.14, 0xffe6b6, 'glow', yaw);
+      box(ax, 2.12 + artH / 2 + 0.18, dz + nz * 0.05, artW * 0.66, 0.032, 0.11, 0xd5ac69, 'metal', yaw);
+      poster(ax, 2.12, dz + nz * 0.056, artW, artH, yaw, artId);
     }
 
     // Helper for 2F/Sky slabs
@@ -556,7 +724,6 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       lift = buildLift({
         box, solid, poster, accent,
         floors,
-        skyY,
         floorDirectory: brand.floorDirectory,
       });
       liftGate = bounds(4.4, 0, 0.26, 2.54, lift.shaftTop);
@@ -583,7 +750,18 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
         box(0, CEILING_2F + roof / 2, 0, w, roof, d, podiumRoofHex, 'stone');
         overhead.push(bounds(0, 0, w, d, base + 0.4, CEILING_2F));
       }
-      box(0, CEILING_2F + roof * 0.72, 0, w + 0.38, 0.17, d + 0.38, brand.trimHex);
+      for (const side of [-1, 1]) {
+        // Clad the exposed edge of the roof slab down to the 2F cornice.
+        const brick = brand.facadeStyle === 0;
+        const cladding = brick ? 'brick' : brand.facadeStyle === 3 ? 'wood' : 'stone';
+        const field = brick ? mixHex(0x984b34,brand.trimHex,.24) : brand.wallHex;
+        box(0,CEILING_2F+roof*.42,side*Z,w,roof*.76,.12,field,cladding);
+        box(side*X,CEILING_2F+roof*.42,0,.12,roof*.76,d,field,cladding);
+        box(0,CEILING_2F+roof*.64,side*Z,w+.29,.083,.28,0x7e7974,'metal');
+        box(side*X,CEILING_2F+roof*.64,0,.28,.083,d,0x7e7974,'metal');
+        box(0, CEILING_2F + roof * 0.72, side * Z, w + 0.38, 0.17, 0.38, brand.trimHex);
+        box(side * X, CEILING_2F + roof * 0.72, 0, 0.38, 0.17, d, brand.trimHex);
+      }
 
       // Dynamic 2F floor plaque (`TẦNG 2 / N`)
       upper.box(0, 3.49, -Z + 0.56, 3.7, 1.24, 0.15, 0xb48958, 'metal');
@@ -591,7 +769,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
 
       // CASE C: Express Panoramic Top Sky Floor (`Tầng N`)
       if (sky) {
-        const skyMeta = buildSkyFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList: plaqueSky });
+        const skyMeta = buildUpperFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList: plaqueSky });
         collectFloorMeta(skyMeta, sky.y);
       }
     }
@@ -603,6 +781,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
         x: (min.x + max.x) / 2, y: min.y + 0.032, z: (min.z + max.z) / 2,
         sx: max.x - min.x + 1.55, sy: 1, sz: max.z - min.z + 1.55, yaw: 0,
       }));
+    furnishTerraces(t, FLOOR, box, quality, shadows);
 
     // Perimeter collision walls (height matches exact podium storeys: CEILING_1F vs CEILING_2F)
     const perimTop = floors === 1 ? CEILING_1F : CEILING_2F;
@@ -619,6 +798,10 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     // Sliding entrance doors (front +Z and back -Z)
     for (const door of t.doors) {
       const z = door.side * (Z - 0.26);
+      const matZ = z-door.side*1.03;
+      box(0,.018,matZ,3.78,.035,1.39,0x292b32);
+      for (let rib=-8;rib<=8;rib++)
+        box(0,.036,matZ+rib*.077,3.68,.011,.037,0x4e4c4d,'fabric');
       box(0, -0.04, z, 4, 0.09, 0.96, 0xb39469);
       overhead.push(bounds(0, z, 4, 0.55, h1, 3.35));
       door.track = bounds(0, z, 4, 0.24, 3.35);
@@ -628,35 +811,21 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
           const i = box(s * x, y, z, sx, sy, sz, hex, style) - 1;
           door.moving.push({ style, i, s, x });
         };
-        leaf(1, 1.67, 1.91, 3.19, 0.05, brand.glassHex, 'glass');
-        for (const x of [0.05, 1.95]) leaf(x, 1.67, 0.1, 3.34, 0.15, brand.trimHex);
-        for (const y of [0.09, 3.26]) leaf(1, y, 1.82, 0.16, 0.14, 0xc7a36b);
-        leaf(1, 1.06, 1.82, 0.045, 0.07, accent, 'glow');
-        leaf(0.21, 1.49, 0.06, 0.89, 0.22, 0xffdb92);
+        leaf(1, 1.67, 1.91, 3.19, 0.05, brand.glassHex, 'window');
+        for (const x of [0.05, 1.95]) leaf(x, 1.67, 0.1, 3.34, 0.15, brand.trimHex, 'metal');
+        for (const y of [0.09, 3.26]) leaf(1, y, 1.82, 0.16, 0.14, 0xd5ad6a, 'metal');
+        // Safety markings and pull handles move with the glass into the pockets.
+        for (const y of [1.04,1.14]) leaf(1,y,1.82,.026,.062,0xe3e9e5,'matte');
+        for (let i = 0; i < 9; i++) leaf(.32 + i * .177,1.09,.078,.037,.062,0xf3f3ed);
+        for (const y of [1.21,1.86]) leaf(.22,y,.10,.10,.23,brand.trimHex,'metal');
+        leaf(.22,1.535,.054,.81,.224,0xd5ad6a,'metal');
         leaf(0.06, 2.38, 0.04, 1.41, 0.16, accent, 'glow');
       }
     }
 
     // One batch per finish, including both doors. Only sliding leaves & lift change at runtime.
-    function batch(geometry, material, list) {
-      if (!list.length) return null;
-      const mesh = new T.InstancedMesh(geometry, material, list.length);
-      list.forEach(({ x, y, z, sx, sy, sz, hex, yaw, pitch = 0, tile }, i) => {
-        matrix.makeRotationFromEuler(euler.set(pitch, yaw, 0, 'YXZ')).scale(scale.set(sx, sy, sz)).setPosition(x, y, z);
-        mesh.setMatrixAt(i, matrix);
-        if (hex != null) mesh.setColorAt(i, color.setHex(hex));
-        if (tile != null) mesh.setColorAt(i, color.setRGB(tile, 1, 1));
-      });
-      group.add(mesh);
-      return mesh;
-    }
-
-    const meshes = {};
-    for (const style in materials) meshes[style] = batch(cube, materials[style], parts[style]);
-    for (const style in shapes) {
-      const material = style === 'ring' ? materials.glow : style === 'cushion' ? materials.fabric : materials.matte;
-      if (parts[style].length) batch(shapes[style], material, parts[style]);
-    }
+    const batch = (...args) => batchInto(group, ...args);
+    const meshes = batchParts(group, parts);
     batch(panel, prints.material, artwork);
 
     // Dynamic per-building textures (cleanly tracked & disposed in unload(t))
@@ -756,15 +925,17 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       const mesh = t.room.meshes[style];
       if (mesh) mesh.instanceMatrix.array[16 * i + 12] = s * (x + door.gap);
     }
-    for (const k of ['matte', 'glass', 'glow']) {
+    for (const k of ['matte', 'metal', 'window', 'glow']) {
       if (t.room.meshes[k]) t.room.meshes[k].instanceMatrix.needsUpdate = true;
     }
   }
 
   function unload(t) {
     if (!t.room) return;
+    streamMiddle(t, null);
     root.remove(t.room.group);
     for (const mesh of t.room.group.children) mesh.dispose?.();
+    t.room.group.clear();
     if (t.room.featureScreens) {
       for (const sc of t.room.featureScreens) {
         sc.tex?.dispose?.();
@@ -777,6 +948,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       mat.dispose?.();
     }
     t.room.dynamicMats.length = 0;
+    t.room.disco = null;
     for (const door of t.doors) {
       door.moving = door.track = null;
       door.progress = Number(door.open);
@@ -846,6 +1018,13 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
           onArrival?.(lift.destination, passenger);
         }
       }
+      if (room.floors > 3 && playerPos) {
+        const dx = x - t.x, dz = z - t.z;
+        const inCabin = lift.contains(dx, dz) && Math.abs(playerPos.y - floorY - lift.y) < 0.65;
+        const riding = lift.riding && inCabin;
+        const level = riding ? t._spec.levels[lift.destination - 1] : upperLevel(t._spec, playerPos.y - floorY);
+        streamMiddle(t, inCabin || inSkyBounds(level, dx, dz) ? level : null);
+      }
     }
     for (const t of active) for (const door of t.doors) {
       if (door.progress === Number(door.open)) continue;
@@ -873,9 +1052,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (lift?.contains(dx, dz)) return floorY + lift.y;
     if (spec.floors === 1) return floorY;
     const relFeet = feet - floorY;
-    if (spec.sky && relFeet >= spec.sky.y - 1.2 && inSkyBounds(spec.sky, dx, dz)) {
-      return floorY + spec.sky.y;
-    }
+    const level = upperLevel(spec, relFeet);
+    if (inSkyBounds(level, dx, dz)) return floorY + level.y;
     const stairs = stairFloor(dx, dz);
     if (stairs != null && relFeet < CEILING_2F) return floorY + stairs;
     return floorY + (relFeet >= RISE - 0.65 ? RISE : 0);
@@ -894,10 +1072,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (relY < CEILING_2F) return true;
     const lift = t.room?.lift;
     if (lift && relY <= lift.shaftTop + 0.15 && lift.contains(dx, dz)) return true;
-    if (spec.sky && relY >= spec.sky.y - 1.2 && relY < spec.sky.ceiling + 0.15 && inSkyBounds(spec.sky, dx, dz)) {
-      return true;
-    }
-    return false;
+    const level = upperLevel(spec, relY);
+    return inSkyBounds(level, dx, dz) && relY < level.ceiling + 0.15;
   }
 
   function shopAt(posOrX, wz, wy) {
@@ -908,16 +1084,18 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     const t = lotAt(pos.x, pos.z);
     if (!t) return null;
     const spec = t._spec;
-    const { brand, floors, sky } = spec;
+    const { brand, floors } = spec;
     const { lift, origin } = t.room || {};
     if (lift && origin && lift.contains(pos.x - origin.x, pos.z - origin.z)) {
-      if (lift.busy) return `Thang máy → Tầng ${lift.destination}/${floors} · ${brand.name}`;
+      if (lift.busy && lift.passingFloor !== lift.destination) {
+        const arrow = lift.passingFloor < lift.destination ? '↑' : '↓';
+        return `Thang máy · ${lift.passingFloor} ${arrow} ${lift.destination}/${floors} · ${brand.name}`;
+      }
+      if (lift.busy) return `Thang máy · Tầng ${lift.destination}/${floors} · ${brand.name}`;
       return `Thang máy · Tầng ${lift.currentFloor}/${floors} · ${brand.name}`;
     }
     const relY = pos.y - floorY;
-    let curFloor = 1;
-    if (floors >= 3 && sky && relY >= sky.y - 1.2) curFloor = floors;
-    else if (floors >= 2 && relY >= RISE - 0.65) curFloor = 2;
+    const curFloor = upperLevel(spec, relY)?.floor ?? (floors >= 2 && relY >= RISE - 0.65 ? 2 : 1);
     return `Tầng ${curFloor}/${floors} · ${brand.name}`;
   }
 
@@ -943,19 +1121,11 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     const t = lotAt(pos.x, pos.z);
     const spec = t._spec;
     const relY = pos.y - floorY;
-    let storey = 1;
-    if (spec.floors === 1) {
-      storey = 1;
-    } else if (spec.sky && relY >= spec.sky.y - 1.2) {
-      storey = spec.floors;
-    } else if (relY >= RISE / 2) {
-      storey = 2;
-    }
     if (inLift(pos)) {
       const { origin, lift } = t.room;
-      if (lift.busy) storey = lift.destination;
-      return { x: origin.x + 2.7, z: origin.z, storey };
+      return { x: origin.x + 2.7, z: origin.z, storey: lift.destination };
     }
+    const storey = upperLevel(spec, relY)?.floor ?? (spec.floors >= 2 && relY >= RISE / 2 ? 2 : 1);
     return { x: pos.x, z: pos.z, storey };
   }
 
@@ -964,16 +1134,21 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (!t) return;
     const dx = x - city.x - t.x, dz = z - city.z - t.z;
     if (Math.abs(dx) > t.pw / 2 || Math.abs(dz) > t.pd / 2) return;
-    if (!t.room) build(t);
-    const spec = t._spec;
-    let feetY = floorY;
-    if (spec.floors >= 3 && spec.sky && storey >= 3) {
-      feetY = floorY + spec.sky.y;
-      t.room.lift?.snapToFloor(spec.floors, t.room.meshes);
-    } else if (spec.floors >= 2 && storey >= 2) {
-      feetY = floorY + RISE;
+    if (!t.room) {
+      build(t);
+      lastX = lastZ = Infinity;
     }
-    return floorAt(x, z, feetY);
+    const spec = t._spec;
+    const floor = Number.isInteger(storey) ? Math.max(1, Math.min(spec.floors, storey)) : 1;
+    const level = spec.levels[floor - 1];
+    streamMiddle(t, level);
+    const { lift, meshes, carRoof } = t.room;
+    if (lift && (floor >= 3 || lift.contains(dx, dz) || lift.busy)) {
+      lift.snapToFloor(floor, meshes);
+      carRoof.min.y = lift.y + 2.95;
+      carRoof.max.y = lift.y + 3.18;
+    }
+    return floorAt(x, z, floorY + floorElevation(floor));
   }
 
   function occupied(door, x, z) {
@@ -1011,9 +1186,17 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     return best;
   }
 
-  function interact(pos, player) {
+  function liftPanelAt(pos) {
     const room = lotAt(pos.x, pos.z)?.room;
-    if (room?.lift?.interact(pos.x - room.origin.x, pos.y - floorY, pos.z - room.origin.z)) return true;
+    if (!room?.lift?.open || room.floors < 3 || !inLift(pos) ||
+        pos.x - room.origin.x < 5 || Math.abs(pos.y - floorY - room.lift.y) > 0.65) return null;
+    return { name: room.brand.name, current: room.lift.currentFloor, stops: room.lift.stops };
+  }
+
+  function interact(pos, player, destination) {
+    const room = lotAt(pos.x, pos.z)?.room;
+    if (room?.lift?.interact(pos.x - room.origin.x, pos.y - floorY, pos.z - room.origin.z, destination)) return true;
+    if (destination != null) return false;
     const door = nearby(pos);
     if (door) {
       door.open = !door.open;
@@ -1028,7 +1211,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (st.screenRole && stRoom.featureScreens?.length) {
       for (let i = 0; i < stRoom.featureScreens.length; i++) {
         const sc = stRoom.featureScreens[i];
-        if (sc.role !== st.screenRole) continue;
+        if (sc.role !== st.screenRole || Math.abs(sc.y - st.y) > 3.55) continue;
         sc.variant = (sc.variant + 1) % 5;
         paintShopFeatureCanvas(sc.canvas, stRoom.brand, sc.role, sc.variant);
         if (sc.tex) sc.tex.needsUpdate = true;
@@ -1059,6 +1242,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (!t?.room) return;
     local.set(pos.x - city.x - t.x, pos.y - floorY, pos.z - city.z - t.z);
     const { walls, lift, liftGate, stairStart, stairEnd } = t.room;
+    const level = upperLevel(t._spec, local.y);
+    const insideLevel = inSkyBounds(level, local.x, local.z);
     const rawUnderfoot = floorAt(pos.x, pos.z, pos.y);
     const underfoot = rawUnderfoot != null ? rawUnderfoot - floorY : local.y;
     for (let i = 0; i < walls.length; i++) {
@@ -1071,6 +1256,13 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       if (lift.riding || Math.abs(local.y - lift.y) > 0.55 || Math.abs(local.z) + rad > lift.gap) {
         pushOut(local, rad, liftGate);
       }
+    }
+    // A planter or cabinet close to a window can push the player back through
+    // the glass after the wall pass. Keep the landing opening clear.
+    if (insideLevel) {
+      local.z = Math.max(level.zMin + rad, Math.min(level.zMax - rad, local.z));
+      local.x = Math.max(level.xMin + rad, local.x);
+      if (level.wrapLift || Math.abs(local.z) + rad > 1.25) local.x = Math.min(level.xMax - rad, local.x);
     }
     if (local.y < 3.6) {
       for (const door of t.doors) {
@@ -1121,6 +1313,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     discoBeamGeo.dispose();
     for (const g of Object.values(shapes)) g.dispose();
     noise.dispose();
+    planting.dispose();
     panel.dispose();
     shadePlane.dispose();
     for (const m of [...Object.values(materials), shade, prints.material]) {
@@ -1131,6 +1324,6 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
 
   return {
     update, dispose, entrances, floorAt, isIndoor, shopAt, inLift, roomOrigin,
-    checkpoint, restoreFloor, interact, getInteractPrompt, collide, constrainCamera,
+    checkpoint, restoreFloor, interact, liftPanelAt, getInteractPrompt, collide, constrainCamera,
   };
 }

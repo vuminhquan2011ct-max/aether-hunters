@@ -4528,9 +4528,10 @@ export function createBossSystem(ctx = {}) {
       r.rEl.rotation.x = damp(r.rEl.rotation.x, atk ? -0.45 : -0.58, 12, dt);
       r.lSh.rotation.x = damp(r.lSh.rotation.x, stag ? 0.4 : -0.3 + Math.sin(t * 2.5) * 0.08, 10, dt);
       // Flowing spectral cloak banners
-      const windAmp = p2 ? 0.42 : 0.22;
+      r.cloakPhase = (r.cloakPhase ?? 0) + dt * (p2 ? 9.5 : 5.2);
+      r.cloakAmp = damp(r.cloakAmp ?? 0.22, p2 ? 0.42 : 0.22, 8, dt);
       for (const cs of r.cloakSegs) {
-        cs.g.rotation.x = 0.22 + Math.sin(t * (p2 ? 9.5 : 5.2) + cs.idx * 0.7) * windAmp;
+        cs.g.rotation.x = 0.22 + Math.sin(r.cloakPhase + cs.idx * 0.7) * r.cloakAmp;
       }
       r.auraRing.rotation.z += dt * (p2 ? 4.2 : 1.5);
       r.auraMat.opacity = p2 ? 0.72 + Math.sin(t * 10) * 0.16 : 0.34;
@@ -4600,9 +4601,12 @@ export function createBossSystem(ctx = {}) {
       r.torso.rotation.x = damp(r.torso.rotation.x, stag ? 0.48 : (atk ? 0.18 : 0.06), 9, dt);
       // Blazing Magma Wings flapping
       const wingRate = atk ? 7.5 : (p2 ? 4.5 : 2.8);
+      r.wingPhase = (r.wingPhase ?? 0) + dt * wingRate;
+      const flap = Math.sin(r.wingPhase);
+      r.fold = damp(r.fold ?? 0, stag ? 1 : 0, 10, dt);
       for (const w of r.wings) {
-        w.sh.rotation.y = -w.s * (0.35 + Math.sin(t * wingRate) * 0.28);
-        w.sh.rotation.z = w.s * (stag ? -0.35 : 0.15 + Math.sin(t * wingRate) * 0.24);
+        w.sh.rotation.y = -w.s * (0.35 + flap * 0.28);
+        w.sh.rotation.z = w.s * lerp(0.15 + flap * 0.24, -0.35, r.fold);
       }
       // Molten Greatsword swing
       const cleave = atk ? Math.sin(b.stateT * 12) * 1.45 : Math.sin(t * 2.1) * 0.1;

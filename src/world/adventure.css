@@ -1,17 +1,17 @@
 /* Dấu Ấn Tinh Tú — title, trail tracker and field journal. */
 .at-title :is(#gear,#fpsBadge,#toast,#hud,#awStoryTracker),#startScreen [hidden],#hud [hidden]{display:none!important}
 #startScreen{
-  background:linear-gradient(90deg,rgba(5,12,32,.52),rgba(5,12,32,.12) 41%,transparent 60%),url('../art/starfall.png') 62% center/cover no-repeat #0d1730;
+  background:linear-gradient(90deg,#050c2099,#09132e61 35%,transparent 58%),url('../art/starfall.png') 62% center/cover no-repeat #0d1730;
   padding:0 0 0 clamp(36px,7.6vw,180px);overflow:auto;
 }
 #startScreen.hidden{visibility:hidden;transition:opacity .55s,visibility 0s .55s}
-.title-stack{position:relative;text-align:center;color:#ffe3a5;width:clamp(310px,36vw,620px);padding:24px 0;margin:auto 0}
+.title-stack{position:relative;text-align:center;color:#ffe3a5;width:clamp(336px,36vw,620px);padding:24px 0;margin:auto 0}
 .title-stack>svg{width:52%;display:block;margin:0 auto 2.2vh;filter:drop-shadow(0 1px 7px #d7a1528c)}
 #startScreen h1{
   font:normal min(8.1vw,15vh,139px)/.93 Georgia,'Times New Roman',serif;letter-spacing:.054em;
   color:#fff8e5;text-shadow:0 2px 2px #654b34,0 4px 20px #070918;filter:none;background:none
 }
-#startScreen h1 span{font-size:.79em;letter-spacing:.087em}
+#startScreen h1 span{font-size:.79em;letter-spacing:.087em;color:#ffecc2}
 #startScreen h2{display:flex;align-items:center;gap:14px;white-space:nowrap;padding:0;
   border:0;color:#ffe3a5;font:600 clamp(11px,1.17vw,18px) 'Segoe UI',sans-serif;letter-spacing:.36em;margin:2.6vh 0 6.5vh}
 #startScreen h2::before,#startScreen h2::after{content:'';height:1px;background:linear-gradient(90deg,transparent,#ffdc96);flex:1}
@@ -23,8 +23,16 @@
   font-weight:700;font-size:clamp(14px,1.2vw,20px);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 4px 38px #100d2a77}
 .title-play::before,.title-play::after{content:'✦';color:#926230;font-size:15px}
 .title-play:hover{filter:brightness(1.1);box-shadow:0 0 42px #ffd17a55}
-.title-tools{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:3.5vh}
-.title-tools button,.title-link{background:none;border:none;color:#fff3db;font-weight:500;font-size:clamp(14px,1vw,18px);padding:7px;text-shadow:0 1px 7px #020919}
+.title-tools{display:flex;align-items:center;justify-content:space-between;width:89%;margin:2.8vh auto 0}
+.title-tools button,.title-link{background:none;border:none;color:#fff3db;font-weight:600;font-size:clamp(12px,1.02vw,17px);padding:7px 4px;text-shadow:0 1px 7px #020919}
+.title-tools button{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#startScreen button>svg{width:1.32em;height:1.32em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#openCharSelectTitle{display:flex;align-items:center;gap:9px;width:calc(85% + 10px);margin:19px auto 0;padding:0 15px;min-height:49px;
+  font-weight:600;font-size:clamp(13px,1.1vw,18px);color:#fff1d4;background:linear-gradient(110deg,#0d1a32eb,#1b2d47e0);border:1px solid #eace95b5;box-shadow:inset 0 0 0 3px #112039bd,0 3px 22px #05091d61}
+#openCharSelectTitle:hover{border-color:#ffdea1;background:#253d5c}
+#activeCharPill{display:flex;align-items:center;gap:8px;margin-left:auto;color:#ffdf9c;min-width:0;max-width:45%}
+#activeCharName{font-weight:600;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#activeCharDot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .title-tools button:hover,.title-link:hover{color:#ffd383;text-decoration:underline;text-underline-offset:5px}
 .title-link{margin:2vh 0 -1vh;letter-spacing:.06em}
 #savePreview{margin:-3.6vh 0 2.7vh;font-size:14px;text-shadow:0 1px 6px #090f22}
@@ -32,13 +40,60 @@
 .star-dust::before,.star-dust::after{content:'';position:absolute;inset:-15%;background:radial-gradient(circle,#ffe098 0 1px,transparent 2px) 0 0/271px 257px,radial-gradient(circle,#fff7c9 0 1px,transparent 2px) 132px 27px/352px 295px;animation:dustFloat 14s linear infinite}
 .star-dust::after{animation-delay:-7s;transform:scale(.73);background-size:432px 318px,211px 338px}
 @keyframes dustFloat{0%,100%{opacity:0}50%{opacity:.87}100%{translate:4% -10%}}
-@media(max-aspect-ratio:1/1){
-  #startScreen{padding:0;justify-content:flex-end;align-items:center;background-position:72% center;background-image:linear-gradient(0deg,#07132bf5 3%,#0c1a36aa 50%,transparent 82%),url('../art/starfall.png')}
-  .title-stack{width:min(84vw,450px);margin:0 0 3vh}#startScreen h1{font-size:min(18vw,11vh)}#startScreen h2{margin-bottom:5vh}
+.title-petals{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.title-petals i{position:absolute;top:-3%;left:4%;width:11px;height:6px;border-radius:85% 12% 80% 15%;background:linear-gradient(145deg,#fff2fe,#ff9abc);animation:petalFall 14s linear infinite;opacity:.76}
+.title-petals i:nth-child(2){left:66%;animation-delay:-9s}
+.title-petals i:nth-child(3){left:26%;animation-delay:-4s;scale:.66}
+.title-petals i:nth-child(4){left:84%;animation-delay:-8s;scale:1.4}
+.title-petals i:nth-child(5){left:36%;animation-delay:-13s;scale:1.4}
+.title-petals i:nth-child(6){left:54%;animation-delay:-2s}
+.title-petals i:nth-child(7){left:46%;animation-delay:-6s;scale:.7}
+.title-petals i:nth-child(8){left:7%;animation-delay:-10s;scale:1.2}
+@keyframes petalFall{
+  0%{transform:translate(0,0) rotate(0)} 30%{transform:translate(13vw,32vh) rotate(165deg) rotateX(70deg)}
+  55%{transform:translate(9vw,59vh) rotate(275deg)} 80%{transform:translate(24vw,85vh) rotate(430deg) rotateX(110deg)}
+  100%{transform:translate(22vw,107vh) rotate(580deg)}
 }
-@media(max-height:560px) and (min-aspect-ratio:1/1){
-  .title-stack{padding:18px 0}.title-stack>svg{width:36%}#startScreen h1{font-size:12vh}.title-play{min-height:38px;padding:9px 16px}
-  .title-tools{margin-top:12px}
+.sw-butterfly{color:var(--dye);filter:drop-shadow(0 0 7px currentColor);overflow:visible}
+#weaveNow{position:absolute;right:3.7vw;bottom:6vh;isolation:isolate;display:flex;align-items:center;gap:17px;text-align:left;
+  background:linear-gradient(100deg,#0a142801,#0b1e3ced 20%,#101b34eb 90%,#101b3400);
+  color:#ffe7b7;border:none;padding:13px 25px 13px 0;text-shadow:0 2px 7px #040a22}
+#weaveNow::before,#weaveNow::after{content:'';position:absolute;left:6%;right:1%;height:1px;bottom:0;background:linear-gradient(90deg,transparent,#f8d48f 35%,#f8d48f 80%,transparent)}
+#weaveNow::after{top:0}
+#weaveNow strong{display:block;font:normal clamp(24px,2vw,36px)/1.1 'Times New Roman',serif;letter-spacing:.03em}
+#weaveNow small{display:block;color:#fff6e5;font-size:clamp(12px,.93vw,16px);margin-top:3px;font-weight:500}
+.sw-mark{width:clamp(72px,6.6vw,104px);transform:rotate(-16deg);filter:drop-shadow(0 3px 10px #071331)}
+.sw-mark svg{display:block;animation:swFlutter 4s ease-in-out infinite}
+#weaveNow:hover{filter:brightness(1.24)}
+#weaveNow:hover .sw-mark svg{animation-duration:1s}
+@keyframes swFlutter{0%,100%{transform:translateY(3px) scaleX(.82)}50%{transform:translateY(-4px)}}
+#startScreen.hidden :is(.title-petals i,.sw-mark svg),#startScreen.hidden .star-dust::before,#startScreen.hidden .star-dust::after{animation:none}
+@media(max-width:1060px){
+  .title-tools{width:96%}.title-tools button{gap:4px}
+}
+@media(max-aspect-ratio:1/1){
+  #startScreen{padding:0;justify-content:flex-start;align-items:center;background-position:76% center;background-image:linear-gradient(0deg,#07132bf5 3%,#0c1a36aa 50%,transparent 92%),url('../art/starfall.png')}
+  .title-stack{width:min(92vw,450px);margin:auto 0 0;padding:18px 0}#startScreen h1{font-size:min(18vw,10vh)}#startScreen h2{margin-bottom:5vh}
+  #weaveNow{position:relative;bottom:auto;right:auto;margin:0 auto 4vh;padding:9px 20px 9px 0;gap:12px}
+  .sw-mark{width:59px}
+  #weaveNow strong{font-size:21px}
+}
+@media(max-height:620px){
+  .title-stack{padding:14px 0}.title-stack>svg{width:33%;margin-bottom:1vh}#startScreen h1{font-size:12vh}.title-play{min-height:38px;padding:9px 16px}
+  .title-tools{margin-top:1.5vh}#openCharSelectTitle{margin-top:13px;min-height:36px}
+  #startScreen h2{margin:2vh 0 5vh}#weaveNow{gap:10px}.sw-mark{width:54px}
+}
+@media(max-width:740px) and (min-aspect-ratio:1/1){
+  #startScreen{padding-left:2vw}.title-stack{width:min(52vw,330px)}.title-tools{width:100%}
+  #weaveNow{padding:7px 9px 7px 0;gap:6px;right:1vw}#weaveNow small{font-size:10px}
+  #weaveNow strong{font-size:19px}#openCharSelectTitle{padding:0 8px;gap:4px}
+  #startScreen .title-tools svg{display:none}
+}
+@media(max-width:360px){
+  #startScreen .title-tools svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .title-petals,.star-dust{display:none}.sw-mark svg{animation:none}
 }
 
 /* Compact Top-Left Utility Strip & Sleek Floating Compass Chip */
@@ -141,6 +196,7 @@ body:has(#awChapterCard.show) #toast{top:calc(clamp(56px,10.2vh,96px) + 143px)}
   margin:auto;width:min(940px,95vw);max-width:none;max-height:94dvh;background:radial-gradient(ellipse at 90% -20%,#304765,#132039 58%,#0d182b);
   color:var(--ink);box-shadow:0 25px 90px #030712ab;border:1px solid #c5a971;border-radius:12px;overflow:auto;scrollbar-color:#a89a7f #152134}
 #atlas.compact{width:min(720px,94vw)}
+#atlas:has(.control-groups){width:min(1140px,95vw)}
 #atlas[open]{display:flex;flex-direction:column;overflow:hidden}
 .atlas-shell{display:contents}
 #atlas header,#atlas nav,#atlas footer{flex-shrink:0}
@@ -197,7 +253,17 @@ body:has(#awChapterCard.show) #toast{top:calc(clamp(56px,10.2vh,96px) + 143px)}
 .pips{display:flex;gap:10px;padding:10px;margin-top:auto}
 .pips i{display:block;width:11px;height:11px;transform:rotate(45deg);border:1px solid #f6d489aa}
 .pips .earned{background:var(--gold);box-shadow:0 0 9px #ffce8299}
-#atlas .help{margin:14px 0 0;padding:14px 16px;max-width:100%;line-height:2.3;font-size:14px;box-shadow:none}
+.control-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px 26px}
+#atlas .control-groups h3{display:flex;align-items:center;gap:10px;margin:0 0 7px;color:var(--gold);font-size:22px}
+.control-groups h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#edca804a,transparent)}
+.control-groups section div{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:32px;border-bottom:1px solid #e8e2c712;text-align:right;font-size:12.5px;color:#d3e2f6}
+.control-groups span{display:inline-flex;gap:4px;flex-shrink:0}
+#atlas .control-groups kbd{font-size:11px;min-width:22px;height:21px;padding:0 6px}
+@media(min-width:1010px) and (max-height:840px){
+ #atlas:has(.control-groups) .atlas-main{padding:10px 18px 15px}
+ .control-groups{gap:15px 22px}
+ .control-groups section div{min-height:29px}
+}
 @media(max-width:680px){
  #atlas header,#atlas footer,.atlas-main{padding:14px}
  #atlas nav{overflow-x:auto;padding:0 8px;gap:0}#atlas nav button{font-size:13px;padding:10px}

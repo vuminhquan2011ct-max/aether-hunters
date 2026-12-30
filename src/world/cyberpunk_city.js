@@ -31,7 +31,9 @@ const STEP = 0.5;      // floors within ±STEP of the street are walkable
 const BODY_HI = 1.8;   // geometry between STEP and BODY_HI above the street blocks
 const LIFT = 0.1;      // model road sits 10 cm above the plateau
 const MIN_CLEAR = 0.2; // every walkable floor ends up >= ground + 20 cm (no z-fighting with terrain)
-const SHOW_DIST = 1600;
+const SHOW_DIST = 900;  // Cuts ~1.0M tris & eliminates Shadow Forest / East Metro background bleed
+const HIDE_DIST = 925;  // Hysteresis band prevents boundary flicker when walking near 900m
+const FADE_START = 760; // Smooth atmospheric fog-blend dissolve before cutoff
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -108,9 +110,11 @@ export function loadCyberpunkCity(ctx) {
   const cfg = CYBERPUNK_CITY;
   const root = new THREE.Group();
   root.name = 'cyberpunk_city';
+  root.visible = false;
   if (ctx.scene) ctx.scene.add(root);
   let grid = null;
   let envTex = null;
+  const uCyberFade = { value: 0 };
 
   const ready = (async () => {
     const draco = new DRACOLoader().setDecoderPath(DRACO_PATH);
@@ -231,12 +235,40 @@ export function loadCyberpunkCity(ctx) {
     for (const o of meshes) {
       o.castShadow = false; // ~1M triangles at 400 m tall: too costly for the shadow pass
       o.receiveShadow = true;
+      o.frustumCulled = true;
+      if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!mat) continue;
         if (envTex && 'envMap' in mat) {
           mat.envMap = envTex;
           mat.envMapIntensity = 0.7;
-          mat.needsUpdate = true;
         }
+        if (!mat.userData._cyberFadePatched) {
+          mat.userData._cyberFadePatched = true;
+          const prevCompile = mat.onBeforeCompile;
+          mat.onBeforeCompile = (shader, renderer) => {
+            if (typeof prevCompile === 'function') prevCompile.call(mat, shader, renderer);
+            shader.uniforms.uCyberFade = uCyberFade;
+            if (
+              shader.fragmentShader.includes('#include <common>') &&
+              shader.fragmentShader.includes('#include <fog_fragment>') &&
+              !shader.fragmentShader.includes('uniform float uCyberFade;')
+            ) {
+              shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', '#include <common>\nuniform float uCyberFade;')
+                .replace(
+                  '#include <fog_fragment>',
+                  `#include <fog_fragment>
+#ifdef USE_FOG
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uCyberFade);
+#endif`
+                );
+            }
+          };
+          const prevKey = typeof mat.customProgramCacheKey === 'function' ? mat.customProgramCacheKey.bind(mat) : null;
+          mat.customProgramCacheKey = () => (prevKey ? prevKey() + '|' : '') + 'cyber-dist-fade-v1';
+        }
+        mat.needsUpdate = true;
       }
     }
 
@@ -303,8 +335,19 @@ export function loadCyberpunkCity(ctx) {
 
   function update(playerPos) {
     if (!grid || !playerPos) return;
-    const show = Math.hypot(playerPos.x - cfg.x, playerPos.z - cfg.z) < SHOW_DIST;
+    const dx = playerPos.x - cfg.x;
+    const dz = playerPos.z - cfg.z;
+    if (!Number.isFinite(dx) || !Number.isFinite(dz)) return;
+    const dist = Math.hypot(dx, dz);
+    const limit = root.visible ? HIDE_DIST : SHOW_DIST;
+    const show = dist < limit;
     if (root.visible !== show) root.visible = show;
+    if (show) {
+      const t = Math.max(0, Math.min(1, (dist - FADE_START) / (SHOW_DIST - FADE_START)));
+      uCyberFade.value = t * t * (3 - 2 * t);
+    } else {
+      uCyberFade.value = 1;
+    }
   }
 
   function dispose() {

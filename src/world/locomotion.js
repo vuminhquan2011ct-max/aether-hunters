@@ -28,16 +28,34 @@ import {
   sampleKaitoSkillPose,
   KAITO_EXTRA_SKILL_MAP
 } from './kaito_skills.js';
+import {
+  sampleAnimeHeroPose,
+  ANIME_HERO_SKILL_MAP,
+  sampleHeroCutsceneCamera
+} from './anime_hero_skills.js';
 
 const TAU = Math.PI * 2;
 const FIXED_STEP = 1 / 120;
 const MAX_ACCUM = 0.05;
-const MAX_SUBSTEPS = 6;
+const MAX_SUBSTEPS = 8;
 const FOOT_RADIUS = 0.22;
+const CAM_TERR_RADIUS = 0.72;
 const COYOTE_TIME = 0.13;
 const JUMP_BUFFER = 0.14;
 const DASH_BUFFER = 0.14;
 const DASH_DURATION = 0.24;
+const JJK_DASH_DURATION = 0.21;
+const JJK_DASH_PEAK_SPEED = 29.5;
+const JJK_DASH_EXIT_SPEED = 12.6;
+const JJK_DASH_CD = 0.56;
+const JJK_DASH_STAMINA = 14;
+const JJK_DASH_INV = 0.36;
+const JJK_DASH_CANCEL_ATK_P = 0.65;
+// 6-Hit JJK Punch + Kick forward step-in lunge tables (Hits 0..3 preserved exact for Wave 38-41; Hits 4..5 jumping & spinning kicks!)
+const BRAWLER_STEP_DURS = [0.095, 0.106, 0.118, 0.135, 0.124, 0.145];
+const BRAWLER_STEP_SPS  = [9.6,   10.2,  10.6,  11.6,  11.0,  12.0];
+const JJK_STD_STEP_DURS = [0.095, 0.104, 0.115, 0.132, 0.122, 0.142];
+const JJK_STD_STEP_SPS  = [7.4,   8.1,   8.6,   9.6,   9.1,   10.4];
 const PERFECT_DODGE_DUR = 3.0;
 const PERFECT_DODGE_STAMINA = 35;
 const PERFECT_DODGE_HITSTOP_MS = 45;
@@ -49,6 +67,9 @@ const ULT_DASH_CANCEL_MIN_P = 0.60; // Dash-cancel allowed only AFTER hit frame 
 const WALK_SPEED = 2.55;
 const RUN_SPEED = 7.6;
 const SPRINT_SPEED = 10.8;
+const ANIME_WALK_SPEED = 2.85;
+const ANIME_RUN_SPEED = 10.8;
+const ANIME_SPRINT_SPEED = 15.2;
 const CRAWL_SPEED = 1.75;
 const JUMP_TAKEOFF_DUR = 0.18;
 const POSTURE_INPUT_GRACE = 0.12;
@@ -106,8 +127,8 @@ const AP_DEFAULTS = {
   chRx: 0, chRy: 0, chRz: 0,
   hdRx: 0, hdRy: 0, hdRz: 0,
   rShZ: -0.04, lShZ: 0.04,
-  rArmX: 0, rArmY: 0, rArmZ: -1.24, rElX: 0, rElY: 0.38, rHandY: 0, rHandZ: 0,
-  lArmX: -0.06, lArmY: 0.06, lArmZ: 1.08, lElX: 0, lElY: -0.22, lHandY: 0, lHandZ: 0,
+  rArmX: 0, rArmY: 0, rArmZ: -1.24, rElX: 0, rElY: 0.38, rHandX: 0, rHandY: 0, rHandZ: 0,
+  lArmX: -0.06, lArmY: 0.06, lArmZ: 1.08, lElX: 0, lElY: -0.22, lHandX: 0, lHandY: 0, lHandZ: 0,
   rLegX: 0, rLegY: -0.08, rLegZ: 0.075, rKnee: 0, rFoot: 0,
   lLegX: 0, lLegY: 0.08, lLegZ: -0.075, lKnee: 0, lFoot: 0
 };
@@ -119,6 +140,57 @@ const R_FINGER_DIST = ['rightIndexDistal', 'rightMiddleDistal', 'rightRingDistal
 const L_FINGER_PROX = ['leftIndexProximal', 'leftMiddleProximal', 'leftRingProximal', 'leftLittleProximal'];
 const L_FINGER_INT  = ['leftIndexIntermediate', 'leftMiddleIntermediate', 'leftRingIntermediate', 'leftLittleIntermediate'];
 const L_FINGER_DIST = ['leftIndexDistal', 'leftMiddleDistal', 'leftRingDistal', 'leftLittleDistal'];
+
+// Wave 51: Zero-GC 30-Finger Staggered Critically-Damped VRM Hand Cascade (10 Gestures, null-safe for 24f Sora/Fenrir)
+const VRM_HAND_GESTURES = new Set(['relax', 'fist', 'open', 'spread', 'grip', 'pinch', 'carry', 'cup', 'point', 'void']);
+// Staggered smoothTime arrays [index, middle, ring, little, thumb]:
+// - Close: pinky (0.038s) -> ring (0.050s) -> middle (0.064s) -> index (0.078s) -> thumb (0.096s)
+// - Open:  thumb (0.042s) -> index (0.052s) -> middle (0.064s) -> ring (0.078s) -> pinky (0.092s)
+// - Punch: brisk martial cascade (0.018s -> 0.030s) — zero 1-frame snap & >1.0 rad index curl by frame 6!
+const VRM_HAND_CLOSE_SMOOTH = [0.078, 0.064, 0.050, 0.038, 0.096];
+const VRM_HAND_OPEN_SMOOTH  = [0.052, 0.064, 0.078, 0.092, 0.042];
+const VRM_HAND_PUNCH_SMOOTH = [0.026, 0.023, 0.020, 0.018, 0.030];
+
+// Curated curl [idx, mid, rng, lit, thm], canonical radial(+) / ulnar(-) splay [idx, mid, rng, lit, thmSpread], & thumb opposition
+const VRM_GESTURE_CURL = {
+  fist:   [1.00, 1.00, 1.00, 1.00, 1.00],
+  open:   [0.05, 0.07, 0.09, 0.11, 0.05],
+  spread: [0.01, 0.01, 0.02, 0.03, 0.02],
+  grip:   [0.80, 0.87, 0.92, 0.95, 0.78],
+  pinch:  [0.56, 0.42, 0.50, 0.58, 0.52],
+  carry:  [0.36, 0.40, 0.44, 0.48, 0.34],
+  cup:    [0.42, 0.46, 0.50, 0.54, 0.44],
+  point:  [0.03, 0.96, 0.98, 1.00, 0.86],
+  void:   [0.03, 0.04, 0.96, 0.98, 0.88]
+};
+const VRM_GESTURE_SPLAY = {
+  relax:  [ 0.03,  0.005, -0.02,  -0.05,  0.04],
+  fist:   [-0.03, -0.010,  0.015,  0.04,  0.00],
+  open:   [ 0.09,  0.025, -0.03,  -0.09,  0.12],
+  spread: [ 0.20,  0.060, -0.07,  -0.20,  0.24],
+  grip:   [ 0.02,  0.000, -0.015, -0.03, -0.02],
+  pinch:  [-0.04,  0.020,  0.010, -0.02, -0.04],
+  carry:  [ 0.06,  0.015, -0.02,  -0.06,  0.08],
+  cup:    [ 0.05,  0.010, -0.015, -0.05,  0.05],
+  point:  [ 0.02, -0.020,  0.010,  0.03,  0.00],
+  void:   [-0.06,  0.050,  0.010,  0.03,  0.00]
+};
+const VRM_GESTURE_THUMB_OPP = {
+  fist:   1.00,
+  open:   0.08,
+  spread: 0.00,
+  grip:   0.92,
+  pinch:  0.88,
+  carry:  0.54,
+  cup:    0.68,
+  point:  0.90,
+  void:   0.92
+};
+
+// Reusable module-level VRM hand target scratch buffers (ZERO per-frame GC!)
+const _vrmTgtCurl  = new Float32Array(5);
+const _vrmTgtSplay = new Float32Array(5);
+const _vrmTgtMeta  = { thumbOpp: 0.16 };
 
 const EX_BLINK = ['blink'];
 const EX_ANGRY = ['angry'];
@@ -132,9 +204,15 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+function smootherstep(edge0, edge1, x) {
+  if (edge0 === edge1) return x < edge0 ? 0 : 1;
+  const t = DEFAULT_CLAMP((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
 /**
- * Critically-damped harmonic spring damper (Unity SmoothDamp / GPG4 formulation).
- * Unconditionally stable for any dt > 0, zero overshoot, C1 smooth velocity.
+ * Critically-damped harmonic spring damper (exact analytical formulation with automatic
+ * sub-stepping when dt > 0.017 so 25–35 FPS GPUs match 60–120 FPS silkiness with zero overshoot).
  */
 function springDamp(current, target, velStore, key, smoothTime, dt) {
   if (!Number.isFinite(current)) current = Number.isFinite(target) ? target : 0;
@@ -142,15 +220,19 @@ function springDamp(current, target, velStore, key, smoothTime, dt) {
   if (!Number.isFinite(dt) || dt <= 0) return current;
   const st = Math.max(0.0001, smoothTime);
   const omega = 2 / st;
-  const x = omega * dt;
-  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-  const change = current - target;
-  const v = Number.isFinite(velStore[key]) ? velStore[key] : 0;
-  const temp = (v + omega * change) * dt;
-  const nextVel = (v - omega * temp) * exp;
-  velStore[key] = Number.isFinite(nextVel) ? nextVel : 0;
-  const out = target + (change + temp) * exp;
-  return Number.isFinite(out) ? out : target;
+  const steps = dt > 0.034 ? 3 : (dt > 0.017 ? 2 : 1);
+  const subDt = dt / steps;
+  const exp = Math.exp(-omega * subDt);
+  let val = current;
+  let v = Number.isFinite(velStore[key]) ? velStore[key] : 0;
+  for (let i = 0; i < steps; i++) {
+    const change = val - target;
+    const temp = (v + omega * change) * subDt;
+    v = (v - omega * temp) * exp;
+    val = target + (change + temp) * exp;
+  }
+  velStore[key] = Number.isFinite(v) ? v : 0;
+  return Number.isFinite(val) ? val : target;
 }
 
 /** Smooth 3-phase sword slash easing curve (deep anticipation coil -> whip snap -> resonant follow-through). */
@@ -200,41 +282,195 @@ function setVrmExpr(em, names, val) {
   em.setValue(names[0], safeVal);
 }
 
-/** Pose VRM fingers with smooth right-hand sword grip vs relaxed swimming hands (ZERO GC). */
-function poseVRMFingers(h, sgn, fistL, fistR) {
-  const fR = DEFAULT_CLAMP(fistR, 0, 1);
-  const fL = DEFAULT_CLAMP(fistL, 0, 1);
+/** Zero-GC typed-array critically-damped harmonic spring damper (exact analytical sub-stepping, 0 NaN). */
+function springDampArray(valArr, velArr, idx, target, smoothTime, dt) {
+  let val = Number.isFinite(valArr[idx]) ? valArr[idx] : (Number.isFinite(target) ? target : 0);
+  const tgt = Number.isFinite(target) ? target : val;
+  if (!Number.isFinite(dt) || dt <= 0) {
+    valArr[idx] = tgt;
+    velArr[idx] = 0;
+    return tgt;
+  }
+  const st = Math.max(0.0001, smoothTime);
+  const omega = 2 / st;
+  const steps = dt > 0.034 ? 3 : (dt > 0.017 ? 2 : 1);
+  const subDt = dt / steps;
+  const exp = Math.exp(-omega * subDt);
+  let v = Number.isFinite(velArr[idx]) ? velArr[idx] : 0;
+  for (let i = 0; i < steps; i++) {
+    const change = val - tgt;
+    const temp = (v + omega * change) * subDt;
+    v = (v - omega * temp) * exp;
+    val = tgt + (change + temp) * exp;
+  }
+  velArr[idx] = Number.isFinite(v) ? v : 0;
+  valArr[idx] = Number.isFinite(val) ? val : tgt;
+  return valArr[idx];
+}
 
-  for (let i = 0; i < 4; i++) {
-    const kR = 1 + i * 0.06;
-    // Right hand: relaxed open paddle in water (fR ~ 0.08) -> firm anime hilt grip on land (fR = 1)
-    const rProx = DEFAULT_LERP(-0.14 - i * 0.04, -1.08 * kR, fR);
-    const rInt  = DEFAULT_LERP(-0.18 - i * 0.04, -1.28 * kR, fR);
-    const rDist = DEFAULT_LERP(-0.10, -0.82, fR);
-    setBoneRot(h[R_FINGER_PROX[i]], sgn, 0, 0, rProx);
-    setBoneRot(h[R_FINGER_INT[i]],  sgn, 0, 0, rInt);
-    setBoneRot(h[R_FINGER_DIST[i]], sgn, 0, 0, rDist);
+/** Pre-allocate per-hand zero-GC VRM finger spring state (5 fingers: index, middle, ring, little, thumb). */
+function createVRMHandState(initCurl = 0.16) {
+  const st = {
+    gesture: 'relax',
+    curl: new Float32Array(5),
+    curlV: new Float32Array(5),
+    splay: new Float32Array(5),
+    splayV: new Float32Array(5),
+    thumbOpp: DEFAULT_CLAMP(initCurl * 0.85 + 0.08, 0.06, 0.94),
+    thumbOppV: 0
+  };
+  resetVRMHandState(st, initCurl);
+  return st;
+}
 
-    // Left hand: relaxed open paddle in water -> natural idle curl -> combat fist
-    const lCurl = DEFAULT_LERP(0.10 + i * 0.04, 1.08 + i * 0.05, fL);
-    setBoneRot(h[L_FINGER_PROX[i]], sgn, 0, 0, lCurl);
-    setBoneRot(h[L_FINGER_INT[i]],  sgn, 0, 0, lCurl * 1.15);
-    setBoneRot(h[L_FINGER_DIST[i]], sgn, 0, 0, lCurl * 0.65);
+/** Cleanly reset per-hand VRM finger spring buffers with zero residual velocity. */
+function resetVRMHandState(st, initCurl = 0.16) {
+  if (!st) return;
+  const c0 = DEFAULT_CLAMP(Number.isFinite(initCurl) ? initCurl : 0.16, 0, 1);
+  st.gesture = 'relax';
+  for (let fi = 0; fi < 5; fi++) {
+    st.curl[fi] = fi === 4
+      ? DEFAULT_CLAMP(c0 * 0.90 + 0.06, 0.02, 1)
+      : DEFAULT_CLAMP(c0 * (0.88 + fi * 0.06) + 0.04 + fi * 0.035, 0.02, 1);
+    st.curlV[fi] = 0;
+    st.splay[fi] = VRM_GESTURE_SPLAY.relax[fi];
+    st.splayV[fi] = 0;
+  }
+  st.thumbOpp = DEFAULT_CLAMP(c0 * 0.85 + 0.08, 0.06, 0.94);
+  st.thumbOppV = 0;
+}
+
+/** Compute zero-GC target curls, radial/ulnar splay & thumb opposition for all 10 VRM gestures. */
+function computeVRMGestureTargets(gesture, baseCurl, t) {
+  const sign = VRM_HAND_GESTURES.has(gesture) ? gesture : 'relax';
+  const fBase = DEFAULT_CLAMP(Number.isFinite(baseCurl) ? baseCurl : 0.16, 0, 1);
+  const safeT = Number.isFinite(t) ? t : 0;
+
+  if (sign === 'relax') {
+    const spOpen = VRM_GESTURE_SPLAY.open;
+    const spRel = VRM_GESTURE_SPLAY.relax;
+    const spFist = VRM_GESTURE_SPLAY.fist;
+    const lowK = DEFAULT_CLAMP(fBase / 0.35, 0, 1);
+    const highK = DEFAULT_CLAMP((fBase - 0.35) / 0.65, 0, 1);
+    for (let fi = 0; fi < 5; fi++) {
+      // Gentle living breathing wave across all 5 fingers
+      const wave = 0.032 * Math.sin(safeT * 2.15 - fi * 0.42) * (fi === 4 ? 0.55 : 1.0);
+      const baseC = fi === 4
+        ? (fBase * 0.90 + 0.06)
+        : (fBase * (0.88 + fi * 0.06) + 0.04 + fi * 0.035);
+      _vrmTgtCurl[fi] = DEFAULT_CLAMP(baseC + wave, 0.02, 1.0);
+      _vrmTgtSplay[fi] = fBase <= 0.35
+        ? DEFAULT_LERP(spOpen[fi], spRel[fi], lowK)
+        : DEFAULT_LERP(spRel[fi], spFist[fi], highK);
+    }
+    _vrmTgtMeta.thumbOpp = DEFAULT_CLAMP(fBase * 0.85 + 0.08, 0.06, 0.94);
+    return;
   }
 
-  setBoneRot(h.rightThumbProximal, sgn, DEFAULT_LERP(0.10, 0.42, fR), DEFAULT_LERP(-0.10, -0.32, fR), DEFAULT_LERP(-0.12, -0.48, fR));
-  setBoneRot(h.rightThumbIntermediate, sgn, 0, DEFAULT_LERP(-0.06, -0.22, fR), DEFAULT_LERP(-0.10, -0.45, fR));
-  setBoneRot(h.rightThumbDistal, sgn, 0, 0, DEFAULT_LERP(-0.08, -0.48, fR));
+  const cArr = VRM_GESTURE_CURL[sign] || VRM_GESTURE_CURL.open;
+  const sArr = VRM_GESTURE_SPLAY[sign] || VRM_GESTURE_SPLAY.relax;
+  const microBreath = (sign === 'pinch' || sign === 'carry' || sign === 'cup') ? 0.006 : 0;
+  for (let fi = 0; fi < 5; fi++) {
+    const wave = microBreath > 0 ? microBreath * Math.sin(safeT * 2.15 - fi * 0.42) : 0;
+    _vrmTgtCurl[fi] = DEFAULT_CLAMP(cArr[fi] + wave, 0, 1);
+    _vrmTgtSplay[fi] = sArr[fi];
+  }
+  _vrmTgtMeta.thumbOpp = VRM_GESTURE_THUMB_OPP[sign] != null ? VRM_GESTURE_THUMB_OPP[sign] : 0.35;
+}
 
-  setBoneRot(h.leftThumbProximal, sgn, DEFAULT_LERP(0.10, 0.42, fL), DEFAULT_LERP(0.10, 0.32, fL), DEFAULT_LERP(0.12, 0.48, fL));
-  setBoneRot(h.leftThumbIntermediate, sgn, 0, DEFAULT_LERP(0.06, 0.22, fL), DEFAULT_LERP(0.10, 0.45, fL));
-  setBoneRot(h.leftThumbDistal, sgn, 0, 0, DEFAULT_LERP(0.08, 0.45, fL));
+/** Step a single VRM hand's 5-finger staggered critically-damped springs (ZERO GC). */
+function stepVRMHandState(st, gesture, baseCurl, dt, t, speedScale = 1.0, fastMartial = false) {
+  if (!st) return;
+  const sign = VRM_HAND_GESTURES.has(gesture) ? gesture : 'relax';
+  st.gesture = sign;
+  computeVRMGestureTargets(sign, baseCurl, t);
+
+  const safeDt = (Number.isFinite(dt) && dt > 0) ? Math.min(dt, 0.05) : 0;
+  const scale = Number.isFinite(speedScale) && speedScale > 0.1 ? speedScale : 1.0;
+  const thumbClosing = _vrmTgtCurl[4] >= st.curl[4];
+  const thumbSt = (fastMartial
+    ? VRM_HAND_PUNCH_SMOOTH[4]
+    : (thumbClosing ? VRM_HAND_CLOSE_SMOOTH[4] : VRM_HAND_OPEN_SMOOTH[4])) * scale;
+
+  for (let fi = 0; fi < 5; fi++) {
+    const closing = _vrmTgtCurl[fi] >= st.curl[fi];
+    const baseSt = fastMartial
+      ? VRM_HAND_PUNCH_SMOOTH[fi]
+      : (closing ? VRM_HAND_CLOSE_SMOOTH[fi] : VRM_HAND_OPEN_SMOOTH[fi]);
+    const stTime = baseSt * scale;
+    st.curl[fi] = DEFAULT_CLAMP(springDampArray(st.curl, st.curlV, fi, _vrmTgtCurl[fi], stTime, safeDt), 0, 1);
+    springDampArray(st.splay, st.splayV, fi, _vrmTgtSplay[fi], stTime, safeDt);
+  }
+  if (safeDt > 0) {
+    st.thumbOpp = DEFAULT_CLAMP(springDamp(st.thumbOpp, _vrmTgtMeta.thumbOpp, st, 'thumbOppV', thumbSt, safeDt), 0, 1);
+  } else {
+    st.thumbOpp = DEFAULT_CLAMP(_vrmTgtMeta.thumbOpp, 0, 1);
+    st.thumbOppV = 0;
+  }
+}
+
+/**
+ * Pose all 30 VRM normalized finger bones from pre-allocated per-hand spring states (ZERO GC).
+ * Strictly null-safe for 24-finger VRM avatars (e.g. Sora, Fenrir lacking leftLittle/rightLittle bones).
+ */
+function poseVRMFingers(h, sgn, handL, handR) {
+  if (!h || !handL || !handR) return;
+  const cL = handL.curl;
+  const cR = handR.curl;
+  const spL = handL.splay;
+  const spR = handR.splay;
+
+  for (let i = 0; i < 4; i++) {
+    const fR = DEFAULT_CLAMP(Number.isFinite(cR[i]) ? cR[i] : 0, 0, 1);
+    const sR = Number.isFinite(spR[i]) ? spR[i] : 0;
+    const rProx = -(0.02 + fR * (1.10 + i * 0.06));
+    const rInt  = -(0.03 + fR * (1.30 + i * 0.06));
+    const rDist = -(0.02 + fR * (0.86 + i * 0.04));
+    setBoneRot(h[R_FINGER_PROX[i]], sgn, 0, sR, rProx);
+    setBoneRot(h[R_FINGER_INT[i]],  sgn, 0, sR * 0.22, rInt);
+    setBoneRot(h[R_FINGER_DIST[i]], sgn, 0, 0, rDist);
+
+    const fL = DEFAULT_CLAMP(Number.isFinite(cL[i]) ? cL[i] : 0, 0, 1);
+    const sL = Number.isFinite(spL[i]) ? spL[i] : 0;
+    const lProx = +(0.02 + fL * (1.10 + i * 0.06));
+    const lInt  = +(0.03 + fL * (1.30 + i * 0.06));
+    const lDist = +(0.02 + fL * (0.86 + i * 0.04));
+    setBoneRot(h[L_FINGER_PROX[i]], sgn, 0, -sL, lProx);
+    setBoneRot(h[L_FINGER_INT[i]],  sgn, 0, -sL * 0.22, lInt);
+    setBoneRot(h[L_FINGER_DIST[i]], sgn, 0, 0, lDist);
+  }
+
+  const thR = DEFAULT_CLAMP(Number.isFinite(cR[4]) ? cR[4] : 0, 0, 1);
+  const oppR = DEFAULT_CLAMP(Number.isFinite(handR.thumbOpp) ? handR.thumbOpp : thR, 0, 1);
+  const thSpR = Number.isFinite(spR[4]) ? spR[4] : 0;
+  setBoneRot(
+    h.rightThumbProximal,
+    sgn,
+    DEFAULT_LERP(0.05, 0.46, oppR),
+    DEFAULT_LERP(-0.04, -0.38, oppR) + thSpR,
+    DEFAULT_LERP(-0.04, -0.52, thR)
+  );
+  setBoneRot(h.rightThumbIntermediate, sgn, 0, DEFAULT_LERP(-0.02, -0.26, oppR), DEFAULT_LERP(-0.04, -0.48, thR));
+  setBoneRot(h.rightThumbDistal, sgn, 0, 0, DEFAULT_LERP(-0.03, -0.50, thR));
+
+  const thL = DEFAULT_CLAMP(Number.isFinite(cL[4]) ? cL[4] : 0, 0, 1);
+  const oppL = DEFAULT_CLAMP(Number.isFinite(handL.thumbOpp) ? handL.thumbOpp : thL, 0, 1);
+  const thSpL = Number.isFinite(spL[4]) ? spL[4] : 0;
+  setBoneRot(
+    h.leftThumbProximal,
+    sgn,
+    DEFAULT_LERP(0.05, 0.46, oppL),
+    DEFAULT_LERP(0.04, 0.38, oppL) - thSpL,
+    DEFAULT_LERP(0.04, 0.52, thL)
+  );
+  setBoneRot(h.leftThumbIntermediate, sgn, 0, DEFAULT_LERP(0.02, 0.26, oppL), DEFAULT_LERP(0.04, 0.48, thL));
+  setBoneRot(h.leftThumbDistal, sgn, 0, 0, DEFAULT_LERP(0.03, 0.50, thL));
 }
 
 export function createLocomotionController(ctx) {
   const {
     THREE, P, hero, AP,
-    WATER_Y = -1.2,
+    WATER_Y: defaultWaterY = -1.2,
     heightAt,
     groundY,
     collideTrees,
@@ -266,6 +502,8 @@ export function createLocomotionController(ctx) {
     addShake
   } = ctx;
 
+  // Teleports reset locomotion, including the water plane of the active world.
+  let WATER_Y = defaultWaterY;
   const clamp = ctx.clamp || DEFAULT_CLAMP;
   const lerp = ctx.lerp || DEFAULT_LERP;
   const damp = ctx.damp || DEFAULT_DAMP;
@@ -278,6 +516,7 @@ export function createLocomotionController(ctx) {
   if (typeof P.wading !== 'boolean') P.wading = false;
   if (typeof P.swimFast !== 'boolean') P.swimFast = false;
   if (typeof P.flying !== 'boolean') P.flying = false;
+  if (typeof P.winglessFlight !== 'boolean') P.winglessFlight = false;
   if (typeof P.flyBoost !== 'boolean') P.flyBoost = false;
   if (typeof P.flyAlt !== 'number' || !Number.isFinite(P.flyAlt)) P.flyAlt = 0;
   if (typeof P.gliding !== 'boolean') P.gliding = false;
@@ -303,11 +542,24 @@ export function createLocomotionController(ctx) {
   if (typeof P.crawlPh !== 'number' || !Number.isFinite(P.crawlPh)) P.crawlPh = 0;
   if (typeof P.postureW !== 'number' || !Number.isFinite(P.postureW)) P.postureW = 0;
   if (typeof P.unarmedAtk !== 'boolean') P.unarmedAtk = false;
+  if (P.combatStyle === undefined) P.combatStyle = null;
+  if (P.charId === undefined) P.charId = null;
+  if (typeof P.turnRate !== 'number' || !Number.isFinite(P.turnRate)) P.turnRate = 0;
   if (P.exSkill === undefined) P.exSkill = null;
   if (typeof P.exSkillT !== 'number' || !Number.isFinite(P.exSkillT)) P.exSkillT = 0;
   if (typeof P.exSkillDur !== 'number' || !Number.isFinite(P.exSkillDur)) P.exSkillDur = 0;
   if (!P.exSkillStart) P.exSkillStart = THREE ? new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z) : { x: P.pos.x, y: P.pos.y, z: P.pos.z };
   if (!P.exSkillEnd) P.exSkillEnd = THREE ? new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z) : { x: P.pos.x, y: P.pos.y, z: P.pos.z };
+  if (P.heroSkill === undefined) P.heroSkill = null;
+  if (typeof P.heroSkillT !== 'number' || !Number.isFinite(P.heroSkillT)) P.heroSkillT = 0;
+  if (typeof P.heroSkillDur !== 'number' || !Number.isFinite(P.heroSkillDur)) P.heroSkillDur = 0;
+  if (typeof P.heroSkillHitMask !== 'number' || !Number.isFinite(P.heroSkillHitMask)) P.heroSkillHitMask = 0;
+  if (!P.heroSkillStart) P.heroSkillStart = THREE ? new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z) : { x: P.pos.x, y: P.pos.y, z: P.pos.z };
+  if (!P.heroSkillEnd) P.heroSkillEnd = THREE ? new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z) : { x: P.pos.x, y: P.pos.y, z: P.pos.z };
+  if (!P.heroSkillTarget) P.heroSkillTarget = THREE ? new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z) : { x: P.pos.x, y: P.pos.y, z: P.pos.z };
+  if (typeof P.heroSkillArriveFace !== 'number' || !Number.isFinite(P.heroSkillArriveFace)) P.heroSkillArriveFace = P.face;
+  if (P.heroProfile === undefined) P.heroProfile = null;
+  if (typeof P.dashDur !== 'number' || !Number.isFinite(P.dashDur) || P.dashDur <= 0) P.dashDur = DASH_DURATION;
   P.swordState = 'sheathed';
   P.swordDrawT = 0;
   P.swordDrawn = false;
@@ -320,12 +572,20 @@ export function createLocomotionController(ctx) {
     _camLookH: 1.22,
     _duration: null
   });
+  const _prevActionPose = Object.assign({}, AP_DEFAULTS, {
+    _fistL: 0.16,
+    _fistR: 0.16,
+    _expr: { blink: 0, joy: 0, angry: 0 },
+    _camLookH: 1.22,
+    _duration: null
+  });
   const _punchPose = Object.assign({}, AP_DEFAULTS, {
     _fistL: 1.0,
     _fistR: 1.0,
     _expr: { blink: 0, joy: 0, angry: 0.72 }
   });
   const _exSkillPose = Object.assign({}, AP_DEFAULTS);
+  const _heroSkillPose = Object.assign({}, AP_DEFAULTS);
   const _locoState = {
     posture: 'stand',
     emote: null,
@@ -334,6 +594,7 @@ export function createLocomotionController(ctx) {
     walkMode: false,
     sprinting: false,
     flying: false,
+    winglessFlight: false,
     gliding: false,
     glideBlend: 0,
     plunging: false,
@@ -345,6 +606,8 @@ export function createLocomotionController(ctx) {
     swordDrawn: false,
     exSkill: null,
     exSkillT: 0,
+    heroSkill: null,
+    heroSkillT: 0,
     turnRate: 0,
     accelFwd: 0,
     brakeW: 0
@@ -365,7 +628,8 @@ export function createLocomotionController(ctx) {
     turnRate: 0,
     wFly: 0,
     wFlyMove: 0,
-    wFlyBoost: 0
+    wFlyBoost: 0,
+    wingless: false
   };
 
   // Deterministic fixed-timestep physics interpolation state
@@ -382,10 +646,13 @@ export function createLocomotionController(ctx) {
   let interpFace = P.face;
   let postMoveFace = P.face;
   let visFace = P.face;
+  let extFaceSnapActive = false;
   let prevFaceForTurn = visFace;
   let smoothTurn = 0;
   let turnRateSm = 0;
   const turnRateVel = { v: 0 };
+  let physTurnRateSm = 0;
+  const physTurnRateVel = { v: 0 };
 
   // Acceleration launch lean, deceleration braking settle & smooth head look-ahead state
   let prevFwdSpeed = 0;
@@ -425,10 +692,71 @@ export function createLocomotionController(ctx) {
   let exExprAngry = 0;
   let exExprJoy = 0;
   let exExprShout = 0;
-  const initialCameraFov = (camera && typeof camera.fov === 'number' && Number.isFinite(camera.fov)) ? camera.fov : 50;
 
-  // Critically-damped vertical slope tracking & tangential wall slide state
+  // Anime Hero Signature Skills (P.heroSkill) warp, lift & dynamic camera state
+  let heroPrevSkillId = null;
+  let heroPrevSkillT = 0;
+  let heroElapsedSim = 0;
+  let heroWarpHasPath = false;
+  let heroWarpArrived = false;
+  let heroWarpWaterSplashDone = false;
+  let heroTeleportDone = false;
+  let heroTpCamZipT = 0;
+  const heroStartCache = { x: P.pos.x, y: P.pos.y, z: P.pos.z };
+  const heroEndCache = { x: P.pos.x, y: P.pos.y, z: P.pos.z };
+  let heroWasActiveAnim = false;
+  let heroLiftYSm = 0;
+  const heroLiftVel = { y: 0 };
+  let peakHeroLiftY = 0;
+  let heroSpinYawSm = 0;
+  let heroCamDistTarget = 0;
+  let heroCamFovTarget = 0;
+  let heroCamDistOff = 0;
+  let heroCamFovOff = 0;
+  const heroCamVel = { dist: 0, fov: 0 };
+  let heroCamLookH = null;
+  let heroExprBlink = 0;
+  let heroExprAngry = 0;
+  let heroExprJoy = 0;
+  let heroExprShout = 0;
+  const initialCameraFov = (camera && typeof camera.fov === 'number' && Number.isFinite(camera.fov)) ? camera.fov : 50;
+  if (camera && camera.rotation) {
+    camera.rotation.order = 'YXZ';
+  }
+
+  // Real-Time Smooth Anime Cutscene Camera (sampleHeroCutsceneCamera) — pre-allocated scratch & spring state (ZERO GC!)
+  const _heroCamOut = {
+    active: false,
+    weight: 0,
+    yawOffset: 0,
+    pitchTarget: 0.28,
+    distTarget: 5.5,
+    lookHeight: 1.32,
+    fovAdd: 0,
+    roll: 0
+  };
+  let cutCamW = 0;
+  let cutCamYawOff = 0;
+  let cutCamPitch = 0.28;
+  let cutCamDist = 5.5;
+  let cutCamLookH = 1.32;
+  let cutCamLead = 0;
+  let cutCamFov = 0;
+  let cutCamRoll = 0;
+  let cutCamWasActive = false;
+  let cutCamOrbitSign = -1;
+  const cutCamVel = { w: 0, yaw: 0, pitch: 0, dist: 0, lookH: 0, fov: 0, roll: 0 };
+  let lastAnimT = 0;
+  let scarfPhase = 0, ponyPhase = 0, hairPhase = 0, coatPhase = 0;
+
+  // Critically-damped slope-predictive vertical tracking, visual grounded Y smoothing & tangential wall slide state
   const groundYVel = { y: 0 };
+  let prevFloorY = P.pos.y;
+  let prevFloorValid = false;
+  let groundSlopeVy = 0;
+  let visGroundY = P.pos.y;
+  const visGroundYVel = { y: 0 };
+  let visGroundWasGrounded = !!P.grounded;
   let slideNx = 0;
   let slideNz = 0;
   let slideContactT = 0;
@@ -472,6 +800,7 @@ export function createLocomotionController(ctx) {
     wUlt: 0,
     wSkyUlt: 0,
     wExSkill: 0,
+    wHeroSkill: 0,
     wPosture: 0
   };
 
@@ -490,6 +819,11 @@ export function createLocomotionController(ctx) {
   let waterHopCd = 0;
   let wasWaterSkill = false;
   let dashTotalDur = DASH_DURATION;
+  let dashWasJjk = false;
+  let dashExitGraceT = 0;
+  let jjkDashFovOff = 0;
+  let animeRunFovOff = 0;
+  let strideLenSm = 0;
 
   // Posture / Emote & Unarmed Martial Punch tracking
   let postureHoldT = 0;
@@ -497,6 +831,11 @@ export function createLocomotionController(ctx) {
   let lastActionMode = null;
   let lastActionT = 0;
   let lastActionCrawlSpeed = 0;
+  let prevActionMode = null;
+  let prevActionT = 0;
+  let prevActionCrawlSpeed = 0;
+  let actionCrossfadeT = 1.0;
+  const ACTION_CROSSFADE_DUR = 0.24;
   let actionCamLookH = 1.22;
   let actFistL = 0.16;
   let actFistR = 0.16;
@@ -511,7 +850,9 @@ export function createLocomotionController(ctx) {
   let lastAtkP = 1;
   let prevUnarmedAtkActive = false;
   let prevUnarmedCombo = -1;
+  let prevUnarmedAtkVal = 0;
   let unarmedStepT = 0;
+  let unarmedStepDur = 0.12;
   let unarmedStepSp = 0;
   let lastSpinP = 1;
   let lastWaveP = 1;
@@ -543,13 +884,16 @@ export function createLocomotionController(ctx) {
   let sheathLockFired = false;
   let waterCombatSwordOverride = false;
 
-  // VRM finger smoothing
-  let vrmFistL = 0;
-  let vrmFistR = 0;
+  // Zero-GC 30-finger staggered critically-damped VRM hand spring states (null-safe for 24f Sora/Fenrir)
+  const vrmHandL = createVRMHandState(0.16);
+  const vrmHandR = createVRMHandState(0.16);
+  const _vrmHandInfo = { left: vrmHandL, right: vrmHandR };
 
-  // Smooth camera state (CAM.look locks directly onto visPos; dist & ground clearance stay smooth)
+  // Smooth camera state (CAM.look locks directly onto visPos; dist, clearance & optical FOV stay critically-damped)
   const camLookVel = { x: 0, y: 0, z: 0 };
   const camDistVel = { d: 0 };
+  const camClearVel = { y: 0 };
+  const camFovVel = { run: 0, dash: 0, fov: 0 };
   let camYClearance = 0;
   let giantFrame = 0, giantClose = 0;
   const cameraFocus = new THREE.Vector3();
@@ -598,6 +942,61 @@ export function createLocomotionController(ctx) {
     return 0;
   }
 
+  /** Broader 5-point terrain sampler for smooth low-angle camera clearance gliding over hills. */
+  function sampleSmoothCamTerrainH(x, z) {
+    if (typeof heightAt === 'function') {
+      const rawC = heightAt(x, z);
+      const hc = Number.isFinite(rawC) ? rawC : 0;
+      const r1 = heightAt(x + CAM_TERR_RADIUS, z);
+      const r2 = heightAt(x - CAM_TERR_RADIUS, z);
+      const r3 = heightAt(x, z + CAM_TERR_RADIUS);
+      const r4 = heightAt(x, z - CAM_TERR_RADIUS);
+      const h1 = Number.isFinite(r1) ? clamp(r1, hc - 0.65, hc + 0.65) : hc;
+      const h2 = Number.isFinite(r2) ? clamp(r2, hc - 0.65, hc + 0.65) : hc;
+      const h3 = Number.isFinite(r3) ? clamp(r3, hc - 0.65, hc + 0.65) : hc;
+      const h4 = Number.isFinite(r4) ? clamp(r4, hc - 0.65, hc + 0.65) : hc;
+      return hc * 0.44 + (h1 + h2 + h3 + h4) * 0.14;
+    }
+    return sampleSmoothTerrainH(x, z);
+  }
+
+  /**
+   * Critically-damped grounded micro-slope filter for visPos.y:
+   * Absorbs high-frequency terrain-triangle ripples at 10.8–29.5 m/s while staying tightly glued
+   * to ground (<= 0.04m envelope) and snapping instantaneously on jump takeoff, landing, air, water, or flight!
+   */
+  function updateVisGroundY(dt) {
+    const canSmoothGroundY = !!(
+      P.grounded &&
+      !P.flying &&
+      !P.swimming &&
+      !P.gliding &&
+      !P.plunging &&
+      !(P.skyUlt > 0) &&
+      jumpTakeoffT <= 0 &&
+      !justTeleported
+    );
+    if (!canSmoothGroundY || !visGroundWasGrounded || dt <= 0 || Math.abs(baseVisPos.y - visGroundY) > 0.38) {
+      visGroundY = baseVisPos.y;
+      visGroundYVel.y = 0;
+    } else {
+      const spNormY = clamp((P.speed || 0) / 14.0, 0, 1.35);
+      const stY = lerp(0.010, 0.018, clamp(spNormY, 0, 1));
+      const predVisY = visGroundY + groundSlopeVy * dt;
+      const smoothed = springDamp(predVisY, baseVisPos.y, visGroundYVel, 'y', stY, dt);
+      const maxUpLag = lerp(0.010, 0.016, clamp(spNormY, 0, 1));
+      const maxDownLag = lerp(0.012, 0.018, clamp(spNormY, 0, 1));
+      const clamped = clamp(smoothed, baseVisPos.y - maxUpLag, baseVisPos.y + maxDownLag);
+      if (clamped !== smoothed) visGroundYVel.y *= 0.45;
+      visGroundY = clamped;
+      if ((P.speed || 0) < 0.05 && Math.abs(visGroundY - baseVisPos.y) < 0.0005 && Math.abs(visGroundYVel.y) < 0.004) {
+        visGroundY = baseVisPos.y;
+        visGroundYVel.y = 0;
+      }
+    }
+    visGroundWasGrounded = canSmoothGroundY;
+  }
+
   let waterDepth = Math.max(0, WATER_Y - sampleSmoothTerrainH(P.pos.x, P.pos.z));
   P.waterDepth = waterDepth;
 
@@ -629,7 +1028,16 @@ export function createLocomotionController(ctx) {
       exLiftYSm = 0;
       exLiftVel.y = 0;
       peakExLiftY = 0;
+      heroLiftYSm = 0;
+      heroLiftVel.y = 0;
+      peakHeroLiftY = 0;
       visPos.y = baseVisPos.y;
+      prevFloorY = baseVisPos.y;
+      prevFloorValid = false;
+      groundSlopeVy = 0;
+      visGroundY = baseVisPos.y;
+      visGroundYVel.y = 0;
+      visGroundWasGrounded = !!P.grounded;
       physAccum = 0;
       groundYVel.y = 0;
       slideContactT = 0;
@@ -638,6 +1046,19 @@ export function createLocomotionController(ctx) {
       if (Number.isFinite(P.face)) {
         prevPhysFace = currPhysFace = interpFace = postMoveFace = visFace = prevFaceForTurn = P.face;
       }
+      extFaceSnapActive = false;
+      smoothTurn = 0;
+      turnRateSm = 0;
+      turnRateVel.v = 0;
+      physTurnRateSm = 0;
+      physTurnRateVel.v = 0;
+      dashExitGraceT = 0;
+      jjkDashFovOff = 0;
+      animeRunFovOff = 0;
+      camFovVel.run = camFovVel.dash = camFovVel.fov = 0;
+      camClearVel.y = 0;
+      strideLenSm = 0;
+      P.turnRate = 0;
       if (CAM && CAM.look) {
         const landLookH = lerp(0.96, 1.42, clamp((CAM.dist - 2.0) / 4.5, 0, 1));
         const targetY = lerp(visPos.y + landLookH, WATER_Y + 0.36, W.wSwim);
@@ -655,8 +1076,9 @@ export function createLocomotionController(ctx) {
       baseVisPos.x += extDx;
       baseVisPos.y += extDy;
       baseVisPos.z += extDz;
+      visGroundY += extDy;
       visPos.x = baseVisPos.x;
-      visPos.y = baseVisPos.y + exLiftYSm;
+      visPos.y = visGroundY + exLiftYSm + heroLiftYSm;
       visPos.z = baseVisPos.z;
     }
   }
@@ -810,7 +1232,9 @@ export function createLocomotionController(ctx) {
     if (P.gliding || P.plunging) return false; // Gliding/plunging cannot land-dash
     if (P.swimming) return false; // Shift in water performs Fast Swim instead of land dash
     if (P.cd && P.cd[1] > 0) return false;
-    if (P.st < 18 || P.dash > 0) return false;
+    const isJjkHero = P.heroProfile === 'gojo' || P.heroProfile === 'sukuna';
+    const dashStaminaCost = isJjkHero ? JJK_DASH_STAMINA : 18;
+    if (P.st < dashStaminaCost || P.dash > 0) return false;
 
     if (P.ult > 0) {
       const ultP = clamp(1 - P.ult / Math.max(0.01, P.ultDur || ULT_DEFAULT_DUR), 0, 1);
@@ -836,6 +1260,22 @@ export function createLocomotionController(ctx) {
       exPrevSkillT = 0;
     }
 
+    if (isHeroSkillActive()) {
+      const heroMetaD = ANIME_HERO_SKILL_MAP ? ANIME_HERO_SKILL_MAP[P.heroSkill] : null;
+      const heroDurD = Math.max(0.01, P.heroSkillDur > 0 ? P.heroSkillDur : (heroMetaD ? heroMetaD.dur : 0.90));
+      const heroProgD = clamp(1 - P.heroSkillT / heroDurD, 0, 1);
+      const heroCancelMinP = (heroMetaD && Number.isFinite(heroMetaD.freezeDur) && heroMetaD.freezeDur > 0)
+        ? clamp(heroMetaD.freezeDur / heroDurD + 0.14, 0.78, 0.90)
+        : 0.78;
+      if (heroProgD < heroCancelMinP) return false;
+      P.heroSkill = null;
+      P.heroSkillT = 0;
+      heroPrevSkillId = null;
+      heroPrevSkillT = 0;
+      heroTeleportDone = false;
+      heroTpCamZipT = 0;
+    }
+
     const len = Math.hypot(dx || 0, dz || 0);
     if (len > 0.01) {
       P.dashDir.set(dx / len, 0, dz / len);
@@ -853,20 +1293,27 @@ export function createLocomotionController(ctx) {
     postureHoldT = 0;
     emoteHoldT = 0;
     P.sprinting = false;
+    prevUnarmedAtkActive = false;
+    prevUnarmedCombo = -1;
+    prevUnarmedAtkVal = 0;
+    unarmedStepT = 0;
     if (P.cd && P.cd.length > 0) P.cd[0] = 0;
 
-    dashTotalDur = DASH_DURATION;
-    P.dash = DASH_DURATION;
-    if (P.cd && P.cd.length > 1) P.cd[1] = 0.85;
-    P.st = Math.max(0, P.st - 18);
-    P.inv = Math.max(P.inv || 0, 0.34);
+    dashTotalDur = isJjkHero ? JJK_DASH_DURATION : DASH_DURATION;
+    dashWasJjk = isJjkHero;
+    dashExitGraceT = 0;
+    P.dash = dashTotalDur;
+    P.dashDur = dashTotalDur;
+    if (P.cd && P.cd.length > 1) P.cd[1] = isJjkHero ? JJK_DASH_CD : 0.85;
+    P.st = Math.max(0, P.st - dashStaminaCost);
+    P.inv = Math.max(P.inv || 0, isJjkHero ? JJK_DASH_INV : 0.34);
 
     if (typeof onDash === 'function') {
       onDash(visPos, P.dashDir);
     }
 
     // Carry immediate athletic forward burst momentum into P.vel
-    const startDashSp = 21.5;
+    const startDashSp = isJjkHero ? JJK_DASH_PEAK_SPEED : 21.5;
     P.vel.x = P.dashDir.x * startDashSp;
     P.vel.z = P.dashDir.z * startDashSp;
     P.speed = startDashSp;
@@ -911,7 +1358,7 @@ export function createLocomotionController(ctx) {
    * Respects optional ctx.isIndoor() check when taking off.
    */
   function toggleFlight(forceState) {
-    if (P.skyUlt > 0 || isExSkillActive()) return !!P.flying;
+    if (P.skyUlt > 0 || isExSkillActive() || isHeroSkillActive()) return !!P.flying;
     const wantFly = typeof forceState === 'boolean' ? forceState : !P.flying;
     if (wantFly === !!P.flying) return !!P.flying;
 
@@ -989,7 +1436,7 @@ export function createLocomotionController(ctx) {
       P.gliding = false;
       return false;
     }
-    if (P.dead || P.swimming || P.skyUlt > 0 || isExSkillActive()) return false;
+    if (P.dead || P.swimming || P.skyUlt > 0 || isExSkillActive() || isHeroSkillActive()) return false;
     if (typeof isIndoor === 'function' && isIndoor()) return false;
 
     const terrH = sampleSmoothTerrainH(P.pos.x, P.pos.z);
@@ -1004,6 +1451,7 @@ export function createLocomotionController(ctx) {
       if (typeof onFlightLand === 'function') onFlightLand(P.pos);
     }
 
+    const minGlideAlt = isWinglessFlight() ? 0.90 : 1.35;
     if (force === true) {
       if (P.grounded || alt < 1.5) {
         const lift = Math.max(2.6, 2.6 - alt);
@@ -1013,7 +1461,7 @@ export function createLocomotionController(ctx) {
         P.vy = 1.0;
         airTime = Math.max(airTime, 0.42);
       }
-    } else if (P.grounded || P.plunging || alt <= 1.35) {
+    } else if (P.grounded || P.plunging || alt <= minGlideAlt) {
       return false;
     }
 
@@ -1038,7 +1486,7 @@ export function createLocomotionController(ctx) {
    * Cancels glider, draws katana, dives rapidly at -22 m/s, and triggers onPlungeImpact on landing.
    */
   function triggerPlunge() {
-    if (P.dead || P.swimming || P.plunging || P.skyUlt > 0 || isExSkillActive()) return false;
+    if (P.dead || P.swimming || P.plunging || P.skyUlt > 0 || isExSkillActive() || isHeroSkillActive()) return false;
     const terrH = sampleSmoothTerrainH(P.pos.x, P.pos.z);
     const surfY = Math.max(terrH, WATER_Y);
     const alt = P.pos.y - surfY;
@@ -1079,6 +1527,7 @@ export function createLocomotionController(ctx) {
   }
 
   function reset() {
+    WATER_Y = ctx.getWaterY?.() ?? defaultWaterY;
     const wasFlying = !!P.flying;
     prevPhysPos.x = currPhysPos.x = baseVisPos.x = visPos.x = P.pos.x;
     prevPhysPos.y = currPhysPos.y = baseVisPos.y = visPos.y = P.pos.y;
@@ -1090,6 +1539,12 @@ export function createLocomotionController(ctx) {
     justTeleported = true;
     prevVrmRootPos.init = false;
     groundYVel.y = 0;
+    prevFloorY = P.pos.y;
+    prevFloorValid = false;
+    groundSlopeVy = 0;
+    visGroundY = P.pos.y;
+    visGroundYVel.y = 0;
+    visGroundWasGrounded = !!P.grounded;
     slideNx = 0;
     slideNz = 0;
     slideContactT = 0;
@@ -1098,9 +1553,22 @@ export function createLocomotionController(ctx) {
     P.face = safeFace;
     P.faceT = safeFace;
     prevPhysFace = currPhysFace = interpFace = postMoveFace = visFace = prevFaceForTurn = safeFace;
+    extFaceSnapActive = false;
     smoothTurn = 0;
     turnRateSm = 0;
     turnRateVel.v = 0;
+    physTurnRateSm = 0;
+    physTurnRateVel.v = 0;
+    dashTotalDur = DASH_DURATION;
+    dashWasJjk = false;
+    dashExitGraceT = 0;
+    jjkDashFovOff = 0;
+    animeRunFovOff = 0;
+    camFovVel.run = camFovVel.dash = camFovVel.fov = 0;
+    camClearVel.y = 0;
+    strideLenSm = 0;
+    P.dashDur = DASH_DURATION;
+    P.turnRate = 0;
     prevFwdSpeed = 0;
     accelFwdSm = 0;
     accelFwdVel.v = 0;
@@ -1136,6 +1604,33 @@ export function createLocomotionController(ctx) {
     P.exSkill = null;
     P.exSkillT = 0;
     P.exSkillDur = 0;
+    heroPrevSkillId = null;
+    heroPrevSkillT = 0;
+    heroElapsedSim = 0;
+    heroWarpHasPath = false;
+    heroWarpArrived = false;
+    heroWarpWaterSplashDone = false;
+    heroTeleportDone = false;
+    heroTpCamZipT = 0;
+    heroWasActiveAnim = false;
+    heroLiftYSm = 0;
+    heroLiftVel.y = 0;
+    peakHeroLiftY = 0;
+    heroSpinYawSm = 0;
+    heroCamDistTarget = 0;
+    heroCamFovTarget = 0;
+    heroCamDistOff = 0;
+    heroCamFovOff = 0;
+    heroCamVel.dist = 0;
+    heroCamVel.fov = 0;
+    heroCamLookH = null;
+    heroExprBlink = 0;
+    heroExprAngry = 0;
+    heroExprJoy = 0;
+    heroExprShout = 0;
+    P.heroSkill = null;
+    P.heroSkillT = 0;
+    P.heroSkillDur = 0;
 
     airTime = 0;
     landImpulse = 0;
@@ -1161,7 +1656,9 @@ export function createLocomotionController(ctx) {
     lastAtkP = 1;
     prevUnarmedAtkActive = false;
     prevUnarmedCombo = -1;
+    prevUnarmedAtkVal = 0;
     unarmedStepT = 0;
+    unarmedStepDur = 0.12;
     unarmedStepSp = 0;
     spaceWasDown = !!keys.Space;
     shiftWasDown = !!(keys.ShiftLeft || keys.ShiftRight);
@@ -1208,7 +1705,7 @@ export function createLocomotionController(ctx) {
     W.wSwim = P.swimming ? 1 : 0;
     W.wSwimMove = W.wSwimFast = W.wWade = 0;
     W.wFly = W.wFlyMove = W.wFlyBoost = W.wGlide = W.wPlunge = 0;
-    W.wDash = W.wAtk = W.wSpin = W.wWave = W.wUlt = W.wSkyUlt = W.wExSkill = W.wPosture = 0;
+    W.wDash = W.wAtk = W.wSpin = W.wWave = W.wUlt = W.wSkyUlt = W.wExSkill = W.wHeroSkill = W.wPosture = 0;
     lastSpinP = 1;
     lastWaveP = 1;
     lastUltP = 1;
@@ -1222,6 +1719,8 @@ export function createLocomotionController(ctx) {
     for (let i = 0; i < AP_KEYS.length; i++) {
       poseVel[AP_KEYS[i]] = 0;
     }
+    resetVRMHandState(vrmHandL, P.swimming ? 0.06 : 0.16);
+    resetVRMHandState(vrmHandR, P.swimming ? 0.06 : 0.16);
     camLookVel.x = camLookVel.y = camLookVel.z = 0;
     camDistVel.d = 0;
     camYClearance = 0;
@@ -1235,6 +1734,25 @@ export function createLocomotionController(ctx) {
     cutInBlend = 0;
     cutInOrbitSign = -1;
     lastBurstWasSky = false;
+    cutCamW = 0;
+    cutCamYawOff = 0;
+    cutCamPitch = 0.28;
+    cutCamDist = 5.5;
+    cutCamLookH = 1.32;
+    cutCamLead = 0;
+    cutCamFov = 0;
+    cutCamRoll = 0;
+    cutCamWasActive = false;
+    cutCamOrbitSign = -1;
+    cutCamVel.w = cutCamVel.yaw = cutCamVel.pitch = cutCamVel.dist = cutCamVel.lookH = cutCamVel.fov = cutCamVel.roll = 0;
+    prevActionMode = null;
+    prevActionT = 0;
+    prevActionCrawlSpeed = 0;
+    actionCrossfadeT = 1.0;
+    if (camera && camera.rotation) {
+      camera.rotation.order = 'YXZ';
+      camera.rotation.z = 0;
+    }
 
     if (hero && hero.glider && hero.glider.root) {
       hero.glider.root.visible = false;
@@ -1270,12 +1788,34 @@ export function createLocomotionController(ctx) {
     return !!(P.exSkill && P.exSkillT > 0);
   }
 
+  function isHeroSkillActive() {
+    return !!(P.heroSkill && P.heroSkillT > 0);
+  }
+
+  function isHeroWarpSkill(id) {
+    return id === 'gojo_warp' || id === 'shanks_blink' || id === 'shanks_kamusari';
+  }
+
+  function isHeroInstantTeleportSkill(id) {
+    return id === 'gojo_teleport' || id === 'sukuna_teleport';
+  }
+
+  function isKaitoGearHidden() {
+    const a = typeof getAvatar === 'function' ? getAvatar() : null;
+    return !!(a && a.entry && a.entry.hideKaitoGear);
+  }
+
+  function isWinglessFlight() {
+    return !!(P.winglessFlight || (typeof getAvatar === 'function' && getAvatar()?.entry?.winglessFlight));
+  }
+
   function isCombatSkillActive() {
-    return (P.atk > 0) || (P.spin > 0) || (P.wave > 0) || (P.ult > 0) || (P.skyUlt > 0) || isExSkillActive();
+    return (P.atk > 0) || (P.spin > 0) || (P.wave > 0) || (P.ult > 0) || (P.skyUlt > 0) || isExSkillActive() || isHeroSkillActive();
   }
   const isCombatBusy = isCombatSkillActive;
 
   function isSwordCombatSkillActive() {
+    if (isKaitoGearHidden()) return false;
     return ((P.atk > 0) && !P.unarmedAtk) || (P.spin > 0) || (P.wave > 0) || (P.ult > 0) || (P.skyUlt > 0) || isExSkillActive();
   }
   const isSwordCombatBusy = isSwordCombatSkillActive;
@@ -1313,6 +1853,13 @@ export function createLocomotionController(ctx) {
     P.emoteT = 0;
     emoteHoldT = 0;
     P.sprinting = false;
+    const prevMode = P.posture !== 'stand' ? P.posture : lastActionMode;
+    if (prevMode && prevMode !== name && P.postureW > 0.04) {
+      prevActionMode = prevMode;
+      prevActionT = lastActionT;
+      prevActionCrawlSpeed = lastActionCrawlSpeed;
+      actionCrossfadeT = 0;
+    }
     P.posture = name;
     postureHoldT = 0;
     lastActionMode = name;
@@ -1355,7 +1902,7 @@ export function createLocomotionController(ctx) {
   }
 
   function triggerJump() {
-    if (P.dead || P.flying || P.plunging || P.skyUlt > 0 || P.ult > 0 || isExSkillActive()) return false;
+    if (P.dead || P.flying || P.plunging || P.skyUlt > 0 || P.ult > 0 || isExSkillActive() || isHeroSkillActive()) return false;
     if (P.gliding) {
       P.gliding = false;
       return true;
@@ -1381,6 +1928,7 @@ export function createLocomotionController(ctx) {
     _locoState.walkMode = !!P.walkMode;
     _locoState.sprinting = !!P.sprinting;
     _locoState.flying = !!P.flying;
+    _locoState.winglessFlight = isWinglessFlight();
     _locoState.gliding = !!P.gliding;
     _locoState.glideBlend = Number.isFinite(P.glideBlend) ? P.glideBlend : 0;
     _locoState.plunging = !!P.plunging;
@@ -1392,7 +1940,9 @@ export function createLocomotionController(ctx) {
     _locoState.swordDrawn = !!P.swordDrawn;
     _locoState.exSkill = isExSkillActive() ? P.exSkill : null;
     _locoState.exSkillT = isExSkillActive() ? P.exSkillT : 0;
-    _locoState.turnRate = Number.isFinite(turnRateSm) ? turnRateSm : 0;
+    _locoState.heroSkill = isHeroSkillActive() ? P.heroSkill : null;
+    _locoState.heroSkillT = isHeroSkillActive() ? P.heroSkillT : 0;
+    _locoState.turnRate = Number.isFinite(P.turnRate) ? P.turnRate : (Number.isFinite(turnRateSm) ? clamp(turnRateSm, -4.5, 4.5) : 0);
     _locoState.accelFwd = Number.isFinite(accelFwdSm) ? accelFwdSm : 0;
     _locoState.brakeW = Number.isFinite(brakeW) ? brakeW : 0;
     return _locoState;
@@ -1469,6 +2019,11 @@ export function createLocomotionController(ctx) {
    */
   function syncHeroMounts() {
     if (!hero) return;
+    if (isKaitoGearHidden()) {
+      if (hero.sword) hero.sword.visible = false;
+      if (hero.scabbard) hero.scabbard.visible = false;
+      return;
+    }
     const mounts = resolveActiveMounts();
     const activeSayaMount = mounts.sayaMount;
     const activeHandMount = mounts.handMount;
@@ -1525,7 +2080,7 @@ export function createLocomotionController(ctx) {
   }
 
   function drawSword(instant = false) {
-    if (P.dead || isPlayerSwimming()) return false;
+    if (P.dead || isPlayerSwimming() || isKaitoGearHidden()) return false;
     if (swordState === 'drawn') return false;
 
     if (instant) {
@@ -1808,10 +2363,23 @@ export function createLocomotionController(ctx) {
   syncSwordPlayerFields();
   syncHeroMounts();
 
-  /**
-   * Single deterministic 120Hz physics integration sub-step.
-   */
-  function stepPhysics(dt, t, rawDx, rawDz, ml, shiftDown, spaceDown, descendDown) {
+  // Apply bonuses before collisions and render interpolation. A second movement
+  // pass after updateMove would bypass the stride measurement and ground filter.
+  function applySpeedBonus(dt, multiplier) {
+    if (P.speed <= 0.15) return;
+    const fastRunner = P.heroProfile === 'young_gojo' || P.heroProfile === 'goku';
+    if (fastRunner && !P.walkMode && P.posture === 'stand' && !P.dash && !P.heroSkill) {
+      multiplier *= P.sprinting ? 1.38 : 1.36;
+    }
+    if (multiplier <= 1.001) return;
+    const bonus = Math.min(0.85, multiplier - 1);
+    P.pos.x += P.vel.x * bonus * dt;
+    P.pos.z += P.vel.z * bonus * dt;
+    P.speed *= 1 + bonus;
+  }
+
+  // Single deterministic 120Hz physics integration sub-step.
+  function stepPhysics(dt, t, rawDx, rawDz, ml, shiftDown, spaceDown, descendDown, speedMult) {
     // Capture previous physics state before advancing for exact alpha interpolation
     prevPhysPos.x = P.pos.x;
     prevPhysPos.y = P.pos.y;
@@ -1832,6 +2400,7 @@ export function createLocomotionController(ctx) {
       if (P.perfectDodgeT === 0) P.counterReady = false;
     }
     if (slideContactT > 0) slideContactT = Math.max(0, slideContactT - dt);
+    if (dashExitGraceT > 0) dashExitGraceT = Math.max(0, dashExitGraceT - dt);
     if (jumpTakeoffT > 0) jumpTakeoffT = Math.max(0, jumpTakeoffT - dt);
     if (landImpactW > 0) landImpactW = Math.max(0, landImpactW - dt * 3.8);
 
@@ -1858,6 +2427,21 @@ export function createLocomotionController(ctx) {
       exElapsedSim = clamp(exElapsedSim + dt, 0, exDurNow);
     }
     const exStepU = exActiveNow ? clamp(exElapsedSim / exDurNow, 0, 1) : 1;
+
+    const heroActiveNow = isHeroSkillActive();
+    const heroIdNow = heroActiveNow ? P.heroSkill : null;
+    const heroMetaNow = heroIdNow && ANIME_HERO_SKILL_MAP ? ANIME_HERO_SKILL_MAP[heroIdNow] : null;
+    const heroDurNow = Math.max(0.01, (P.heroSkillDur > 0 ? P.heroSkillDur : (heroMetaNow ? heroMetaNow.dur : 0.90)));
+    if (heroActiveNow) {
+      heroElapsedSim = clamp(heroElapsedSim + dt, 0, heroDurNow);
+    }
+    const heroStepU = heroActiveNow ? clamp(heroElapsedSim / heroDurNow, 0, 1) : 1;
+    const heroWarpNow = heroActiveNow && isHeroWarpSkill(heroIdNow) && heroWarpHasPath;
+    const heroHasFreeze = !!(heroMetaNow && Number.isFinite(heroMetaNow.freezeDur) && heroMetaNow.freezeDur > 0);
+    const heroWarpStartU = heroHasFreeze ? clamp(heroMetaNow.freezeDur / heroDurNow, 0.25, 0.72) : 0.13;
+    const heroWarpSpanU = 0.23;
+    const heroWarpEndU = clamp(heroWarpStartU + heroWarpSpanU, heroWarpStartU + 0.12, 0.92);
+    const heroWarpDenom = Math.max(0.08, heroWarpEndU - heroWarpStartU);
 
     if (P.dead || P.flying || P.swimming || isCombatBusy() || P.dash > 0) {
       if (P.posture !== 'stand') {
@@ -2050,6 +2634,7 @@ export function createLocomotionController(ctx) {
       P.pos.z += P.vel.z * dt;
       P.speed = Math.hypot(P.vel.x, P.vel.z);
 
+      applySpeedBonus(dt, speedMult);
       // Altitude-aware collision: soar freely above trees/walls when > 5.5m
       const preAltS = Math.max(0, P.pos.y - Math.max(terrainH0, WATER_Y));
       if (preAltS <= FLY_COLLIDE_ALT) {
@@ -2092,6 +2677,117 @@ export function createLocomotionController(ctx) {
       P.pos.y = nextY;
       P.vy = clamp((nextY - prevY) / dt, -34, 34);
       P.flyAlt = Math.max(0, P.pos.y - surfaceY);
+    } else if (heroActiveNow && isHeroInstantTeleportSkill(heroIdNow)) {
+      /* ---------- DEDICATED INSTANT TELEPORTATION (GOJO / SUKUNA KEY 6) ---------- */
+      const tpFreezeDur = (heroMetaNow && Number.isFinite(heroMetaNow.freezeDur) && heroMetaNow.freezeDur > 0)
+        ? heroMetaNow.freezeDur
+        : (heroIdNow === 'sukuna_teleport' ? 0.34 : 0.36);
+      P.dash = 0;
+      P.gliding = false;
+      P.plunging = false;
+      P.sprinting = false;
+      P.swimFast = false;
+      P.flyBoost = false;
+      jumpBuf = 0;
+      dashBuf = 0;
+      P.st = Math.min(100, (Number.isFinite(P.st) ? P.st : 0) + dt * 4.0);
+
+      if (!heroTeleportDone && heroElapsedSim < tpFreezeDur) {
+        // Hold hero cleanly at departure P.heroSkillStart during spatial-fold charge
+        const sx = Number.isFinite(P.heroSkillStart?.x) ? P.heroSkillStart.x : heroStartCache.x;
+        const sy = Number.isFinite(P.heroSkillStart?.y) ? P.heroSkillStart.y : heroStartCache.y;
+        const sz = Number.isFinite(P.heroSkillStart?.z) ? P.heroSkillStart.z : heroStartCache.z;
+        P.pos.x = sx;
+        P.pos.y = sy;
+        P.pos.z = sz;
+        P.vel.x = 0;
+        P.vel.z = 0;
+        P.vy = 0;
+        P.speed = 0;
+      } else if (!heroTeleportDone) {
+        // RIGHT AT elapsed >= freezeDur (ONCE per cast!): INSTANTLY teleport to P.heroSkillEnd!
+        heroTeleportDone = true;
+        const ex = Number.isFinite(P.heroSkillEnd?.x) ? P.heroSkillEnd.x : heroEndCache.x;
+        const ey = Number.isFinite(P.heroSkillEnd?.y) ? P.heroSkillEnd.y : heroEndCache.y;
+        const ez = Number.isFinite(P.heroSkillEnd?.z) ? P.heroSkillEnd.z : heroEndCache.z;
+        P.pos.x = ex;
+        P.pos.z = ez;
+
+        const tpTerrH = sampleSmoothTerrainH(ex, ez);
+        const tpRawGround = typeof groundY === 'function' ? groundY(ex, ez) : tpTerrH;
+        const tpSafeGround = Number.isFinite(tpRawGround) ? tpRawGround : tpTerrH;
+        waterDepth = WATER_Y - tpTerrH;
+        P.waterDepth = Math.max(0, waterDepth);
+        const tpSurfY = Math.max(tpSafeGround, WATER_Y);
+
+        if (P.flying) {
+          P.pos.y = clamp(ey, tpSurfY + FLY_MIN_HOVER_CLEARANCE, tpSurfY + MAX_FLIGHT_ALT);
+          P.flyAlt = Math.max(0, P.pos.y - tpSurfY);
+          P.grounded = false;
+          P.swimming = false;
+          P.wading = false;
+        } else if (waterDepth > SWIM_ENTER) {
+          P.pos.y = Math.max(tpSafeGround, WATER_Y + 0.04);
+          P.grounded = false;
+          P.swimming = true;
+          P.wading = false;
+          coyoteT = 0;
+          emitSplash(P.pos.x, WATER_Y, P.pos.z, 1.35, false);
+        } else {
+          P.pos.y = tpSafeGround;
+          P.grounded = true;
+          P.swimming = false;
+          P.wading = waterDepth > WADE_ENTER && waterDepth <= SWIM_ENTER;
+          coyoteT = COYOTE_TIME;
+        }
+
+        P.vel.x = 0;
+        P.vel.z = 0;
+        P.vy = 0;
+        P.speed = 0;
+        airTime = 0;
+        groundYVel.y = 0;
+        prevFloorY = P.pos.y;
+        prevFloorValid = true;
+        groundSlopeVy = 0;
+        slideContactT = 0;
+
+        const arriveFace = (typeof P.heroSkillArriveFace === 'number' && Number.isFinite(P.heroSkillArriveFace))
+          ? P.heroSkillArriveFace
+          : P.face;
+        P.face = P.faceT = arriveFace;
+        prevPhysFace = currPhysFace = interpFace = postMoveFace = visFace = prevFaceForTurn = arriveFace;
+        extFaceSnapActive = false;
+
+        // Lock physics & visual anchors cleanly to teleported destination (zero alpha smear, zero NaN, zero terrain pop!)
+        prevPhysPos.x = currPhysPos.x = baseVisPos.x = visPos.x = P.pos.x;
+        prevPhysPos.y = currPhysPos.y = baseVisPos.y = visGroundY = P.pos.y;
+        prevPhysPos.z = currPhysPos.z = baseVisPos.z = visPos.z = P.pos.z;
+        visGroundYVel.y = 0;
+        visGroundWasGrounded = !!P.grounded;
+        visPos.y = visGroundY + exLiftYSm + heroLiftYSm;
+        justTeleported = true;
+        prevVrmRootPos.init = false;
+        heroTpCamZipT = 0.16;
+      } else {
+        // Post-arrival poise at teleported destination (zero residual drift, terrain-clamped if grounded!)
+        P.vel.x = damp(P.vel.x, 0, 18.0, dt);
+        P.vel.z = damp(P.vel.z, 0, 18.0, dt);
+        P.vy = 0;
+        P.speed = Math.hypot(P.vel.x, P.vel.z);
+        const postTerrH = sampleSmoothTerrainH(P.pos.x, P.pos.z);
+        waterDepth = WATER_Y - postTerrH;
+        P.waterDepth = Math.max(0, waterDepth);
+        if (P.flying) {
+          const postSurfY = Math.max(postTerrH, WATER_Y);
+          P.flyAlt = Math.max(0, P.pos.y - postSurfY);
+        } else if (waterDepth <= SWIM_ENTER) {
+          const postG = typeof groundY === 'function' ? groundY(P.pos.x, P.pos.z) : postTerrH;
+          if (Number.isFinite(postG)) P.pos.y = postG;
+          P.grounded = true;
+          coyoteT = COYOTE_TIME;
+        }
+      }
     } else if (P.flying) {
       /* ---------- 3D ANIME FREE FLIGHT ("PHI THIÊN AETHER") MODE ---------- */
       P.swimming = false;
@@ -2105,7 +2801,7 @@ export function createLocomotionController(ctx) {
       jumpBuf = 0;
       airTime = 0;
 
-      const flySkillActive = P.atk > 0 || P.spin > 0 || P.wave > 0 || P.ult > 0 || exActiveNow;
+      const flySkillActive = P.atk > 0 || P.spin > 0 || P.wave > 0 || P.ult > 0 || exActiveNow || heroActiveNow;
       const wantsVert = (spaceDown ? 1 : 0) - (descendDown ? 1 : 0);
 
       // Sky-Boost (Shift) with low-stamina hysteresis; hovering & normal cruising cost 0 stamina and gently regen!
@@ -2139,9 +2835,32 @@ export function createLocomotionController(ctx) {
       }
       flyBoostWasActive = P.flyBoost;
 
-      // Silky 3D horizontal velocity relative to CAM.yaw (+ mid-air combat / Ult / Extra Skills support!)
+      // Silky 3D horizontal velocity relative to CAM.yaw (+ mid-air combat / Ult / Extra Skills / Anime Hero Skills support!)
       let blinkFlyWarping = false;
-      if (exActiveNow && exIdNow === 'blinkSlash' && exBlinkHasPath && exStepU >= 0.16 && exStepU <= 0.38) {
+      let heroFlyWarping = false;
+      if (heroWarpNow && heroStepU >= heroWarpStartU && heroStepU <= heroWarpEndU) {
+        heroFlyWarping = true;
+        const hFrac = clamp((heroStepU - heroWarpStartU) / heroWarpDenom, 0, 1);
+        const hEase = hFrac * hFrac * (3 - 2 * hFrac);
+        P.pos.x = lerp(heroStartCache.x, heroEndCache.x, hEase);
+        P.pos.z = lerp(heroStartCache.z, heroEndCache.z, hEase);
+        P.vel.x = (P.pos.x - prevPhysPos.x) / dt;
+        P.vel.z = (P.pos.z - prevPhysPos.z) / dt;
+      } else if (heroWarpNow && heroStepU > heroWarpEndU && !heroWarpArrived) {
+        heroWarpArrived = true;
+        if (Math.hypot(heroEndCache.x - P.pos.x, heroEndCache.z - P.pos.z) < 0.95) {
+          P.pos.x = heroEndCache.x;
+          P.pos.z = heroEndCache.z;
+        }
+        P.vel.x = 0;
+        P.vel.z = 0;
+      } else if (heroActiveNow) {
+        const hFlySp = (heroIdNow === 'shanks_gryphon' || heroIdNow === 'sukuna_cleave') ? 2.6 : 0.6;
+        P.vel.x = damp(P.vel.x, dx * hFlySp, 11.5, dt);
+        P.vel.z = damp(P.vel.z, dz * hFlySp, 11.5, dt);
+        P.pos.x += P.vel.x * dt;
+        P.pos.z += P.vel.z * dt;
+      } else if (exActiveNow && exIdNow === 'blinkSlash' && exBlinkHasPath && exStepU >= 0.16 && exStepU <= 0.38) {
         blinkFlyWarping = true;
         const bFrac = clamp((exStepU - 0.16) / 0.22, 0, 1);
         const bEase = bFrac * bFrac * (3 - 2 * bFrac);
@@ -2191,13 +2910,14 @@ export function createLocomotionController(ctx) {
       }
       P.speed = Math.hypot(P.vel.x, P.vel.z);
 
-      // Smooth facing rotation along flight heading (locked cleanly during attacks, spin, ultimate & extra skills!)
-      if (ml > 0.1 && P.atk <= 0 && P.spin <= 0 && !(P.ult > 0) && !exActiveNow) {
+      // Smooth facing rotation along flight heading (locked cleanly during attacks, spin, ultimate, extra & hero skills!)
+      if (ml > 0.1 && P.atk <= 0 && P.spin <= 0 && !(P.ult > 0) && !exActiveNow && !heroActiveNow) {
         P.faceT = Math.atan2(rawDx, rawDz);
         const flyTurnK = P.flyBoost ? 10.5 : 9.2;
         P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-flyTurnK * dt));
       }
 
+      if (!heroWarpNow && !exBlinkHasPath) applySpeedBonus(dt, speedMult);
       // Altitude-aware collision: skip ground trunks/walls above 5.5m so Kaito soars over roofs & canopies!
       const preAlt = Math.max(0, P.pos.y - Math.max(terrainH0, WATER_Y));
       if (preAlt <= FLY_COLLIDE_ALT) {
@@ -2215,17 +2935,23 @@ export function createLocomotionController(ctx) {
       const ceilingY = surfaceY + MAX_FLIGHT_ALT;
 
       // Smooth vertical controls: Space = Ascend, Ctrl/X = Descend, neither = critically-damped hover hold
-      if (blinkFlyWarping) {
+      if (heroFlyWarping) {
+        const hFrac = clamp((heroStepU - 0.13) / 0.23, 0, 1);
+        const hEase = hFrac * hFrac * (3 - 2 * hFrac);
+        const targetFlyY = clamp(lerp(heroStartCache.y, heroEndCache.y, hEase), surfaceY + 0.5, ceilingY);
+        P.vy = (targetFlyY - P.pos.y) / dt;
+        P.pos.y = targetFlyY;
+      } else if (blinkFlyWarping) {
         const bFrac = clamp((exStepU - 0.16) / 0.22, 0, 1);
         const bEase = bFrac * bFrac * (3 - 2 * bFrac);
         const targetFlyY = clamp(lerp(exStartCache.y, exEndCache.y, bEase), surfaceY + 0.5, ceilingY);
         P.vy = (targetFlyY - P.pos.y) / dt;
         P.pos.y = targetFlyY;
       } else {
-        if (spaceDown && !descendDown && !(P.ult > 0) && !exActiveNow) {
+        if (spaceDown && !descendDown && !(P.ult > 0) && !exActiveNow && !heroActiveNow) {
           const targetVy = P.flyBoost ? FLY_BOOST_ASCEND_SPEED : FLY_ASCEND_SPEED;
           P.vy = damp(P.vy, targetVy, 7.8, dt);
-        } else if (descendDown && !spaceDown && !(P.ult > 0) && !exActiveNow) {
+        } else if (descendDown && !spaceDown && !(P.ult > 0) && !exActiveNow && !heroActiveNow) {
           const targetVy = P.flyBoost ? -FLY_BOOST_DESCEND_SPEED : -FLY_DESCEND_SPEED;
           P.vy = damp(P.vy, targetVy, 8.2, dt);
         } else {
@@ -2308,13 +3034,13 @@ export function createLocomotionController(ctx) {
       coyoteT = 0;
       dashBuf = 0;
 
-      const waterSkillActive = P.atk > 0 || P.spin > 0 || P.wave > 0 || P.ult > 0 || exActiveNow;
+      const waterSkillActive = P.atk > 0 || P.spin > 0 || P.wave > 0 || P.ult > 0 || exActiveNow || heroActiveNow;
       if (waterSkillActive && !wasWaterSkill) {
         // Crisp hydro-leap launch splash & upward hydro-boost right onto/above the water surface!
-        const leapStr = P.ult > 0 ? 1.45 : (exActiveNow ? 1.32 : (P.wave > 0 || P.spin > 0) ? 1.15 : 0.78);
+        const leapStr = P.ult > 0 ? 1.45 : (exActiveNow || heroActiveNow ? 1.32 : (P.wave > 0 || P.spin > 0) ? 1.15 : 0.78);
         emitSplash(P.pos.x, WATER_Y, P.pos.z, leapStr, false);
         if (P.pos.y < WATER_Y + 0.15) {
-          const boostVy = P.wave > 0 ? 11.8 : (exActiveNow ? 11.4 : P.spin > 0 ? 11.2 : P.ult > 0 ? 8.8 : 7.6);
+          const boostVy = P.wave > 0 ? 11.8 : (exActiveNow || heroActiveNow ? 11.4 : P.spin > 0 ? 11.2 : P.ult > 0 ? 8.8 : 7.6);
           if (P.vy < boostVy) P.vy = boostVy;
         }
       } else if (!waterSkillActive && wasWaterSkill) {
@@ -2334,8 +3060,33 @@ export function createLocomotionController(ctx) {
         P.st = Math.min(100, P.st + dt * regenRate);
       }
 
-      // Smooth fluid swimming acceleration OR hydro-surface skill lunge / blinkSlash water-skim momentum
-      if (exActiveNow && exIdNow === 'blinkSlash' && exBlinkHasPath && exStepU >= 0.16 && exStepU <= 0.38) {
+      // Smooth fluid swimming acceleration OR hydro-surface skill lunge / blinkSlash / hero warp water-skim momentum
+      if (heroWarpNow && heroStepU >= heroWarpStartU && heroStepU <= heroWarpEndU) {
+        const hFrac = clamp((heroStepU - heroWarpStartU) / heroWarpDenom, 0, 1);
+        const hEase = hFrac * hFrac * (3 - 2 * hFrac);
+        P.pos.x = lerp(heroStartCache.x, heroEndCache.x, hEase);
+        P.pos.z = lerp(heroStartCache.z, heroEndCache.z, hEase);
+        P.vel.x = (P.pos.x - prevPhysPos.x) / dt;
+        P.vel.z = (P.pos.z - prevPhysPos.z) / dt;
+        if (!heroWarpWaterSplashDone && hFrac >= 0.40) {
+          heroWarpWaterSplashDone = true;
+          emitSplash(P.pos.x, WATER_Y, P.pos.z, 1.25, false);
+        }
+      } else if (heroWarpNow && heroStepU > heroWarpEndU && !heroWarpArrived) {
+        heroWarpArrived = true;
+        if (Math.hypot(heroEndCache.x - P.pos.x, heroEndCache.z - P.pos.z) < 0.95) {
+          P.pos.x = heroEndCache.x;
+          P.pos.z = heroEndCache.z;
+        }
+        P.vel.x = 0;
+        P.vel.z = 0;
+      } else if (heroActiveNow) {
+        const hWaterSp = heroIdNow === 'shanks_gryphon' ? 1.8 : 0.5;
+        P.vel.x = damp(P.vel.x, dx * hWaterSp, 12.0, dt);
+        P.vel.z = damp(P.vel.z, dz * hWaterSp, 12.0, dt);
+        P.pos.x += P.vel.x * dt;
+        P.pos.z += P.vel.z * dt;
+      } else if (exActiveNow && exIdNow === 'blinkSlash' && exBlinkHasPath && exStepU >= 0.16 && exStepU <= 0.38) {
         const bFrac = clamp((exStepU - 0.16) / 0.22, 0, 1);
         const bEase = bFrac * bFrac * (3 - 2 * bFrac);
         P.pos.x = lerp(exStartCache.x, exEndCache.x, bEase);
@@ -2382,8 +3133,8 @@ export function createLocomotionController(ctx) {
       }
       P.speed = Math.hypot(P.vel.x, P.vel.z);
 
-      // Smooth facing rotation in water (locked cleanly during attacks, spin, ultimate & extra skills!)
-      if (ml > 0.1 && P.atk <= 0 && P.spin <= 0 && !(P.ult > 0) && !exActiveNow) {
+      // Smooth facing rotation in water (locked cleanly during attacks, spin, ultimate, extra & hero skills!)
+      if (ml > 0.1 && P.atk <= 0 && P.spin <= 0 && !(P.ult > 0) && !exActiveNow && !heroActiveNow) {
         P.faceT = Math.atan2(rawDx, rawDz);
         P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-7.8 * dt));
       }
@@ -2408,8 +3159,8 @@ export function createLocomotionController(ctx) {
         groundYVel.y = 0;
         emitSplash(P.pos.x, WATER_Y, P.pos.z, 0.45, false);
       } else {
-        // Space (buffered!) = Jump / Climb out onto shore OR water splash hop (disabled mid-Ult / Extra Skill)
-        if (jumpBuf > 0 && waterHopCd <= 0 && !(P.ult > 0) && !exActiveNow) {
+        // Space (buffered!) = Jump / Climb out onto shore OR water splash hop (disabled mid-Ult / Extra / Hero Skill)
+        if (jumpBuf > 0 && waterHopCd <= 0 && !(P.ult > 0) && !exActiveNow && !heroActiveNow) {
           jumpBuf = 0;
           const dirX = ml > 0.1 ? rawDx : Math.sin(P.face);
           const dirZ = ml > 0.1 ? rawDz : Math.cos(P.face);
@@ -2444,9 +3195,9 @@ export function createLocomotionController(ctx) {
           let springK;
           let springD;
           if (waterSkillActive) {
-            if (exActiveNow) {
-              // Extra Sakuga Skills float upright cleanly atop the water surface (visual liftY elevates phoenixSpin/swordRain!)
-              floatTargetY = (exIdNow === 'phoenixSpin' || exIdNow === 'swordRain')
+            if (exActiveNow || heroActiveNow) {
+              // Extra Sakuga & Anime Hero Skills float upright cleanly atop the water surface
+              floatTargetY = (exIdNow === 'phoenixSpin' || exIdNow === 'swordRain' || heroIdNow === 'gojo_purple' || heroIdNow === 'gojo_void' || heroIdNow === 'sukuna_fuga')
                 ? (WATER_Y + 0.16)
                 : (WATER_Y + 0.04);
             } else if (P.ult > 0) {
@@ -2532,7 +3283,7 @@ export function createLocomotionController(ctx) {
       if (P.gliding && (P.dead || indoorNow || P.dash > 0 || isCombatBusy())) {
         P.gliding = false;
       }
-      if (P.plunging && (P.dead || exActiveNow)) {
+      if (P.plunging && (P.dead || exActiveNow || heroActiveNow)) {
         P.plunging = false;
       }
 
@@ -2576,6 +3327,19 @@ export function createLocomotionController(ctx) {
       P.wading = !P.gliding && !P.plunging && waterDepth > WADE_ENTER && waterDepth <= SWIM_ENTER && P.pos.y <= WATER_Y + 0.18;
 
       // Smooth wading drag factor (1.0 at ankle -> 0.68 at waist/chest)
+      const isAnimeLegend = P.heroProfile === 'gojo' || P.heroProfile === 'sukuna' || P.heroProfile === 'shanks';
+      const walkSp = isAnimeLegend ? ANIME_WALK_SPEED : WALK_SPEED;
+      const runSp = isAnimeLegend ? ANIME_RUN_SPEED : RUN_SPEED;
+      const sprintSp = isAnimeLegend ? ANIME_SPRINT_SPEED : SPRINT_SPEED;
+      const isJjkHero = P.heroProfile === 'gojo' || P.heroProfile === 'sukuna';
+      // Allow JJK heroes to cancel tail of dash (dashProgress >= 0.65) cleanly into an instant punch blitz!
+      if (P.dash > 0 && (isJjkHero || dashWasJjk) && P.atk > 0) {
+        const dashProgPre = clamp(1 - P.dash / Math.max(0.01, dashTotalDur), 0, 1);
+        if (dashProgPre >= JJK_DASH_CANCEL_ATK_P) {
+          P.dash = 0;
+          dashExitGraceT = 0.16;
+        }
+      }
       let blinkLandWarping = false;
       if (P.plunging) {
         P.sprinting = false;
@@ -2587,70 +3351,135 @@ export function createLocomotionController(ctx) {
         P.speed = Math.hypot(P.vel.x, P.vel.z);
       } else if (P.gliding) {
         P.sprinting = false;
+        const winglessGlide = isWinglessFlight();
         const curGlSt = Number.isFinite(P.st) ? P.st : 0;
         if (updraftBoost > 0.2) {
           P.st = Math.min(100, curGlSt + dt * 6.5);
         } else {
-          P.st = Math.max(0, curGlSt - dt * 3.2);
+          P.st = Math.max(0, curGlSt - dt * (winglessGlide ? 2.4 : 3.2));
           if (P.st <= 0.05) P.gliding = false;
         }
-        const glideAccelK = ml > 0.1 ? 6.8 : 3.2;
-        P.vel.x = damp(P.vel.x, dx * GLIDE_SPEED, glideAccelK, dt);
-        P.vel.z = damp(P.vel.z, dz * GLIDE_SPEED, glideAccelK, dt);
+        const glideTargetSp = winglessGlide ? (GLIDE_SPEED * 1.15) : GLIDE_SPEED;
+        const glideAccelK = ml > 0.1 ? (winglessGlide ? 8.4 : 6.8) : (winglessGlide ? 4.8 : 3.2);
+        P.vel.x = damp(P.vel.x, dx * glideTargetSp, glideAccelK, dt);
+        P.vel.z = damp(P.vel.z, dz * glideTargetSp, glideAccelK, dt);
         P.pos.x += P.vel.x * dt;
         P.pos.z += P.vel.z * dt;
         P.speed = Math.hypot(P.vel.x, P.vel.z);
         if (ml > 0.1) {
           P.faceT = Math.atan2(rawDx, rawDz);
-          P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-7.8 * dt));
+          P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-(winglessGlide ? 9.2 : 7.8) * dt));
         }
       } else if (P.dash > 0) {
         P.sprinting = false;
         P.st = Math.min(100, P.st + dt * 4);
         P.dash = Math.max(0, P.dash - dt);
-        const dashProg = 1 - P.dash / Math.max(0.01, dashTotalDur);
-        // Smooth ease-out burst (21.5 m/s -> 10.2 m/s) carrying silky momentum into run/sprint on exit!
-        const easeOut = 1 - (clamp(dashProg, 0, 1) ** 2.2);
-        const dashSp = lerp(10.2, 21.5, easeOut);
+        const dashProg = clamp(1 - P.dash / Math.max(0.01, dashTotalDur), 0, 1);
+        let dashSp;
+        if (isJjkHero || dashWasJjk) {
+          // Explosive JJK sonic flash-step: first 40% lightning burst (29.5 -> 24.7 m/s) -> C1 aerodynamic carry into 12.6–15.2 m/s exit (ZERO run/sprint dip!)
+          const jjkExitSp = shiftDown ? ANIME_SPRINT_SPEED : JJK_DASH_EXIT_SPEED;
+          if (dashProg <= 0.40) {
+            const u1 = dashProg / 0.40;
+            dashSp = JJK_DASH_PEAK_SPEED - 4.8 * u1 * u1;
+          } else {
+            const u2 = (dashProg - 0.40) / 0.60;
+            const u2Sq = u2 * u2;
+            const u2Cu = u2Sq * u2;
+            const endSlope = shiftDown ? -1.2 : -2.0;
+            dashSp = (2 * u2Cu - 3 * u2Sq + 1) * 24.7
+              + (u2Cu - 2 * u2Sq + u2) * (-14.4)
+              + (-2 * u2Cu + 3 * u2Sq) * jjkExitSp
+              + (u2Cu - u2Sq) * endSlope;
+          }
+          dashSp = clamp(dashSp, jjkExitSp, JJK_DASH_PEAK_SPEED);
+        } else {
+          // Smooth ease-out burst (21.5 -> 10.2 m/s for Kaito; 21.5 -> 12.6/15.2 m/s for Shanks) carrying silky momentum into run/sprint!
+          const easeOut = 1 - (dashProg ** 2.2);
+          const stdExitSp = isAnimeLegend ? (shiftDown ? sprintSp : 12.6) : 10.2;
+          dashSp = lerp(stdExitSp, 21.5, easeOut);
+        }
         P.vel.x = P.dashDir.x * dashSp;
         P.vel.z = P.dashDir.z * dashSp;
         P.pos.x += P.vel.x * dt;
         P.pos.z += P.vel.z * dt;
         P.speed = dashSp;
+        if (P.dash <= 0) {
+          dashExitGraceT = 0.22;
+        }
         // Smooth rapid turn toward dash direction (zero snap!)
         P.faceT = Math.atan2(P.dashDir.x, P.dashDir.z);
-        P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-26 * dt));
+        const dashTurnK = (isJjkHero || dashWasJjk) ? 32 : 26;
+        P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-dashTurnK * dt));
       } else {
         const wadeT = P.wading ? clamp((waterDepth - WADE_ENTER) / (SWIM_ENTER - WADE_ENTER), 0, 1) : 0;
         const wetScale = lerp(1.0, 0.68, wadeT);
 
-        // Sprint (Shift hold after dash / boost) with low-stamina hysteresis (guarded against combat & extra skills!)
-        const wantsSprint = shiftDown && ml > 0.1 && P.atk <= 0 && P.spin <= 0 && P.wave <= 0 && !(P.ult > 0) && !exActiveNow && P.posture === 'stand' && !P.emote;
+        // Sprint (Shift hold after dash / boost) with low-stamina hysteresis (guarded against combat, extra & hero skills!)
+        const wantsSprint = shiftDown && ml > 0.1 && P.atk <= 0 && P.spin <= 0 && P.wave <= 0 && !(P.ult > 0) && !exActiveNow && !heroActiveNow && P.posture === 'stand' && !P.emote;
         const curLandSt = Number.isFinite(P.st) ? P.st : 0;
         if (wantsSprint && (P.sprinting ? curLandSt > 1.0 : curLandSt > 6.0)) {
           P.sprinting = true;
           P.st = Math.max(0, curLandSt - dt * 11.0);
         } else {
           P.sprinting = false;
-          P.st = Math.min(100, curLandSt + dt * (P.atk > 0 || P.ult > 0 || exActiveNow ? 4 : 18));
+          P.st = Math.min(100, curLandSt + dt * (P.atk > 0 || P.ult > 0 || exActiveNow || heroActiveNow ? 4 : 18));
         }
 
-        // Detect newly launched unarmed punch step-in burst (3.3–4.8 m/s crisp boxing lunge!)
+        // Detect newly launched unarmed punch/kick step-in burst (crisp 6-hit JJK martial closing lunge for ALL 4 Gojo & Sukuna forms!)
         if (P.atk > 0 && P.unarmedAtk) {
-          const cIdx = P.combo || 0;
-          if (!prevUnarmedAtkActive || prevUnarmedCombo !== cIdx) {
+          const cIdx = clamp(P.combo | 0, 0, isJjkHero ? 5 : 3);
+          if (!prevUnarmedAtkActive || prevUnarmedCombo !== cIdx || P.atk > prevUnarmedAtkVal + 0.05) {
             prevUnarmedAtkActive = true;
             prevUnarmedCombo = cIdx;
-            unarmedStepT = cIdx === 3 ? 0.16 : 0.12;
-            unarmedStepSp = cIdx === 3 ? 4.8 : cIdx === 2 ? 3.8 : cIdx === 1 ? 4.1 : 3.3;
+            if (P.combatStyle === 'brawler') {
+              unarmedStepDur = BRAWLER_STEP_DURS[cIdx] || 0.118;
+              unarmedStepSp = BRAWLER_STEP_SPS[cIdx] || 10.6;
+            } else if (isJjkHero) {
+              unarmedStepDur = JJK_STD_STEP_DURS[cIdx] || 0.115;
+              unarmedStepSp = JJK_STD_STEP_SPS[cIdx] || 8.6;
+            } else {
+              unarmedStepDur = cIdx === 3 ? 0.16 : 0.12;
+              unarmedStepSp = cIdx === 3 ? 4.8 : cIdx === 2 ? 3.8 : cIdx === 1 ? 4.1 : 3.3;
+            }
+            unarmedStepT = unarmedStepDur;
           }
+          prevUnarmedAtkVal = P.atk;
         } else {
           prevUnarmedAtkActive = false;
           prevUnarmedCombo = -1;
+          prevUnarmedAtkVal = 0;
           unarmedStepT = 0;
         }
 
-        if (exActiveNow) {
+        if (heroActiveNow) {
+          // 15 Canon Anime Hero Skills land physics (gojo_warp, shanks_blink, shanks_kamusari smooth terrain-clamped warp!)
+          if (heroWarpNow && heroStepU >= heroWarpStartU && heroStepU <= heroWarpEndU) {
+            blinkLandWarping = true;
+            const hFrac = clamp((heroStepU - heroWarpStartU) / heroWarpDenom, 0, 1);
+            const hEase = hFrac * hFrac * (3 - 2 * hFrac);
+            P.pos.x = lerp(heroStartCache.x, heroEndCache.x, hEase);
+            P.pos.z = lerp(heroStartCache.z, heroEndCache.z, hEase);
+            P.vel.x = (P.pos.x - prevPhysPos.x) / dt;
+            P.vel.z = (P.pos.z - prevPhysPos.z) / dt;
+          } else if (heroWarpNow && heroStepU > heroWarpEndU && !heroWarpArrived) {
+            blinkLandWarping = true;
+            heroWarpArrived = true;
+            if (Math.hypot(heroEndCache.x - P.pos.x, heroEndCache.z - P.pos.z) < 0.95) {
+              P.pos.x = heroEndCache.x;
+              P.pos.z = heroEndCache.z;
+            }
+            P.vel.x = 0;
+            P.vel.z = 0;
+          } else {
+            const heroMoveSp = (heroIdNow === 'shanks_gryphon' || heroIdNow === 'sukuna_cleave') ? 1.85 * wetScale : 0;
+            const heroDampK = isHeroWarpSkill(heroIdNow) ? 16.0 : 12.5;
+            P.vel.x = damp(P.vel.x, dx * heroMoveSp, heroDampK, dt);
+            P.vel.z = damp(P.vel.z, dz * heroMoveSp, heroDampK, dt);
+            P.pos.x += P.vel.x * dt;
+            P.pos.z += P.vel.z * dt;
+          }
+        } else if (exActiveNow) {
           // 5 Anime Sakuga Extra Skills land physics (blinkSlash smooth eased warp u=0.16..0.38 + grounded control)
           if (exIdNow === 'blinkSlash' && exBlinkHasPath && exStepU >= 0.16 && exStepU <= 0.38) {
             blinkLandWarping = true;
@@ -2705,24 +3534,56 @@ export function createLocomotionController(ctx) {
           P.pos.x += P.vel.x * dt;
           P.pos.z += P.vel.z * dt;
         } else if (P.atk > 0 && P.unarmedAtk) {
-          // Crisp forward boxing step-in impulse for 4-hit unarmed martial punch combo
+          // Crisp forward martial step-in lunge for ALL 4 Gojo & Sukuna forms & Kaito unarmed punches (ease-out, proximity-attenuated, collision-clamped!)
+          const isBrawlerStep = P.combatStyle === 'brawler';
+          const isJjkStep = isBrawlerStep || isJjkHero;
           if (unarmedStepT > 0) {
             unarmedStepT = Math.max(0, unarmedStepT - dt);
             const fxP = Math.sin(P.face);
             const fzP = Math.cos(P.face);
-            const stepRatio = clamp(unarmedStepT / 0.12, 0, 1);
-            const targetVx = fxP * unarmedStepSp * stepRatio * wetScale + dx * 2.1 * wetScale;
-            const targetVz = fzP * unarmedStepSp * stepRatio * wetScale + dz * 2.1 * wetScale;
-            P.vel.x = damp(P.vel.x, targetVx, 16.0, dt);
-            P.vel.z = damp(P.vel.z, targetVz, 16.0, dt);
+            const stepFrac = clamp(unarmedStepT / Math.max(0.01, unarmedStepDur), 0, 1);
+            const stepProg = 1 - stepFrac;
+            const stepEase = isJjkStep ? (1 - stepProg * stepProg) : stepFrac;
+            let proxScale = 1.0;
+            if (isJjkStep && typeof nearestMon === 'function') {
+              const nearTgt = nearestMon(2.8);
+              if (nearTgt && nearTgt.pos) {
+                const toX = nearTgt.pos.x - P.pos.x;
+                const toZ = nearTgt.pos.z - P.pos.z;
+                const fwdD = toX * fxP + toZ * fzP;
+                const latD = Math.abs(toX * fzP - toZ * fxP);
+                if (fwdD > 0 && fwdD < 1.35 && latD < 1.15) {
+                  proxScale = smoothstep(0.92, 1.35, fwdD);
+                }
+              }
+            }
+            const stepVel = unarmedStepSp * stepEase * proxScale * wetScale;
+            const steerSp = (isJjkStep ? 1.85 : 2.1) * wetScale;
+            const targetVx = fxP * stepVel + dx * steerSp;
+            const targetVz = fzP * stepVel + dz * steerSp;
+            const stepK = isJjkStep ? 30.0 : 16.0;
+            P.vel.x = damp(P.vel.x, targetVx, stepK, dt);
+            P.vel.z = damp(P.vel.z, targetVz, stepK, dt);
           } else {
-            P.vel.x = damp(P.vel.x, dx * 2.4 * wetScale, 12.0, dt);
-            P.vel.z = damp(P.vel.z, dz * 2.4 * wetScale, 12.0, dt);
+            // Smooth recovery-tail handoff back into walk / run / sprint with zero speed notch or yaw snap!
+            const atkDurSafe = Math.max(0.05, P.atkDur || (isJjkStep ? 0.24 : 0.32));
+            const atkProg = clamp(1 - P.atk / atkDurSafe, 0, 1);
+            const recBlend = (ml > 0.1 && atkProg > 0.55) ? smootherstep(0.55, 0.96, atkProg) : 0;
+            const nextBaseSp = (P.walkMode && !shiftDown) ? walkSp : (shiftDown ? sprintSp * (isAnimeLegend ? 0.88 : 0.86) : runSp);
+            const recSp = lerp(isJjkStep ? 2.6 : 2.4, nextBaseSp * 0.84, recBlend) * wetScale;
+            const recDampK = (ml <= 0.1 && isJjkStep) ? 17.5 : 13.5;
+            P.vel.x = damp(P.vel.x, dx * recSp, recDampK, dt);
+            P.vel.z = damp(P.vel.z, dz * recSp, recDampK, dt);
+            if (recBlend > 0.05 && P.hitDone) {
+              P.faceT = Math.atan2(rawDx, rawDz);
+              const recTurn = angDiff(P.face, P.faceT);
+              P.face += recTurn * (1 - Math.exp(-(9.5 * recBlend) * dt));
+            }
           }
           P.pos.x += P.vel.x * dt;
           P.pos.z += P.vel.z * dt;
         } else if (P.atk > 0 && !P.unarmedAtk) {
-          // 5-Hit Flowing Katana Combo: subtle collision-safe forward step-in lunge during active swing window (0.08..0.38)
+          // 5-Hit Flowing Katana Combo (and Shanks Gryphon saber): subtle collision-safe forward step-in lunge during active swing window (0.08..0.38)
           const swDur = Math.max(0.05, P.atkDur || 0.38);
           const swP = clamp(1 - P.atk / swDur, 0, 1);
           if (P.grounded && swP >= 0.08 && swP <= 0.38) {
@@ -2736,30 +3597,56 @@ export function createLocomotionController(ctx) {
             P.vel.x = damp(P.vel.x, targetVx, 16.0, dt);
             P.vel.z = damp(P.vel.z, targetVz, 16.0, dt);
           } else {
-            const followSp = P.grounded ? 2.6 * wetScale : 3.8 * wetScale;
+            let followBaseSp = P.grounded ? 2.6 : 3.8;
+            if (isAnimeLegend && P.grounded && ml > 0.1 && swP > 0.55) {
+              const recBlend = smootherstep(0.55, 0.96, swP);
+              const nextBaseSp = (P.walkMode && !shiftDown) ? walkSp : (shiftDown ? sprintSp * 0.88 : runSp);
+              followBaseSp = lerp(2.6, nextBaseSp * 0.84, recBlend);
+            }
+            const followSp = followBaseSp * wetScale;
             P.vel.x = damp(P.vel.x, dx * followSp, P.grounded ? 12.5 : 6.0, dt);
             P.vel.z = damp(P.vel.z, dz * followSp, P.grounded ? 12.5 : 6.0, dt);
           }
           P.pos.x += P.vel.x * dt;
           P.pos.z += P.vel.z * dt;
         } else {
-          let baseSp = RUN_SPEED;
+          let baseSp = runSp;
           if (P.sprinting) {
-            baseSp = SPRINT_SPEED;
+            baseSp = sprintSp;
           } else if (P.walkMode && !shiftDown) {
-            baseSp = WALK_SPEED;
+            baseSp = walkSp;
           }
           const maxSp = baseSp * wetScale;
           const walkStyle = P.walkMode && !P.sprinting;
-          // Brake harder against the old heading on a reversal. On shallow
-          // turns retain momentum, and give the player precise stops at doors.
-          const opposing = clamp(-(dx * P.vel.x + dz * P.vel.z) / maxSp, 0, 1);
-          const accelK = !P.grounded ? 5.8 : ml > 0.1
-            ? (walkStyle ? 13 : 16) + 13 * opposing
-            : (walkStyle ? 16 : 20);
+          const curSp = Math.hypot(P.vel.x, P.vel.z);
+          const alignedDot = ml > 0.1 ? (dx * P.vel.x + dz * P.vel.z) : 0;
+          // Continuous C1 acceleration/deceleration curve: brake crisply into reversals while gliding
+          // aerodynamically across speed step-downs (Dash -> Sprint -> Run -> Walk -> Stop) with zero notch!
+          const opposing = clamp(-alignedDot / Math.max(0.5, maxSp), 0, 1);
+          const alignRatio = curSp > 0.15 ? (alignedDot / curSp) : 1.0;
+          const glideFactor = ml > 0.1
+            ? smoothstep(maxSp + 0.08, maxSp + 1.15, curSp) * smoothstep(0.15, 0.72, alignRatio)
+            : 0;
+          let accelK;
+          if (!P.grounded) {
+            accelK = isAnimeLegend ? 6.6 : 5.8;
+          } else if (ml > 0.1) {
+            const glideK = dashExitGraceT > 0
+              ? (isAnimeLegend ? 6.0 : 6.8)
+              : (walkStyle ? 7.8 : (isAnimeLegend ? 8.6 : 9.2));
+            const baseAccel = walkStyle
+              ? (isAnimeLegend ? 11.2 : 10.5)
+              : (P.sprinting
+                ? (isAnimeLegend ? 13.4 : 11.8)
+                : (isAnimeLegend ? 14.4 : 13.0));
+            const activeAccel = baseAccel + (isAnimeLegend ? 13.8 : 12.5) * opposing;
+            accelK = lerp(activeAccel, glideK, glideFactor);
+          } else {
+            accelK = walkStyle ? 12.5 : lerp(13.2, isAnimeLegend ? 17.0 : 15.8, smoothstep(0.4, 3.8, curSp));
+          }
           P.vel.x = damp(P.vel.x, dx * maxSp, accelK, dt);
           P.vel.z = damp(P.vel.z, dz * maxSp, accelK, dt);
-          if (P.grounded && ml === 0 && P.vel.x ** 2 + P.vel.z ** 2 < 0.0025) {
+          if (P.grounded && ml === 0 && (P.vel.x * P.vel.x + P.vel.z * P.vel.z) < 0.0004) {
             P.vel.x = P.vel.z = 0;
           }
           P.pos.x += P.vel.x * dt;
@@ -2772,19 +3659,28 @@ export function createLocomotionController(ctx) {
           P.crawlPh += dt * P.speed * 2.9;
         }
 
-        // Smooth turning while crawling, walking, running, or sprinting (never snap! Locked during attacks/spin/ult/extra skills)
-        if (ml > 0.1 && P.atk <= 0 && P.spin <= 0 && !(P.ult > 0) && !exActiveNow && (P.posture === 'stand' || P.posture === 'crawl') && !P.emote) {
+        // Smooth rate-limited turning while crawling, walking, running, or sprinting (frame-rate invariant at 120Hz!)
+        if (ml > 0.1 && P.atk <= 0 && P.spin <= 0 && !(P.ult > 0) && !exActiveNow && !heroActiveNow && (P.posture === 'stand' || P.posture === 'crawl') && !P.emote) {
           P.faceT = Math.atan2(rawDx, rawDz);
           const turn = angDiff(P.face, P.faceT);
-          const turnK = P.posture === 'crawl' ? 8.5 : !P.grounded ? 7.2 :
-            (P.walkMode && !P.sprinting ? 11 : 16) + 7 * smoothstep(1, 2.8, Math.abs(turn));
-          P.face += turn * (1 - Math.exp(-turnK * dt));
+          const absTurn = Math.abs(turn);
+          const baseTurnK = P.posture === 'crawl' ? 8.5 : !P.grounded ? (isAnimeLegend ? 8.2 : 7.2) :
+            (P.walkMode && !P.sprinting
+              ? (isAnimeLegend ? 11.2 : 10.5)
+              : (P.sprinting
+                ? (isAnimeLegend ? 14.8 : 13.5)
+                : (isAnimeLegend ? 16.2 : 14.8)));
+          const turnK = baseTurnK + (isAnimeLegend ? 5.8 : 5.2) * smoothstep(1.0, 2.8, absTurn);
+          const rawTurnStep = turn * (1 - Math.exp(-turnK * dt));
+          const pivotBoost = P.posture === 'crawl' ? 0 : (isAnimeLegend ? 3.2 : 2.4) * smoothstep(1.85, 2.95, absTurn);
+          const maxAngStep = ((P.posture === 'crawl' ? 8.0 : (P.walkMode && !P.sprinting ? 11.5 : (isAnimeLegend ? 18.2 : 16.5))) + pivotBoost) * dt;
+          P.face += clamp(rawTurnStep, -maxAngStep, maxAngStep);
         }
       }
 
       // Ultra-responsive Jump with 0.13s Coyote Time, 0.14s Jump Input Buffering & 4-Phase Takeoff Launch
       const wantsJump = jumpBuf > 0;
-      if (wantsJump && (P.grounded || coyoteT > 0) && !P.gliding && !P.plunging && P.dash <= 0 && !(P.ult > 0) && !exActiveNow && P.posture === 'stand' && !P.emote && !ctx.inLift?.()) {
+      if (wantsJump && (P.grounded || coyoteT > 0) && !P.gliding && !P.plunging && P.dash <= 0 && !(P.ult > 0) && !exActiveNow && !heroActiveNow && P.posture === 'stand' && !P.emote && !ctx.inLift?.()) {
         P.vy = P.wading ? 8.6 : 9.5;
         P.grounded = false;
         coyoteT = 0;
@@ -2792,12 +3688,15 @@ export function createLocomotionController(ctx) {
         airTime = 0;
         jumpTakeoffT = JUMP_TAKEOFF_DUR;
         groundYVel.y = 0;
+        prevFloorValid = false;
+        groundSlopeVy = 0;
         P.pos.y += 0.04;
         if (P.wading) {
           emitSplash(P.pos.x, WATER_Y, P.pos.z, 0.72, false);
         }
       }
 
+      if (!heroWarpNow && !exBlinkHasPath) applySpeedBonus(dt, speedMult);
       // Tangential collision sliding (altitude-aware while gliding over rooftops & trees!)
       const preAltLand = P.pos.y - Math.max(terrainH0, WATER_Y);
       if (!P.gliding || preAltLand <= FLY_COLLIDE_ALT) {
@@ -2863,8 +3762,9 @@ export function createLocomotionController(ctx) {
           airTime += dt;
         }
       } else if (P.gliding) {
-        // Silky Genshin Wind Glider aerodynamics: gentle -2.15 m/s descent + smooth Updraft lift!
-        const targetGlideVy = GLIDE_SINK_VY + updraftBoost;
+        // Silky Wind Glider / Wingless Glide Levitation aerodynamics + smooth Updraft lift!
+        const baseGlideSink = isWinglessFlight() ? -1.45 : GLIDE_SINK_VY;
+        const targetGlideVy = baseGlideSink + updraftBoost;
         P.vy = damp(P.vy, targetGlideVy, 6.0, dt);
         P.pos.y += P.vy * dt;
         const maxGlideY = Math.max(terrH, WATER_Y) + MAX_FLIGHT_ALT;
@@ -2901,28 +3801,42 @@ export function createLocomotionController(ctx) {
         }
       } else {
         // Slope-glued critically-damped vertical tracking when already grounded vs ballistic arc when airborne
-        const snapMargin = wasGrounded ? 0.34 : 0.04;
+        const curHorizSp = Math.hypot(P.vel.x, P.vel.z);
+        const snapMargin = (wasGrounded && jumpTakeoffT <= 0) ? (0.34 + clamp(curHorizSp * 0.014, 0, 0.34)) : 0.04;
         if (wasGrounded && P.vy <= 0 && P.pos.y <= floorY + snapMargin) {
           // Check cliff-edge plunge into deep water while walking off a dock/ledge
-          if (waterDepth > SWIM_ENTER && P.pos.y <= WATER_Y - 0.35 && !exActiveNow) {
+          if (waterDepth > SWIM_ENTER && P.pos.y <= WATER_Y - 0.35 && !exActiveNow && !heroActiveNow) {
             P.swimming = true;
             P.wading = false;
             P.grounded = false;
             P.dash = 0;
             coyoteT = 0;
             groundYVel.y = 0;
+            prevFloorValid = false;
+            groundSlopeVy = 0;
             emitSplash(P.pos.x, WATER_Y, P.pos.z, 0.55, false);
             airTime = 0;
           } else {
-            // Critically-damped vertical slope tracking eliminates triangle-edge micro-bounces
-            const trackedY = springDamp(P.pos.y, floorY, groundYVel, 'y', 0.022, dt);
-            P.pos.y = clamp(trackedY, floorY - 0.03, floorY + 0.14);
+            // Slope-predictive critically-damped vertical tracker: ZERO steady-state hill lag + silky micro-bump filtering!
+            const rawFloorVy = prevFloorValid ? clamp((floorY - prevFloorY) / dt, -14, 14) : 0;
+            groundSlopeVy = prevFloorValid ? damp(groundSlopeVy, rawFloorVy, 18.0, dt) : 0;
+            prevFloorY = floorY;
+            prevFloorValid = true;
+            const slopeT = clamp(curHorizSp / 18.0, 0, 1);
+            const slopeSt = lerp(0.016, 0.024, slopeT);
+            const predY = P.pos.y + groundSlopeVy * dt;
+            const trackedY = springDamp(predY, floorY, groundYVel, 'y', slopeSt, dt);
+            const clampedY = clamp(trackedY, floorY - 0.028, floorY + 0.042);
+            if (clampedY !== trackedY) groundYVel.y *= 0.45;
+            P.pos.y = clampedY;
             P.vy = 0;
             P.grounded = true;
             coyoteT = COYOTE_TIME;
             airTime = 0;
           }
         } else {
+          prevFloorValid = false;
+          groundSlopeVy = 0;
           if (updraftBoost > 0.2) {
             P.vy = damp(P.vy, updraftBoost, 5.5, dt);
           } else {
@@ -2931,7 +3845,7 @@ export function createLocomotionController(ctx) {
           P.pos.y += P.vy * dt;
 
           // Check water plunge entry mid-fall (e.g., jumping off a cliff into deep lake!)
-          if (waterDepth > SWIM_ENTER && P.pos.y <= WATER_Y - 0.35 && P.vy <= 0.5 && !exActiveNow) {
+          if (waterDepth > SWIM_ENTER && P.pos.y <= WATER_Y - 0.35 && P.vy <= 0.5 && !exActiveNow && !heroActiveNow) {
             P.swimming = true;
             P.wading = false;
             P.grounded = false;
@@ -2948,6 +3862,9 @@ export function createLocomotionController(ctx) {
             P.grounded = true;
             coyoteT = COYOTE_TIME;
             groundYVel.y = 0;
+            prevFloorY = floorY;
+            prevFloorValid = true;
+            groundSlopeVy = 0;
             // Trigger elastic shock-absorbing landing compression + gentle footstep dust burst
             if (!wasGrounded && (airTime > 0.10 || prevVy < -3.0)) {
               const impact = clamp((-prevVy - 2.0) / 13.0, 0, 1);
@@ -2980,24 +3897,33 @@ export function createLocomotionController(ctx) {
       lastStrokeHalf = Math.floor(swimStrokePh / Math.PI);
     }
 
-    // Commit current physics state
+    // Commit current physics state & deterministic 120Hz critically-damped turnRate (identical across 30/60/120 FPS!)
     currPhysPos.x = P.pos.x;
     currPhysPos.y = P.pos.y;
     currPhysPos.z = P.pos.z;
     currPhysFace = P.face;
+    if (P.spin <= 0 && !exActiveNow && !heroActiveNow) {
+      const stepRawTurn = clamp(angDiff(prevPhysFace, currPhysFace) / dt, -6.5, 6.5);
+      physTurnRateSm = clamp(springDamp(physTurnRateSm, stepRawTurn, physTurnRateVel, 'v', 0.075, dt), -6.5, 6.5);
+    } else {
+      physTurnRateSm = springDamp(physTurnRateSm, 0, physTurnRateVel, 'v', 0.075, dt);
+    }
   }
 
   /* ============================================================================
    * 1. FIXED-TIMESTEP MOVEMENT, COLLISION SLIDING, SWIMMING & FREE FLIGHT (120Hz)
    * ============================================================================ */
-  function updateMove(rawDt, tArg) {
+  function updateMove(rawDt, tArg, speedMult = 1) {
     if (!Number.isFinite(rawDt) || rawDt <= 0) return;
+    if (!Number.isFinite(speedMult)) speedMult = 1;
+    WATER_Y = ctx.getWaterY?.() ?? defaultWaterY;
 
     // Sync any external teleports or continuous displacements (e.g. Boss Gravity Pull)
     syncExternalPosDelta();
 
     // Advance monotonic frame timer for double-tap Space detection (works cleanly even on 144Hz zero-step frames!)
     const frameDt = clamp(rawDt, 0.0001, MAX_ACCUM);
+    const faceBeforeMove = Number.isFinite(P.face) ? P.face : 0;
     inputTime += frameDt;
 
     // Capture edge-triggered Flight Toggle (F), Jump / Double-Tap Space & Dash presses BEFORE sub-stepping!
@@ -3044,12 +3970,15 @@ export function createLocomotionController(ctx) {
         P.gliding = false;
         lastSpaceTapT = -99;
         jumpBuf = 0;
-      } else if (!P.flying && !P.plunging && !(P.skyUlt > 0) && !isExSkillActive()) {
+      } else if (!P.flying && !P.plunging && !(P.skyUlt > 0) && !isExSkillActive() && !isHeroSkillActive()) {
         const doubleTap = (inputTime - lastSpaceTapT) <= DOUBLE_TAP_SPACE_WIN;
         const curSurfY = Math.max(sampleSmoothTerrainH(P.pos.x, P.pos.z), WATER_Y);
         const curAlt = P.pos.y - curSurfY;
+        const winglessSpace = isWinglessFlight();
+        const minGlideAlt = winglessSpace ? 0.90 : 1.35;
         const canUnfurlGlide = !doubleTap && !P.grounded && !P.swimming && !P.plunging &&
-          P.vy < 1.8 && curAlt > 1.35 && (airTime > 0.38 || (airTime > 0.10 && (inputTime - lastSpaceTapT) > DOUBLE_TAP_SPACE_WIN));
+          P.vy < (winglessSpace ? 2.4 : 1.8) && curAlt > minGlideAlt &&
+          (airTime > (winglessSpace ? 0.30 : 0.38) || (airTime > 0.10 && (inputTime - lastSpaceTapT) > DOUBLE_TAP_SPACE_WIN));
         if (doubleTap) {
           lastSpaceTapT = -99;
           jumpBuf = 0;
@@ -3122,6 +4051,47 @@ export function createLocomotionController(ctx) {
       exBlinkWaterSplashDone = false;
     }
 
+    // Reconcile 120Hz anime-hero skill sub-step timer & blink/blitz path endpoints cleanly at start of frame
+    if (isHeroSkillActive()) {
+      const heroMetaU = ANIME_HERO_SKILL_MAP ? ANIME_HERO_SKILL_MAP[P.heroSkill] : null;
+      const heroDurU = Math.max(0.01, (P.heroSkillDur > 0 ? P.heroSkillDur : (heroMetaU ? heroMetaU.dur : 0.90)));
+      const authHeroEl = clamp(heroDurU - P.heroSkillT, 0, heroDurU);
+      const isNewHeroCast = (heroPrevSkillId !== P.heroSkill) || (P.heroSkillT > heroPrevSkillT + 0.04);
+      if (isNewHeroCast) {
+        heroPrevSkillId = P.heroSkill;
+        heroElapsedSim = authHeroEl;
+        heroWarpArrived = false;
+        heroWarpWaterSplashDone = false;
+        heroTeleportDone = false;
+        heroTpCamZipT = 0;
+        const hasHStart = !!(P.heroSkillStart && Number.isFinite(P.heroSkillStart.x) && Number.isFinite(P.heroSkillStart.z));
+        const hasHEnd = !!(P.heroSkillEnd && Number.isFinite(P.heroSkillEnd.x) && Number.isFinite(P.heroSkillEnd.z));
+        const isInstTp = isHeroInstantTeleportSkill(P.heroSkill);
+        if ((isInstTp || isHeroWarpSkill(P.heroSkill)) && hasHStart && hasHEnd && (isInstTp || Math.hypot(P.heroSkillEnd.x - P.heroSkillStart.x, P.heroSkillEnd.z - P.heroSkillStart.z) > 0.05)) {
+          heroStartCache.x = P.heroSkillStart.x;
+          heroStartCache.y = Number.isFinite(P.heroSkillStart.y) ? P.heroSkillStart.y : P.pos.y;
+          heroStartCache.z = P.heroSkillStart.z;
+          heroEndCache.x = P.heroSkillEnd.x;
+          heroEndCache.y = Number.isFinite(P.heroSkillEnd.y) ? P.heroSkillEnd.y : P.pos.y;
+          heroEndCache.z = P.heroSkillEnd.z;
+          heroWarpHasPath = true;
+        } else {
+          heroWarpHasPath = false;
+        }
+      } else if (Math.abs(heroElapsedSim - authHeroEl) > 0.025) {
+        heroElapsedSim = authHeroEl;
+      }
+      heroPrevSkillT = P.heroSkillT;
+    } else {
+      heroPrevSkillId = null;
+      heroPrevSkillT = 0;
+      heroElapsedSim = 0;
+      heroWarpHasPath = false;
+      heroWarpArrived = false;
+      heroWarpWaterSplashDone = false;
+      heroTeleportDone = false;
+    }
+
     // frameDt is already capped. Preserve the fractional step across hitches.
     physAccum += frameDt;
 
@@ -3133,9 +4103,12 @@ export function createLocomotionController(ctx) {
     let steps = 0;
     while (physAccum + 1e-10 >= FIXED_STEP && steps < MAX_SUBSTEPS) {
       simTime += FIXED_STEP;
-      stepPhysics(FIXED_STEP, simTime, dx, dz, ml, shiftDown, spaceDown, descendDown);
+      stepPhysics(FIXED_STEP, simTime, dx, dz, ml, shiftDown, spaceDown, descendDown, speedMult);
       physAccum = Math.max(0, physAccum - FIXED_STEP);
       steps++;
+    }
+    if (steps >= MAX_SUBSTEPS && physAccum >= FIXED_STEP) {
+      physAccum = FIXED_STEP * 0.999;
     }
 
     // Update terrain streaming once per frame (time-sliced in engine, saves 6x redundant chunk lookups)
@@ -3150,12 +4123,15 @@ export function createLocomotionController(ctx) {
     baseVisPos.y = prevPhysPos.y + (currPhysPos.y - prevPhysPos.y) * alpha;
     baseVisPos.z = prevPhysPos.z + (currPhysPos.z - prevPhysPos.z) * alpha;
     strideDistance = Math.hypot(baseVisPos.x - fromX, baseVisPos.z - fromZ);
+    updateVisGroundY(frameDt);
     visPos.x = baseVisPos.x;
-    visPos.y = baseVisPos.y + exLiftYSm;
+    visPos.y = visGroundY + exLiftYSm + heroLiftYSm;
     visPos.z = baseVisPos.z;
     interpFace = prevPhysFace + angDiff(prevPhysFace, currPhysFace) * alpha;
     postMoveFace = P.face;
     moveSteppedThisFrame = true;
+    // Expose deterministic 120Hz critically-damped P.turnRate cleanly right after updateMove (clamped [-4.5, 4.5], finite)
+    P.turnRate = Number.isFinite(physTurnRateSm) ? clamp(physTurnRateSm, -4.5, 4.5) : 0;
   }
 
   /* ============================================================================
@@ -3163,12 +4139,11 @@ export function createLocomotionController(ctx) {
    * ============================================================================ */
   function animateScarfTail(tail, ti, t, locSp, sway, dt) {
     if (!tail) return;
-    const freq = 3.6 + locSp * 4.8 + W.wSwimMove * 2.4 + W.wFlyMove * 5.2 + W.wFlyBoost * 9.6 + W.wSkyUlt * 8.2 + W.wExSkill * 6.5;
     const amp = 0.035 + locSp * 0.13 + W.wSwim * 0.08 + W.wFly * 0.055 + W.wFlyBoost * 0.095 + W.wSkyUlt * 0.095 + W.wExSkill * 0.08;
     const zBase = ti ? -0.05 : 0.05;
     for (let i = 0; i < tail.length; i++) {
       const seg = tail[i];
-      const wave = Math.sin(t * freq - i * 1.15 - ti * 1.3) * amp;
+      const wave = Math.sin(scarfPhase - i * 1.15 - ti * 1.3) * amp;
       const tx = (i ? 0.05 : 0.09) + sway * (0.72 - i * 0.08) + wave;
       const tz = zBase - AP.chRy * 0.30 * (i + 1) * 0.45 + Math.cos(t * 2.8 + i + ti) * 0.035;
       seg.rotation.x = damp(seg.rotation.x, tx, Math.max(4, 10 - i), dt);
@@ -3182,6 +4157,8 @@ export function createLocomotionController(ctx) {
 
     const dt = Number.isFinite(rawDt) && rawDt > 0 ? clamp(rawDt, 0.0001, 0.05) : 0;
     const t = Number.isFinite(tArg) ? tArg : simTime;
+    lastAnimT = t;
+    const isWingless = isWinglessFlight();
 
     // Sync any external P.pos changes (teleport, respawn, cutscene, or Boss Gravity Vortex Pull)
     syncExternalPosDelta();
@@ -3205,39 +4182,57 @@ export function createLocomotionController(ctx) {
 
     // Smooth visual facing:
     //   - Spin skill follows exact P.face tornado rotation
-    //   - External combat snaps (e.g. startAttack snapping P.face toward enemy) blend smoothly at k=24
-    //   - Normal locomotion locks directly onto exact 120Hz interpolated interpFace (ZERO jitter!)
+    //   - External combat snaps (e.g. startAttack snapping P.face toward enemy) ease cleanly without jitter
+    //   - Normal locomotion locks directly onto exact 120Hz interpolated interpFace (ZERO double-damping lag!)
     const safePFace = Number.isFinite(P.face) ? P.face : visFace;
     if (P.spin > 0) {
       visFace = safePFace;
       prevPhysFace = currPhysFace = interpFace = postMoveFace = safePFace;
+      extFaceSnapActive = false;
     } else if (Math.abs(angDiff(postMoveFace, safePFace)) > 0.0005) {
       prevPhysFace = currPhysFace = interpFace = postMoveFace = safePFace;
       if (dt > 0) {
+        extFaceSnapActive = true;
         visFace += angDiff(visFace, safePFace) * (1 - Math.exp(-24 * dt));
       } else {
+        extFaceSnapActive = false;
         visFace = safePFace;
       }
     } else if (moveSteppedThisFrame) {
-      const remFace = angDiff(visFace, interpFace);
-      if (Math.abs(remFace) > 0.002 && dt > 0) {
-        visFace += remFace * (1 - Math.exp(-22 * dt));
+      if (extFaceSnapActive && dt > 0) {
+        const remFace = angDiff(visFace, interpFace);
+        if (Math.abs(remFace) > 0.003) {
+          visFace += remFace * (1 - Math.exp(-26 * dt));
+        } else {
+          visFace = interpFace;
+          extFaceSnapActive = false;
+        }
       } else {
         visFace = interpFace;
+        extFaceSnapActive = false;
       }
     } else if (dt > 0) {
       const faceK = (P.atk > 0 || P.dash > 0) ? 22 : (P.swimming ? 9.5 : 15);
       visFace += angDiff(visFace, safePFace) * (1 - Math.exp(-faceK * dt));
     } else {
       visFace = safePFace;
+      extFaceSnapActive = false;
     }
     const steppedThisFrame = moveSteppedThisFrame;
     moveSteppedThisFrame = false;
 
-    // If caller drives animateHero without updateMove (e.g. cutscenes or headless pose tests), keep emote timer advancing
-    if (!steppedThisFrame && dt > 0 && P.emote) {
-      P.emoteT += dt;
-      emoteHoldT += dt;
+    // If caller drives animateHero without updateMove (e.g. cutscenes or headless GLB/pose tests), keep timers advancing
+    if (!steppedThisFrame && dt > 0) {
+      if (P.emote) {
+        P.emoteT += dt;
+        emoteHoldT += dt;
+      }
+      if (P.posture !== 'stand') {
+        postureHoldT += dt;
+        if (P.posture === 'crawl' && (P.speed || 0) > 0.05) {
+          P.crawlPh += dt * P.speed * 2.9;
+        }
+      }
     }
 
     // Sample 5 Anime Sakuga Extra Skills (P.exSkill) via locked sampleKaitoSkillPose contract
@@ -3318,32 +4313,123 @@ export function createLocomotionController(ctx) {
     }
     exWasActiveAnim = exSampleActive;
 
-    // Combine 120Hz interpolated baseVisPos with acrobatic skill liftY cleanly (zero drift/double-add!)
+    // Sample 15 Canon Anime Hero Skills (P.heroSkill) via locked sampleAnimeHeroPose contract
+    const heroActiveAnim = isHeroSkillActive();
+    let heroSkillSample = null;
+    if (heroActiveAnim && typeof sampleAnimeHeroPose === 'function') {
+      for (let i = 0; i < AP_KEYS.length; i++) {
+        const k = AP_KEYS[i];
+        _heroSkillPose[k] = AP_DEFAULTS[k];
+      }
+      heroSkillSample = sampleAnimeHeroPose(P, t, _heroSkillPose) || null;
+    }
+
+    const heroSampleActive = !!(heroActiveAnim && heroSkillSample && heroSkillSample.active);
+    const targetHeroW = heroSampleActive
+      ? (Number.isFinite(heroSkillSample.weight) ? clamp(heroSkillSample.weight, 0, 1) : 1)
+      : 0;
+    const targetHeroLiftY = heroSampleActive && Number.isFinite(heroSkillSample.liftY)
+      ? Math.max(0, heroSkillSample.liftY)
+      : 0;
+    const targetHeroSpinYaw = heroSampleActive && Number.isFinite(heroSkillSample.spinYawAdd)
+      ? heroSkillSample.spinYawAdd
+      : 0;
+
+    if (heroSampleActive) {
+      heroCamDistTarget = Number.isFinite(heroSkillSample.camDistAdd) ? clamp(heroSkillSample.camDistAdd, -2.5, 6.5) : 0;
+      heroCamFovTarget = Number.isFinite(heroSkillSample.camFovAdd) ? clamp(heroSkillSample.camFovAdd, -14.0, 16.0) : 0;
+      heroCamLookH = Number.isFinite(heroSkillSample.lookH) ? clamp(heroSkillSample.lookH, 0.45, 2.4) : null;
+      heroExprBlink = Number.isFinite(heroSkillSample.blink) ? clamp(heroSkillSample.blink, 0, 1) : 0;
+      heroExprAngry = Number.isFinite(heroSkillSample.angry) ? clamp(heroSkillSample.angry, 0, 1) : 0;
+      heroExprJoy = Number.isFinite(heroSkillSample.joy) ? clamp(heroSkillSample.joy, 0, 1) : 0;
+      heroExprShout = Number.isFinite(heroSkillSample.shout) ? clamp(heroSkillSample.shout, 0, 1) : 0;
+      if (targetHeroLiftY > peakHeroLiftY) peakHeroLiftY = targetHeroLiftY;
+    } else {
+      heroCamDistTarget = 0;
+      heroCamFovTarget = 0;
+      heroCamLookH = null;
+      if (W.wHeroSkill <= 0.005) {
+        heroExprBlink = 0;
+        heroExprAngry = 0;
+        heroExprJoy = 0;
+        heroExprShout = 0;
+      }
+    }
+
+    if (dt > 0) {
+      const hLiftSt = targetHeroLiftY >= heroLiftYSm ? 0.048 : 0.056;
+      heroLiftYSm = Math.max(0, springDamp(heroLiftYSm, targetHeroLiftY, heroLiftVel, 'y', hLiftSt, dt));
+      if (peakHeroLiftY > 0.35 && targetHeroLiftY < 0.14 && heroLiftYSm < 0.18 && !P.flying && !P.swimming) {
+        const hLandBoost = clamp(0.46 + peakHeroLiftY * 0.22, 0.46, 0.92);
+        landImpactW = Math.max(landImpactW, hLandBoost);
+        landImpulse = Math.max(landImpulse, hLandBoost);
+        peakHeroLiftY = 0;
+      } else if (!heroSampleActive && heroLiftYSm < 0.02) {
+        peakHeroLiftY = 0;
+      }
+
+      if (heroSampleActive) {
+        if (!heroWasActiveAnim) {
+          heroSpinYawSm = targetHeroSpinYaw;
+        } else {
+          heroSpinYawSm = damp(heroSpinYawSm, targetHeroSpinYaw, 28, dt);
+        }
+      } else {
+        if (heroWasActiveAnim) {
+          heroSpinYawSm = angDiff(0, heroSpinYawSm);
+        }
+        heroSpinYawSm = damp(heroSpinYawSm, 0, 14, dt);
+        if (Math.abs(heroSpinYawSm) < 0.0005) heroSpinYawSm = 0;
+      }
+    } else {
+      heroLiftYSm = targetHeroLiftY;
+      heroLiftVel.y = 0;
+      heroSpinYawSm = heroSampleActive ? targetHeroSpinYaw : 0;
+      if (!heroSampleActive) peakHeroLiftY = 0;
+    }
+    heroWasActiveAnim = heroSampleActive;
+
+    // Combine 120Hz interpolated grounded visual Y with acrobatic skill liftY cleanly (zero drift/double-add!)
+    if (!steppedThisFrame) {
+      updateVisGroundY(dt);
+    }
     visPos.x = baseVisPos.x;
-    visPos.y = baseVisPos.y + exLiftYSm;
+    visPos.y = visGroundY + exLiftYSm + heroLiftYSm;
     visPos.z = baseVisPos.z;
 
-    // Compute critically-damped angular turning velocity (turnRateSm) for silky velocity-driven cornering bank
-    if (dt > 0.0005 && P.spin <= 0 && !exSampleActive) {
-      const rawTurnRate = clamp(angDiff(prevFaceForTurn, visFace) / dt, -7.5, 7.5);
-      turnRateSm = clamp(springDamp(turnRateSm, rawTurnRate, turnRateVel, 'v', 0.075, dt), -7.5, 7.5);
+    // Compute critically-damped angular turning velocity (turnRateSm & P.turnRate) — frame-rate invariant across 30/60/120 FPS!
+    if (steppedThisFrame) {
+      turnRateSm = Number.isFinite(physTurnRateSm) ? clamp(physTurnRateSm, -6.5, 6.5) : 0;
+      turnRateVel.v = physTurnRateVel.v;
+    } else if (dt > 0.0005 && P.spin <= 0 && !exSampleActive && !heroSampleActive) {
+      const rawTurnRate = clamp(angDiff(prevFaceForTurn, visFace) / dt, -6.5, 6.5);
+      turnRateSm = clamp(springDamp(turnRateSm, rawTurnRate, turnRateVel, 'v', 0.075, dt), -6.5, 6.5);
+      physTurnRateSm = turnRateSm;
     } else if (dt > 0) {
       turnRateSm = springDamp(turnRateSm, 0, turnRateVel, 'v', 0.075, dt);
+      physTurnRateSm = turnRateSm;
     } else {
       turnRateSm = 0;
       turnRateVel.v = 0;
+      physTurnRateSm = 0;
+      physTurnRateVel.v = 0;
     }
-    smoothTurn = turnRateSm;
+    smoothTurn = Number.isFinite(turnRateSm) ? turnRateSm : 0;
+    P.turnRate = Number.isFinite(turnRateSm) ? clamp(turnRateSm, -4.5, 4.5) : 0;
     prevFaceForTurn = visFace;
 
     // Track smoothed forward acceleration (accelFwdSm) & deceleration braking settle (brakeW)
+    const isAnimeLegend = P.heroProfile === 'gojo' || P.heroProfile === 'sukuna' || P.heroProfile === 'shanks';
+    const walkSp = isAnimeLegend ? ANIME_WALK_SPEED : WALK_SPEED;
+    const runSp = isAnimeLegend ? ANIME_RUN_SPEED : RUN_SPEED;
+    const sprintSp = isAnimeLegend ? ANIME_SPRINT_SPEED : SPRINT_SPEED;
     const sp = P.speed || 0;
-    const spNorm = clamp(sp / RUN_SPEED, 0, 1.8);
+    const spNorm = clamp(sp / runSp, 0, 1.8);
     const fwdSp = P.vel
       ? (P.vel.x * Math.sin(visFace) + P.vel.z * Math.cos(visFace))
       : sp;
     const canTrackLandAccel = !P.flying && !P.swimming && !(P.skyUlt > 0) && P.grounded &&
-      P.posture === 'stand' && !P.emote && P.dash <= 0 && !isCombatBusy();
+      P.posture === 'stand' && !P.emote && P.dash <= 0 && dashExitGraceT <= 0 && !isCombatBusy();
     if (dt > 0.0005) {
       if (canTrackLandAccel) {
         if (sp > 4.0) recentFastT = 0.38;
@@ -3377,10 +4463,10 @@ export function createLocomotionController(ctx) {
 
     // Smooth head look-ahead into active turns and nearby threat/target direction
     let targetHeadLookYaw = 0;
-    if (!P.dead && P.spin <= 0 && !exSampleActive && P.posture === 'stand' && !P.emote) {
+    if (!P.dead && P.spin <= 0 && !exSampleActive && !heroSampleActive && P.posture === 'stand' && !P.emote) {
       const turnLead = clamp(turnRateSm * 0.115 + angDiff(visFace, P.faceT) * 0.28, -0.34, 0.34);
       targetHeadLookYaw = turnLead;
-      if (G && G.run && typeof nearestMon === 'function' && sp < SPRINT_SPEED * 0.9) {
+      if (G && G.run && typeof nearestMon === 'function' && sp < sprintSp * 0.9) {
         const nearLook = nearestMon(10);
         if (nearLook && nearLook.pos) {
           const toTargetYaw = Math.atan2(nearLook.pos.x - visPos.x, nearLook.pos.z - visPos.z);
@@ -3406,7 +4492,7 @@ export function createLocomotionController(ctx) {
 
     /* ---------- UPDATE SMOOTH BLENDED LOCOMOTION WEIGHTS ---------- */
     const inAir = !P.flying && !P.gliding && !P.plunging && !(P.skyUlt > 0) && !P.swimming && !P.grounded && (airTime > 0.07 || P.vy > 1.2 || P.vy < -3.0);
-    const combatSkillNow = P.atk > 0 || P.spin > 0 || P.wave > 0 || P.ult > 0 || P.skyUlt > 0 || exActiveAnim;
+    const combatSkillNow = P.atk > 0 || P.spin > 0 || P.wave > 0 || P.ult > 0 || P.skyUlt > 0 || exActiveAnim || heroActiveAnim;
     const activeActionMode = P.emote || (P.posture !== 'stand' ? P.posture : null);
     const targetPostureW = (activeActionMode && !P.flying && !P.gliding && !P.plunging && !P.swimming && !(P.skyUlt > 0) && !combatSkillNow && P.dash <= 0) ? 1 : 0;
 
@@ -3433,35 +4519,53 @@ export function createLocomotionController(ctx) {
       W.wAir = damp(W.wAir, inAir ? 1 : 0, inAir ? 13 : 17, dt);
       W.wLand = damp(W.wLand, landImpulse, 24, dt);
       W.wDash = damp(W.wDash, P.dash > 0 ? 1 : 0, P.dash > 0 ? 26 : 11, dt);
-      // Fast dodge-cancel fade when P.dash > 0 so Kaito snaps smoothly into dash pose
+      // Fast dodge-cancel fade when P.dash > 0; snappy martial entry & silky run flow-back on unarmed/brawler punch
       const combatFadeOut = P.dash > 0 ? 28 : 11;
-      W.wAtk = damp(W.wAtk, P.atk > 0 ? 1 : 0, P.atk > 0 ? 28 : combatFadeOut, dt);
+      const isBrawlerAtk = P.combatStyle === 'brawler' && P.unarmedAtk;
+      const atkFadeIn = isBrawlerAtk ? 26 : (P.unarmedAtk ? 22 : 28);
+      const movingOut = P.atk <= 0 && sp > 1.6 && P.grounded;
+      const atkFadeOut = P.dash > 0 ? 28 : (lastAtkUnarmed ? (movingOut ? 15.5 : 11.0) : combatFadeOut);
+      W.wAtk = damp(W.wAtk, P.atk > 0 ? 1 : 0, P.atk > 0 ? atkFadeIn : atkFadeOut, dt);
       W.wSpin = damp(W.wSpin, P.spin > 0 ? 1 : 0, P.spin > 0 ? 26 : combatFadeOut, dt);
       W.wWave = damp(W.wWave, P.wave > 0 ? 1 : 0, P.wave > 0 ? 26 : combatFadeOut, dt);
       W.wUlt = damp(W.wUlt, P.ult > 0 ? 1 : 0, P.ult > 0 ? 26 : (P.dash > 0 ? 28 : 10), dt);
       W.wSkyUlt = damp(W.wSkyUlt, P.skyUlt > 0 ? 1 : 0, P.skyUlt > 0 ? 28 : (P.dash > 0 ? 28 : 9.5), dt);
       W.wExSkill = damp(W.wExSkill, targetExW, targetExW > W.wExSkill ? 26 : combatFadeOut, dt);
+      W.wHeroSkill = damp(W.wHeroSkill, targetHeroW, targetHeroW > W.wHeroSkill ? 18 : combatFadeOut, dt);
 
       // Smooth posture / emote blend weight (0..1)
-      const postK = targetPostureW > 0.5 ? 8.5 : 11.0;
+      const postK = targetPostureW > 0.5 ? 7.8 : 9.8;
       P.postureW = clamp(damp(P.postureW, targetPostureW, postK, dt), 0, 1);
       W.wPosture = P.postureW;
 
-      // Ground locomotion regime weights (Idle / Walk / Run / Sprint)
-      // Walk mode cleanly ramps wWalk -> 1.0 while keeping wRun = 0!
+      // Ground locomotion regime weights (Idle / Walk / Run / Sprint — C2 quintic smootherstep scaled dynamically to (walkSp, runSp, sprintSp)!)
       const landFactor = clamp((1 - W.wSwim) * (1 - W.wAir) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge) * (1 - W.wSkyUlt), 0, 1);
-      let rIdle, rWalk, rRun, rSprint;
-      if (P.walkMode && !P.sprinting && P.dash <= 0 && P.posture === 'stand') {
-        const walkNorm = clamp(sp / WALK_SPEED, 0, 1);
-        rIdle = smoothstep(0.36, 0.04, walkNorm);
-        rWalk = smoothstep(0.04, 0.36, walkNorm);
-        rRun = 0;
-        rSprint = 0;
-      } else {
-        rIdle = smoothstep(0.85, 0.12, sp);
-        rWalk = smoothstep(0.10, 1.40, sp) * smoothstep(4.60, 2.80, sp);
-        rRun = smoothstep(2.60, 5.20, sp) * smoothstep(10.20, 8.20, sp);
-        rSprint = smoothstep(8.00, 10.10, sp);
+      const walkRunSpan = Math.max(0.5, runSp - walkSp);
+      const runSprintSpan = Math.max(0.5, sprintSp - runSp);
+      const walkModeHi = walkSp + walkRunSpan * 0.405;
+      const walkModeLo = walkSp + 0.45;
+      const walkModeOnly = (P.walkMode && !P.sprinting && P.dash <= 0 && P.posture === 'stand')
+        ? smootherstep(walkModeHi, walkModeLo, sp)
+        : 0;
+      const walkToRunLo = walkSp + 0.10;
+      const walkToRunLoW = walkSp + 0.30;
+      const walkToRunHi = walkSp + walkRunSpan * 0.415;
+      const runFullIn = walkSp + walkRunSpan * 0.515;
+      const runToSprintLo = runSp + runSprintSpan * 0.14;
+      const runToSprintLoR = runSp + runSprintSpan * 0.20;
+      const runToSprintHi = runSp + runSprintSpan * 0.80;
+      let rIdle = smootherstep(0.85, 0.10, sp);
+      let rWalk = smootherstep(0.08, 1.35, sp) * smootherstep(walkToRunHi, walkToRunLoW, sp);
+      let rRun = smootherstep(walkToRunLo, runFullIn, sp) * smootherstep(runToSprintHi, runToSprintLoR, sp);
+      let rSprint = smootherstep(runToSprintLo, runToSprintHi, sp);
+      if (walkModeOnly > 0.001) {
+        const walkNorm = clamp(sp / walkSp, 0, 1);
+        const wIdleOnly = smootherstep(0.36, 0.04, walkNorm);
+        const wWalkOnly = smootherstep(0.04, 0.36, walkNorm);
+        rIdle = lerp(rIdle, wIdleOnly, walkModeOnly);
+        rWalk = lerp(rWalk, wWalkOnly, walkModeOnly);
+        rRun = lerp(rRun, 0, walkModeOnly);
+        rSprint = lerp(rSprint, 0, walkModeOnly);
       }
       const rSum = rIdle + rWalk + rRun + rSprint || 1;
       rIdle = (rIdle / rSum) * landFactor;
@@ -3478,22 +4582,35 @@ export function createLocomotionController(ctx) {
       P.glideBlend = W.wGlide;
       W.wPlunge = P.plunging ? 1 : 0;
       W.wExSkill = targetExW;
+      W.wHeroSkill = targetHeroW;
       P.postureW = targetPostureW;
       W.wPosture = P.postureW;
     }
 
-    // Smooth stride phase (advances smoothly with speed; settles gently to neutral when stopping — NEVER freezes mid-stride!)
+    // Continuous speed-coupled stride phase (ZERO phase jump on Alt toggle, speed ramp, or Dash -> Run/Sprint flow!)
     const strideBlend = clamp(W.wWalk * 0.58 + W.wRun * 1.0 + W.wSprint * 1.22, 0, 1.25);
     if (dt > 0) {
-      if (sp > 0.18 && !P.flying && !P.gliding && !P.plunging && !(P.skyUlt > 0) && !P.swimming && P.grounded && P.posture === 'stand' && !P.emote) {
-        // Drive the gait from the distance actually covered after collisions.
-        // A stride lengthens from 2.5m walking to 4.35m running, 5.2m sprinting.
-        const stride = 2.5 + 1.85 * smoothstep(WALK_SPEED, RUN_SPEED, sp)
-          + 0.85 * smoothstep(RUN_SPEED, SPRINT_SPEED, sp);
-        if (steppedThisFrame) P.runPh += TAU * Math.min(strideDistance, dt * 12) / stride;
+      const onGroundStanding = !P.flying && !P.gliding && !P.plunging && !(P.skyUlt > 0) && !P.swimming && P.grounded && P.posture === 'stand' && !P.emote;
+      if (sp > 0.08 && onGroundStanding) {
+        // Drive gait from real distance covered after collisions with C2 continuous stride length
+        // Standard: 2.5 -> 4.35 -> 5.20m; Anime Legends (Gojo/Sukuna/Shanks): 2.00 -> 4.95 -> 6.15m (zero skate & natural cadence at 15.2 m/s!)
+        const walkStride = isAnimeLegend ? 2.00 : (P.heroProfile ? 1.94 : 2.5);
+        const runStride = isAnimeLegend ? 4.95 : 4.35;
+        const sprintStride = isAnimeLegend ? 6.15 : 5.20;
+        const targetStride = walkStride
+          + (runStride - walkStride) * smootherstep(walkSp, runSp, sp)
+          + (sprintStride - runStride) * smootherstep(runSp, sprintSp, sp);
+        strideLenSm = strideLenSm > 0.1 ? damp(strideLenSm, targetStride, 14.0, dt) : targetStride;
+        const effStride = clamp(strideLenSm, walkStride, sprintStride + 0.05);
+        const dashPhScale = P.dash > 0 ? 0.16 : clamp(1.0 - W.wDash * 0.65, 0.35, 1.0);
+        const maxStepDist = dt * (isAnimeLegend ? 16.4 : 11.8);
+        const rawDistStep = steppedThisFrame ? Math.min(strideDistance, maxStepDist) : Math.min(dt * sp, maxStepDist);
+        const distStep = rawDistStep * dashPhScale;
+        P.runPh += TAU * distStep / effStride;
+        if (P.heroProfile) P.heroStride = effStride;
         // Exact walk/run stride foot-plant phase crossings (sin(runPh) zero-crossings!)
         const strideHalf = Math.floor(P.runPh / Math.PI);
-        if (strideHalf !== lastStrideHalf) {
+        if (strideHalf !== lastStrideHalf && P.dash <= 0) {
           lastStrideHalf = strideHalf;
           if (P.wading && sp > 0.75) {
             const side = (strideHalf % 2 === 0) ? 1 : -1;
@@ -3502,13 +4619,15 @@ export function createLocomotionController(ctx) {
             const wadeStrength = clamp(0.28 + waterDepth * 0.55 + spNorm * 0.25, 0.25, 0.95);
             emitSplash(fx, WATER_Y, fz, wadeStrength, false);
           } else if (typeof onFootstep === 'function' && sp > 0.55) {
-            onFootstep(visPos, clamp(sp / RUN_SPEED, 0, 1.5), !!P.sprinting);
+            onFootstep(visPos, clamp(sp / runSp, 0, 1.5), !!P.sprinting);
           }
         }
       } else {
-        // Gently settle phase toward nearest neutral multiple of PI while strideBlend fades to 0
+        strideLenSm = 0;
+        // Gently settle phase toward nearest neutral multiple of PI while strideBlend fades to 0 (no abrupt reversal!)
+        const settleScale = onGroundStanding ? smootherstep(0.14, 0.02, sp) : 1.0;
         const targetNeutral = Math.round(P.runPh / Math.PI) * Math.PI;
-        P.runPh = damp(P.runPh, targetNeutral, 6.5, dt);
+        P.runPh = damp(P.runPh, targetNeutral, 6.5 * settleScale, dt);
       }
 
       // Swimming phases (treading water + active freestyle stroke cycles)
@@ -3550,13 +4669,13 @@ export function createLocomotionController(ctx) {
     const rLoadK = Math.max(0, Math.sin(P.runPh + 0.65 * Math.PI));
 
     // Velocity-driven cornering bank (clamped cleanly to +-0.14 rad on land with head counter-level!)
-    const landLocoMask = clamp((1 - W.wSwim) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge) * (1 - W.wAir) * (1 - W.wExSkill) * (1 - W.wPosture), 0, 1);
+    const landLocoMask = clamp((1 - W.wSwim) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge) * (1 - W.wAir) * (1 - W.wExSkill) * (1 - W.wHeroSkill) * (1 - W.wPosture), 0, 1);
     const moveShare = clamp(W.wWalk + W.wRun + W.wSprint, 0, 1);
     const bankRun = clamp(turnRateSm * 0.062 * clamp(spNorm, 0, 1.35) * moveShare, -0.14, 0.14) * landLocoMask;
     const bankSwim = clamp(smoothTurn * 0.085 * W.wSwimMove, -0.26, 0.26) * W.wSwim;
 
     // Acceleration launch forward lean & deceleration braking settle (momentum-rich Genshin/WuWa feel!)
-    const launchLean = clamp((accelFwdSm - 0.8) / 14.0, 0, 1) * clamp(1.0 - sp / 12.5, 0.15, 1.0) * landLocoMask * clamp(sp / 0.6, 0, 1);
+    const launchLean = clamp((accelFwdSm - 0.8) / 14.0, 0, 1) * clamp(1.0 - sp / (sprintSp * 1.15), 0.15, 1.0) * landLocoMask * clamp(sp / 0.6, 0, 1);
     const effBrake = brakeW * landLocoMask;
 
     // Layer 1: Lifelike Human Ground Locomotion (Idle Breathing + Walk/Run/Sprint + Cornering Bank + Launch/Brake + Landing)
@@ -3597,6 +4716,7 @@ export function createLocomotionController(ctx) {
     const dRArmZ = -1.20 * idleW - 1.14 * wkW - 1.06 * rnW - 0.98 * spW + landCushion * 0.20 + effBrake * 0.08;
     const dRElX = 0.10 * idleW + 0.14 * locSp;
     const dRElY = 0.38 * idleW + 0.34 * wkW + 0.30 * rsW + landCushion * 0.24;
+    const dRHandX = -0.10 * idleW - 0.14 * wkW - 0.18 * rsW;
     const dRHandY = -0.10 * idleW - 0.14 * wkW - 0.16 * rsW;
     const dRHandZ = -0.14 * idleW - 0.18 * wkW - 0.22 * rsW;
 
@@ -3605,6 +4725,7 @@ export function createLocomotionController(ctx) {
     const uRArmZ = -1.30 * idleW - 1.26 * wkW - 1.16 * rnW - 1.08 * spW + landCushion * 0.26 + effBrake * 0.14;
     const uRElX = 0;
     const uRElY = 0.22 * idleW + (0.28 + Math.max(0, sL) * 0.12 + Math.max(0, cL) * 0.05) * wkW + (0.94 + Math.max(0, sL) * 0.50 + spRatio * 0.18) * rsW + landCushion * 0.28 + effBrake * 0.18;
+    const uRHandX = -0.04 * idleW - cL * 0.06 * wkW - cL * 0.08 * rsW;
     const uRHandY = -0.05 - cL * 0.06 * wkW - cL * 0.05 * rsW;
     const uRHandZ = -0.04 - cL * 0.05 * wkW;
 
@@ -3613,6 +4734,7 @@ export function createLocomotionController(ctx) {
     let tRArmZ = lerp(uRArmZ, dRArmZ, dw);
     let tRElX = lerp(uRElX, dRElX, dw);
     let tRElY = lerp(uRElY, dRElY, dw);
+    let tRHandX = lerp(uRHandX, dRHandX, dw);
     let tRHandY = lerp(uRHandY, dRHandY, dw);
     let tRHandZ = lerp(uRHandZ, dRHandZ, dw);
 
@@ -3622,6 +4744,7 @@ export function createLocomotionController(ctx) {
     let tLArmZ = 1.08 * idleW + 1.12 * wkW + 1.08 * rnW + 1.04 * spW - landCushion * 0.26 - effBrake * 0.14;
     let tLElX = 0;
     let tLElY = -0.22 * idleW - (0.28 + Math.max(0, sR) * 0.12 + Math.max(0, cR) * 0.05) * wkW - (0.94 + Math.max(0, sR) * 0.50 + spRatio * 0.18) * rsW - landCushion * 0.28 - effBrake * 0.20;
+    let tLHandX = 0.04 * idleW + cR * 0.06 * wkW + cR * 0.08 * rsW;
     let tLHandY = 0.05 + cR * 0.06 * wkW + cR * 0.05 * rsW;
     let tLHandZ = 0.07 + cR * 0.05 * wkW;
 
@@ -3828,6 +4951,7 @@ export function createLocomotionController(ctx) {
       tRArmZ = lerp(tRArmZ, lerp(trRArmZ, mvRArmZ, mv), sw);
       tRElX = lerp(tRElX, 0.08, sw);
       tRElY = lerp(tRElY, lerp(trRElY, mvRElY, mv), sw);
+      tRHandX = lerp(tRHandX, 0, sw);
       tRHandY = lerp(tRHandY, 0, sw);
       tRHandZ = lerp(tRHandZ, 0, sw);
 
@@ -3836,6 +4960,7 @@ export function createLocomotionController(ctx) {
       tLArmZ = lerp(tLArmZ, lerp(trLArmZ, mvLArmZ, mv), sw);
       tLElX = lerp(tLElX, 0.08, sw);
       tLElY = lerp(tLElY, lerp(trLElY, mvLElY, mv), sw);
+      tLHandX = lerp(tLHandX, 0, sw);
       tLHandY = lerp(tLHandY, 0, sw);
       tLHandZ = lerp(tLHandZ, 0, sw);
 
@@ -3851,7 +4976,7 @@ export function createLocomotionController(ctx) {
       tLFoot = lerp(tLFoot, lerp(trLFoot, mvLFoot, mv), sw);
     }
 
-    // Layer 4.5: 3D ANIME FREE FLIGHT POSE (Majestic Levitation <-> 42° Cruise <-> 68° Sonic Super-Soar!)
+    // Layer 4.5: 3D ANIME FREE FLIGHT POSE (Winged Aether Soar OR Calm Wingless Levitation!)
     if (W.wFly > 0.001) {
       const fl = W.wFly;
       const mv = W.wFlyMove;
@@ -3859,225 +4984,435 @@ export function createLocomotionController(ctx) {
       const bankFly = clamp(smoothTurn * 0.11 * mv, -0.36, 0.36);
       const climbTilt = clamp((P.vy || 0) / 13.0, -1, 1);
 
-      // 4.5A. Majestic Hovering Swordsman (vertical sine bob, proud upright chest, right knee tucked, toes pointed)
-      const fBob = Math.sin(t * 2.5);
-      const fBob2 = Math.cos(t * 1.85);
-      const hvHipY = fBob * 0.055 + climbTilt * 0.04;
-      const hvHipRx = 0.02 + climbTilt * 0.08;
-      const hvHipRy = 0.16 + fBob2 * 0.04;
-      const hvHipRz = fBob2 * 0.025;
-      const hvSpRx = 0.06 + climbTilt * 0.05;
-      const hvChRx = 0.08 + fBob * 0.02 + climbTilt * 0.05;
-      const hvChRy = -0.14 - fBob2 * 0.04;
-      const hvHdRx = -0.04 - climbTilt * 0.08;
-      const hvHdRy = 0.10;
+      if (isWingless) {
+        // Wingless Levitation (Gojo, Sukuna, Shanks): sleek upright heroic hover, calm poised arms, staggered mid-air legs & silky banking lean!
+        const fBob = Math.sin(t * 2.4);
+        const fBob2 = Math.cos(t * 1.75);
+        const hvHipY = fBob * 0.065 + climbTilt * 0.04;
+        const hvHipRx = 0.04 + climbTilt * 0.07;
+        const hvHipRy = 0.14 + fBob2 * 0.035;
+        const hvHipRz = fBob2 * 0.022;
+        const hvSpRx = 0.05 + climbTilt * 0.04;
+        const hvChRx = 0.06 + fBob * 0.016 + climbTilt * 0.04;
+        const hvChRy = -0.12 - fBob2 * 0.035;
+        const hvHdRx = -0.04 - climbTilt * 0.06;
+        const hvHdRy = 0.08;
 
-      const hvRArmX = lerp(0.04 + fBob * 0.04, -0.14 + fBob * 0.04, dw);
-      const hvRArmY = lerp(-0.14, -0.22, dw);
-      const hvRArmZ = lerp(-0.98 + fBob * 0.04, -0.94 + fBob * 0.04, dw);
-      const hvRElX = lerp(0.04, 0.08, dw);
-      const hvRElY = lerp(0.42 + fBob * 0.04, 0.36 + fBob * 0.04, dw);
-      const hvRHandY = lerp(-0.08, -0.14, dw);
-      const hvRHandZ = lerp(-0.08, -0.18, dw);
+        const hvRArmX = 0.10 + fBob * 0.03;
+        const hvRArmY = -0.12;
+        const hvRArmZ = -1.10 + fBob * 0.03;
+        const hvRElX = 0.04;
+        const hvRElY = 0.42 + fBob * 0.03;
+        const hvRHandY = -0.06;
+        const hvRHandZ = -0.06;
 
-      const hvLArmX = 0.06 - fBob * 0.04;
-      const hvLArmY = 0.16;
-      const hvLArmZ = 0.96 - fBob * 0.04;
-      const hvLElX = 0.04;
-      const hvLElY = -0.44 - fBob * 0.04;
-      const hvLHandY = 0.10;
-      const hvLHandZ = 0.12;
+        const hvLArmX = 0.08 - fBob * 0.03;
+        const hvLArmY = 0.12;
+        const hvLArmZ = 1.08 - fBob * 0.03;
+        const hvLElX = 0.04;
+        const hvLElY = -0.44 - fBob * 0.03;
+        const hvLHandY = 0.06;
+        const hvLHandZ = 0.06;
 
-      const hvRLegX = 0.44 + fBob * 0.03;
-      const hvLLegX = -0.14 - fBob * 0.02;
-      const hvRLegY = -0.10;
-      const hvLLegY = 0.08;
-      const hvRLegZ = 0.08;
-      const hvLLegZ = -0.07;
-      const hvRKnee = -0.68 - fBob * 0.03;
-      const hvLKnee = -0.18 + fBob * 0.02;
-      const hvRFoot = -0.45;
-      const hvLFoot = -0.45;
+        const hvRLegX = 0.36 + fBob * 0.025;
+        const hvLLegX = -0.14 - fBob * 0.02;
+        const hvRLegY = -0.08;
+        const hvLLegY = 0.08;
+        const hvRLegZ = 0.07;
+        const hvLLegZ = -0.07;
+        const hvRKnee = -0.58 - fBob * 0.025;
+        const hvLKnee = -0.18 + fBob * 0.02;
+        const hvRFoot = -0.42;
+        const hvLFoot = -0.42;
 
-      // 4.5B. Cruising (~42° forward aerodynamic lean, arched dorsal spine, head lifted, expressive roll banking)
-      const crFloat = Math.sin(t * 3.4) * 0.028;
-      const crHipY = 0.08 + crFloat;
-      const crHipRx = -0.72 + climbTilt * 0.20;
-      const crHipRy = 0.08;
-      const crHipRz = -bankFly * 0.95;
-      const crSpRx = 0.16 + climbTilt * 0.04;
-      const crChRx = 0.22 + climbTilt * 0.04;
-      const crChRy = -0.10;
-      const crHdRx = 0.42 - climbTilt * 0.12;
-      const crHdRy = clamp(smoothTurn * 0.09, -0.28, 0.28);
+        // Smooth upright-leaning aerial cruise (~20° forward lean + silky turn banking)
+        const crFloat = Math.sin(t * 3.0) * 0.026;
+        const crHipY = 0.06 + crFloat;
+        const crHipRx = -0.32 + climbTilt * 0.16;
+        const crHipRy = 0.08;
+        const crHipRz = -bankFly * 0.95;
+        const crSpRx = 0.10 + climbTilt * 0.04;
+        const crChRx = 0.12 + climbTilt * 0.04;
+        const crChRy = -0.08;
+        const crHdRx = 0.22 - climbTilt * 0.10;
+        const crHdRy = clamp(smoothTurn * 0.09, -0.28, 0.28);
 
-      const crRArmX = lerp(-0.48 + crFloat * 1.1, -0.76 + crFloat * 1.1, dw);
-      const crRArmY = lerp(-0.18, -0.26, dw);
-      const crRArmZ = lerp(-0.88, -0.92, dw);
-      const crRElX = lerp(0.04, 0.06, dw);
-      const crRElY = lerp(0.32, 0.22, dw);
-      const crRHandY = lerp(-0.10, -0.16, dw);
-      const crRHandZ = lerp(-0.12, -0.24, dw);
+        const crRArmX = -0.26 + crFloat * 0.8;
+        const crRArmY = -0.14;
+        const crRArmZ = -1.04;
+        const crRElX = 0.04;
+        const crRElY = 0.36;
+        const crRHandY = -0.08;
+        const crRHandZ = -0.08;
 
-      const crLArmX = -0.46 - crFloat * 1.1;
-      const crLArmY = 0.18;
-      const crLArmZ = 0.86;
-      const crLElX = 0.04;
-      const crLElY = -0.34;
-      const crLHandY = 0.10;
-      const crLHandZ = 0.14;
+        const crLArmX = -0.24 - crFloat * 0.8;
+        const crLArmY = 0.14;
+        const crLArmZ = 1.02;
+        const crLElX = 0.04;
+        const crLElY = -0.38;
+        const crLHandY = 0.08;
+        const crLHandZ = 0.08;
 
-      const crRLegX = 0.16;
-      const crLLegX = -0.28;
-      const crRLegY = -0.06;
-      const crLLegY = 0.06;
-      const crRLegZ = 0.06;
-      const crLLegZ = -0.06;
-      const crRKnee = -0.52;
-      const crLKnee = -0.22;
-      const crRFoot = -0.52;
-      const crLFoot = -0.54;
+        const crRLegX = 0.24;
+        const crLLegX = -0.26;
+        const crRLegY = -0.06;
+        const crLLegY = 0.06;
+        const crRLegZ = 0.06;
+        const crLLegZ = -0.06;
+        const crRKnee = -0.54;
+        const crLKnee = -0.24;
+        const crRFoot = -0.48;
+        const crLFoot = -0.50;
 
-      // 4.5C. Sonic Boost (~68° horizontal anime super-soar, both arms swept cleanly back!)
-      const bstFlutter = Math.sin(t * 14.0) * 0.014;
-      const bsHipY = 0.16 + bstFlutter;
-      const bsHipRx = -1.14 + climbTilt * 0.26;
-      const bsHipRy = 0.02;
-      const bsHipRz = -bankFly * 1.15;
-      const bsSpRx = 0.22;
-      const bsChRx = 0.26;
-      const bsChRy = -0.04;
-      const bsHdRx = 0.56 - climbTilt * 0.14;
-      const bsHdRy = clamp(smoothTurn * 0.10, -0.30, 0.30);
+        // High-speed wingless sky-dash (~38° athletic lean, poised swept arms)
+        const bstFlutter = Math.sin(t * 12.0) * 0.012;
+        const bsHipY = 0.10 + bstFlutter;
+        const bsHipRx = -0.62 + climbTilt * 0.22;
+        const bsHipRy = 0.04;
+        const bsHipRz = -bankFly * 1.15;
+        const bsSpRx = 0.16;
+        const bsChRx = 0.18;
+        const bsChRy = -0.04;
+        const bsHdRx = 0.38 - climbTilt * 0.12;
+        const bsHdRy = clamp(smoothTurn * 0.10, -0.30, 0.30);
 
-      const bsRArmX = lerp(-0.96, -1.04, dw);
-      const bsRArmY = lerp(-0.18, -0.22, dw);
-      const bsRArmZ = -1.04;
-      const bsRElX = 0.04;
-      const bsRElY = lerp(0.16, 0.14, dw);
-      const bsRHandY = lerp(-0.14, -0.18, dw);
-      const bsRHandZ = lerp(-0.16, -0.28, dw);
+        const bsRArmX = -0.58;
+        const bsRArmY = -0.16;
+        const bsRArmZ = -1.02;
+        const bsRElX = 0.04;
+        const bsRElY = 0.28;
+        const bsRHandY = -0.10;
+        const bsRHandZ = -0.12;
 
-      const bsLArmX = -0.96;
-      const bsLArmY = 0.18;
-      const bsLArmZ = 1.04;
-      const bsLElX = 0.04;
-      const bsLElY = -0.16;
-      const bsLHandY = 0.14;
-      const bsLHandZ = 0.18;
+        const bsLArmX = -0.56;
+        const bsLArmY = 0.16;
+        const bsLArmZ = 1.02;
+        const bsLElX = 0.04;
+        const bsLElY = -0.28;
+        const bsLHandY = 0.10;
+        const bsLHandZ = 0.12;
 
-      const bsRLegX = -0.12;
-      const bsLLegX = -0.32;
-      const bsRLegY = -0.04;
-      const bsLLegY = 0.04;
-      const bsRLegZ = 0.05;
-      const bsLLegZ = -0.05;
-      const bsRKnee = -0.34;
-      const bsLKnee = -0.16;
-      const bsRFoot = -0.58;
-      const bsLFoot = -0.60;
+        const bsRLegX = 0.06;
+        const bsLLegX = -0.34;
+        const bsRLegY = -0.04;
+        const bsLLegY = 0.04;
+        const bsRLegZ = 0.05;
+        const bsLLegZ = -0.05;
+        const bsRKnee = -0.42;
+        const bsLKnee = -0.20;
+        const bsRFoot = -0.54;
+        const bsLFoot = -0.56;
 
-      // Blend Hover -> Cruise by W.wFlyMove, then -> Sonic Boost by horizontal boost factor (keeps vertical rocket climbs upright!)
-      const effBst = bst * clamp(mv * 1.25, 0.22, 1.0);
-      const flHipY = lerp(lerp(hvHipY, crHipY, mv), bsHipY, effBst);
-      const flHipRx = lerp(lerp(hvHipRx, crHipRx, mv), bsHipRx, effBst);
-      const flHipRy = lerp(lerp(hvHipRy, crHipRy, mv), bsHipRy, effBst);
-      const flHipRz = lerp(lerp(hvHipRz, crHipRz, mv), bsHipRz, effBst);
-      const flSpRx = lerp(lerp(hvSpRx, crSpRx, mv), bsSpRx, effBst);
-      const flChRx = lerp(lerp(hvChRx, crChRx, mv), bsChRx, effBst);
-      const flChRy = lerp(lerp(hvChRy, crChRy, mv), bsChRy, effBst);
-      const flHdRx = lerp(lerp(hvHdRx, crHdRx, mv), bsHdRx, effBst);
-      const flHdRy = lerp(lerp(hvHdRy, crHdRy, mv), bsHdRy, effBst);
+        const effBst = bst * clamp(mv * 1.25, 0.22, 1.0);
+        tHipY = lerp(tHipY, lerp(lerp(hvHipY, crHipY, mv), bsHipY, effBst), fl);
+        tHipRx = lerp(tHipRx, lerp(lerp(hvHipRx, crHipRx, mv), bsHipRx, effBst), fl);
+        tHipRy = lerp(tHipRy, lerp(lerp(hvHipRy, crHipRy, mv), bsHipRy, effBst), fl);
+        tHipRz = lerp(tHipRz, lerp(lerp(hvHipRz, crHipRz, mv), bsHipRz, effBst), fl);
+        tSpRx = lerp(tSpRx, lerp(lerp(hvSpRx, crSpRx, mv), bsSpRx, effBst), fl);
+        tSpRz = lerp(tSpRz, -bankFly * 0.48, fl);
+        tChRx = lerp(tChRx, lerp(lerp(hvChRx, crChRx, mv), bsChRx, effBst), fl);
+        tChRy = lerp(tChRy, lerp(lerp(hvChRy, crChRy, mv), bsChRy, effBst), fl);
+        tChRz = lerp(tChRz, -bankFly * 0.34, fl);
+        tHdRx = lerp(tHdRx, lerp(lerp(hvHdRx, crHdRx, mv), bsHdRx, effBst), fl);
+        tHdRy = lerp(tHdRy, lerp(lerp(hvHdRy, crHdRy, mv), bsHdRy, effBst), fl);
+        tHdRz = lerp(tHdRz, bankFly * 0.55, fl);
 
-      tHipY = lerp(tHipY, flHipY, fl);
-      tHipRx = lerp(tHipRx, flHipRx, fl);
-      tHipRy = lerp(tHipRy, flHipRy, fl);
-      tHipRz = lerp(tHipRz, flHipRz, fl);
-      tSpRx = lerp(tSpRx, flSpRx, fl);
-      tSpRz = lerp(tSpRz, -bankFly * 0.45, fl);
-      tChRx = lerp(tChRx, flChRx, fl);
-      tChRy = lerp(tChRy, flChRy, fl);
-      tChRz = lerp(tChRz, -bankFly * 0.32, fl);
-      tHdRx = lerp(tHdRx, flHdRx, fl);
-      tHdRy = lerp(tHdRy, flHdRy, fl);
-      tHdRz = lerp(tHdRz, bankFly * 0.48, fl);
+        tRArmX = lerp(tRArmX, lerp(lerp(hvRArmX, crRArmX, mv), bsRArmX, bst), fl);
+        tRArmY = lerp(tRArmY, lerp(lerp(hvRArmY, crRArmY, mv), bsRArmY, bst), fl);
+        tRArmZ = lerp(tRArmZ, lerp(lerp(hvRArmZ, crRArmZ, mv), bsRArmZ, bst), fl);
+        tRElX = lerp(tRElX, lerp(lerp(hvRElX, crRElX, mv), bsRElX, bst), fl);
+        tRElY = lerp(tRElY, lerp(lerp(hvRElY, crRElY, mv), bsRElY, bst), fl);
+        tRHandY = lerp(tRHandY, lerp(lerp(hvRHandY, crRHandY, mv), bsRHandY, bst), fl);
+        tRHandZ = lerp(tRHandZ, lerp(lerp(hvRHandZ, crRHandZ, mv), bsRHandZ, bst), fl);
 
-      tRArmX = lerp(tRArmX, lerp(lerp(hvRArmX, crRArmX, mv), bsRArmX, bst), fl);
-      tRArmY = lerp(tRArmY, lerp(lerp(hvRArmY, crRArmY, mv), bsRArmY, bst), fl);
-      tRArmZ = lerp(tRArmZ, lerp(lerp(hvRArmZ, crRArmZ, mv), bsRArmZ, bst), fl);
-      tRElX = lerp(tRElX, lerp(lerp(hvRElX, crRElX, mv), bsRElX, bst), fl);
-      tRElY = lerp(tRElY, lerp(lerp(hvRElY, crRElY, mv), bsRElY, bst), fl);
-      tRHandY = lerp(tRHandY, lerp(lerp(hvRHandY, crRHandY, mv), bsRHandY, bst), fl);
-      tRHandZ = lerp(tRHandZ, lerp(lerp(hvRHandZ, crRHandZ, mv), bsRHandZ, bst), fl);
+        tLArmX = lerp(tLArmX, lerp(lerp(hvLArmX, crLArmX, mv), bsLArmX, bst), fl);
+        tLArmY = lerp(tLArmY, lerp(lerp(hvLArmY, crLArmY, mv), bsLArmY, bst), fl);
+        tLArmZ = lerp(tLArmZ, lerp(lerp(hvLArmZ, crLArmZ, mv), bsLArmZ, bst), fl);
+        tLElX = lerp(tLElX, lerp(lerp(hvLElX, crLElX, mv), bsLElX, bst), fl);
+        tLElY = lerp(tLElY, lerp(lerp(hvLElY, crLElY, mv), bsLElY, bst), fl);
+        tLHandY = lerp(tLHandY, lerp(lerp(hvLHandY, crLHandY, mv), bsLHandY, bst), fl);
+        tLHandZ = lerp(tLHandZ, lerp(lerp(hvLHandZ, crLHandZ, mv), bsLHandZ, bst), fl);
 
-      tLArmX = lerp(tLArmX, lerp(lerp(hvLArmX, crLArmX, mv), bsLArmX, bst), fl);
-      tLArmY = lerp(tLArmY, lerp(lerp(hvLArmY, crLArmY, mv), bsLArmY, bst), fl);
-      tLArmZ = lerp(tLArmZ, lerp(lerp(hvLArmZ, crLArmZ, mv), bsLArmZ, bst), fl);
-      tLElX = lerp(tLElX, lerp(lerp(hvLElX, crLElX, mv), bsLElX, bst), fl);
-      tLElY = lerp(tLElY, lerp(lerp(hvLElY, crLElY, mv), bsLElY, bst), fl);
-      tLHandY = lerp(tLHandY, lerp(lerp(hvLHandY, crLHandY, mv), bsLHandY, bst), fl);
-      tLHandZ = lerp(tLHandZ, lerp(lerp(hvLHandZ, crLHandZ, mv), bsLHandZ, bst), fl);
+        tRLegX = lerp(tRLegX, lerp(lerp(hvRLegX, crRLegX, mv), bsRLegX, effBst), fl);
+        tLLegX = lerp(tLLegX, lerp(lerp(hvLLegX, crLLegX, mv), bsLLegX, effBst), fl);
+        tRLegY = lerp(tRLegY, lerp(lerp(hvRLegY, crRLegY, mv), bsRLegY, effBst), fl);
+        tLLegY = lerp(tLLegY, lerp(lerp(hvLLegY, crLLegY, mv), bsLLegY, effBst), fl);
+        tRLegZ = lerp(tRLegZ, lerp(lerp(hvRLegZ, crRLegZ, mv), bsRLegZ, effBst), fl);
+        tLLegZ = lerp(tLLegZ, lerp(lerp(hvLLegZ, crLLegZ, mv), bsLLegZ, effBst), fl);
+        tRKnee = lerp(tRKnee, lerp(lerp(hvRKnee, crRKnee, mv), bsRKnee, effBst), fl);
+        tLKnee = lerp(tLKnee, lerp(lerp(hvLKnee, crLKnee, mv), bsLKnee, effBst), fl);
+        tRFoot = lerp(tRFoot, lerp(lerp(hvRFoot, crRFoot, mv), bsRFoot, effBst), fl);
+        tLFoot = lerp(tLFoot, lerp(lerp(hvLFoot, crLFoot, mv), bsLFoot, effBst), fl);
+      } else {
+        // 4.5A. Majestic Hovering Swordsman (vertical sine bob, proud upright chest, right knee tucked, toes pointed)
+        const fBob = Math.sin(t * 2.5);
+        const fBob2 = Math.cos(t * 1.85);
+        const hvHipY = fBob * 0.055 + climbTilt * 0.04;
+        const hvHipRx = 0.02 + climbTilt * 0.08;
+        const hvHipRy = 0.16 + fBob2 * 0.04;
+        const hvHipRz = fBob2 * 0.025;
+        const hvSpRx = 0.06 + climbTilt * 0.05;
+        const hvChRx = 0.08 + fBob * 0.02 + climbTilt * 0.05;
+        const hvChRy = -0.14 - fBob2 * 0.04;
+        const hvHdRx = -0.04 - climbTilt * 0.08;
+        const hvHdRy = 0.10;
 
-      tRLegX = lerp(tRLegX, lerp(lerp(hvRLegX, crRLegX, mv), bsRLegX, effBst), fl);
-      tLLegX = lerp(tLLegX, lerp(lerp(hvLLegX, crLLegX, mv), bsLLegX, effBst), fl);
-      tRLegY = lerp(tRLegY, lerp(lerp(hvRLegY, crRLegY, mv), bsRLegY, effBst), fl);
-      tLLegY = lerp(tLLegY, lerp(lerp(hvLLegY, crLLegY, mv), bsLLegY, effBst), fl);
-      tRLegZ = lerp(tRLegZ, lerp(lerp(hvRLegZ, crRLegZ, mv), bsRLegZ, effBst), fl);
-      tLLegZ = lerp(tLLegZ, lerp(lerp(hvLLegZ, crLLegZ, mv), bsLLegZ, effBst), fl);
-      tRKnee = lerp(tRKnee, lerp(lerp(hvRKnee, crRKnee, mv), bsRKnee, effBst), fl);
-      tLKnee = lerp(tLKnee, lerp(lerp(hvLKnee, crLKnee, mv), bsLKnee, effBst), fl);
-      tRFoot = lerp(tRFoot, lerp(lerp(hvRFoot, crRFoot, mv), bsRFoot, effBst), fl);
-      tLFoot = lerp(tLFoot, lerp(lerp(hvLFoot, crLFoot, mv), bsLFoot, effBst), fl);
+        const hvRArmX = lerp(0.04 + fBob * 0.04, -0.14 + fBob * 0.04, dw);
+        const hvRArmY = lerp(-0.14, -0.22, dw);
+        const hvRArmZ = lerp(-0.98 + fBob * 0.04, -0.94 + fBob * 0.04, dw);
+        const hvRElX = lerp(0.04, 0.08, dw);
+        const hvRElY = lerp(0.42 + fBob * 0.04, 0.36 + fBob * 0.04, dw);
+        const hvRHandY = lerp(-0.08, -0.14, dw);
+        const hvRHandZ = lerp(-0.08, -0.18, dw);
+
+        const hvLArmX = 0.06 - fBob * 0.04;
+        const hvLArmY = 0.16;
+        const hvLArmZ = 0.96 - fBob * 0.04;
+        const hvLElX = 0.04;
+        const hvLElY = -0.44 - fBob * 0.04;
+        const hvLHandY = 0.10;
+        const hvLHandZ = 0.12;
+
+        const hvRLegX = 0.44 + fBob * 0.03;
+        const hvLLegX = -0.14 - fBob * 0.02;
+        const hvRLegY = -0.10;
+        const hvLLegY = 0.08;
+        const hvRLegZ = 0.08;
+        const hvLLegZ = -0.07;
+        const hvRKnee = -0.68 - fBob * 0.03;
+        const hvLKnee = -0.18 + fBob * 0.02;
+        const hvRFoot = -0.45;
+        const hvLFoot = -0.45;
+
+        // 4.5B. Cruising (~42° forward aerodynamic lean, arched dorsal spine, head lifted, expressive roll banking)
+        const crFloat = Math.sin(t * 3.4) * 0.028;
+        const crHipY = 0.08 + crFloat;
+        const crHipRx = -0.72 + climbTilt * 0.20;
+        const crHipRy = 0.08;
+        const crHipRz = -bankFly * 0.95;
+        const crSpRx = 0.16 + climbTilt * 0.04;
+        const crChRx = 0.22 + climbTilt * 0.04;
+        const crChRy = -0.10;
+        const crHdRx = 0.42 - climbTilt * 0.12;
+        const crHdRy = clamp(smoothTurn * 0.09, -0.28, 0.28);
+
+        const crRArmX = lerp(-0.48 + crFloat * 1.1, -0.76 + crFloat * 1.1, dw);
+        const crRArmY = lerp(-0.18, -0.26, dw);
+        const crRArmZ = lerp(-0.88, -0.92, dw);
+        const crRElX = lerp(0.04, 0.06, dw);
+        const crRElY = lerp(0.32, 0.22, dw);
+        const crRHandY = lerp(-0.10, -0.16, dw);
+        const crRHandZ = lerp(-0.12, -0.24, dw);
+
+        const crLArmX = -0.46 - crFloat * 1.1;
+        const crLArmY = 0.18;
+        const crLArmZ = 0.86;
+        const crLElX = 0.04;
+        const crLElY = -0.34;
+        const crLHandY = 0.10;
+        const crLHandZ = 0.14;
+
+        const crRLegX = 0.16;
+        const crLLegX = -0.28;
+        const crRLegY = -0.06;
+        const crLLegY = 0.06;
+        const crRLegZ = 0.06;
+        const crLLegZ = -0.06;
+        const crRKnee = -0.52;
+        const crLKnee = -0.22;
+        const crRFoot = -0.52;
+        const crLFoot = -0.54;
+
+        // 4.5C. Sonic Boost (~68° horizontal anime super-soar, both arms swept cleanly back!)
+        const bstFlutter = Math.sin(t * 14.0) * 0.014;
+        const bsHipY = 0.16 + bstFlutter;
+        const bsHipRx = -1.14 + climbTilt * 0.26;
+        const bsHipRy = 0.02;
+        const bsHipRz = -bankFly * 1.15;
+        const bsSpRx = 0.22;
+        const bsChRx = 0.26;
+        const bsChRy = -0.04;
+        const bsHdRx = 0.56 - climbTilt * 0.14;
+        const bsHdRy = clamp(smoothTurn * 0.10, -0.30, 0.30);
+
+        const bsRArmX = lerp(-0.96, -1.04, dw);
+        const bsRArmY = lerp(-0.18, -0.22, dw);
+        const bsRArmZ = -1.04;
+        const bsRElX = 0.04;
+        const bsRElY = lerp(0.16, 0.14, dw);
+        const bsRHandY = lerp(-0.14, -0.18, dw);
+        const bsRHandZ = lerp(-0.16, -0.28, dw);
+
+        const bsLArmX = -0.96;
+        const bsLArmY = 0.18;
+        const bsLArmZ = 1.04;
+        const bsLElX = 0.04;
+        const bsLElY = -0.16;
+        const bsLHandY = 0.14;
+        const bsLHandZ = 0.18;
+
+        const bsRLegX = -0.12;
+        const bsLLegX = -0.32;
+        const bsRLegY = -0.04;
+        const bsLLegY = 0.04;
+        const bsRLegZ = 0.05;
+        const bsLLegZ = -0.05;
+        const bsRKnee = -0.34;
+        const bsLKnee = -0.16;
+        const bsRFoot = -0.58;
+        const bsLFoot = -0.60;
+
+        // Blend Hover -> Cruise by W.wFlyMove, then -> Sonic Boost by horizontal boost factor (keeps vertical rocket climbs upright!)
+        const effBst = bst * clamp(mv * 1.25, 0.22, 1.0);
+        const flHipY = lerp(lerp(hvHipY, crHipY, mv), bsHipY, effBst);
+        const flHipRx = lerp(lerp(hvHipRx, crHipRx, mv), bsHipRx, effBst);
+        const flHipRy = lerp(lerp(hvHipRy, crHipRy, mv), bsHipRy, effBst);
+        const flHipRz = lerp(lerp(hvHipRz, crHipRz, mv), bsHipRz, effBst);
+        const flSpRx = lerp(lerp(hvSpRx, crSpRx, mv), bsSpRx, effBst);
+        const flChRx = lerp(lerp(hvChRx, crChRx, mv), bsChRx, effBst);
+        const flChRy = lerp(lerp(hvChRy, crChRy, mv), bsChRy, effBst);
+        const flHdRx = lerp(lerp(hvHdRx, crHdRx, mv), bsHdRx, effBst);
+        const flHdRy = lerp(lerp(hvHdRy, crHdRy, mv), bsHdRy, effBst);
+
+        tHipY = lerp(tHipY, flHipY, fl);
+        tHipRx = lerp(tHipRx, flHipRx, fl);
+        tHipRy = lerp(tHipRy, flHipRy, fl);
+        tHipRz = lerp(tHipRz, flHipRz, fl);
+        tSpRx = lerp(tSpRx, flSpRx, fl);
+        tSpRz = lerp(tSpRz, -bankFly * 0.45, fl);
+        tChRx = lerp(tChRx, flChRx, fl);
+        tChRy = lerp(tChRy, flChRy, fl);
+        tChRz = lerp(tChRz, -bankFly * 0.32, fl);
+        tHdRx = lerp(tHdRx, flHdRx, fl);
+        tHdRy = lerp(tHdRy, flHdRy, fl);
+        tHdRz = lerp(tHdRz, bankFly * 0.48, fl);
+
+        tRArmX = lerp(tRArmX, lerp(lerp(hvRArmX, crRArmX, mv), bsRArmX, bst), fl);
+        tRArmY = lerp(tRArmY, lerp(lerp(hvRArmY, crRArmY, mv), bsRArmY, bst), fl);
+        tRArmZ = lerp(tRArmZ, lerp(lerp(hvRArmZ, crRArmZ, mv), bsRArmZ, bst), fl);
+        tRElX = lerp(tRElX, lerp(lerp(hvRElX, crRElX, mv), bsRElX, bst), fl);
+        tRElY = lerp(tRElY, lerp(lerp(hvRElY, crRElY, mv), bsRElY, bst), fl);
+        tRHandY = lerp(tRHandY, lerp(lerp(hvRHandY, crRHandY, mv), bsRHandY, bst), fl);
+        tRHandZ = lerp(tRHandZ, lerp(lerp(hvRHandZ, crRHandZ, mv), bsRHandZ, bst), fl);
+
+        tLArmX = lerp(tLArmX, lerp(lerp(hvLArmX, crLArmX, mv), bsLArmX, bst), fl);
+        tLArmY = lerp(tLArmY, lerp(lerp(hvLArmY, crLArmY, mv), bsLArmY, bst), fl);
+        tLArmZ = lerp(tLArmZ, lerp(lerp(hvLArmZ, crLArmZ, mv), bsLArmZ, bst), fl);
+        tLElX = lerp(tLElX, lerp(lerp(hvLElX, crLElX, mv), bsLElX, bst), fl);
+        tLElY = lerp(tLElY, lerp(lerp(hvLElY, crLElY, mv), bsLElY, bst), fl);
+        tLHandY = lerp(tLHandY, lerp(lerp(hvLHandY, crLHandY, mv), bsLHandY, bst), fl);
+        tLHandZ = lerp(tLHandZ, lerp(lerp(hvLHandZ, crLHandZ, mv), bsLHandZ, bst), fl);
+
+        tRLegX = lerp(tRLegX, lerp(lerp(hvRLegX, crRLegX, mv), bsRLegX, effBst), fl);
+        tLLegX = lerp(tLLegX, lerp(lerp(hvLLegX, crLLegX, mv), bsLLegX, effBst), fl);
+        tRLegY = lerp(tRLegY, lerp(lerp(hvRLegY, crRLegY, mv), bsRLegY, effBst), fl);
+        tLLegY = lerp(tLLegY, lerp(lerp(hvLLegY, crLLegY, mv), bsLLegY, effBst), fl);
+        tRLegZ = lerp(tRLegZ, lerp(lerp(hvRLegZ, crRLegZ, mv), bsRLegZ, effBst), fl);
+        tLLegZ = lerp(tLLegZ, lerp(lerp(hvLLegZ, crLLegZ, mv), bsLLegZ, effBst), fl);
+        tRKnee = lerp(tRKnee, lerp(lerp(hvRKnee, crRKnee, mv), bsRKnee, effBst), fl);
+        tLKnee = lerp(tLKnee, lerp(lerp(hvLKnee, crLKnee, mv), bsLKnee, effBst), fl);
+        tRFoot = lerp(tRFoot, lerp(lerp(hvRFoot, crRFoot, mv), bsRFoot, effBst), fl);
+        tLFoot = lerp(tLFoot, lerp(lerp(hvLFoot, crLFoot, mv), bsLFoot, effBst), fl);
+      }
     }
 
-    // Layer 4.6: Iconic Genshin Wind Glider Pose (arms gripping handles, smooth turn banking, trailing legs!)
+    // Layer 4.6: Wind Glider Pose (Kaito) OR Sleek Calm Wingless Glide Levitation Pose (Gojo, Sukuna, Shanks)
     if (W.wGlide > 0.001) {
       const gl = clamp(W.wGlide, 0, 1);
-      const bankGlide = clamp(turnRateSm * 0.115, -0.34, 0.34);
-      const gSway = Math.sin(t * 3.2) * 0.035;
-      const climbPitch = clamp(((P.vy || 0) + 2.15) * 0.022, -0.10, 0.16);
+      if (isWingless) {
+        const bankGlide = clamp(turnRateSm * 0.125, -0.34, 0.34);
+        const gSway = Math.sin(t * 2.6) * 0.045;
+        const glMove = clamp(sp / GLIDE_SPEED, 0, 1);
+        const climbPitch = clamp(((P.vy || 0) + 1.45) * 0.020, -0.08, 0.14);
 
-      tHipY = lerp(tHipY, 0.06 + gSway * 0.6, gl);
-      tHipRx = lerp(tHipRx, -0.18 + climbPitch, gl);
-      tHipRy = lerp(tHipRy, 0.04, gl);
-      tHipRz = lerp(tHipRz, -bankGlide * 0.95, gl);
-      tSpRx = lerp(tSpRx, 0.06, gl);
-      tSpRz = lerp(tSpRz, -bankGlide * 0.55, gl);
-      tChRx = lerp(tChRx, 0.10, gl);
-      tChRy = lerp(tChRy, -0.04, gl);
-      tChRz = lerp(tChRz, -bankGlide * 0.36, gl);
-      tHdRx = lerp(tHdRx, 0.10 - climbPitch * 0.5, gl);
-      tHdRy = lerp(tHdRy, clamp(turnRateSm * 0.10, -0.28, 0.28), gl);
-      tHdRz = lerp(tHdRz, bankGlide * 0.65, gl);
+        tHipY = lerp(tHipY, 0.06 + gSway, gl);
+        tHipRx = lerp(tHipRx, -0.06 - glMove * 0.20 + climbPitch, gl);
+        tHipRy = lerp(tHipRy, 0.12, gl);
+        tHipRz = lerp(tHipRz, -bankGlide * 0.95, gl);
+        tSpRx = lerp(tSpRx, 0.06 + glMove * 0.05, gl);
+        tSpRz = lerp(tSpRz, -bankGlide * 0.52, gl);
+        tChRx = lerp(tChRx, 0.08 + glMove * 0.06, gl);
+        tChRy = lerp(tChRy, -0.10, gl);
+        tChRz = lerp(tChRz, -bankGlide * 0.36, gl);
+        tHdRx = lerp(tHdRx, 0.02 + glMove * 0.12 - climbPitch * 0.45, gl);
+        tHdRy = lerp(tHdRy, clamp(turnRateSm * 0.10, -0.28, 0.28), gl);
+        tHdRz = lerp(tHdRz, bankGlide * 0.65, gl);
 
-      // Arms raised cleanly gripping the Wind Glider handles
-      tRArmX = lerp(tRArmX, 2.25 + gSway * 0.4, gl);
-      tRArmY = lerp(tRArmY, -0.18, gl);
-      tRArmZ = lerp(tRArmZ, -0.38, gl);
-      tRElX = lerp(tRElX, 0.06, gl);
-      tRElY = lerp(tRElY, 0.42, gl);
-      tRHandY = lerp(tRHandY, -0.08, gl);
-      tRHandZ = lerp(tRHandZ, -0.12, gl);
+        // Gentle poised arms at sides (NEVER spread overhead gripping glider handles!)
+        tRArmX = lerp(tRArmX, lerp(0.08, -0.22, glMove) + gSway * 0.4, gl);
+        tRArmY = lerp(tRArmY, -0.12, gl);
+        tRArmZ = lerp(tRArmZ, -1.08, gl);
+        tRElX = lerp(tRElX, 0.04, gl);
+        tRElY = lerp(tRElY, 0.40, gl);
+        tRHandY = lerp(tRHandY, -0.06, gl);
+        tRHandZ = lerp(tRHandZ, -0.06, gl);
 
-      tLArmX = lerp(tLArmX, 2.25 - gSway * 0.4, gl);
-      tLArmY = lerp(tLArmY, 0.18, gl);
-      tLArmZ = lerp(tLArmZ, 0.38, gl);
-      tLElX = lerp(tLElX, 0.06, gl);
-      tLElY = lerp(tLElY, -0.42, gl);
-      tLHandY = lerp(tLHandY, 0.08, gl);
-      tLHandZ = lerp(tLHandZ, 0.12, gl);
+        tLArmX = lerp(tLArmX, lerp(0.06, -0.20, glMove) - gSway * 0.4, gl);
+        tLArmY = lerp(tLArmY, 0.12, gl);
+        tLArmZ = lerp(tLArmZ, 1.06, gl);
+        tLElX = lerp(tLElX, 0.04, gl);
+        tLElY = lerp(tLElY, -0.42, gl);
+        tLHandY = lerp(tLHandY, 0.06, gl);
+        tLHandZ = lerp(tLHandZ, 0.06, gl);
 
-      // Legs gently trailing backward with graceful anime knee tuck
-      tRLegX = lerp(tRLegX, -0.34 + gSway, gl);
-      tLLegX = lerp(tLLegX, -0.20 - gSway, gl);
-      tRLegY = lerp(tRLegY, -0.04, gl);
-      tLLegY = lerp(tLLegY, 0.04, gl);
-      tRLegZ = lerp(tRLegZ, 0.05, gl);
-      tLLegZ = lerp(tLLegZ, -0.05, gl);
-      tRKnee = lerp(tRKnee, -0.52, gl);
-      tLKnee = lerp(tLKnee, -0.36, gl);
-      tRFoot = lerp(tRFoot, -0.42, gl);
-      tLFoot = lerp(tLFoot, -0.42, gl);
+        // Naturally staggered mid-air levitation legs
+        tRLegX = lerp(tRLegX, 0.34 - glMove * 0.12 + gSway * 0.5, gl);
+        tLLegX = lerp(tLLegX, -0.16 - glMove * 0.10 - gSway * 0.5, gl);
+        tRLegY = lerp(tRLegY, -0.08, gl);
+        tLLegY = lerp(tLLegY, 0.08, gl);
+        tRLegZ = lerp(tRLegZ, 0.07, gl);
+        tLLegZ = lerp(tLLegZ, -0.07, gl);
+        tRKnee = lerp(tRKnee, -0.56, gl);
+        tLKnee = lerp(tLKnee, -0.20, gl);
+        tRFoot = lerp(tRFoot, -0.44, gl);
+        tLFoot = lerp(tLFoot, -0.44, gl);
+      } else {
+        const bankGlide = clamp(turnRateSm * 0.115, -0.34, 0.34);
+        const gSway = Math.sin(t * 3.2) * 0.035;
+        const climbPitch = clamp(((P.vy || 0) + 2.15) * 0.022, -0.10, 0.16);
+
+        tHipY = lerp(tHipY, 0.06 + gSway * 0.6, gl);
+        tHipRx = lerp(tHipRx, -0.18 + climbPitch, gl);
+        tHipRy = lerp(tHipRy, 0.04, gl);
+        tHipRz = lerp(tHipRz, -bankGlide * 0.95, gl);
+        tSpRx = lerp(tSpRx, 0.06, gl);
+        tSpRz = lerp(tSpRz, -bankGlide * 0.55, gl);
+        tChRx = lerp(tChRx, 0.10, gl);
+        tChRy = lerp(tChRy, -0.04, gl);
+        tChRz = lerp(tChRz, -bankGlide * 0.36, gl);
+        tHdRx = lerp(tHdRx, 0.10 - climbPitch * 0.5, gl);
+        tHdRy = lerp(tHdRy, clamp(turnRateSm * 0.10, -0.28, 0.28), gl);
+        tHdRz = lerp(tHdRz, bankGlide * 0.65, gl);
+
+        // Arms raised cleanly gripping the Wind Glider handles
+        tRArmX = lerp(tRArmX, 2.25 + gSway * 0.4, gl);
+        tRArmY = lerp(tRArmY, -0.18, gl);
+        tRArmZ = lerp(tRArmZ, -0.38, gl);
+        tRElX = lerp(tRElX, 0.06, gl);
+        tRElY = lerp(tRElY, 0.42, gl);
+        tRHandY = lerp(tRHandY, -0.08, gl);
+        tRHandZ = lerp(tRHandZ, -0.12, gl);
+
+        tLArmX = lerp(tLArmX, 2.25 - gSway * 0.4, gl);
+        tLArmY = lerp(tLArmY, 0.18, gl);
+        tLArmZ = lerp(tLArmZ, 0.38, gl);
+        tLElX = lerp(tLElX, 0.06, gl);
+        tLElY = lerp(tLElY, -0.42, gl);
+        tLHandY = lerp(tLHandY, 0.08, gl);
+        tLHandZ = lerp(tLHandZ, 0.12, gl);
+
+        // Legs gently trailing backward with graceful anime knee tuck
+        tRLegX = lerp(tRLegX, -0.34 + gSway, gl);
+        tLLegX = lerp(tLLegX, -0.20 - gSway, gl);
+        tRLegY = lerp(tRLegY, -0.04, gl);
+        tLLegY = lerp(tLLegY, 0.04, gl);
+        tRLegZ = lerp(tRLegZ, 0.05, gl);
+        tLLegZ = lerp(tLLegZ, -0.05, gl);
+        tRKnee = lerp(tRKnee, -0.52, gl);
+        tLKnee = lerp(tLKnee, -0.36, gl);
+        tRFoot = lerp(tRFoot, -0.42, gl);
+        tLFoot = lerp(tLFoot, -0.42, gl);
+      }
     }
 
     // Layer 4.7: Blazing Genshin Plunge Attack Pose (sleek downward katana-first dive!)
@@ -4136,6 +5471,7 @@ export function createLocomotionController(ctx) {
           const dRArmZ = lerp(lerp(-1.18, -0.84, pPull), -0.62, pSweep);
           const dRElX = lerp(0.08, 0.10, pPull * (1 - pSweep));
           const dRElY = lerp(lerp(1.18, 0.86, pPull), 0.42, pSweep);
+          const dRHandX = lerp(lerp(0.26, -0.08, pPull), -0.22, pSweep);
           const dRHandY = lerp(lerp(0.16, -0.06, pPull), -0.16, pSweep);
           const dRHandZ = lerp(lerp(-0.18, -0.32, pPull), -0.36, pSweep);
 
@@ -4144,6 +5480,7 @@ export function createLocomotionController(ctx) {
           const dLArmZ = lerp(1.18, 1.12, pLRel);
           const dLElX = 0.02;
           const dLElY = lerp(-0.68, -0.54, pLRel);
+          const dLHandX = lerp(-0.18, 0.06, pLRel);
           const dLHandY = 0.10;
           const dLHandZ = 0.14;
 
@@ -4154,6 +5491,7 @@ export function createLocomotionController(ctx) {
           tRArmZ = lerp(tRArmZ, dRArmZ, env);
           tRElX = lerp(tRElX, dRElX, env);
           tRElY = lerp(tRElY, dRElY, env);
+          tRHandX = lerp(tRHandX, dRHandX, env);
           tRHandY = lerp(tRHandY, dRHandY, env);
           tRHandZ = lerp(tRHandZ, dRHandZ, env);
           tLArmX = lerp(tLArmX, dLArmX, env);
@@ -4161,6 +5499,7 @@ export function createLocomotionController(ctx) {
           tLArmZ = lerp(tLArmZ, dLArmZ, env);
           tLElX = lerp(tLElX, dLElX, env);
           tLElY = lerp(tLElY, dLElY, env);
+          tLHandX = lerp(tLHandX, dLHandX, env);
           tLHandY = lerp(tLHandY, dLHandY, env);
           tLHandZ = lerp(tLHandZ, dLHandZ, env);
         }
@@ -4185,6 +5524,7 @@ export function createLocomotionController(ctx) {
           const sRArmZ = lerp(lerp(lerp(-0.56, -0.52, pApproach), -0.84, pAlign), -1.16, pPush);
           const sRElX = lerp(0.06, 0.09, pAlign * (1 - pPush * 0.2));
           const sRElY = lerp(lerp(lerp(0.32, 0.48, pApproach), 0.90, pAlign), 1.20, pPush);
+          const sRHandX = lerp(lerp(lerp(-0.28 - 0.34 * pFlick, 0.34, pApproach), 0.28, pAlign), 0.16, pPush);
           const sRHandY = lerp(lerp(lerp(-0.18, -0.10, pApproach), 0.08, pAlign), 0.16, pPush);
           const sRHandZ = lerp(lerp(lerp(-0.26 - 0.34 * pFlick, -0.18, pApproach), -0.14, pAlign), -0.16, pPush);
 
@@ -4193,6 +5533,7 @@ export function createLocomotionController(ctx) {
           const sLArmZ = 1.10;
           const sLElX = 0.02;
           const sLElY = -0.64;
+          const sLHandX = -0.20;
           const sLHandY = 0.12;
           const sLHandZ = 0.16;
 
@@ -4203,6 +5544,7 @@ export function createLocomotionController(ctx) {
           tRArmZ = lerp(tRArmZ, sRArmZ, env);
           tRElX = lerp(tRElX, sRElX, env);
           tRElY = lerp(tRElY, sRElY, env);
+          tRHandX = lerp(tRHandX, sRHandX, env);
           tRHandY = lerp(tRHandY, sRHandY, env);
           tRHandZ = lerp(tRHandZ, sRHandZ, env);
           tLArmX = lerp(tLArmX, sLArmX, env);
@@ -4210,6 +5552,7 @@ export function createLocomotionController(ctx) {
           tLArmZ = lerp(tLArmZ, sLArmZ, env);
           tLElX = lerp(tLElX, sLElX, env);
           tLElY = lerp(tLElY, sLElY, env);
+          tLHandX = lerp(tLHandX, sLHandX, env);
           tLHandY = lerp(tLHandY, sLHandY, env);
           tLHandZ = lerp(tLHandZ, sLHandZ, env);
         }
@@ -4218,13 +5561,33 @@ export function createLocomotionController(ctx) {
 
     // Layer 4.9: Postures (Sit / Crawl / Lie / Sleep) & Emotes (Dance / Wave / Bow / Cheer / Meditate)
     if (activeActionMode) {
+      if (lastActionMode && lastActionMode !== activeActionMode && P.postureW > 0.04) {
+        prevActionMode = lastActionMode;
+        prevActionT = lastActionT;
+        prevActionCrawlSpeed = lastActionCrawlSpeed;
+        actionCrossfadeT = 0;
+        lastActionT = P.emote ? P.emoteT : 0;
+      } else {
+        lastActionT = P.emote ? P.emoteT : (lastActionT + dt);
+      }
       lastActionMode = activeActionMode;
-      lastActionT = P.emote ? P.emoteT : (lastActionT + dt);
       lastActionCrawlSpeed = P.posture === 'crawl' ? sp : 0;
     } else if (P.postureW <= 0.002) {
       lastActionMode = null;
       lastActionT = 0;
       lastActionCrawlSpeed = 0;
+      prevActionMode = null;
+      actionCrossfadeT = 1.0;
+    }
+    if (actionCrossfadeT < 1.0) {
+      if (dt > 0) {
+        actionCrossfadeT = clamp(actionCrossfadeT + dt / ACTION_CROSSFADE_DUR, 0, 1);
+      } else {
+        actionCrossfadeT = 1.0;
+      }
+      if (actionCrossfadeT >= 1.0) {
+        prevActionMode = null;
+      }
     }
 
     let actionShR = null;
@@ -4246,6 +5609,35 @@ export function createLocomotionController(ctx) {
 
       const sampled = sampleKaitoActionPose(lastActionMode, lastActionT, P.crawlPh || 0, lastActionCrawlSpeed, _actionPose);
       if (sampled) {
+        // Silky direct posture-to-posture crossfade (e.g. sit -> lie -> sleep -> crawl with zero target snap!)
+        if (prevActionMode && actionCrossfadeT < 0.999) {
+          for (let i = 0; i < AP_KEYS.length; i++) {
+            const k = AP_KEYS[i];
+            _prevActionPose[k] = AP_DEFAULTS[k];
+          }
+          _prevActionPose._fistL = 0.16;
+          _prevActionPose._fistR = 0.16;
+          _prevActionPose._camLookH = 1.22;
+          if (!_prevActionPose._expr) _prevActionPose._expr = { blink: 0, joy: 0, angry: 0 };
+          _prevActionPose._expr.blink = 0;
+          _prevActionPose._expr.joy = 0;
+          _prevActionPose._expr.angry = 0;
+          if (sampleKaitoActionPose(prevActionMode, prevActionT, P.crawlPh || 0, prevActionCrawlSpeed, _prevActionPose)) {
+            const cf = smoothstep(0, 1, actionCrossfadeT);
+            for (let i = 0; i < AP_KEYS.length; i++) {
+              const k = AP_KEYS[i];
+              if (Number.isFinite(_prevActionPose[k]) && Number.isFinite(_actionPose[k])) {
+                _actionPose[k] = lerp(_prevActionPose[k], _actionPose[k], cf);
+              }
+            }
+            _actionPose._fistL = lerp(_prevActionPose._fistL, _actionPose._fistL, cf);
+            _actionPose._fistR = lerp(_prevActionPose._fistR, _actionPose._fistR, cf);
+            _actionPose._camLookH = lerp(_prevActionPose._camLookH, _actionPose._camLookH, cf);
+            _actionPose._expr.blink = lerp(_prevActionPose._expr.blink, _actionPose._expr.blink, cf);
+            _actionPose._expr.joy = lerp(_prevActionPose._expr.joy, _actionPose._expr.joy, cf);
+            _actionPose._expr.angry = lerp(_prevActionPose._expr.angry, _actionPose._expr.angry, cf);
+          }
+        }
         // Auto-finish one-shot emotes (wave, bow, cheer) cleanly once their _duration elapses
         if (P.emote && Number.isFinite(_actionPose._duration) && _actionPose._duration > 0 && P.emoteT >= _actionPose._duration) {
           P.emote = null;
@@ -4274,6 +5666,7 @@ export function createLocomotionController(ctx) {
           if (Number.isFinite(_actionPose.rArmZ)) tRArmZ = lerp(tRArmZ, _actionPose.rArmZ, pw);
           if (Number.isFinite(_actionPose.rElX)) tRElX = lerp(tRElX, _actionPose.rElX, pw);
           if (Number.isFinite(_actionPose.rElY)) tRElY = lerp(tRElY, _actionPose.rElY, pw);
+          if (Number.isFinite(_actionPose.rHandX)) tRHandX = lerp(tRHandX, _actionPose.rHandX, pw);
           if (Number.isFinite(_actionPose.rHandY)) tRHandY = lerp(tRHandY, _actionPose.rHandY, pw);
           if (Number.isFinite(_actionPose.rHandZ)) tRHandZ = lerp(tRHandZ, _actionPose.rHandZ, pw);
           if (Number.isFinite(_actionPose.lArmX)) tLArmX = lerp(tLArmX, _actionPose.lArmX, pw);
@@ -4281,6 +5674,7 @@ export function createLocomotionController(ctx) {
           if (Number.isFinite(_actionPose.lArmZ)) tLArmZ = lerp(tLArmZ, _actionPose.lArmZ, pw);
           if (Number.isFinite(_actionPose.lElX)) tLElX = lerp(tLElX, _actionPose.lElX, pw);
           if (Number.isFinite(_actionPose.lElY)) tLElY = lerp(tLElY, _actionPose.lElY, pw);
+          if (Number.isFinite(_actionPose.lHandX)) tLHandX = lerp(tLHandX, _actionPose.lHandX, pw);
           if (Number.isFinite(_actionPose.lHandY)) tLHandY = lerp(tLHandY, _actionPose.lHandY, pw);
           if (Number.isFinite(_actionPose.lHandZ)) tLHandZ = lerp(tLHandZ, _actionPose.lHandZ, pw);
           if (Number.isFinite(_actionPose.rLegX)) tRLegX = lerp(tRLegX, _actionPose.rLegX, pw);
@@ -4317,6 +5711,181 @@ export function createLocomotionController(ctx) {
       actionCamLookH = targetActCamH;
     }
 
+    // Layer 4.95: Smooth Upper-Body P.holdPose Object Hold / Carry Blending (BOTH VRM & Procedural Kaito!)
+    // Yields cleanly during attack/skill/flight/glide/plunge/swim/dash/climb/postures while preserving full walk/run leg cycles!
+    let holdShR = null;
+    let holdShL = null;
+    let holdWActive = 0;
+    const hp = P.holdPose;
+    if (hp && hp.active && Number.isFinite(hp.blend) && hp.blend > 0.001 && !P.dead && !P.climbing) {
+      const combatMask = Math.max(W.wAtk, W.wSpin, W.wWave, W.wUlt, W.wSkyUlt, W.wExSkill, W.wHeroSkill);
+      const swordMask = (swordState === 'drawing' || swordState === 'sheathing') ? 0.15 : 1.0;
+      const hpOverride = clamp(
+        (1 - W.wSwim) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge) *
+        (1 - W.wDash) * (1 - W.wPosture) * (1 - combatMask) * swordMask,
+        0, 1
+      );
+      const hpW = clamp(hp.blend, 0, 1) * hpOverride;
+      if (hpW > 0.001) {
+        holdWActive = hpW;
+        const kind = typeof hp.kind === 'string' ? hp.kind : 'grip';
+        const handSide = hp.hand === 'both' ? 'both' : (hp.hand === 'left' ? 'left' : 'right');
+        const swayX = Number.isFinite(hp.swayX) ? clamp(hp.swayX, -0.35, 0.35) : 0;
+        const swayZ = Number.isFinite(hp.swayZ) ? clamp(hp.swayZ, -0.35, 0.35) : 0;
+        const useU = Number.isFinite(hp.useT) ? clamp(hp.useT, 0, 1) : 0;
+        const sipW = smootherstep(0, 1, useU);
+        const holdBreath = br * 0.018 * idleW;
+        const walkBob = Math.sin(P.runPh * 2.0) * (wkW * 0.028 + rsW * 0.048);
+
+        if (kind === 'carry' || kind === 'orb' || handSide === 'both') {
+          if (kind === 'orb') {
+            // Symmetrical cupped-palm chest presentation for Aether Crystal Orb / energy sphere
+            const hArmX = 0.66 + holdBreath * 0.9 + walkBob * 0.4 + swayZ * 0.20 + sipW * 0.18;
+            const hArmY = 0.46;
+            const hArmZ = -1.02;
+            const hElX = 0.14;
+            const hElY = 1.12 - sipW * 0.14;
+            const hHandX = 0.38;
+            const hHandY = 0.24;
+            const hHandZ = -0.22;
+
+            tRArmX = lerp(tRArmX, hArmX, hpW);
+            tRArmY = lerp(tRArmY, hArmY + swayX * 0.16, hpW);
+            tRArmZ = lerp(tRArmZ, hArmZ, hpW);
+            tRElX = lerp(tRElX, hElX, hpW);
+            tRElY = lerp(tRElY, hElY, hpW);
+            tRHandX = lerp(tRHandX, hHandX, hpW);
+            tRHandY = lerp(tRHandY, hHandY, hpW);
+            tRHandZ = lerp(tRHandZ, hHandZ, hpW);
+
+            tLArmX = lerp(tLArmX, hArmX, hpW);
+            tLArmY = lerp(tLArmY, -hArmY + swayX * 0.16, hpW);
+            tLArmZ = lerp(tLArmZ, -hArmZ, hpW);
+            tLElX = lerp(tLElX, hElX, hpW);
+            tLElY = lerp(tLElY, -hElY, hpW);
+            tLHandX = lerp(tLHandX, hHandX, hpW);
+            tLHandY = lerp(tLHandY, -hHandY, hpW);
+            tLHandZ = lerp(tLHandZ, -hHandZ, hpW);
+
+            holdShR = -0.02;
+            holdShL = 0.02;
+            tHdRx = lerp(tHdRx, 0.14 - sipW * 0.08, hpW * 0.55);
+          } else {
+            // Natural 2-handed chest-waist crate/barrel cradle with weight counter-lean & walk/run bounce inertia
+            const hArmX = 0.56 + holdBreath * 0.6 + walkBob * 0.65 + swayZ * 0.28 + sipW * 0.14;
+            const hArmY = 0.34;
+            const hArmZ = -1.06;
+            const hElX = 0.12;
+            const hElY = 1.04 + walkBob * 0.40 + sipW * 0.12;
+            const hHandX = 0.26 - swayZ * 0.14;
+            const hHandY = 0.16;
+            const hHandZ = -0.14;
+
+            tHipY -= 0.022 * hpW;
+            tSpRx += (0.055 - rsW * 0.035) * hpW;
+            tChRx += 0.045 * hpW;
+            tChRy = lerp(tChRy, swayX * 0.18, hpW * 0.65);
+
+            tRArmX = lerp(tRArmX, hArmX, hpW);
+            tRArmY = lerp(tRArmY, hArmY + swayX * 0.22, hpW);
+            tRArmZ = lerp(tRArmZ, hArmZ, hpW);
+            tRElX = lerp(tRElX, hElX, hpW);
+            tRElY = lerp(tRElY, hElY, hpW);
+            tRHandX = lerp(tRHandX, hHandX, hpW);
+            tRHandY = lerp(tRHandY, hHandY, hpW);
+            tRHandZ = lerp(tRHandZ, hHandZ, hpW);
+
+            tLArmX = lerp(tLArmX, hArmX, hpW);
+            tLArmY = lerp(tLArmY, -hArmY + swayX * 0.22, hpW);
+            tLArmZ = lerp(tLArmZ, -hArmZ, hpW);
+            tLElX = lerp(tLElX, hElX, hpW);
+            tLElY = lerp(tLElY, -hElY, hpW);
+            tLHandX = lerp(tLHandX, hHandX, hpW);
+            tLHandY = lerp(tLHandY, -hHandY, hpW);
+            tLHandZ = lerp(tLHandZ, -hHandZ, hpW);
+
+            holdShR = -0.06;
+            holdShL = 0.06;
+          }
+        } else {
+          // 1-Handed hold pose (defaults to right arm; mirrors cleanly if hand === 'left')
+          let hArmX, hArmY, hArmZ, hElX, hElY, hHandX, hHandY, hHandZ, hShZ;
+          if (kind === 'lantern') {
+            // Softly raised forward-up lantern hold with gentle pendulum wrist counter-tilt
+            hArmX = 0.78 + holdBreath + walkBob * 0.50 + swayZ * 0.25 + sipW * 0.24;
+            hArmY = -0.10 + swayX * 0.18;
+            hArmZ = -1.04;
+            hElX = 0.06;
+            hElY = 0.78 + swayZ * 0.15 - sipW * 0.14;
+            hHandX = -0.16 - swayZ * 0.35;
+            hHandY = -0.06 + swayX * 0.28;
+            hHandZ = -0.18 - walkBob * 0.65 - swayZ * 0.25;
+            hShZ = 0.02;
+            if (sipW > 0.01) tHdRx = lerp(tHdRx, -0.06, hpW * sipW * 0.50);
+          } else if (kind === 'sip') {
+            // Graceful coffee cup / croissant hold -> smooth elbow bend toward mouth during useT with subtle head nod
+            hArmX = lerp(0.42 + holdBreath + walkBob * 0.40, 0.78, sipW);
+            hArmY = lerp(0.18 + swayX * 0.12, 0.54, sipW);
+            hArmZ = lerp(-1.12, -0.96, sipW);
+            hElX = lerp(0.08, 0.14, sipW);
+            hElY = lerp(0.96 + walkBob * 0.25, 1.54, sipW);
+            hHandX = lerp(0.12 - swayZ * 0.12, 0.32, sipW);
+            hHandY = lerp(0.14, 0.24, sipW);
+            hHandZ = lerp(-0.10, -0.24, sipW);
+            hShZ = lerp(-0.02, 0.03, sipW);
+            if (sipW > 0.005) {
+              tHdRx = lerp(tHdRx, 0.12, hpW * sipW * 0.75);
+              tHdRy = lerp(tHdRy, handSide === 'left' ? 0.08 : -0.08, hpW * sipW * 0.55);
+            }
+          } else if (kind === 'umbrella') {
+            // Poised upright shoulder-side Wagasa umbrella hold
+            hArmX = 0.32 + holdBreath * 0.6 + swayZ * 0.18;
+            hArmY = -0.18 + swayX * 0.14;
+            hArmZ = -0.96;
+            hElX = 0.10;
+            hElY = 1.38 + walkBob * 0.35;
+            hHandX = 0.18 - swayZ * 0.22 + sipW * 0.32;
+            hHandY = -0.10 + swayX * 0.20;
+            hHandZ = -0.14;
+            hShZ = 0.04;
+          } else {
+            // Balanced 'grip' sword/bokken/torch adventurer guard
+            hArmX = 0.50 + holdBreath + walkBob * 0.45 + swayZ * 0.20 + sipW * 0.32;
+            hArmY = -0.14 + swayX * 0.16;
+            hArmZ = -1.06;
+            hElX = 0.08;
+            hElY = 0.74 + walkBob * 0.25 - sipW * 0.18;
+            hHandX = -0.12 - swayZ * 0.18;
+            hHandY = -0.12;
+            hHandZ = -0.20 - sipW * 0.16;
+            hShZ = -0.01;
+          }
+
+          if (handSide === 'left') {
+            tLArmX = lerp(tLArmX, hArmX, hpW);
+            tLArmY = lerp(tLArmY, -hArmY, hpW);
+            tLArmZ = lerp(tLArmZ, -hArmZ, hpW);
+            tLElX = lerp(tLElX, hElX, hpW);
+            tLElY = lerp(tLElY, -hElY, hpW);
+            tLHandX = lerp(tLHandX, hHandX, hpW);
+            tLHandY = lerp(tLHandY, -hHandY, hpW);
+            tLHandZ = lerp(tLHandZ, -hHandZ, hpW);
+            holdShL = -hShZ;
+          } else {
+            tRArmX = lerp(tRArmX, hArmX, hpW);
+            tRArmY = lerp(tRArmY, hArmY, hpW);
+            tRArmZ = lerp(tRArmZ, hArmZ, hpW);
+            tRElX = lerp(tRElX, hElX, hpW);
+            tRElY = lerp(tRElY, hElY, hpW);
+            tRHandX = lerp(tRHandX, hHandX, hpW);
+            tRHandY = lerp(tRHandY, hHandY, hpW);
+            tRHandZ = lerp(tRHandZ, hHandZ, hpW);
+            holdShR = hShZ;
+          }
+        }
+      }
+    }
+
     // Layer 5A: 3-Hit Anime Sword Combo OR 4-Hit Unarmed Martial Punch Combo (when sword is sheathed!)
     const atkP = P.atk > 0 ? clamp(1 - P.atk / Math.max(0.05, P.atkDur || (P.unarmedAtk ? 0.34 : 0.42)), 0, 1) : 1;
     if (P.atk > 0) {
@@ -4330,6 +5899,8 @@ export function createLocomotionController(ctx) {
       lastAtkCurve = damp(lastAtkCurve, 0, 8.5, dt);
     }
 
+    let punchShR = null;
+    let punchShL = null;
     if (W.wAtk > 0.001) {
       const ak = W.wAtk;
       if (lastAtkUnarmed && typeof sampleUnarmedPunchPose === 'function') {
@@ -4347,7 +5918,9 @@ export function createLocomotionController(ctx) {
         sampleUnarmedPunchPose(lastCombo, clamp(lastAtkP, 0, 1), _punchPose);
 
         const pHipScale = ak * (1 - W.wSwim) * (1 - W.wFly * 0.65);
-        const pLegScale = ak * (1 - W.wSwim) * (1 - W.wFly);
+        const pLegScale = ak * (1 - W.wSwim) * (1 - W.wFly) * (1 - W.wAir * 0.85);
+        if (Number.isFinite(_punchPose.rShZ)) punchShR = _punchPose.rShZ;
+        if (Number.isFinite(_punchPose.lShZ)) punchShL = _punchPose.lShZ;
         if (Number.isFinite(_punchPose.hipY)) tHipY = lerp(tHipY, _punchPose.hipY, pHipScale);
         if (Number.isFinite(_punchPose.hipRx)) tHipRx = lerp(tHipRx, _punchPose.hipRx, pHipScale);
         if (Number.isFinite(_punchPose.hipRy)) tHipRy = lerp(tHipRy, _punchPose.hipRy, ak);
@@ -4365,6 +5938,7 @@ export function createLocomotionController(ctx) {
         if (Number.isFinite(_punchPose.rArmZ)) tRArmZ = lerp(tRArmZ, _punchPose.rArmZ, ak);
         if (Number.isFinite(_punchPose.rElX)) tRElX = lerp(tRElX, _punchPose.rElX, ak);
         if (Number.isFinite(_punchPose.rElY)) tRElY = lerp(tRElY, _punchPose.rElY, ak);
+        if (Number.isFinite(_punchPose.rHandX)) tRHandX = lerp(tRHandX, _punchPose.rHandX, ak);
         if (Number.isFinite(_punchPose.rHandY)) tRHandY = lerp(tRHandY, _punchPose.rHandY, ak);
         if (Number.isFinite(_punchPose.rHandZ)) tRHandZ = lerp(tRHandZ, _punchPose.rHandZ, ak);
         if (Number.isFinite(_punchPose.lArmX)) tLArmX = lerp(tLArmX, _punchPose.lArmX, ak);
@@ -4372,6 +5946,7 @@ export function createLocomotionController(ctx) {
         if (Number.isFinite(_punchPose.lArmZ)) tLArmZ = lerp(tLArmZ, _punchPose.lArmZ, ak);
         if (Number.isFinite(_punchPose.lElX)) tLElX = lerp(tLElX, _punchPose.lElX, ak);
         if (Number.isFinite(_punchPose.lElY)) tLElY = lerp(tLElY, _punchPose.lElY, ak);
+        if (Number.isFinite(_punchPose.lHandX)) tLHandX = lerp(tLHandX, _punchPose.lHandX, ak);
         if (Number.isFinite(_punchPose.lHandY)) tLHandY = lerp(tLHandY, _punchPose.lHandY, ak);
         if (Number.isFinite(_punchPose.lHandZ)) tLHandZ = lerp(tLHandZ, _punchPose.lHandZ, ak);
         if (Number.isFinite(_punchPose.rLegX)) tRLegX = lerp(tRLegX, _punchPose.rLegX, pLegScale);
@@ -4791,6 +6366,7 @@ export function createLocomotionController(ctx) {
       if (Number.isFinite(_exSkillPose.rArmZ)) tRArmZ = lerp(tRArmZ, _exSkillPose.rArmZ, ek);
       if (Number.isFinite(_exSkillPose.rElX)) tRElX = lerp(tRElX, _exSkillPose.rElX, ek);
       if (Number.isFinite(_exSkillPose.rElY)) tRElY = lerp(tRElY, _exSkillPose.rElY, ek);
+      if (Number.isFinite(_exSkillPose.rHandX)) tRHandX = lerp(tRHandX, _exSkillPose.rHandX, ek);
       if (Number.isFinite(_exSkillPose.rHandY)) tRHandY = lerp(tRHandY, _exSkillPose.rHandY, ek);
       if (Number.isFinite(_exSkillPose.rHandZ)) tRHandZ = lerp(tRHandZ, _exSkillPose.rHandZ, ek);
       if (Number.isFinite(_exSkillPose.lArmX)) tLArmX = lerp(tLArmX, _exSkillPose.lArmX, ek);
@@ -4798,6 +6374,7 @@ export function createLocomotionController(ctx) {
       if (Number.isFinite(_exSkillPose.lArmZ)) tLArmZ = lerp(tLArmZ, _exSkillPose.lArmZ, ek);
       if (Number.isFinite(_exSkillPose.lElX)) tLElX = lerp(tLElX, _exSkillPose.lElX, ek);
       if (Number.isFinite(_exSkillPose.lElY)) tLElY = lerp(tLElY, _exSkillPose.lElY, ek);
+      if (Number.isFinite(_exSkillPose.lHandX)) tLHandX = lerp(tLHandX, _exSkillPose.lHandX, ek);
       if (Number.isFinite(_exSkillPose.lHandY)) tLHandY = lerp(tLHandY, _exSkillPose.lHandY, ek);
       if (Number.isFinite(_exSkillPose.lHandZ)) tLHandZ = lerp(tLHandZ, _exSkillPose.lHandZ, ek);
       if (Number.isFinite(_exSkillPose.rLegX)) tRLegX = lerp(tRLegX, _exSkillPose.rLegX, ek);
@@ -4812,32 +6389,86 @@ export function createLocomotionController(ctx) {
       if (Number.isFinite(_exSkillPose.lFoot)) tLFoot = lerp(tLFoot, _exSkillPose.lFoot, ek);
     }
 
+    // Layer 5G: 15 Canon Anime Hero Skills (Gojo Satoru, Ryomen Sukuna, Yonko Shanks)
+    let heroShR = null;
+    let heroShL = null;
+    if (W.wHeroSkill > 0.001) {
+      const hk = clamp(W.wHeroSkill, 0, 1);
+      if (Number.isFinite(_heroSkillPose.hipY)) tHipY = lerp(tHipY, _heroSkillPose.hipY, hk);
+      if (Number.isFinite(_heroSkillPose.hipRx)) tHipRx = lerp(tHipRx, _heroSkillPose.hipRx, hk);
+      if (Number.isFinite(_heroSkillPose.hipRy)) tHipRy = lerp(tHipRy, _heroSkillPose.hipRy, hk);
+      if (Number.isFinite(_heroSkillPose.hipRz)) tHipRz = lerp(tHipRz, _heroSkillPose.hipRz, hk);
+      if (Number.isFinite(_heroSkillPose.spRx)) tSpRx = lerp(tSpRx, _heroSkillPose.spRx, hk);
+      if (Number.isFinite(_heroSkillPose.spRz)) tSpRz = lerp(tSpRz, _heroSkillPose.spRz, hk);
+      if (Number.isFinite(_heroSkillPose.chRx)) tChRx = lerp(tChRx, _heroSkillPose.chRx, hk);
+      if (Number.isFinite(_heroSkillPose.chRy)) tChRy = lerp(tChRy, _heroSkillPose.chRy, hk);
+      if (Number.isFinite(_heroSkillPose.chRz)) tChRz = lerp(tChRz, _heroSkillPose.chRz, hk);
+      if (Number.isFinite(_heroSkillPose.hdRx)) tHdRx = lerp(tHdRx, _heroSkillPose.hdRx, hk);
+      if (Number.isFinite(_heroSkillPose.hdRy)) tHdRy = lerp(tHdRy, _heroSkillPose.hdRy, hk);
+      if (Number.isFinite(_heroSkillPose.hdRz)) tHdRz = lerp(tHdRz, _heroSkillPose.hdRz, hk);
+      if (Number.isFinite(_heroSkillPose.rShZ)) heroShR = _heroSkillPose.rShZ;
+      if (Number.isFinite(_heroSkillPose.lShZ)) heroShL = _heroSkillPose.lShZ;
+      if (Number.isFinite(_heroSkillPose.rArmX)) tRArmX = lerp(tRArmX, _heroSkillPose.rArmX, hk);
+      if (Number.isFinite(_heroSkillPose.rArmY)) tRArmY = lerp(tRArmY, _heroSkillPose.rArmY, hk);
+      if (Number.isFinite(_heroSkillPose.rArmZ)) tRArmZ = lerp(tRArmZ, _heroSkillPose.rArmZ, hk);
+      if (Number.isFinite(_heroSkillPose.rElX)) tRElX = lerp(tRElX, _heroSkillPose.rElX, hk);
+      if (Number.isFinite(_heroSkillPose.rElY)) tRElY = lerp(tRElY, _heroSkillPose.rElY, hk);
+      if (Number.isFinite(_heroSkillPose.rHandX)) tRHandX = lerp(tRHandX, _heroSkillPose.rHandX, hk);
+      if (Number.isFinite(_heroSkillPose.rHandY)) tRHandY = lerp(tRHandY, _heroSkillPose.rHandY, hk);
+      if (Number.isFinite(_heroSkillPose.rHandZ)) tRHandZ = lerp(tRHandZ, _heroSkillPose.rHandZ, hk);
+      if (Number.isFinite(_heroSkillPose.lArmX)) tLArmX = lerp(tLArmX, _heroSkillPose.lArmX, hk);
+      if (Number.isFinite(_heroSkillPose.lArmY)) tLArmY = lerp(tLArmY, _heroSkillPose.lArmY, hk);
+      if (Number.isFinite(_heroSkillPose.lArmZ)) tLArmZ = lerp(tLArmZ, _heroSkillPose.lArmZ, hk);
+      if (Number.isFinite(_heroSkillPose.lElX)) tLElX = lerp(tLElX, _heroSkillPose.lElX, hk);
+      if (Number.isFinite(_heroSkillPose.lElY)) tLElY = lerp(tLElY, _heroSkillPose.lElY, hk);
+      if (Number.isFinite(_heroSkillPose.lHandX)) tLHandX = lerp(tLHandX, _heroSkillPose.lHandX, hk);
+      if (Number.isFinite(_heroSkillPose.lHandY)) tLHandY = lerp(tLHandY, _heroSkillPose.lHandY, hk);
+      if (Number.isFinite(_heroSkillPose.lHandZ)) tLHandZ = lerp(tLHandZ, _heroSkillPose.lHandZ, hk);
+      if (Number.isFinite(_heroSkillPose.rLegX)) tRLegX = lerp(tRLegX, _heroSkillPose.rLegX, hk);
+      if (Number.isFinite(_heroSkillPose.rLegY)) tRLegY = lerp(tRLegY, _heroSkillPose.rLegY, hk);
+      if (Number.isFinite(_heroSkillPose.rLegZ)) tRLegZ = lerp(tRLegZ, _heroSkillPose.rLegZ, hk);
+      if (Number.isFinite(_heroSkillPose.rKnee)) tRKnee = lerp(tRKnee, _heroSkillPose.rKnee, hk);
+      if (Number.isFinite(_heroSkillPose.rFoot)) tRFoot = lerp(tRFoot, _heroSkillPose.rFoot, hk);
+      if (Number.isFinite(_heroSkillPose.lLegX)) tLLegX = lerp(tLLegX, _heroSkillPose.lLegX, hk);
+      if (Number.isFinite(_heroSkillPose.lLegY)) tLLegY = lerp(tLLegY, _heroSkillPose.lLegY, hk);
+      if (Number.isFinite(_heroSkillPose.lLegZ)) tLLegZ = lerp(tLLegZ, _heroSkillPose.lLegZ, hk);
+      if (Number.isFinite(_heroSkillPose.lKnee)) tLKnee = lerp(tLKnee, _heroSkillPose.lKnee, hk);
+      if (Number.isFinite(_heroSkillPose.lFoot)) tLFoot = lerp(tLFoot, _heroSkillPose.lFoot, hk);
+    }
+
     // Smooth shoulder elevation targets (adds AAA VRM shoulder life during breathing, swim, postures, emotes & slashes!)
     const baseRShZ = -0.04 + br * 0.014 * idleW + clamp((tRArmZ + 1.2) * 0.14, -0.16, 0.22) + (W.wSwim * W.wSwimMove * Math.sin(swimStrokePh) * 0.08);
     const baseLShZ = 0.04 - br * 0.014 * idleW + clamp((tLArmZ - 1.24) * 0.14, -0.22, 0.16) + (W.wSwim * W.wSwimMove * Math.sin(swimStrokePh) * 0.08);
     const shPw = clamp(P.postureW * (1 - W.wSwim) * (1 - W.wFly) * (1 - W.wAir), 0, 1);
     let tRShZ = actionShR !== null ? lerp(baseRShZ, actionShR, shPw) : baseRShZ;
     let tLShZ = actionShL !== null ? lerp(baseLShZ, actionShL, shPw) : baseLShZ;
+    if (holdShR !== null && holdWActive > 0.001) tRShZ = lerp(tRShZ, holdShR, holdWActive);
+    if (holdShL !== null && holdWActive > 0.001) tLShZ = lerp(tLShZ, holdShL, holdWActive);
+    if (punchShR !== null && W.wAtk > 0.001) tRShZ = lerp(tRShZ, punchShR, clamp(W.wAtk, 0, 1));
+    if (punchShL !== null && W.wAtk > 0.001) tLShZ = lerp(tLShZ, punchShL, clamp(W.wAtk, 0, 1));
     if (exShR !== null && W.wExSkill > 0.001) tRShZ = lerp(tRShZ, exShR, clamp(W.wExSkill, 0, 1));
     if (exShL !== null && W.wExSkill > 0.001) tLShZ = lerp(tLShZ, exShL, clamp(W.wExSkill, 0, 1));
+    if (heroShR !== null && W.wHeroSkill > 0.001) tRShZ = lerp(tRShZ, heroShR, clamp(W.wHeroSkill, 0, 1));
+    if (heroShL !== null && W.wHeroSkill > 0.001) tLShZ = lerp(tLShZ, heroShL, clamp(W.wHeroSkill, 0, 1));
 
     /* ---------- SILKY ADAPTIVE CRITICALLY-DAMPED SPRING INTEGRATION INTO AP ---------- */
-    // Crisp 0.028..0.040s on combat impacts/slashes; silky 0.068..0.095s on walk/run/turn/posture; 0.052s on jump/land
-    const combatActive = Math.max(W.wAtk, W.wSpin, W.wWave, W.wUlt, W.wSkyUlt, W.wExSkill);
+    // Crisp 0.028..0.044s on combat impacts/slashes; silky 0.068..0.105s on walk/run/turn/posture; 0.052s on jump/land
+    const combatActive = Math.max(W.wAtk, W.wSpin, W.wWave, W.wUlt, W.wSkyUlt, W.wExSkill, W.wHeroSkill);
     const swordAnimActive = (swordState === 'drawing' || swordState === 'sheathing') ? 0.85 : 0;
     const upperActive = Math.max(combatActive, swordAnimActive);
     const finisherSnap = (!lastAtkUnarmed && lastCombo === 4 && W.wAtk > 0.25) ? W.wAtk : 0;
-    const slamSnap = Math.max(W.wWave, W.wUlt, W.wSkyUlt, W.wExSkill, finisherSnap);
+    const slamSnap = Math.max(W.wWave, W.wUlt, W.wSkyUlt, W.wExSkill, W.wHeroSkill, finisherSnap);
+    const punchSmooth = (lastAtkUnarmed && W.wAtk > 0.01 && slamSnap < 0.05) ? W.wAtk : 0;
     const airLandActive = Math.max(W.wAir, W.wLand);
     const postActive = W.wPosture;
 
-    const stCore = lerp(lerp(lerp(0.084, 0.095, postActive), 0.052, airLandActive), lerp(0.040, 0.032, slamSnap), combatActive);
-    const stHipY = lerp(lerp(lerp(0.074, 0.090, postActive), 0.052, airLandActive), lerp(0.040, 0.032, slamSnap), combatActive);
-    const stRoll = lerp(lerp(0.088, 0.095, postActive), 0.044, combatActive);
-    const stArm = lerp(lerp(W.wSwim > 0.4 ? 0.078 : lerp(0.070, 0.088, postActive), 0.052, airLandActive), lerp(0.036, 0.028, slamSnap), upperActive);
-    const stLArm = lerp(lerp(W.wSwim > 0.4 ? 0.078 : lerp(0.070, 0.088, postActive), 0.052, airLandActive), lerp(0.040, 0.030, slamSnap), upperActive);
-    const stLeg = lerp(lerp(W.wSwim > 0.4 ? 0.076 : lerp(0.068, 0.088, postActive), 0.052, airLandActive), lerp(0.040, 0.034, slamSnap), combatActive);
-    const stHead = lerp(0.092, 0.056, combatActive);
+    const stCore = lerp(lerp(lerp(0.084, 0.102, postActive), 0.052, airLandActive), lerp(lerp(0.040, 0.050, punchSmooth), 0.034, slamSnap), combatActive);
+    const stHipY = lerp(lerp(lerp(0.074, 0.098, postActive), 0.052, airLandActive), lerp(lerp(0.040, 0.050, punchSmooth), 0.034, slamSnap), combatActive);
+    const stRoll = lerp(lerp(0.088, 0.104, postActive), lerp(0.044, 0.052, punchSmooth), combatActive);
+    const stArm = lerp(lerp(W.wSwim > 0.4 ? 0.078 : lerp(0.070, 0.094, postActive), 0.052, airLandActive), lerp(lerp(0.036, 0.044, punchSmooth), 0.030, slamSnap), upperActive);
+    const stLArm = lerp(lerp(W.wSwim > 0.4 ? 0.078 : lerp(0.070, 0.094, postActive), 0.052, airLandActive), lerp(lerp(0.040, 0.046, punchSmooth), 0.032, slamSnap), upperActive);
+    const stLeg = lerp(lerp(W.wSwim > 0.4 ? 0.076 : lerp(0.068, 0.094, postActive), 0.052, airLandActive), lerp(lerp(0.040, 0.050, punchSmooth), 0.036, slamSnap), combatActive);
+    const stHead = lerp(lerp(0.092, 0.102, postActive), 0.058, combatActive);
 
     AP.hipY = springDamp(AP.hipY, tHipY, poseVel, 'hipY', stHipY, dt);
     AP.hipRx = springDamp(AP.hipRx, tHipRx, poseVel, 'hipRx', stRoll, dt);
@@ -4862,6 +6493,7 @@ export function createLocomotionController(ctx) {
     AP.rArmZ = springDamp(AP.rArmZ, tRArmZ, poseVel, 'rArmZ', stArm, dt);
     AP.rElX = springDamp(AP.rElX, tRElX, poseVel, 'rElX', stArm, dt);
     AP.rElY = springDamp(AP.rElY, tRElY, poseVel, 'rElY', stArm, dt);
+    AP.rHandX = springDamp(AP.rHandX, tRHandX, poseVel, 'rHandX', stArm, dt);
     AP.rHandY = springDamp(AP.rHandY, tRHandY, poseVel, 'rHandY', stArm, dt);
     AP.rHandZ = springDamp(AP.rHandZ, tRHandZ, poseVel, 'rHandZ', stArm, dt);
 
@@ -4870,6 +6502,7 @@ export function createLocomotionController(ctx) {
     AP.lArmZ = springDamp(AP.lArmZ, tLArmZ, poseVel, 'lArmZ', stLArm, dt);
     AP.lElX = springDamp(AP.lElX, tLElX, poseVel, 'lElX', lerp(0.075, 0.042, upperActive), dt);
     AP.lElY = springDamp(AP.lElY, tLElY, poseVel, 'lElY', stLArm, dt);
+    AP.lHandX = springDamp(AP.lHandX, tLHandX, poseVel, 'lHandX', lerp(0.078, 0.044, upperActive), dt);
     AP.lHandY = springDamp(AP.lHandY, tLHandY, poseVel, 'lHandY', lerp(0.078, 0.044, upperActive), dt);
     AP.lHandZ = springDamp(AP.lHandZ, tLHandZ, poseVel, 'lHandZ', lerp(0.078, 0.044, upperActive), dt);
 
@@ -4886,12 +6519,12 @@ export function createLocomotionController(ctx) {
 
     // Apply exact interpolated world transform + visual skill spinYawAdd to hero root RIGHT BEFORE syncVRM & updateCamera!
     R.root.position.set(visPos.x, visPos.y, visPos.z);
-    R.root.rotation.y = visFace + exSpinYawSm;
+    R.root.rotation.y = visFace + exSpinYawSm + heroSpinYawSm;
 
-    // Smoothly animate hero.glider (if mounted on hero) wing unfurl & gentle breeze banking via P.glideBlend!
+    // Smoothly animate hero.glider (if mounted on hero) wing unfurl & gentle breeze banking via P.glideBlend (hidden when wingless!)
     if (R.glider && R.glider.root) {
       const gb = clamp(P.glideBlend || 0, 0, 1);
-      const showGlider = gb > 0.02;
+      const showGlider = !isWingless && gb > 0.02;
       R.glider.root.visible = showGlider;
       if (showGlider) {
         const invG = 1 - gb;
@@ -4912,7 +6545,13 @@ export function createLocomotionController(ctx) {
       }
     }
 
-    const animStepDt = dt || 0.016;
+    // Integrate changing wind rates once per frame. Using t * rate makes a
+    // small change in speed flip the cloth and hair after a long session.
+    const animStepDt = dt;
+    scarfPhase = (scarfPhase + dt * (3.6 + locSp * 4.8 + W.wSwimMove * 2.4 + W.wFlyMove * 5.2 + W.wFlyBoost * 9.6 + W.wSkyUlt * 8.2 + W.wExSkill * 6.5)) % TAU;
+    ponyPhase = (ponyPhase + dt * (7.5 + W.wFlyBoost * 9.5)) % TAU;
+    hairPhase = (hairPhase + dt * (4.2 + W.wFlyBoost * 8.5 + W.wSkyUlt * 6.5 + W.wExSkill * 5.0)) % TAU;
+    coatPhase = (coatPhase + dt * (7.0 + W.wFlyBoost * 9.0)) % TAU;
 
     /* ---------- APPLY TO PROCEDURAL ANIME HERO ---------- */
     if (R.procRoot && R.procRoot.visible) {
@@ -4929,10 +6568,10 @@ export function createLocomotionController(ctx) {
         const a1 = R.arm[1];
         if (a0.sh) a0.sh.rotation.set(-AP.rArmX, AP.rArmY, -(AP.rArmZ + 1.38));
         if (a0.el) a0.el.rotation.set(-AP.rElY, 0, 0);
-        if (a0.hand) a0.hand.rotation.set(0, AP.rHandY, -AP.rHandZ);
+        if (a0.hand) a0.hand.rotation.set(AP.rHandX, AP.rHandY, -AP.rHandZ);
         if (a1.sh) a1.sh.rotation.set(-AP.lArmX, AP.lArmY, -(AP.lArmZ - 1.38));
         if (a1.el) a1.el.rotation.set(AP.lElY, 0, 0);
-        if (a1.hand) a1.hand.rotation.set(0, AP.lHandY, -AP.lHandZ);
+        if (a1.hand) a1.hand.rotation.set(AP.lHandX, AP.lHandY, -AP.lHandZ);
       }
       if (R.leg && R.leg[0] && R.leg[1]) {
         const l0 = R.leg[0];
@@ -4948,13 +6587,13 @@ export function createLocomotionController(ctx) {
       if (R.pony) {
         const landPony = (1 - W.wSwim) * (0.12 + locSp * 0.52 + Math.sin(t * 6.5) * 0.05 * (0.3 + locSp) + W.wDash * 0.48 + W.wUlt * 0.54 + W.wExSkill * 0.62) +
                          W.wSwim * (0.20 + W.wSwimMove * 0.22 + Math.sin(t * 4.0) * 0.04);
-        const flyPony = 0.26 + W.wFlyMove * 0.72 + W.wFlyBoost * 0.62 + Math.sin(t * (7.5 + W.wFlyBoost * 9.5)) * (0.055 + W.wFlyBoost * 0.065);
+        const flyPony = 0.26 + W.wFlyMove * 0.72 + W.wFlyBoost * 0.62 + Math.sin(ponyPhase) * (0.055 + W.wFlyBoost * 0.065);
         const skyUltPony = 0.88 + Math.sin(t * 11.5) * 0.10;
         const ponyTarget = lerp(lerp(landPony, flyPony, W.wFly), skyUltPony, W.wSkyUlt);
         R.pony.rotation.x = damp(R.pony.rotation.x, ponyTarget, 8, animStepDt);
       }
       if (R.ahoge) {
-        R.ahoge.rotation.z = Math.sin(t * (4.2 + W.wFlyBoost * 8.5 + W.wSkyUlt * 6.5 + W.wExSkill * 5.0)) * (0.08 + W.wFlyBoost * 0.05 + W.wSkyUlt * 0.05 + W.wExSkill * 0.04) + locSp * 0.16 + W.wSwimMove * 0.10 + W.wFlyMove * 0.22 + W.wFlyBoost * 0.30 + W.wSkyUlt * 0.28 + W.wExSkill * 0.22;
+        R.ahoge.rotation.z = Math.sin(hairPhase) * (0.08 + W.wFlyBoost * 0.05 + W.wSkyUlt * 0.05 + W.wExSkill * 0.04) + locSp * 0.16 + W.wSwimMove * 0.10 + W.wFlyMove * 0.22 + W.wFlyBoost * 0.30 + W.wSkyUlt * 0.28 + W.wExSkill * 0.22;
       }
       if (R.tails) {
         const tailPostCalm = 1 - P.postureW * 0.55;
@@ -4963,7 +6602,7 @@ export function createLocomotionController(ctx) {
           const s = (i % 2 ? -1 : 1);
           const landTx = (1 - W.wSwim) * (0.08 + locSp * 0.40 + W.wDash * 0.52 + W.wAir * 0.28 + W.wUlt * 0.56 + W.wWave * 0.34 + W.wExSkill * 0.48 + Math.sin(t * 5.5 + i) * 0.04) * tailPostCalm +
                          W.wSwim * (0.06 + W.wSwimMove * 0.12 + Math.sin(t * 3.8 + i) * 0.05);
-          const flyTx = 0.22 + W.wFlyMove * 0.68 + W.wFlyBoost * 0.62 + Math.sin(t * (7.0 + W.wFlyBoost * 9.0) + i) * (0.05 + W.wFlyBoost * 0.055);
+          const flyTx = 0.22 + W.wFlyMove * 0.68 + W.wFlyBoost * 0.62 + Math.sin(coatPhase + i) * (0.05 + W.wFlyBoost * 0.055);
           const skyTailTx = 0.76 + Math.sin(t * 10.5 + i) * 0.08;
           const tx = lerp(lerp(landTx, flyTx, W.wFly), skyTailTx, W.wSkyUlt);
           const tz = s * (0.06 + locSp * 0.12 + W.wSpin * 0.28 + W.wUlt * 0.24 + W.wSkyUlt * 0.30 + W.wExSkill * 0.24 + W.wSwim * 0.08 + W.wFly * 0.10 + W.wFlyBoost * 0.14);
@@ -4986,7 +6625,7 @@ export function createLocomotionController(ctx) {
             ? 'angry'
             : (P.joyT > 0 || (actExprJoy * P.postureW > 0.35) || exJoyFace) ? 'happy' : 'idle';
         const ultShout = (P.ult > 0 && lastUltP > 0.24 && lastUltP < 0.78) || (P.skyUlt > 0 && lastSkyUltP > 0.28 && lastSkyUltP < 0.78);
-        const punchFinShout = P.atk > 0 && P.unarmedAtk && P.combo === 3 && lastAtkP > 0.16 && lastAtkP < 0.64;
+        const punchFinShout = P.atk > 0 && P.unarmedAtk && (P.combo === 3 || P.combo === 5) && lastAtkP > 0.16 && lastAtkP < 0.64;
         const swordFinShout = P.atk > 0 && !P.unarmedAtk && P.combo === 4 && atkP > 0.16 && atkP < 0.70;
         const baseShout = ultShout
           ? 0.95
@@ -5028,10 +6667,10 @@ export function createLocomotionController(ctx) {
       return;
     }
 
-    // Ensure hero.root transform is already locked to visPos/(visFace + exSpinYawSm) BEFORE SpringBone step (zero 1-frame lag!)
+    // Ensure hero.root transform is already locked to visPos/(visFace + exSpinYawSm + heroSpinYawSm) BEFORE SpringBone step (zero 1-frame lag!)
     if (hero.root) {
       hero.root.position.set(visPos.x, visPos.y, visPos.z);
-      hero.root.rotation.y = visFace + exSpinYawSm;
+      hero.root.rotation.y = visFace + exSpinYawSm + heroSpinYawSm;
     }
 
     // Clean monotonic spike-protected dt for VRM SpringBones (never explodes on frame hitches!)
@@ -5063,11 +6702,11 @@ export function createLocomotionController(ctx) {
 
     setBoneRot(h.rightUpperArm, s, AP.rArmX, AP.rArmY, AP.rArmZ);
     setBoneRot(h.rightLowerArm, s, AP.rElX, AP.rElY, 0);
-    setBoneRot(h.rightHand, s, 0, AP.rHandY, AP.rHandZ);
+    setBoneRot(h.rightHand, s, AP.rHandX, AP.rHandY, AP.rHandZ);
 
     setBoneRot(h.leftUpperArm, s, AP.lArmX, AP.lArmY, AP.lArmZ);
     setBoneRot(h.leftLowerArm, s, AP.lElX, AP.lElY, 0);
-    setBoneRot(h.leftHand, s, 0, AP.lHandY, AP.lHandZ);
+    setBoneRot(h.leftHand, s, AP.lHandX, AP.lHandY, AP.lHandZ);
 
     setBoneRot(h.rightUpperLeg, s, AP.rLegX, AP.rLegY, AP.rLegZ);
     setBoneRot(h.rightLowerLeg, s, AP.rKnee, 0, 0);
@@ -5077,53 +6716,154 @@ export function createLocomotionController(ctx) {
     setBoneRot(h.leftLowerLeg, s, AP.lKnee, 0, 0);
     setBoneRot(h.leftFoot, s, AP.lFoot, 0, 0);
 
-    // Smooth finger transitions (open relaxed paddling hands while swimming, relaxed curled fingers ~0.16 when walking unarmed,
-    // posture/emote finger targets, firm katana hilt grip when drawn, tight 1.0 boxer fists during unarmed punches!)
+    // Wave 51: Zero-GC 30-finger staggered critically-damped VRM hand cascade
+    // Seamlessly transitions across all 10 gestures: living breathing relax, fast martial punch fists,
+    // KeyR sword draw/sheathe finger-to-hilt choreography, P.holdPose prop holds, and explicit P.handSignL/R!
+    const safeVrmT = Number.isFinite(tArg) ? tArg : (lastAnimT || simTime);
     const combat = isCombatBusy() || P.dash > 0;
+    const swordCombat = isSwordCombatBusy();
     const unarmedPunching = (P.atk > 0 && P.unarmedAtk) || (W.wAtk > 0.15 && lastAtkUnarmed);
     const swordP = swordState === 'drawing'
       ? clamp(swordT / SWORD_DRAW_DUR, 0, 1)
       : (swordState === 'sheathing' ? clamp(swordT / SWORD_SHEATH_DUR, 0, 1) : 0);
-    const bracingSayaL = !P.swimming && !combat && (
-      (swordState === 'drawing' && swordP >= 0.06 && swordP <= 0.62) ||
-      (swordState === 'sheathing' && swordP >= 0.16 && swordP <= 0.90)
-    );
     const runCurl = clamp(W.wRun * 0.28 + W.wSprint * 0.44, 0, 0.46);
     const relaxedHand = P.swimming && !combat
-      ? 0.08
-      : (P.flying ? (P.flyBoost ? 0.62 : 0.30) : clamp(0.16 + runCurl, 0.14, 0.60));
+      ? 0.06
+      : (P.flying ? (P.flyBoost ? 0.58 : 0.26) : clamp(0.16 + runCurl, 0.14, 0.60));
     const actBlend = clamp(P.postureW * (1 - W.wSwim) * (1 - W.wFly), 0, 1);
-    const baseFistL = P.swimming && !combat
-      ? 0.08
-      : (combat ? 1.0 : (bracingSayaL ? 0.78 : lerp(relaxedHand, actFistL, actBlend)));
-    const graspingHiltR = !unarmedPunching && (
-      waterCombatSwordOverride ||
-      swordState === 'drawn' ||
-      (swordState === 'drawing' && swordP >= 0.20) ||
-      (swordState === 'sheathing' && swordP < 0.82)
-    );
-    const gripBlendR = graspingHiltR ? 1.0 : (unarmedPunching ? 1.0 : swordDrawnW);
-    const unarmedRightTarget = lerp(relaxedHand, actFistR, actBlend);
-    const baseFistR = (!P.flying && (P.swimming || W.wSwim > 0.38)) && !combat
-      ? 0.08
-      : lerp(unarmedRightTarget, 1.0, clamp(gripBlendR, 0, 1));
-    const tFistL = unarmedPunching ? 1.0 : baseFistL;
-    const tFistR = unarmedPunching ? 1.0 : baseFistR;
-    if (vdt > 0 && !unarmedPunching) {
-      vrmFistL = damp(vrmFistL, tFistL, 12, vdt);
-      vrmFistR = damp(vrmFistR, tFistR, 12, vdt);
-    } else if (vdt > 0 && unarmedPunching) {
-      vrmFistL = damp(vrmFistL, 1.0, 26, vdt);
-      vrmFistR = damp(vrmFistR, 1.0, 26, vdt);
-      if (P.atk > 0 && P.unarmedAtk) {
-        vrmFistL = 1.0;
-        vrmFistR = 1.0;
+    const baseCurlL = lerp(relaxedHand, actFistL, actBlend);
+    const baseCurlR = lerp(relaxedHand, actFistR, actBlend);
+
+    const extSignL = (typeof P.handSignL === 'string' && VRM_HAND_GESTURES.has(P.handSignL)) ? P.handSignL : null;
+    const extSignR = (typeof P.handSignR === 'string' && VRM_HAND_GESTURES.has(P.handSignR)) ? P.handSignR : null;
+    const hpV = P.holdPose;
+    const hpVActive = !!(hpV && hpV.active && Number.isFinite(hpV.blend) && hpV.blend > 0.05 && !P.dead && !P.climbing);
+    const swimmingFree = !P.flying && (P.swimming || W.wSwim > 0.38) && !combat;
+
+    let gestL = 'relax';
+    let gestR = 'relax';
+    let speedScaleL = 1.0;
+    let speedScaleR = 1.0;
+    let fastMartialL = false;
+    let fastMartialR = false;
+
+    if (unarmedPunching) {
+      gestL = 'fist';
+      gestR = 'fist';
+      fastMartialL = true;
+      fastMartialR = true;
+    } else if (swordCombat) {
+      gestR = 'grip';
+      gestL = (extSignL && extSignL !== 'relax') ? extSignL : 'fist';
+      fastMartialR = true;
+      fastMartialL = gestL === 'fist';
+    } else if (combat) {
+      gestR = (extSignR && extSignR !== 'relax') ? extSignR : ((swordState === 'drawn' && !isKaitoGearHidden()) ? 'grip' : 'fist');
+      gestL = (extSignL && extSignL !== 'relax') ? extSignL : 'fist';
+      fastMartialR = gestR === 'fist' || gestR === 'grip';
+      fastMartialL = gestL === 'fist';
+    } else if (swimmingFree) {
+      gestL = 'open';
+      gestR = 'open';
+    } else if (swordState === 'drawing') {
+      // Smooth finger-to-hilt Iaijutsu draw: reach open -> locate hilt (pinch) -> wrap cleanly around tsuka (grip)!
+      if (swordP < 0.14) {
+        gestR = 'open';
+        speedScaleR = 0.72;
+      } else if (swordP < 0.28) {
+        gestR = 'pinch';
+        speedScaleR = 0.70;
+      } else {
+        gestR = 'grip';
+        speedScaleR = 0.62;
+      }
+      if (swordP < 0.10) {
+        gestL = 'open';
+        speedScaleL = 0.75;
+      } else if (swordP < 0.20) {
+        gestL = 'pinch';
+        speedScaleL = 0.72;
+      } else if (swordP < 0.56) {
+        gestL = 'grip';
+        speedScaleL = 0.72;
+      } else if (swordP < 0.74) {
+        gestL = 'open';
+        speedScaleL = 0.85;
+      } else {
+        gestL = 'relax';
+      }
+    } else if (swordState === 'sheathing') {
+      // Firm hilt grip sliding blade home -> thumb seat (pinch) -> smooth finger-by-finger release (open -> relax)!
+      if (swordP < 0.78) {
+        gestR = 'grip';
+        speedScaleR = 0.75;
+      } else if (swordP < 0.88) {
+        gestR = 'pinch';
+        speedScaleR = 0.78;
+      } else if (swordP < 0.96) {
+        gestR = 'open';
+        speedScaleR = 0.82;
+      } else {
+        gestR = 'relax';
+      }
+      if (swordP < 0.14) {
+        gestL = 'relax';
+      } else if (swordP < 0.26) {
+        gestL = 'open';
+        speedScaleL = 0.80;
+      } else if (swordP < 0.40) {
+        gestL = 'pinch';
+        speedScaleL = 0.78;
+      } else if (swordP < 0.84) {
+        gestL = 'grip';
+        speedScaleL = 0.76;
+      } else if (swordP < 0.94) {
+        gestL = 'open';
+        speedScaleL = 0.85;
+      } else {
+        gestL = 'relax';
       }
     } else {
-      vrmFistL = tFistL;
-      vrmFistR = tFistR;
+      // Standing / moving / postures / prop holds / explicit hand signs
+      const holdMaskV = (1 - W.wPosture) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge);
+      if (hpVActive && holdMaskV > 0.2) {
+        const hpKind = typeof hpV.kind === 'string' ? hpV.kind : 'grip';
+        const hpHand = hpV.hand === 'both' ? 'both' : (hpV.hand === 'left' ? 'left' : 'right');
+        const reachingIn = (typeof hpV.reachT === 'number' && hpV.reachT > 0.001 && hpV.reachT < 0.28 && hpV.blend < 0.45);
+        const defGest = hpKind === 'carry'
+          ? 'carry'
+          : (hpKind === 'orb'
+            ? 'cup'
+            : ((hpKind === 'lantern' || hpKind === 'sip') ? 'pinch' : 'grip'));
+        const wantR = (typeof hpV.gestureR === 'string' && VRM_HAND_GESTURES.has(hpV.gestureR)) ? hpV.gestureR : defGest;
+        const wantL = (typeof hpV.gestureL === 'string' && VRM_HAND_GESTURES.has(hpV.gestureL))
+          ? hpV.gestureL
+          : ((hpHand === 'both' || hpHand === 'left') ? defGest : 'relax');
+        if (hpHand === 'both') {
+          gestR = reachingIn ? 'open' : wantR;
+          gestL = reachingIn ? 'open' : wantL;
+        } else if (hpHand === 'left') {
+          gestL = reachingIn ? 'open' : wantL;
+          gestR = (extSignR && extSignR !== 'relax') ? extSignR : ((swordState === 'drawn' && !isKaitoGearHidden()) ? 'grip' : 'relax');
+        } else {
+          gestR = reachingIn ? 'open' : wantR;
+          gestL = (extSignL && extSignL !== 'relax') ? extSignL : wantL;
+        }
+      } else {
+        if (extSignR && extSignR !== 'relax') {
+          gestR = extSignR;
+        } else if ((waterCombatSwordOverride || swordState === 'drawn') && !isKaitoGearHidden() && actBlend < 0.5) {
+          gestR = 'grip';
+        } else {
+          gestR = 'relax';
+        }
+        gestL = (extSignL && extSignL !== 'relax') ? extSignL : 'relax';
+      }
     }
-    poseVRMFingers(h, s, vrmFistL, vrmFistR);
+
+    stepVRMHandState(vrmHandL, gestL, baseCurlL, vdt, safeVrmT, speedScaleL, fastMartialL);
+    stepVRMHandState(vrmHandR, gestR, baseCurlR, vdt, safeVrmT, speedScaleR, fastMartialR);
+    poseVRMFingers(h, s, vrmHandL, vrmHandR);
 
     if (V.vrm && V.vrm.scene && V.vrm.scene.position) {
       V.vrm.scene.position.y = (V.baseY || 0) + AP.hipY;
@@ -5149,17 +6889,18 @@ export function createLocomotionController(ctx) {
         (P.ult > 0 && lastUltP > 0.24 && lastUltP < 0.78) ||
         (P.skyUlt > 0 && lastSkyUltP > 0.28 && lastSkyUltP < 0.78) ||
         (P.atk > 0 && !P.unarmedAtk && P.combo === 4 && atkProgV > 0.16 && atkProgV < 0.70) ||
-        (P.atk > 0 && P.unarmedAtk && P.combo === 3);
+        (P.atk > 0 && P.unarmedAtk && (P.combo === 3 || P.combo === 5));
       const exW = clamp(W.wExSkill, 0, 1);
+      const heroW = clamp(W.wHeroSkill, 0, 1);
       const baseFocusTarget = (P.ult > 0 || P.skyUlt > 0)
         ? 0.86
         : ((combat || P.perfectDodgeT > 0) ? 0.72 : (P.flyBoost ? 0.52 : (P.swimFast ? 0.34 : ((swordState === 'drawing' && swordP >= 0.22) ? 0.42 : 0))));
-      const focusTarget = Math.max(baseFocusTarget, actExprAngry * actBlend, exExprAngry * exW);
-      const joyTarget = Math.max(P.joyT > 0 ? 0.58 : 0, actExprJoy * actBlend, exExprJoy * exW);
+      const focusTarget = Math.max(baseFocusTarget, actExprAngry * actBlend, exExprAngry * exW, heroExprAngry * heroW);
+      const joyTarget = Math.max(P.joyT > 0 ? 0.58 : 0, actExprJoy * actBlend, exExprJoy * exW, heroExprJoy * heroW);
       const sorrowTarget = P.hurtT > 0 ? 0.78 : 0;
-      const aaTarget = Math.max(shout ? 0.50 : 0, exExprShout * exW * 0.72);
+      const aaTarget = Math.max(shout ? 0.50 : 0, exExprShout * exW * 0.72, heroExprShout * heroW * 0.72);
       const actionBlink = actExprBlink * actBlend;
-      const exBlinkVal = exExprBlink * exW;
+      const exBlinkVal = Math.max(exExprBlink * exW, heroExprBlink * heroW);
       if (vdt > 0) {
         V.expr.angry = damp(V.expr.angry || 0, focusTarget, 14, vdt);
         V.expr.aa = damp(V.expr.aa || 0, aaTarget, 16, vdt);
@@ -5225,7 +6966,7 @@ export function createLocomotionController(ctx) {
       const ddy = visPos.y - prevVrmRootPos.y;
       const ddz = visPos.z - prevVrmRootPos.z;
       const dispLen = Math.hypot(ddx, ddy, ddz);
-      const isBlinkWarp = P.exSkill === 'blinkSlash' && P.exSkillT > 0;
+      const isBlinkWarp = (P.exSkill === 'blinkSlash' && P.exSkillT > 0) || (isHeroSkillActive() && (isHeroWarpSkill(P.heroSkill) || isHeroInstantTeleportSkill(P.heroSkill)));
       const maxSpringStep = isBlinkWarp ? 0.22 : 0.42;
       if (dispLen > 6.5) {
         if (typeof sbm.reset === 'function') sbm.reset();
@@ -5266,6 +7007,10 @@ export function createLocomotionController(ctx) {
   /* ============================================================================
    * 4. ZERO-JUDDER THIRD-PERSON CAMERA (LOCKED DIRECTLY ONTO visPos!)
    * ============================================================================ */
+  // Present a deployed domain until the first movement, look or zoom input.
+  // Only temporary framing changes. The player's camera settings remain intact.
+  let domainViewId = null, domainViewFree = false, domainViewWeight = 0;
+  let domainYaw = 0, domainPitch = 0, domainZoom = 0;
   function updateCamera(realRaw) {
     if (!CAM || !camera) return;
     const real = Number.isFinite(realRaw) && realRaw > 0 ? clamp(realRaw, 0.0001, 0.05) : 0;
@@ -5369,28 +7114,50 @@ export function createLocomotionController(ctx) {
       ultCamLookYOff = targetUltLookYOff;
     }
 
-    // Smooth camera pullback & FOV breathing for the 5 Anime Sakuga Extra Skills (e.g. astralCut dramatic close-in / blinkSlash kick)
+    // Smooth camera pullback & FOV breathing for the 5 Anime Sakuga Extra Skills & 15 Canon Anime Hero Skills (Domain Expansions & Ultimates!)
     const exCamActive = isExSkillActive() || W.wExSkill > 0.01;
+    const heroCamActive = isHeroSkillActive() || W.wHeroSkill > 0.01;
     if (real > 0) {
       const stExCam = exCamActive ? 0.105 : 0.18;
       exCamDistOff = springDamp(exCamDistOff, exCamDistTarget, exCamVel, 'dist', stExCam, real);
       exCamFovOff = springDamp(exCamFovOff, exCamFovTarget, exCamVel, 'fov', stExCam, real);
+      const stHeroCam = heroCamActive ? 0.115 : 0.19;
+      heroCamDistOff = springDamp(heroCamDistOff, heroCamDistTarget, heroCamVel, 'dist', stHeroCam, real);
+      heroCamFovOff = springDamp(heroCamFovOff, heroCamFovTarget, heroCamVel, 'fov', stHeroCam, real);
+      if (!exCamActive) {
+        if (Math.abs(exCamDistOff) < 0.001 && Math.abs(exCamVel.dist) < 0.005) { exCamDistOff = 0; exCamVel.dist = 0; }
+        if (Math.abs(exCamFovOff) < 0.002 && Math.abs(exCamVel.fov) < 0.01) { exCamFovOff = 0; exCamVel.fov = 0; }
+      }
+      if (!heroCamActive) {
+        if (Math.abs(heroCamDistOff) < 0.001 && Math.abs(heroCamVel.dist) < 0.005) { heroCamDistOff = 0; heroCamVel.dist = 0; }
+        if (Math.abs(heroCamFovOff) < 0.002 && Math.abs(heroCamVel.fov) < 0.01) { heroCamFovOff = 0; heroCamVel.fov = 0; }
+      }
     } else {
       exCamDistOff = exCamDistTarget;
       exCamFovOff = exCamFovTarget;
       exCamVel.dist = 0;
       exCamVel.fov = 0;
+      heroCamDistOff = heroCamDistTarget;
+      heroCamFovOff = heroCamFovTarget;
+      heroCamVel.dist = 0;
+      heroCamVel.fov = 0;
     }
 
     // Lock CAM.look target directly onto smoothly interpolated visPos (ZERO character-vs-camera micro-judder!)
-    const effDist = clamp(CAM.dist + ultCamDistOff + flyCamDistOff + glideCamDistOff + exCamDistOff, 1.9, 21.0);
-    const effPitch = clamp(CAM.pitch + ultCamPitchOff, minCamPitch - 0.04, 1.46);
-    const effYaw = CAM.yaw + ultCamYawOff;
+    const effDist = clamp(CAM.dist + ultCamDistOff + flyCamDistOff + glideCamDistOff + exCamDistOff + heroCamDistOff, 1.9, 23.0);
+    // Free look changes the camera only. Movement above still uses CAM.yaw.
+    const freePitch = CAM.freePitch || 0;
+    const freeYaw = CAM.freeYaw || 0;
+    const effPitch = clamp(CAM.pitch + freePitch + ultCamPitchOff, minCamPitch - 0.04, 1.46);
+    const effYaw = CAM.yaw + freeYaw + ultCamYawOff;
 
     const standLookH = lerp(0.96, 1.42, clamp((effDist - 2.0) / 4.5, 0, 1));
     let landLookH = lerp(standLookH, actionCamLookH, clamp(P.postureW || 0, 0, 1));
     if (exCamLookH !== null && W.wExSkill > 0.001) {
       landLookH = lerp(landLookH, exCamLookH, clamp(W.wExSkill, 0, 1));
+    }
+    if (heroCamLookH !== null && W.wHeroSkill > 0.001) {
+      landLookH = lerp(landLookH, heroCamLookH, clamp(W.wHeroSkill, 0, 1));
     }
     const targetLookX = visPos.x;
     const ultAirLook = Math.max(W.wUlt, W.wSkyUlt) * Math.max(0, AP.hipY) * 0.42;
@@ -5400,8 +7167,22 @@ export function createLocomotionController(ctx) {
     const targetLookZ = visPos.z;
 
     if (CAM.look) {
-      if (fk >= 0.85 || real <= 0) {
+      if (heroTpCamZipT > 0 && real > 0) {
+        // Smooth ultra-fast camera catch-up whip right after Gojo/Sukuna instant teleportation (zero NaN, zero abrupt cut!)
+        heroTpCamZipT = Math.max(0, heroTpCamZipT - real);
+        const zipX = damp(CAM.look.x, targetLookX, 26.0, real);
+        const zipY = damp(CAM.look.y, targetLookY, 26.0, real);
+        const zipZ = damp(CAM.look.z, targetLookZ, 26.0, real);
+        if (heroTpCamZipT <= 0 || Math.hypot(zipX - targetLookX, zipY - targetLookY, zipZ - targetLookZ) < 0.025) {
+          CAM.look.set(targetLookX, targetLookY, targetLookZ);
+          heroTpCamZipT = 0;
+        } else {
+          CAM.look.set(zipX, zipY, zipZ);
+        }
+        camLookVel.x = camLookVel.y = camLookVel.z = 0;
+      } else if (fk >= 0.85 || real <= 0) {
         // Direct lock onto 120Hz-interpolated visPos: Kaito stays pixel-solid relative to camera!
+        heroTpCamZipT = 0;
         CAM.look.set(targetLookX, targetLookY, targetLookZ);
         camLookVel.x = camLookVel.y = camLookVel.z = 0;
       } else {
@@ -5431,6 +7212,31 @@ export function createLocomotionController(ctx) {
     let blendLookY = lookY;
     let blendLookZ = lookZ;
 
+    const domain = ctx.getCameraDomain?.();
+    const domainId = domain?.active && (domain.id === 'gojo_void' || domain.id === 'sukuna_shrine') ? domain.id : null;
+    if (domainViewId !== domainId) {
+      domainViewId = domainId;
+      domainViewFree = false;
+      domainYaw = CAM.yaw;
+      domainPitch = CAM.pitch;
+      domainZoom = CAM.distT;
+    }
+    if (domainId && !domainViewFree) {
+      domainViewFree = Math.abs(angDiff(domainYaw,CAM.yaw+freeYaw)) > 0.035 ||
+        Math.abs(domainPitch-CAM.pitch-freePitch) > 0.025 || domainZoom !== CAM.distT ||
+        Math.hypot(P.pos.x-domain.center.x,P.pos.z-domain.center.z) > 0.7 ||
+        P.flying || P.gliding || (P.heroSkill && P.heroSkill !== domainId);
+    }
+    const presenting = domainId && !domainViewFree && domain.remaining > 0.45;
+    domainViewWeight = damp(domainViewWeight,presenting ? 1 : 0,9,real);
+    if (domainViewWeight > 0.001) {
+      const altar = domainId === 'sukuna_shrine';
+      blendPitch = lerp(blendPitch,altar ? -0.096 : -0.038,domainViewWeight);
+      blendLookY = lerp(blendLookY,visPos.y + (altar ? 3.25 : 2.72),domainViewWeight);
+      blendDist = lerp(blendDist,altar ? 10.6 : 9.15,domainViewWeight);
+      blendYaw += (altar ? 0.24 : 0.16)*domainViewWeight;
+    }
+
     if (cutInBlend > 0.0005) {
       const cutU = lastBurstWasSky ? lastSkyUltP : lastUltP;
       const frontYaw = visFace + lerp(0.34, 0.14, clamp(cutU / 0.36, 0, 1));
@@ -5457,6 +7263,143 @@ export function createLocomotionController(ctx) {
       cutInOrbitSign = angDiff(effYaw, visFace + 0.36) >= 0 ? 1 : -1;
     }
 
+    // Real-Time Smooth Anime Cutscene Camera (sampleHeroCutsceneCamera — Gojo, Sukuna & Shanks video-like choreography!)
+    let cutActive = false;
+    if (P.heroSkill && P.heroSkillT > 0 && typeof sampleHeroCutsceneCamera === 'function') {
+      _heroCamOut.active = false;
+      _heroCamOut.weight = 0;
+      _heroCamOut.yawOffset = 0;
+      _heroCamOut.pitchTarget = effPitch;
+      _heroCamOut.distTarget = effDist;
+      _heroCamOut.lookHeight = 1.32;
+      _heroCamOut.fovAdd = 0;
+      _heroCamOut.roll = 0;
+      const camSample = sampleHeroCutsceneCamera(P, lastAnimT || simTime, _heroCamOut) || _heroCamOut;
+      if (camSample && camSample.active && Number.isFinite(camSample.weight) && camSample.weight > 0.0005) {
+        cutActive = true;
+      }
+    }
+
+    if (cutActive) {
+      const targetCutW = clamp(_heroCamOut.weight, 0, 1);
+      // Include the space between the caster and the release point. Keep
+      // the offset through the camera fade so a cancel never snaps the aim.
+      const lead = P.heroSkill === 'gojo_purple'
+        ? lerp(0.74,3.28,smoothstep(0.39,0.87,(P.heroSkillDur-P.heroSkillT)/ANIME_HERO_SKILL_MAP.gojo_purple.freezeDur))
+        : P.heroSkill === 'sukuna_fuga' ? 0.46 : P.heroSkill === 'shanks_kamusari' ? 0.76 : 0;
+      cutCamLead = cutCamW < 0.015 ? lead : damp(cutCamLead, lead, 18, real);
+      const targetCutYawOff = Number.isFinite(_heroCamOut.yawOffset) ? _heroCamOut.yawOffset : 0;
+      const targetCutPitch = clamp(
+        Number.isFinite(_heroCamOut.pitchTarget) ? _heroCamOut.pitchTarget : effPitch,
+        -0.45,
+        1.35
+      );
+      const targetCutDist = clamp(
+        Number.isFinite(_heroCamOut.distTarget) ? _heroCamOut.distTarget : effDist,
+        1.8,
+        24.0
+      );
+      const targetCutLookH = clamp(
+        Number.isFinite(_heroCamOut.lookHeight) ? _heroCamOut.lookHeight : 1.32,
+        0.55,
+        5.5
+      );
+      const targetCutFov = clamp(
+        Number.isFinite(_heroCamOut.fovAdd) ? _heroCamOut.fovAdd : 0,
+        -16.0,
+        18.0
+      );
+      const targetCutRoll = clamp(
+        Number.isFinite(_heroCamOut.roll) ? _heroCamOut.roll : 0,
+        -0.22,
+        0.22
+      );
+
+      if (!cutCamWasActive && cutCamW < 0.015) {
+        cutCamYawOff = targetCutYawOff;
+        cutCamPitch = targetCutPitch;
+        cutCamDist = targetCutDist;
+        cutCamLookH = targetCutLookH;
+        cutCamVel.yaw = cutCamVel.pitch = cutCamVel.dist = cutCamVel.lookH = 0;
+      }
+
+      if (real > 0) {
+        cutCamW = clamp(springDamp(cutCamW, targetCutW, cutCamVel, 'w', 0.105, real), 0, 1);
+        const yawStepTarget = cutCamYawOff + angDiff(cutCamYawOff, targetCutYawOff);
+        cutCamYawOff = springDamp(cutCamYawOff, yawStepTarget, cutCamVel, 'yaw', 0.115, real);
+        cutCamPitch = springDamp(cutCamPitch, targetCutPitch, cutCamVel, 'pitch', 0.115, real);
+        cutCamDist = springDamp(cutCamDist, targetCutDist, cutCamVel, 'dist', 0.115, real);
+        cutCamLookH = springDamp(cutCamLookH, targetCutLookH, cutCamVel, 'lookH', 0.115, real);
+        cutCamFov = springDamp(cutCamFov, targetCutFov, cutCamVel, 'fov', 0.105, real);
+        cutCamRoll = springDamp(cutCamRoll, targetCutRoll, cutCamVel, 'roll', 0.105, real);
+      } else {
+        cutCamW = targetCutW;
+        cutCamYawOff = targetCutYawOff;
+        cutCamPitch = targetCutPitch;
+        cutCamDist = targetCutDist;
+        cutCamLookH = targetCutLookH;
+        cutCamFov = targetCutFov;
+        cutCamRoll = targetCutRoll;
+        cutCamVel.w = cutCamVel.yaw = cutCamVel.pitch = cutCamVel.dist = cutCamVel.lookH = cutCamVel.fov = cutCamVel.roll = 0;
+      }
+    } else if (real > 0) {
+      // CRITICAL CLEAN RESTORE: glide smoothly back to player's manual orbit camera (zero snap, zero stuck roll, exact base FOV!)
+      cutCamW = clamp(springDamp(cutCamW, 0, cutCamVel, 'w', 0.14, real), 0, 1);
+      cutCamFov = springDamp(cutCamFov, 0, cutCamVel, 'fov', 0.125, real);
+      cutCamRoll = springDamp(cutCamRoll, 0, cutCamVel, 'roll', 0.125, real);
+      if (cutCamW < 0.0005 && Math.abs(cutCamVel.w) < 0.005) {
+        cutCamW = 0;
+        cutCamLead = 0;
+        cutCamVel.w = 0;
+      }
+      if (Math.abs(cutCamRoll) < 0.0002 && Math.abs(cutCamVel.roll) < 0.005) {
+        cutCamRoll = 0;
+        cutCamVel.roll = 0;
+      }
+      if (Math.abs(cutCamFov) < 0.005 && Math.abs(cutCamVel.fov) < 0.01) {
+        cutCamFov = 0;
+        cutCamVel.fov = 0;
+      }
+    } else {
+      cutCamW = 0;
+      cutCamLead = 0;
+      cutCamFov = 0;
+      cutCamRoll = 0;
+      cutCamVel.w = cutCamVel.fov = cutCamVel.roll = 0;
+    }
+    cutCamWasActive = cutActive;
+
+    if (cutCamW > 0.0005 && cutInBlend < 0.999) {
+      const cw = clamp(cutCamW * (1 - cutInBlend), 0, 1);
+      const desCutYaw = visFace + Math.PI + cutCamYawOff;
+      if (cw >= 0.995) {
+        blendYaw = desCutYaw;
+        const freshDelta = angDiff(effYaw, desCutYaw);
+        if (Math.abs(freshDelta) < 2.55) cutCamOrbitSign = freshDelta >= 0 ? 1 : -1;
+      } else {
+        let dCutYaw = angDiff(blendYaw, desCutYaw);
+        if (Math.abs(dCutYaw) < 2.55) {
+          cutCamOrbitSign = dCutYaw >= 0 ? 1 : -1;
+        } else if (cw > 0.005 && cw < 0.995) {
+          if (cutCamOrbitSign > 0 && dCutYaw < -0.5) dCutYaw += TAU;
+          else if (cutCamOrbitSign < 0 && dCutYaw > 0.5) dCutYaw -= TAU;
+        } else {
+          cutCamOrbitSign = dCutYaw >= 0 ? 1 : -1;
+        }
+        blendYaw = blendYaw + dCutYaw * cw;
+      }
+      blendPitch = lerp(blendPitch, cutCamPitch, cw);
+      blendDist = lerp(blendDist, cutCamDist, cw);
+      const cutAnchorX = heroTpCamZipT > 0 ? lookX : visPos.x;
+      const cutAnchorY = heroTpCamZipT > 0 ? (lookY - landLookH) : visPos.y;
+      const cutAnchorZ = heroTpCamZipT > 0 ? lookZ : visPos.z;
+      blendLookX = lerp(blendLookX, cutAnchorX + Math.sin(visFace) * cutCamLead, cw);
+      blendLookY = lerp(blendLookY, cutAnchorY + cutCamLookH, cw);
+      blendLookZ = lerp(blendLookZ, cutAnchorZ + Math.cos(visFace) * cutCamLead, cw);
+    } else if (cutCamW <= 0.0005) {
+      cutCamOrbitSign = angDiff(effYaw, visFace + Math.PI) >= 0 ? 1 : -1;
+    }
+
     // Expand the view when looking up at a giant boss. Don't overwrite the
     // player's chosen zoom/pitch, or interfere with flight and burst close-ups.
     const giant = ctx.getGiantBoss?.();
@@ -5476,7 +7419,8 @@ export function createLocomotionController(ctx) {
     }
     giantFrame = damp(giantFrame,framing,airborne?10:4.8,real);
     giantClose = damp(giantClose,close,6,real);
-    const wide = giantFrame*(1-cutInBlend);
+    const cutClear = Math.max(cutInBlend, cutCamW);
+    const wide = giantFrame*(1-cutInBlend)*(1-cutCamW);
     // Extra room above the helmet for the raid warning at the jump apex.
     const apex = smoothstep(0.60,1.1,wide) * (giant?.rig.nemesis ? 1 : 0);
     blendDist += (12.8+4*giantClose)*wide + 5.5*apex;
@@ -5485,24 +7429,26 @@ export function createLocomotionController(ctx) {
     const cp = Math.cos(blendPitch);
     const sinYaw = Math.sin(blendYaw);
     const cosYaw = Math.cos(blendYaw);
-    // Zero shoulder offset during front-face portrait close-up so Kaito's face & blade draw stay heroically centered!
-    const shOff = (G && G.run ? ((S && S.shoulder) || 0) : -0.72) * (1 - cutInBlend);
+    // Zero shoulder offset during front-face portrait close-up / hero cutscene so hero stays heroically centered!
+    const shOff = (G && G.run ? ((S && S.shoulder) || 0) : -0.72) * (1 - cutInBlend) * (1 - cutCamW);
     let cx = blendLookX + sinYaw * cp * blendDist + cosYaw * shOff;
     let cy = blendLookY + Math.sin(blendPitch) * blendDist;
     let cz = blendLookZ + cosYaw * cp * blendDist - sinYaw * shOff;
 
-    // Smooth terrain & water-surface clearance (keeps camera cleanly above ground/water even during low-angle portrait close-ups!)
-    const camTerrH = sampleSmoothTerrainH(cx, cz);
-    const camGroundMin = Math.max(camTerrH, WATER_Y - 0.4) + lerp(0.78, 0.42, cutInBlend);
-    const camWaterMin = WATER_Y + lerp(lerp(0.42, 0.62, W.wSwim), 0.32, cutInBlend);
+    // Smooth terrain & water-surface clearance (broader hill sampling + critically-damped clearance eliminates low-angle bump jitter!)
+    const rawCamTerrH = sampleSmoothTerrainH(cx, cz);
+    const camTerrH = sampleSmoothCamTerrainH(cx, cz);
+    const camGroundMin = Math.max(camTerrH, WATER_Y - 0.4) + lerp(0.78, 0.42, cutClear);
+    const camWaterMin = WATER_Y + lerp(lerp(0.42, 0.62, W.wSwim), 0.32, cutClear);
     const desiredMinY = Math.max(camGroundMin, camWaterMin);
     const neededLift = Math.max(0, desiredMinY - cy);
     if (real > 0) {
-      camYClearance = damp(camYClearance, neededLift, neededLift > camYClearance ? 18 : 8, real);
+      camYClearance = Math.max(0, springDamp(camYClearance, neededLift, camClearVel, 'y', neededLift > camYClearance ? 0.048 : 0.095, real));
     } else {
       camYClearance = neededLift;
+      camClearVel.y = 0;
     }
-    cy = Math.max(cy + camYClearance, camTerrH + lerp(0.55, 0.42, cutInBlend), WATER_Y + lerp(0.34, 0.32, cutInBlend));
+    cy = Math.max(cy + camYClearance, rawCamTerrH + lerp(0.48, 0.38, cutClear), WATER_Y + lerp(0.34, 0.32, cutClear));
 
     // Organic smooth multi-frequency screen shake (no raw white-noise jitter)
     let shX = 0;
@@ -5517,15 +7463,46 @@ export function createLocomotionController(ctx) {
       G.shake = Math.max(0, G.shake - real * 2.4);
     }
 
-    camera.position.set(cx + shX, cy + shY, cz + shZ);
-    cameraFocus.set(blendLookX + cosYaw * shOff, blendLookY, blendLookZ - sinYaw * shOff);
-    ctx.constrainCamera?.(camera.position, cameraFocus, real);
+    const finalCx = Number.isFinite(cx + shX) ? (cx + shX) : visPos.x;
+    const finalCy = Number.isFinite(cy + shY) ? (cy + shY) : (visPos.y + 2.2);
+    const finalCz = Number.isFinite(cz + shZ) ? (cz + shZ) : (visPos.z - 5.0);
+    const finalFx = Number.isFinite(blendLookX + cosYaw * shOff) ? (blendLookX + cosYaw * shOff) : visPos.x;
+    const finalFy = Number.isFinite(blendLookY) ? blendLookY : (visPos.y + 1.22);
+    const finalFz = Number.isFinite(blendLookZ - sinYaw * shOff) ? (blendLookZ - sinYaw * shOff) : visPos.z;
+
+    camera.position.set(finalCx, finalCy, finalCz);
+    cameraFocus.set(finalFx, finalFy, finalFz);
+    if (typeof ctx.constrainCamera === 'function') {
+      ctx.constrainCamera(camera.position, cameraFocus, real);
+      if (!Number.isFinite(camera.position.x) || !Number.isFinite(camera.position.y) || !Number.isFinite(camera.position.z)) {
+        camera.position.set(finalCx, finalCy, finalCz);
+      }
+      if (!Number.isFinite(cameraFocus.x) || !Number.isFinite(cameraFocus.y) || !Number.isFinite(cameraFocus.z)) {
+        cameraFocus.set(finalFx, finalFy, finalFz);
+      }
+      if (camera.position.distanceToSquared(cameraFocus) < 0.04) {
+        camera.position.set(finalFx + sinYaw * 0.6, finalFy + 0.2, finalFz + cosYaw * 0.6);
+      }
+    }
+    if (camera.rotation && camera.rotation.order !== 'YXZ') {
+      camera.rotation.order = 'YXZ';
+    }
     camera.lookAt(cameraFocus);
+
+    // Subtle cinematic Dutch roll weighted cleanly by cutCamW — strictly 0 when restored!
+    const appliedRoll = (cutCamW > 0.0005 && Math.abs(cutCamRoll) > 0.0002)
+      ? clamp(cutCamRoll * cutCamW * (1 - cutInBlend), -0.22, 0.22)
+      : 0;
+    if (appliedRoll !== 0 && typeof camera.rotateZ === 'function') {
+      camera.rotateZ(appliedRoll);
+    } else if (camera.rotation && camera.rotation.z !== 0) {
+      camera.rotation.z = 0;
+    }
 
     // Dynamic Cinema Lens FOV:
     //   Act 1 Front Close-Up: tight telephoto portrait (-13° -> 50° => 37°!)
     //   Act 2-3 Pull-Back Detonation: explosive wide-angle (+14° Ult / +16° Sky-Ult -> 64°–66°!)
-    //   Extra Sakuga Skills (e.g. astralCut / blinkSlash): smooth camFovAdd breathing & clean restoration to base FOV!
+    //   Anime Hero Cutscene Skills + Extra Sakuga Skills: smooth FOV breathing & exact restoration to base FOV!
     if (camera && typeof camera.fov === 'number' && Number.isFinite(camera.fov)) {
       const baseFov = (S && typeof S.fov === 'number' && Number.isFinite(S.fov)) ? S.fov : initialCameraFov;
       const ultBlastFovEnv = smoothstep(0.42, 0.56, lastUltP) * (1.0 - smoothstep(0.76, 0.98, lastUltP));
@@ -5537,25 +7514,79 @@ export function createLocomotionController(ctx) {
       const skyBlastKick = 12.5 * skyBlastFovEnv + 4.2 * Math.exp(-skyDetDelta * skyDetDelta);
 
       const cinemaFov = -13.0 * cutInBlend + (1 - cutInBlend) * (W.wUlt * ultBlastKick + W.wSkyUlt * skyBlastKick);
-      const exSkillFov = (1 - cutInBlend) * exCamFovOff;
+      const heroFovBlend = lerp(heroCamFovOff, cutCamFov, cutCamW);
+      const exSkillFov = (1 - cutInBlend) * (exCamFovOff + heroFovBlend);
 
       const waveDelta = (lastWaveP - 0.36) / (lastWaveP < 0.36 ? 0.06 : 0.18);
       const waveFov = W.wWave * 3.8 * Math.exp(-waveDelta * waveDelta);
       const flyFov = W.wFlyMove * 3.5 + W.wFlyBoost * 8.5 + W.wGlide * 3.2 + W.wPlunge * 5.2;
+      const isAnimeLegend = P.heroProfile === 'gojo' || P.heroProfile === 'sukuna' || P.heroProfile === 'shanks';
+      const fovKickOn = !!(S && S.fovKick);
       const landSpeedFov = (1 - W.wFly) * clamp((P.speed || 0) / 7.5, 0, 1.2) * 2.8;
-      const speedFov = (S && S.fovKick)
-        ? (1 - cutInBlend) * (W.wDash * 8.0 + landSpeedFov + W.wSwimFast * 4.2 + flyFov + perfectDodgeFlash * 4.5 + waveFov)
+      // Smooth dynamic run/sprint speed FOV for Gojo, Sukuna & Shanks (+3.2° at full 10.8 m/s run, +7.2° at full 15.2 m/s sprint, strictly damped, exact restore!)
+      let targetAnimeRunFov = 0;
+      if (isAnimeLegend && fovKickOn && !P.flying && !P.swimming && !P.gliding && !P.plunging) {
+        const rawRunSp = P.speed || 0;
+        const capDashSp = (keys.ShiftLeft || keys.ShiftRight) ? ANIME_SPRINT_SPEED : ANIME_RUN_SPEED;
+        const effRunSp = P.dash > 0 ? Math.min(rawRunSp, capDashSp) : rawRunSp;
+        const runFovU = smootherstep(ANIME_WALK_SPEED * 0.6, ANIME_RUN_SPEED, effRunSp);
+        const sprintFovU = smootherstep(ANIME_RUN_SPEED, ANIME_SPRINT_SPEED, effRunSp);
+        const airFade = clamp((1 - W.wFly) * (1 - W.wSwim) * (1 - W.wGlide) * (1 - W.wPlunge), 0, 1);
+        targetAnimeRunFov = airFade * (3.2 * runFovU + 4.0 * sprintFovU);
+      }
+      if (real > 0) {
+        const arFovSt = targetAnimeRunFov > animeRunFovOff ? 0.135 : 0.115;
+        animeRunFovOff = Math.max(0, springDamp(animeRunFovOff, targetAnimeRunFov, camFovVel, 'run', arFovSt, real));
+        if (targetAnimeRunFov === 0 && animeRunFovOff < 0.001 && Math.abs(camFovVel.run) < 0.01) {
+          animeRunFovOff = 0;
+          camFovVel.run = 0;
+        }
+      } else {
+        animeRunFovOff = targetAnimeRunFov;
+        camFovVel.run = 0;
+      }
+      // Snappy +7.5° JJK sonic dash FOV surge: critically-damped rapid rise on flash-step launch, silky exact restore to base FOV!
+      const targetJjkDashFov = (P.dash > 0 && dashWasJjk && !(S && S.fovKick === false)) ? 7.5 : 0;
+      if (real > 0) {
+        const jjkFovSt = targetJjkDashFov > jjkDashFovOff ? 0.034 : 0.115;
+        jjkDashFovOff = Math.max(0, springDamp(jjkDashFovOff, targetJjkDashFov, camFovVel, 'dash', jjkFovSt, real));
+        if (targetJjkDashFov === 0 && jjkDashFovOff < 0.002 && Math.abs(camFovVel.dash) < 0.01) {
+          jjkDashFovOff = 0;
+          camFovVel.dash = 0;
+        }
+      } else {
+        jjkDashFovOff = targetJjkDashFov;
+        camFovVel.dash = 0;
+      }
+      const dashBaseFov = dashWasJjk ? (W.wDash * 1.5) : (W.wDash * 8.0);
+      const effLandFov = isAnimeLegend ? animeRunFovOff : landSpeedFov;
+      const dashOverlapScale = isAnimeLegend ? (1 - 0.60 * clamp(animeRunFovOff / 7.2, 0, 1)) : 1.0;
+      const jjkDashFov = (1 - cutInBlend) * (1 - cutCamW * 0.7) * (jjkDashFovOff * dashOverlapScale);
+      const speedFov = fovKickOn
+        ? (1 - cutInBlend) * (1 - cutCamW * 0.7) * (dashBaseFov * dashOverlapScale + effLandFov + W.wSwimFast * 4.2 + flyFov + perfectDodgeFlash * 4.5 + waveFov)
         : 0;
-      const targetFov = clamp(baseFov + cinemaFov + exSkillFov + speedFov + wide * 10 + 4 * apex, 34, 88);
-      if (Math.abs(camera.fov - targetFov) > 0.008) {
+      const targetFov = clamp(baseFov + cinemaFov + exSkillFov + speedFov + jjkDashFov + wide * 10 + 4 * apex, 34, 88);
+      const fovDiff = Math.abs(camera.fov - targetFov);
+      if (fovDiff > 0.004 || Math.abs(camFovVel.fov) > 0.02) {
         if (real > 0) {
-          const fovK = (activeBurst || cutInBlend > 0.05)
-            ? 22
-            : (exCamActive || Math.abs(exCamFovOff) > 0.05 || W.wWave > 0.25 ? 14 : 10);
-          camera.fov = damp(camera.fov, targetFov, fovK, real);
+          const fovSt = (activeBurst || cutInBlend > 0.05)
+            ? 0.048
+            : (jjkDashFovOff > 0.05
+              ? (targetJjkDashFov > 0 ? 0.044 : 0.078)
+              : (exCamActive || heroCamActive || cutCamW > 0.01 || Math.abs(exCamFovOff) > 0.05 || Math.abs(heroCamFovOff) > 0.05 || Math.abs(cutCamFov) > 0.05 || W.wWave > 0.25 ? 0.070 : 0.088));
+          camera.fov = clamp(springDamp(camera.fov, targetFov, camFovVel, 'fov', fovSt, real), 34, 88);
+          if (Math.abs(camera.fov - targetFov) <= 0.004 && Math.abs(camFovVel.fov) <= 0.02) {
+            camera.fov = targetFov;
+            camFovVel.fov = 0;
+          }
         } else {
           camera.fov = targetFov;
+          camFovVel.fov = 0;
         }
+        if (typeof camera.updateProjectionMatrix === 'function') camera.updateProjectionMatrix();
+      } else if (camera.fov !== targetFov) {
+        camera.fov = targetFov;
+        camFovVel.fov = 0;
         if (typeof camera.updateProjectionMatrix === 'function') camera.updateProjectionMatrix();
       }
     }
@@ -5609,6 +7640,7 @@ export function createLocomotionController(ctx) {
     _flightState.wFly = Math.max(wFlyBase, wSkyBase);
     _flightState.wFlyMove = Number.isFinite(W.wFlyMove) ? W.wFlyMove : 0;
     _flightState.wFlyBoost = Math.max(Number.isFinite(W.wFlyBoost) ? W.wFlyBoost : 0, skyBoostW);
+    _flightState.wingless = isWinglessFlight();
     return _flightState;
   }
 
@@ -5656,6 +7688,7 @@ export function createLocomotionController(ctx) {
     isWalkMode,
     triggerJump,
     getLocomotionState,
-    getMotionState: getLocomotionState
+    getMotionState: getLocomotionState,
+    getVRMHandState: () => _vrmHandInfo
   };
 }

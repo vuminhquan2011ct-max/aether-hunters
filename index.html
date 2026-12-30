@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aether Hunters · Dấu Ấn Tinh Tú</title>
+<meta name="description" content="Aether Hunters · Dấu Ấn Tinh Tú — Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt với hệ thống chiến đấu, đại boss, phương tiện và nhiều cõi giới kỳ ảo.">
+<meta name="theme-color" content="#0d1428">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cdefs%3E%3CradialGradient%20id='b'%20cx='50%25'%20cy='35%25'%20r='70%25'%3E%3Cstop%20offset='0%25'%20stop-color='%231d3566'/%3E%3Cstop%20offset='100%25'%20stop-color='%230d1428'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='c'%20x1='0%25'%20y1='0%25'%20x2='100%25'%20y2='100%25'%3E%3Cstop%20offset='0%25'%20stop-color='%2376f0ff'/%3E%3Cstop%20offset='52%25'%20stop-color='%23ffe692'/%3E%3Cstop%20offset='100%25'%20stop-color='%23e8d4a2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='url(%23b)'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='24'%20fill='none'%20stroke='%23e8d4a2'%20stroke-opacity='.48'%20stroke-width='1.8'/%3E%3Cpath%20d='M32%207L38.2%2025.8L57%2032L38.2%2038.2L32%2057L25.8%2038.2L7%2032L25.8%2025.8Z'%20fill='url(%23c)'/%3E%3Cpath%20d='M32%2018L36%2028L46%2032L36%2036L32%2046L28%2036L18%2032L28%2028Z'%20fill='%230d1428'%20fill-opacity='.35'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='3.4'%20fill='%23fff'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aether Hunters · Dấu Ấn Tinh Tú">
+<meta property="og:description" content="Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt — khám phá đa cõi giới, săn đại boss và tung tuyệt kỹ tinh tú.">
+<meta property="og:image" content="./src/art/starfall.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aether Hunters · Dấu Ấn Tinh Tú">
+<meta name="twitter:description" content="Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt.">
+<meta name="twitter:image" content="./src/art/starfall.png">
+<script>
+window.location.replace('./anime_open_world_rpg.html' + window.location.search + window.location.hash);
+</script>
+<meta http-equiv="refresh" content="0; url=./anime_open_world_rpg.html">
+<style>
+  :root {
+    --bg-deep: #0d1428;
+    --bg-mid: #162447;
+    --gold: #e8d4a2;
+    --gold-hi: #ffe692;
+    --cyan: #76f0ff;
+    --ivory: #f7f1e1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(circle at 20% 22%, rgba(118, 240, 255, 0.14), transparent 38%),
+      radial-gradient(circle at 82% 28%, rgba(232, 212, 162, 0.13), transparent 42%),
+      radial-gradient(circle at 50% 80%, rgba(44, 78, 148, 0.35), transparent 55%),
+      linear-gradient(160deg, #090e1e 0%, var(--bg-deep) 52%, var(--bg-mid) 100%);
+    color: var(--ivory);
+    font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1.5px 1.5px at 14% 18%, rgba(255, 244, 214, 0.85), transparent),
+      radial-gradient(1.2px 1.2px at 32% 72%, rgba(118, 240, 255, 0.78), transparent),
+      radial-gradient(1.8px 1.8px at 66% 24%, rgba(255, 230, 146, 0.82), transparent),
+      radial-gradient(1.3px 1.3px at 84% 64%, rgba(247, 241, 225, 0.75), transparent),
+      radial-gradient(1.4px 1.4px at 48% 12%, rgba(118, 240, 255, 0.7), transparent),
+      radial-gradient(1.1px 1.1px at 76% 86%, rgba(232, 212, 162, 0.72), transparent),
+      radial-gradient(1.2px 1.2px at 22% 84%, rgba(255, 255, 255, 0.65), transparent);
+    opacity: 0.9;
+  }
+  .card {
+    position: relative;
+    z-index: 1;
+    width: min(440px, 90vw);
+    padding: 36px 28px 32px;
+    border-radius: 18px;
+    border: 1px solid rgba(232, 212, 162, 0.42);
+    background: rgba(13, 20, 40, 0.78);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 50px rgba(4, 8, 20, 0.65), 0 0 32px rgba(118, 240, 255, 0.12);
+    text-align: center;
+  }
+  .emblem {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(232, 212, 162, 0.58);
+    background: radial-gradient(circle at 50% 35%, rgba(118, 240, 255, 0.22), rgba(13, 20, 40, 0.9));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: var(--gold-hi);
+    text-shadow: 0 0 16px rgba(118, 240, 255, 0.75);
+    box-shadow: 0 0 24px rgba(118, 240, 255, 0.24), inset 0 0 14px rgba(232, 212, 162, 0.18);
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ivory);
+    text-shadow: 0 2px 12px rgba(118, 240, 255, 0.35);
+  }
+  .sub {
+    margin-top: 6px;
+    font-size: 12px;
+    letter-spacing: 0.26em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .hint {
+    margin-top: 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(247, 241, 225, 0.82);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 22px;
+    padding: 11px 24px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(232, 212, 162, 0.84);
+    background: linear-gradient(135deg, rgba(28, 72, 118, 0.92), rgba(22, 34, 66, 0.95));
+    color: var(--ivory);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(4, 10, 24, 0.55), 0 0 18px rgba(118, 240, 255, 0.28);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--cyan);
+    box-shadow: 0 8px 24px rgba(4, 10, 24, 0.65), 0 0 24px rgba(118, 240, 255, 0.45);
+  }
+</style>
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <main class="card">
+    <div class="emblem" aria-hidden="true">✦</div>
+    <h1>Aether Hunters</h1>
+    <p class="sub">Dấu Ấn Tinh Tú</p>
+    <p class="hint">Đang mở cổng vào thế giới mở 3D… Nếu trình duyệt không tự chuyển trang, bấm nút bên dưới.</p>
+    <a class="btn" href="./anime_open_world_rpg.html">✦ Bắt Đầu Chơi Ngay</a>
+  </main>
+</body>
+</html>

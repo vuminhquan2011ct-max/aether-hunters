@@ -1,0 +1,124 @@
+// node scripts/test_field_guide.mjs [http://localhost:4400/?watch=0]
+import assert from 'node:assert/strict';
+import {createFieldGuide} from '../src/world/field_guide.js';
+import {createBountyContracts} from '../src/world/bounty_contracts.js';
+const board = createBountyContracts({
+  getTrackedId:()=>guide.contractId,
+  onTrackTarget:c=>guide.restore(c && {contractId:c.id}),
+});
+let away = false;
+const guide = createFieldGuide({getContract:board.getContract,away:()=>away});
+guide.restore({x:721,z:-20});
+assert.equal(guide.target(),null);
+guide.restore({x:10.4,z:-12});
+assert.deepEqual(guide.snapshot(),{x:10,z:-12});
+const bounty = board.getContracts()[0];
+board.trackContract(bounty.id);
+assert.equal(guide.target().progress,'0/5');
+board.reportEvent('slay_monsters',{count:3});
+assert.equal(guide.target().progress,'3/5');
+const saved=guide.snapshot();
+board.trackContract(bounty.id);
+assert.equal(guide.target(),null);
+guide.restore(saved);
+away=true;
+assert.ok(guide.target().away);
+board.reportEvent('slay_monsters',{count:2});
+assert.ok(board.hasReward()&&guide.target().ready);
+assert.ok(board.claimContract(bounty.id));
+assert.equal(guide.target(),null);
+assert.equal(board.claimContract(bounty.id),null);
+console.log('PASS pins, tracking, progress, rotation, single payout');
+if(!process.argv[2])process.exit(0);
+
+const {chromium}=await import('playwright-core');
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try {
+  const p=await browser.newPage({viewport:{width:1160,height:680}});
+  p.setDefaultTimeout(65000);
+  const errors=[];
+  p.on('pageerror',err=>{errors.push(err.message);console.error(err.message);});
+  p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+  await p.addInitScript(()=>localStorage.setItem('aw_settings',JSON.stringify({preset:0,res:.65,aa:0,shadow:0,view:2,dens:.35})));
+  const shot=async name=>{
+    if(process.env.QA_DIR)await p.screenshot({path:process.env.QA_DIR+'/'+name+'.jpg',quality:94});
+  };
+  const key=k=>p.keyboard.press(k);
+  const ready=()=>p.waitForSelector('#loading',{state:'hidden'});
+  const save=()=>p.evaluate(()=>JSON.parse(localStorage.aw_adventure));
+  const time=()=>p.evaluate(()=>window.__aw.G.time);
+  const checkPause=async()=>{
+    const t=await time();
+    for(const k of ['p','m','h','w','o','Tab'])await key(k);
+    await p.waitForTimeout(250);
+    assert.equal(await time(),t);
+    assert.ok(await p.isHidden('#worldMapModal'));
+  };
+  await p.goto(process.argv[2],{waitUntil:'domcontentloaded'});
+  await ready();
+  await p.click('#startBtn');
+  await key('Tab');
+  await p.waitForFunction(()=>window.__aw.storySys.getState().step==='meet_ayaka'&&localStorage.aw_adventure);
+  await p.evaluate(()=>window.__aw.tpNearestChest());
+  await p.waitForFunction(()=>window.__aw.genshinGameplay.getNearbyPrompt()?.kind==='chest');
+  await key('e');
+  await p.waitForFunction(()=>window.__aw.genshinGameplay.getProgress().chestsOpened===1);
+  await p.evaluate(()=>window.__aw.tpNearestOculus());
+  await p.waitForFunction(()=>window.__aw.genshinGameplay.getProgress().oculiFound===1);
+  const collectibles=(await save()).extra.exploration;
+  assert.equal(collectibles.chests.length,1);
+  assert.equal(collectibles.oculi.length,1);
+  await p.evaluate(()=>window.__aw.teleport(0,0));
+  await key('F2');
+  await p.waitForSelector('#bounty-board-modal[open]');
+  await checkPause();
+  await shot('guild');
+  await p.setViewportSize({width:390,height:844});
+  await shot('guild-small');
+  await p.setViewportSize({width:1160,height:680});
+  await p.locator('[data-bb-act=track]').first().click();
+  await p.waitForFunction(()=>window.__aw.scene.getObjectByName('HunterBeacon')?.visible);
+  assert.equal((await save()).extra.route.contractId,'bounty_1');
+  await shot('guild-tracking');
+  await key('m');
+  await p.waitForFunction(()=>document.querySelector('#wmRoute')?.textContent.includes('Tiễu'));
+  await shot('guild-map');
+  const map=await p.locator('#worldMapCanvas').boundingBox();
+  await p.mouse.click(map.x+map.width*.87,map.y+map.height*.18);
+  assert.ok((await save()).extra.route.x>500);
+  await key('Escape');
+  await p.waitForFunction(()=>document.getElementById('guide').innerText.includes('Điểm ghim'));
+  await key('i');
+  await p.waitForFunction(()=>window.__aw.commerceUI.isOpen());
+  await checkPause();
+  await key('i');
+  await p.click('#bountyQuick');
+  await p.locator('[data-bb-act=track]').first().click();
+  await p.reload({waitUntil:'domcontentloaded'});
+  await ready();
+  await p.click('#startBtn');
+  await p.waitForFunction(()=>document.getElementById('guide').innerText.includes('0/5'));
+  assert.deepEqual(await p.evaluate(()=>window.__aw.genshinGameplay.snapshot()),collectibles);
+  await p.evaluate(()=>window.__aw.bountyContracts.reportEvent('slay_monsters',{count:5}));
+  await p.waitForSelector('#bountyQuick.ready');
+  await key('F2');
+  await p.click('[data-bb-act=claim]');
+  assert.equal((await save()).extra.bounties.completedCount,1);
+  assert.equal((await save()).extra.route,null);
+  await key('Escape');
+  await p.waitForFunction(()=>!window.__aw.bountyContracts.isOpen()&&!window.__aw.scene.getObjectByName('HunterBeacon').visible);
+  for(const destination of ['#wmWpGrid button', '.wm-realm-btn[data-realm-id=pirate]']){
+    await p.click('#awExpLauncher');
+    await p.click('[data-exp=gauntlet]');
+    await p.waitForFunction(()=>window.__aw.shadowGauntlet.isActive());
+    await key('m');
+    await p.locator(destination).first().click();
+    await p.waitForSelector('#worldMapModal',{state:'hidden'});
+    assert.equal(await p.evaluate(()=>window.__aw.shadowGauntlet.isActive()),false);
+    const {x,z}=await p.evaluate(()=>window.__aw.P.pos);
+    if(destination.startsWith('#wmWpGrid')) assert.ok(Math.hypot(x-5.2,z+6.2)<1);
+    else assert.ok(Math.hypot(x+64,z-144)<32);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS board, map, inventory pause, reload, simulated kill events, reward, beacon cleanup and gauntlet fast travel');
+} finally { await browser.close(); }

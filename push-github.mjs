@@ -96,6 +96,47 @@ function gitRun(args) {
   return res.status ?? 1;
 }
 
+const PLACEHOLDER_REPO_RE = /\/(TEN_REPO|<REPO>|<ten-repo-that>|YOUR[-_]?REPO)(\.git)?\/?$/i;
+const PLACEHOLDER_USER_RE = /[:/](TEN_USER|<USER>|YOUR[-_]?USER)\//i;
+
+function isPlaceholderRemote(url) {
+  if (!url) return false;
+  return PLACEHOLDER_REPO_RE.test(url) || PLACEHOLDER_USER_RE.test(url);
+}
+
+function parseGitHubRemote(url) {
+  if (!url) return null;
+  const m = url.trim().match(/github\.com[:/]([^/\s]+)\/([^/\s#?]+?)(?:\.git)?\/?$/i);
+  if (!m) return null;
+  const owner = m[1];
+  const repo = m[2];
+  const isUserSite = repo.toLowerCase() === `${owner.toLowerCase()}.github.io`;
+  const pagesUrl = isUserSite
+    ? `https://${owner}.github.io/`
+    : `https://${owner}.github.io/${repo}/`;
+  return { owner, repo, pagesUrl };
+}
+
+function buildReplaceRemoteHint(url) {
+  const gh = parseGitHubRemote(url);
+  const owner = gh && !/^(TEN_USER|<USER>|YOUR[-_]?USER)$/i.test(gh.owner)
+    ? gh.owner
+    : 'vuminhquan2011ct-max';
+  return `node push-github.mjs https://github.com/${owner}/<ten-repo-that>.git`;
+}
+
+function printPagesInfo(activeOrigin, prefix = '') {
+  const gh = parseGitHubRemote(activeOrigin);
+  if (!gh) return;
+  if (isPlaceholderRemote(activeOrigin)) {
+    const owner = /^(TEN_USER|<USER>|YOUR[-_]?USER)$/i.test(gh.owner) ? 'vuminhquan2011ct-max' : gh.owner;
+    console.log(`${prefix}🌐 Link chơi web 24/7 dự kiến (GitHub Pages): https://${owner}.github.io/<ten-repo-that>/`);
+  } else {
+    console.log(`${prefix}🌐 Link chơi web 24/7 (GitHub Pages): ${gh.pagesUrl}`);
+  }
+  console.log(`${prefix}   ↳ Bật 1 lần duy nhất trên GitHub: Settings -> Pages -> Source: GitHub Actions`);
+}
+
 function main() {
   console.log('\n✦ AETHER HUNTERS — ĐẨY LÊN GITHUB ✦');
 
@@ -123,9 +164,11 @@ function main() {
   }
 
   // 3. Tối ưu cấu hình Git cho gói 3D (.vrm/.glb) trên Windows (tránh lỗi RPC/timeout & ký tự tiếng Việt)
-  gitOut(['config', 'http.postBuffer', '524288000'], true);
-  gitOut(['config', 'http.version', 'HTTP/1.1'], true);
-  gitOut(['config', 'core.quotepath', 'false'], true);
+  if (!isDryRun) {
+    gitOut(['config', 'http.postBuffer', '524288000'], true);
+    gitOut(['config', 'http.version', 'HTTP/1.1'], true);
+    gitOut(['config', 'core.quotepath', 'false'], true);
+  }
 
   // Kiểm tra danh tính Git
   const userName = gitOut(['config', 'user.name'], true);
@@ -139,7 +182,17 @@ function main() {
 
   // 4. Gắn hoặc kiểm tra remote origin
   const existingOrigin = gitOut(['remote', 'get-url', 'origin'], true);
-  if (repoUrl) {
+  const activeOrigin = repoUrl || existingOrigin || '(chưa gắn — chế độ dry-run)';
+
+  if (repoUrl && isPlaceholderRemote(repoUrl) && !isDryRun) {
+    console.error('\n❌ Link GitHub bạn vừa nhập vẫn đang là tên mẫu (TEN_REPO / placeholder):');
+    console.error(`   ${repoUrl}`);
+    console.error('   Hãy tạo repo thật trên https://github.com/new rồi thay TEN_REPO bằng tên repo thật:');
+    console.error(`   ${buildReplaceRemoteHint(repoUrl)}\n`);
+    process.exit(1);
+  }
+
+  if (repoUrl && !isDryRun) {
     if (existingOrigin) {
       if (existingOrigin !== repoUrl) {
         console.log(`• Cập nhật remote origin -> ${repoUrl}`);
@@ -152,11 +205,23 @@ function main() {
   } else if (!existingOrigin && !isDryRun) {
     console.error('\n❌ Chưa có link kho GitHub (remote origin).');
     console.error('   Tạo repo trống trên https://github.com/new rồi chạy ĐÚNG 1 LỆNH:');
-    console.error('   node push-github.mjs https://github.com/TEN_USER/TEN_REPO.git\n');
+    console.error('   node push-github.mjs https://github.com/vuminhquan2011ct-max/<ten-repo-that>.git\n');
     process.exit(1);
   }
-  const activeOrigin = repoUrl || existingOrigin || '(chưa gắn — chế độ dry-run)';
   console.log(`• Đích GitHub: ${activeOrigin}`);
+
+  if (isPlaceholderRemote(activeOrigin)) {
+    const replaceCmd = buildReplaceRemoteHint(activeOrigin);
+    if (!isDryRun) {
+      console.error('\n❌ Remote origin hiện tại vẫn đang là địa chỉ mẫu (TEN_REPO) nên GitHub sẽ báo "Repository not found"!');
+      console.error('   Hãy tạo repo thật trên https://github.com/new rồi chạy lệnh sau để thay TEN_REPO bằng tên repo thật:');
+      console.error(`   ${replaceCmd}\n`);
+      process.exit(1);
+    }
+    console.warn('⚠ Lưu ý: Remote origin hiện tại vẫn là tên mẫu (TEN_REPO).');
+    console.warn('  Trước khi đẩy thật, hãy tạo repo trên https://github.com/new rồi thay TEN_REPO bằng tên repo thật:');
+    console.warn(`  ${replaceCmd}`);
+  }
 
   // 5. Quét toàn bộ file sẽ được đẩy để chặn file >= 100 MB (giới hạn cứng của GitHub)
   const trackedAndUntracked = gitOut(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
@@ -200,7 +265,9 @@ function main() {
   }
 
   if (isDryRun) {
-    console.log('\n✅ DRY-RUN HOÀN TẤT: Tất cả file đều dưới 100 MB, sẵn sàng đẩy thẳng lên GitHub!\n');
+    console.log('\n✅ DRY-RUN HOÀN TẤT: Tất cả file đều dưới 100 MB, sẵn sàng đẩy thẳng lên GitHub!');
+    printPagesInfo(activeOrigin, '• ');
+    console.log('');
     process.exit(0);
   }
 
@@ -243,7 +310,9 @@ function main() {
     process.exit(pStatus);
   }
 
-  console.log(`\n✅ ĐÃ ĐẨY THÀNH CÔNG LÊN GITHUB (${activeOrigin})!\n`);
+  console.log(`\n✅ ĐÃ ĐẨY THÀNH CÔNG LÊN GITHUB (${activeOrigin})!`);
+  printPagesInfo(activeOrigin, '• ');
+  console.log('');
 }
 
 try {

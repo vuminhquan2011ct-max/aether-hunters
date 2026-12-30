@@ -1993,14 +1993,17 @@ export function createWorldMapUI(ctx = {}) {
     forest: 'RỪNG NÚI',
     rice: 'ĐỒNG LÚA',
     meadow: 'THẢO NGUYÊN',
+    celestia: 'THIÊN GIỚI',
   };
   const REALM_LABEL_OFFSETS = {
-    snow:   { dx: 4,   dy: -19, align: 'center' },
-    forest: { dx: -4,  dy: -19, align: 'center' },
-    rice:   { dx: 16,  dy: 0,   align: 'left' },
-    meadow: { dx: -16, dy: 0,   align: 'right' },
-    egypt:  { dx: 0,   dy: 20,  align: 'center' },
-    ocean:  { dx: 0,   dy: 20,  align: 'center' },
+    snow:     { dx: 4,   dy: -19, align: 'center' },
+    forest:   { dx: -4,  dy: -19, align: 'center' },
+    rice:     { dx: 16,  dy: 0,   align: 'left' },
+    meadow:   { dx: -16, dy: 0,   align: 'right' },
+    egypt:    { dx: 0,   dy: 20,  align: 'center' },
+    ocean:    { dx: 0,   dy: 20,  align: 'center' },
+    celestia: { dx: 4,   dy: 21,  align: 'center' },
+    pirate:   { dx: -16, dy: 0,   align: 'right' },
   };
   let baseCanvas = null;
   let lastRenderTime = 0;
@@ -2014,33 +2017,37 @@ export function createWorldMapUI(ctx = {}) {
     st.textContent = `
 #worldMapModal{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(16,22,54,.86),rgba(6,8,22,.94));backdrop-filter:blur(8px);pointer-events:auto;color:#fff;font-family:'Segoe UI',Tahoma,sans-serif}
 #worldMapModal.open{display:flex}
-.wm-shell{display:flex;gap:18px;max-width:min(1040px,96vw);max-height:94vh;padding:18px 20px;border:2px solid rgba(255,215,122,.72);border-radius:18px;background:linear-gradient(160deg,rgba(18,22,52,.95),rgba(10,12,32,.98));box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 28px rgba(126,214,255,.18)}
+.wm-shell{display:flex;gap:18px;max-width:min(1040px,96vw);max-height:94vh;padding:16px 20px;border:2px solid rgba(255,215,122,.72);border-radius:18px;background:linear-gradient(160deg,rgba(18,22,52,.95),rgba(10,12,32,.98));box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 28px rgba(126,214,255,.18)}
 .wm-left{position:relative;display:flex;flex-direction:column;align-items:center;width:min(640px,62vh,58vw);min-width:0}
 .wm-canvas-wrap{position:relative;width:100%;aspect-ratio:1;flex:none;box-sizing:border-box;border:2px solid rgba(255,255,255,.55);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 24px rgba(0,0,0,.5),0 6px 20px rgba(0,0,0,.45);background:#0c1328}
 #worldMapCanvas{width:100%;height:100%;display:block;cursor:crosshair}
 #worldMapTooltip{position:absolute;pointer-events:none;display:none;z-index:5;box-sizing:border-box;width:max-content;max-width:min(250px,100% - 16px);padding:9px 12px;border-radius:10px;border:1.5px solid rgba(255,215,122,.85);background:rgba(12,15,38,.94);box-shadow:0 8px 22px rgba(0,0,0,.6);font-size:12px;line-height:1.45}
-.wm-side{width:300px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-right:4px}
-.wm-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid rgba(255,215,122,.38);padding-bottom:8px}
+.wm-side{width:300px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;padding-right:4px}
+.wm-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid rgba(255,215,122,.38);padding-bottom:6px}
 .wm-title{font-size:15px;font-weight:800;letter-spacing:.18em;color:#ffd77a;text-shadow:0 2px 0 #10142a}
-.wm-close{width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.1);color:#fff;font-weight:700;cursor:pointer;transition:background .15s}
+.wm-close{width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.1);color:#fff;font-weight:700;cursor:pointer;transition:background .15s}
 .wm-close:hover{background:#ff6f9c}
-.wm-loc{font-size:12px;color:#cfe3ff;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
-.wm-sec{font-size:11px;font-weight:700;letter-spacing:.22em;color:#8cf2ff;margin-top:4px}
-.wm-wp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.wm-wp-btn{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:9px;border:1.5px solid rgba(130,236,255,.45);background:rgba(22,38,76,.72);color:#eef8ff;font-size:11px;font-weight:600;text-align:left;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
+.wm-loc{font-size:11.5px;color:#cfe3ff;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.wm-sec{font-size:10.5px;font-weight:700;letter-spacing:.2em;color:#8cf2ff;margin-top:2px}
+.wm-wp-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.wm-wp-btn{display:flex;align-items:center;gap:6px;padding:5.5px 8px;border-radius:9px;border:1.5px solid rgba(130,236,255,.45);background:rgba(22,38,76,.72);color:#eef8ff;font-size:11px;font-weight:600;text-align:left;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
 .wm-wp-btn:hover{transform:translateY(-1px);border-color:#ffd77a;background:rgba(48,86,148,.88)}
 .wm-wp-dot{width:9px;height:9px;border-radius:2px;transform:rotate(45deg);flex:0 0 auto;border:1px solid #fff}
-.wm-realm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.wm-realm-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:9px;border:1.5px solid rgba(130,236,255,.55);background:linear-gradient(155deg,rgba(24,38,76,.85),rgba(14,22,48,.92));color:#f4fcff;font-size:10px;font-weight:700;line-height:1.15;text-align:center;cursor:pointer;transition:transform .12s,border-color .15s,background .15s,box-shadow .15s}
+.wm-realm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.wm-realm-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4.5px 4px;border-radius:9px;border:1.5px solid rgba(130,236,255,.55);background:linear-gradient(155deg,rgba(24,38,76,.85),rgba(14,22,48,.92));color:#f4fcff;font-size:10px;font-weight:700;line-height:1.15;text-align:center;cursor:pointer;transition:transform .12s,border-color .15s,background .15s,box-shadow .15s}
+.wm-realm-btn.wm-realm-wide{grid-column:1 / -1;flex-direction:row;gap:6px;padding:5px 10px;font-size:10.5px}
 .wm-realm-btn:hover{transform:translateY(-1px);border-color:#ffd77a;background:linear-gradient(155deg,rgba(44,72,134,.92),rgba(24,42,84,.96))}
-.wm-realm-icon{font-size:12.5px;line-height:1}
-.wm-boss-list{display:flex;flex-direction:column;gap:6px}
-.wm-boss-card{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(20,20,44,.75);cursor:pointer;transition:border-color .15s,background .15s}
+.wm-realm-icon{font-size:12px;line-height:1}
+.wm-realm-sub{font-size:9.5px;font-weight:600;color:#cfeaff;opacity:.88}
+.wm-boss-list{display:flex;flex-direction:column;gap:5px}
+.wm-boss-card{padding:5px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(20,20,44,.75);cursor:pointer;transition:border-color .15s,background .15s}
 .wm-boss-card:hover{border-color:#ffd77a;background:rgba(42,32,76,.88)}
 .wm-boss-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700}
 .wm-boss-sub{font-size:10.5px;color:#b8c8ec;margin-top:2px;display:flex;justify-content:space-between}
 .wm-foot{font-size:11px;color:#bbcaea;text-align:center;margin-top:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px}
 .wm-foot b{color:#ffda79}
+.wm-sea-foot,body.on-sea .wm-foot:not(.wm-sea-foot){display:none}
+body.on-sea .wm-sea-foot{display:flex}
 @media (max-width:720px) and (orientation:portrait){
   .wm-shell{flex-direction:column;padding:12px;gap:12px;box-sizing:border-box}
   .wm-left{width:min(86vw,53vh)}
@@ -2072,6 +2079,7 @@ export function createWorldMapUI(ctx = {}) {
           ${ctx.getRelics ? '<span><b>✦ Ấn tinh tú</b>: theo dõi</span>' : ''}
           <span>M / Esc: đóng</span>
         </div>
+        <div class="wm-foot wm-sea-foot"><b>Chọn đảo để dẫn đường</b><span>Chọn lại để bỏ đánh dấu</span><span>M / Esc để đóng</span></div>
       </div>
       <div class="wm-side">
         <div class="wm-head">
@@ -2079,7 +2087,8 @@ export function createWorldMapUI(ctx = {}) {
           <button class="wm-close" id="wmCloseBtn" title="Đóng bản đồ (M)">✕</button>
         </div>
         <div class="wm-loc" id="wmLocInfo">Vị trí: ĐỒNG HOA ANH ĐÀO (0, 0)</div>
-        ${ctx.getRealmPortals ? `<div class="wm-sec">⛩ ${initRealms.length || 6} CỔNG THẾ GIỚI MỚI</div><div class="wm-realm-grid" id="wmRealmGrid"></div>` : ''}
+        ${ctx.setPin ? '<div id="wmRoute"><span></span><button type="button" hidden>Bỏ ghim</button></div>' : ''}
+        ${ctx.getRealmPortals ? `<div class="wm-sec">⛩ ${initRealms.length} CỔNG THẾ GIỚI MỚI</div><div class="wm-realm-grid" id="wmRealmGrid"></div>` : ''}
         <div class="wm-sec">⚡ DỊCH CHUYỂN NHANH (${WAYPOINTS.length} CỔNG)</div>
         <div class="wm-wp-grid" id="wmWpGrid"></div>
         <div class="wm-sec">☠ 5 ĐẠI BOSS THẾ GIỚI</div>
@@ -2097,19 +2106,30 @@ export function createWorldMapUI(ctx = {}) {
   const realmGrid = modal.querySelector('#wmRealmGrid');
   const bossListEl = modal.querySelector('#wmBossList');
   const closeBtn = modal.querySelector('#wmCloseBtn');
+  const routeBox = modal.querySelector('#wmRoute');
+  if (routeBox) routeBox.lastElementChild.onclick = () => ctx.setPin(null);
 
-  // Pre-build quick fast-travel buttons for all Colossal Realm Portals (3 cols x 2 rows)
+  // Pre-build quick fast-travel buttons for all realm portals.
   if (realmGrid) {
+    const hasFeaturedTail = initRealms.length % 3 === 1;
     for (let i = 0; i < initRealms.length; i++) {
       const rp = initRealms[i];
       const lbl = rp.mapLabel || REALM_SHORT_LABELS[rp.id] || (rp.shortName || rp.id).toUpperCase();
       const accent = rp.hexCss || '#62e8ff';
+      const isDoor = rp.id === 'celestia' || !!rp.requiresDoorOpen;
+      const isWide = hasFeaturedTail && i === initRealms.length - 1;
+      const icon = isDoor ? '🚪' : rp.id === 'pirate' ? '⚓' : '⛩';
       const btn = document.createElement('button');
-      btn.className = 'wm-realm-btn';
+      btn.className = isWide ? 'wm-realm-btn wm-realm-wide' : 'wm-realm-btn';
+      btn.dataset.realmId = rp.id;
       btn.style.borderColor = accent;
       btn.style.boxShadow = `inset 0 0 12px ${accent}26, 0 2px 8px rgba(0,0,0,0.35)`;
-      btn.innerHTML = `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">⛩</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span>`;
-      btn.title = `Dịch chuyển tới ${rp.portalTitle || rp.shortName} (${rp.name})`;
+      btn.innerHTML = isWide && isDoor
+        ? `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span><span class="wm-realm-sub">· Cánh Cửa [E]</span>`
+        : `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span>`;
+      btn.title = isDoor
+        ? `Dịch chuyển tới ${rp.portalTitle || rp.shortName} (${rp.name}) — Bấm [E] để mở cánh cửa!`
+        : `Dịch chuyển tới ${rp.portalTitle || rp.shortName} (${rp.name})`;
       btn.addEventListener('click', () => {
         if (typeof ctx.onFastTravelRealmPortal === 'function') ctx.onFastTravelRealmPortal(rp.id);
         toggle(false);
@@ -2337,6 +2357,8 @@ export function createWorldMapUI(ctx = {}) {
       : wpOrId;
     if (!wp) return false;
 
+    // Leaving a challenge restores its return position, so do it before placing the player.
+    ctx.beforeFastTravel?.();
     const tx = wp.spawnX != null ? wp.spawnX : wp.x;
     const tz = wp.spawnZ != null ? wp.spawnZ : wp.z;
     const ty = ctx.groundY ? ctx.groundY(tx, tz) : expandedGroundY(tx, tz);
@@ -2446,11 +2468,16 @@ export function createWorldMapUI(ctx = {}) {
       tooltip.children[1].textContent = relic.region + distance;
     } else if (hoveredItem.kind === 'realm') {
       const rp = hoveredItem.data;
+      const isDoor = rp.id === 'celestia' || !!rp.requiresDoorOpen;
+      const ico = isDoor ? '🚪' : '⛩';
+      const cta = isDoor
+        ? '⚡ Nhấp để Dịch Chuyển tới Cánh Cửa (Bấm [E] để mở)!'
+        : '⚡ Nhấp để Dịch Chuyển tới Cổng Thế Giới!';
       tooltip.innerHTML = `
-        <div style="font-weight:800;color:${rp.hexCss || '#62e8ff'}">⛩ ${rp.portalTitle || rp.shortName}</div>
+        <div style="font-weight:800;color:${rp.hexCss || '#62e8ff'}">${ico} ${rp.portalTitle || rp.shortName}</div>
         <div style="color:${rp.secCss || '#e2f8ff'};font-size:11px;font-weight:700">${rp.name || ''}</div>
         ${rp.subtitle ? `<div style="color:#c8d8f5;font-size:10.5px;margin-top:2px">${rp.subtitle}</div>` : ''}
-        <div style="color:#ffd77a;margin-top:4px;font-weight:700">⚡ Nhấp để Dịch Chuyển tới Cổng Thế Giới!</div>
+        <div style="color:#ffd77a;margin-top:4px;font-weight:700">${cta}</div>
       `;
     } else if (hoveredItem.kind === 'wp') {
       const wp = hoveredItem.data;
@@ -2488,6 +2515,10 @@ export function createWorldMapUI(ctx = {}) {
   function onMouseMove(e) {
     if (!isMapOpen) return;
     const [mx, my] = canvasCoordsFromEvent(e);
+    if (ctx.sea?.active) {
+      canvas.style.cursor = ctx.sea.pickIsland(mx,my,SIZE) >= 0 ? 'pointer' : 'crosshair';
+      return;
+    }
     hoveredItem = pickInteractiveAt(mx, my);
     canvas.style.cursor = hoveredItem && !hoveredItem.data.claimed && !hoveredItem.data.trialActive ? 'pointer' : 'crosshair';
     updateTooltip();
@@ -2501,7 +2532,17 @@ export function createWorldMapUI(ctx = {}) {
   function onCanvasClick(e) {
     if (!isMapOpen) return;
     const [mx, my] = canvasCoordsFromEvent(e);
+    if (ctx.sea?.active) {
+      const i = ctx.sea.pickIsland(mx,my,SIZE);
+      if (i >= 0) { ctx.sea.setCourse(i); toggle(false); }
+      return;
+    }
     const hit = pickInteractiveAt(mx, my);
+    if (ctx.setPin && (!hit || e.shiftKey)) {
+      const coord = n => Math.round((n / SIZE * 2 - 1) * MAP_WORLD_HALF);
+      ctx.setPin({x:coord(mx),z:coord(my)});
+      return;
+    }
     if (!hit) return;
     if (hit.kind === 'relic') {
       if (!hit.data.claimed && !hit.data.trialActive) ctx.trackRelic?.(hit.data.id);
@@ -2532,7 +2573,7 @@ export function createWorldMapUI(ctx = {}) {
     if (next === isMapOpen) return isMapOpen;
     isMapOpen = next;
     if (isMapOpen) {
-      buildBaseTerrainCanvas();
+      if (!ctx.sea?.active) buildBaseTerrainCanvas();
       modal.classList.add('open');
     } else {
       modal.classList.remove('open');
@@ -2551,6 +2592,12 @@ export function createWorldMapUI(ctx = {}) {
     const now = typeof performance !== 'undefined' ? performance.now() * 0.001 : (lastRenderTime + 0.016);
     lastRenderTime = now;
     cachedBossList = Array.isArray(bosses) ? bosses : [];
+    if (ctx.sea?.active) {
+      ctx.sea.drawChart(g,SIZE);
+      const label = '⚓ Hải đồ · Biển Ngàn Buồm';
+      if (locInfo.textContent !== label) locInfo.textContent = label;
+      return;
+    }
 
     const base = buildBaseTerrainCanvas();
     g.clearRect(0, 0, SIZE, SIZE);
@@ -2652,12 +2699,13 @@ export function createWorldMapUI(ctx = {}) {
       g.restore();
     }
 
-    // 2B. All 6 Colossal Dimensional Realm Portals (Snow / Egypt / Ocean / Forest / Rice / Meadow luminous archways!)
+    // 2B. All 7 Colossal Dimensional Realm Portals (Snow / Egypt / Ocean / Forest / Rice / Meadow + Celestia Grand Double Door!)
     const realmPortals = getRealmPortals();
     for (let i = 0; i < realmPortals.length; i++) {
       const rp = realmPortals[i];
       const [rx, ry] = worldToMapPx(rp.x, rp.z, SIZE);
       const isHov = hoveredItem && hoveredItem.kind === 'realm' && hoveredItem.data.id === rp.id;
+      const isDoor = rp.id === 'celestia' || !!rp.requiresDoorOpen;
       const col = rp.hexCss || '#62e8ff';
       const sec = rp.secCss || '#ffffff';
       const lbl = rp.mapLabel || REALM_SHORT_LABELS[rp.id] || (rp.shortName || rp.id).toUpperCase();
@@ -2699,6 +2747,21 @@ export function createWorldMapUI(ctx = {}) {
       g.arc(0, -1.0, 5.4, Math.PI, 0, false);
       g.lineTo(5.4, 5.4);
       g.stroke();
+
+      // Double-door split seam + golden door handles for Celestia Grand Dimensional Door
+      if (isDoor) {
+        g.strokeStyle = sec;
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.moveTo(0, -4.6);
+        g.lineTo(0, 5.4);
+        g.stroke();
+        g.fillStyle = sec;
+        g.beginPath();
+        g.arc(-1.8, 1.4, 1.0, 0, Math.PI * 2);
+        g.arc(1.8, 1.4, 1.0, 0, Math.PI * 2);
+        g.fill();
+      }
 
       // Crown gem at top of arch
       g.fillStyle = sec;
@@ -2817,12 +2880,46 @@ export function createWorldMapUI(ctx = {}) {
       drawRelicSeal(g, x, y, relic, hovered, pulse);
     }
 
-    // 6. Kaito Live Position Arrow + Radar Pulse
+    if (routeBox) {
+      const route = ctx.getRoute?.();
+      let label = 'Bấm vùng trống để ghim. Giữ Shift và bấm để ghim lên biểu tượng.';
+      if (route) {
+        const outside = Math.max(Math.abs(route.x),Math.abs(route.z)) > MAP_WORLD_HALF;
+        const dist = playerPos && !route.away ? Math.round(Math.hypot(route.x-playerPos.x,route.z-playerPos.z))+' m' : 'Đất liền';
+        label = route.name+' · '+(route.ready?'Nhận thưởng bằng F2':dist);
+        if (outside && !route.ready) label += ' · Ngoài bản đồ, chọn TP Aether';
+        if (!route.ready) {
+          const [rx,ry] = worldToMapPx(route.x,route.z,SIZE);
+          const x=clamp(rx,15,SIZE-15),y=clamp(ry,15,SIZE-15);
+          g.save();
+          if(playerPos&&!route.away) {
+            const [sx,sy] = worldToMapPx(playerPos.x,playerPos.z,SIZE);
+            g.beginPath();g.moveTo(sx,sy);g.lineTo(x,y);
+            g.lineWidth=5;g.strokeStyle='#06203a99';g.stroke();
+            g.setLineDash([8,6]);g.lineDashOffset=-now*16;
+            g.lineWidth=2.5;g.strokeStyle='#89ffef';g.stroke();g.setLineDash([]);
+          }
+          g.translate(x,y);
+          g.beginPath();g.arc(0,0,12+pulse*4,0,Math.PI*2);
+          g.lineWidth=2;g.strokeStyle='#75ffea';g.stroke();
+          g.rotate(Math.PI/4);g.fillStyle='#0b2144';g.fillRect(-8,-8,16,16);
+          g.strokeRect(-8,-8,16,16);g.fillStyle='#93fff4';g.fillRect(-4,-4,8,8);
+          g.restore();
+        }
+      }
+      if(routeBox.firstElementChild.textContent!==label)routeBox.firstElementChild.textContent=label;
+      routeBox.lastElementChild.hidden=!route;
+    }
+
+    // 6. Live Position Arrow + Radar Pulse
     if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
       const [px, py] = worldToMapPx(playerPos.x, playerPos.z, SIZE);
+      const activeRealm = typeof ctx.getActiveRealm === 'function' ? ctx.getActiveRealm() : null;
       const zIdx = expandedZoneAt(playerPos.x, playerPos.z);
       const b = BIOMES[zIdx] || BIOMES[0];
-      const nextLoc = `Vị trí: ${b.name} (${Math.round(playerPos.x)}m, ${Math.round(playerPos.z)}m)`;
+      const nextLoc = activeRealm
+        ? `Vị trí: ${(activeRealm.shortName || activeRealm.id).toUpperCase()} · ${activeRealm.name}`
+        : `Vị trí: ${b.name} (${Math.round(playerPos.x)}m, ${Math.round(playerPos.z)}m)`;
       if (locInfo.textContent !== nextLoc) locInfo.textContent = nextLoc;
 
       // In Three.js: face=0 faces +Z (South/Down on map), face=PI faces -Z (North/Up on map),

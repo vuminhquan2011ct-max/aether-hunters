@@ -12,6 +12,7 @@ const HTML_FILE = path.join(dir, 'anime_open_world_rpg.html');
 const PLAY_FILE = path.join(dir, 'play.mjs');
 const WORLD_DIR = path.join(dir, 'src', 'world');
 const RENDER_DIR = path.join(dir, 'src', 'render');
+const AUDIO_DIR = path.join(dir, 'src', 'audio');
 const VRM_FILE = path.join(dir, 'models', 'kaito.vrm');
 
 function checkSyntax(filePath, label) {
@@ -24,7 +25,7 @@ function checkSyntax(filePath, label) {
 }
 
 function checkImportsContract(html) {
-  const importRe = /import\s*\{([^}]+)\}\s*from\s*['"]\.\/src\/(world|render)\/([^'"]+)['"]/g;
+  const importRe = /import\s*\{([^}]+)\}\s*from\s*['"]\.\/src\/(world|render|audio)\/([^'"]+)['"]/g;
   const issues = [];
   let m;
   while ((m = importRe.exec(html)) !== null) {
@@ -97,13 +98,26 @@ async function checkHttpRoutes() {
       '/src/world/adventure_ui.js',
       '/src/world/relic_sites.js',
       '/src/world/star_trials.js',
+      '/src/world/starweave.js',
+      '/src/world/starweave_ui.js',
+      '/src/world/starweave.css',
+      '/src/world/starwing.js',
+      '/src/art/starweave.webp',
+      '/src/art/hunter-guild.webp',
+      '/src/world/field_guide.js',
+      '/src/world/hunter_guild.css',
       '/src/render/genshin_toon.js',
       '/src/render/genshin_atmosphere.js',
+      '/src/render/sky_realism.js',
+      '/src/audio/world_audio.js',
+      '/src/world/weather_wildlife.js',
       '/src/world/locomotion.js',
       '/src/world/genshin_gameplay.js',
       '/src/world/kaito_actions.js',
       '/src/world/kaito_skills.js',
+      '/src/world/anime_hero_skills.js',
       '/src/world/character_roster.js',
+      '/src/world/hero_deformation.js',
       '/src/world/character_select.js',
       '/src/world/creatures.js',
       '/src/world/dragon_rig.js',
@@ -134,6 +148,10 @@ async function checkHttpRoutes() {
       '/src/world/realm_meadow.js',
       '/src/world/meadow_hills.js',
       '/models/hills/meadow.glb',
+      '/src/world/realm_celestia.js',
+      '/src/world/realm_pirate.js',
+      '/src/world/pirate_art.js',
+      '/src/world/pirate_flagship.js',
       '/src/world/realm_portals.js',
       '/src/world/boss_skill_vfx.js',
       '/src/world/bosses.js',
@@ -158,14 +176,42 @@ async function checkHttpRoutes() {
       '/src/world/city_metropolis.js',
       '/src/world/city_brands.js',
       '/src/world/city_storefronts.js',
+      '/src/world/metro_pedestrians.js',
       '/src/world/metro_storeys.js',
       '/src/world/metro_shop_interiors.js',
       '/src/world/metro_room_modules.js',
       '/src/world/cyberpunk_city.js',
       '/src/world/glb_trees.js',
       '/src/world/glb_grass.js',
+      '/src/world/economy_inventory.js',
+      '/src/world/commerce_ui.js',
+      '/src/world/supercar_drive.js',
+      '/src/world/street_racing.js',
+      '/src/world/bounty_contracts.js',
+      '/src/world/shadow_gauntlet.js',
+      '/src/world/igris_skills.js',
+      '/src/world/photo_mode.js',
+      '/src/world/training_arena.js',
+      '/src/world/training_arena_ui.js',
+      '/src/world/training_roster.js',
+      '/src/world/hand_grip_system.js',
+      '/models/bosses/xeno_raven.glb',
+      '/models/bosses/lowpoly_boss_monster_guy.glb',
+      '/models/bosses/blindfolded_android_swordswoman_-_image_to_stl.glb',
+      '/models/bosses/dark_fantasy_demon_queen.glb',
+      '/models/bosses/dark_sun_gwyndolin.glb',
+      '/models/vehicles/amg_gt3.glb',
+      '/models/monsters/crimson_witch.glb',
+      '/models/monsters/abyssal_minotaur.glb',
       '/models/grass/meadow.glb',
       '/models/kaito.vrm',
+      '/models/freefire_new_gojo_coal_model.glb',
+      '/models/satoru_gojo_shinjuku_battle_version__jjk.glb',
+      '/models/sukuna.glb',
+      '/models/ryomen_sukuna_from_jujutsu_kaisen.glb',
+      '/models/one_piece_bounty_rush_shanks_yonko.glb',
+      '/models/young_gojo_satoru_-_jujutsu_kaisen_ridho.mnf.glb',
+      '/models/dbsz_cc_goku_base.glb',
       '/models/trees/manifest.json',
       '/models/trees/lowpoly_a.glb',
       '/models/trees/lowpoly_b.glb',
@@ -213,7 +259,7 @@ async function runAll(reason = 'khoi dong') {
 
   try {
     // 1. Syntax checks (including all required world & render modules)
-    const requiredMods = ['src/render/genshin_toon.js', 'src/render/genshin_atmosphere.js', 'nemesis_rig.js', 'locomotion.js', 'genshin_gameplay.js', 'kaito_actions.js', 'kaito_skills.js', 'character_roster.js', 'character_select.js', 'creatures.js', 'dragon_rig.js', 'world_fx.js', 'village.js', 'village_detail_pack.js', 'npcs.js', 'story.js', 'world_map.js', 'boss_portals.js', 'realm_snow.js', 'realm_egypt.js', 'realm_ocean.js', 'realm_forest.js', 'forest_monsters.js', 'realm_rice.js', 'realm_meadow.js', 'realm_portals.js', 'boss_skill_vfx.js', 'bosses.js', 'sonar_titan_rig.js', 'kurogane_rig.js', 'aldrich_rig.js', 'earth_shatter.js', 'skill_fx.js', 'water_burst.js', 'sky_burst.js', 'flight_fx.js', 'city_metropolis.js', 'city_brands.js', 'city_storefronts.js', 'metro_storeys.js', 'metro_shop_interiors.js', 'metro_room_modules.js', 'glb_trees.js'];
+    const requiredMods = ['src/render/genshin_toon.js', 'src/render/genshin_atmosphere.js', 'src/render/sky_realism.js', 'src/audio/world_audio.js', 'weather_wildlife.js', 'nemesis_rig.js', 'locomotion.js', 'genshin_gameplay.js', 'kaito_actions.js', 'kaito_skills.js', 'anime_hero_skills.js', 'character_roster.js', 'hero_deformation.js', 'character_select.js', 'creatures.js', 'dragon_rig.js', 'world_fx.js', 'village.js', 'village_detail_pack.js', 'npcs.js', 'story.js', 'world_map.js', 'boss_portals.js', 'realm_snow.js', 'realm_egypt.js', 'realm_ocean.js', 'realm_forest.js', 'forest_monsters.js', 'realm_rice.js', 'realm_meadow.js', 'realm_celestia.js', 'realm_portals.js', 'boss_skill_vfx.js', 'bosses.js', 'sonar_titan_rig.js', 'kurogane_rig.js', 'aldrich_rig.js', 'earth_shatter.js', 'skill_fx.js', 'water_burst.js', 'sky_burst.js', 'flight_fx.js', 'city_metropolis.js', 'city_brands.js', 'city_storefronts.js', 'metro_pedestrians.js', 'metro_storeys.js', 'metro_shop_interiors.js', 'metro_room_modules.js', 'glb_trees.js', 'economy_inventory.js', 'commerce_ui.js', 'supercar_drive.js', 'street_racing.js', 'bounty_contracts.js', 'shadow_gauntlet.js', 'igris_skills.js', 'photo_mode.js', 'training_arena.js', 'training_arena_ui.js', 'training_roster.js', 'hand_grip_system.js'];
     for (const reqMod of requiredMods) {
       const fullPath = reqMod.includes('/') ? path.join(dir, reqMod) : path.join(WORLD_DIR, reqMod);
       const disp = reqMod.includes('/') ? reqMod : `src/world/${reqMod}`;
@@ -225,6 +271,7 @@ async function runAll(reason = 'khoi dong') {
     const files = [
       [PLAY_FILE, 'play.mjs'],
       ...(fs.existsSync(RENDER_DIR) ? fs.readdirSync(RENDER_DIR).filter((f) => f.endsWith('.js')).map((f) => [path.join(RENDER_DIR, f), `src/render/${f}`]) : []),
+      ...(fs.existsSync(AUDIO_DIR) ? fs.readdirSync(AUDIO_DIR).filter((f) => f.endsWith('.js')).map((f) => [path.join(AUDIO_DIR, f), `src/audio/${f}`]) : []),
       ...fs.readdirSync(WORLD_DIR).filter((f) => f.endsWith('.js')).map((f) => [path.join(WORLD_DIR, f), `src/world/${f}`])
     ];
     const html = fs.readFileSync(HTML_FILE, 'utf8');
@@ -286,7 +333,7 @@ if (!once) {
     clearTimeout(debounce);
     debounce = setTimeout(() => runAll(name), 250);
   };
-  for (const target of [HTML_FILE, PLAY_FILE, WORLD_DIR, RENDER_DIR]) {
+  for (const target of [HTML_FILE, PLAY_FILE, WORLD_DIR, RENDER_DIR, AUDIO_DIR]) {
     if (!fs.existsSync(target)) continue;
     fs.watch(target, { persistent: true }, (_, fname) => trigger(fname || path.basename(target)));
   }

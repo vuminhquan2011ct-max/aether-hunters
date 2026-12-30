@@ -1276,6 +1276,139 @@ function pickSafeSkyStationPos(R, prefX, prefZ) {
   return { x: Math.min(1.45, Math.max(xMin + 1.0, 0)), z: 0 };
 }
 
+const FLOOR_DISPLAYS = {
+  tech: 'tech_holo', bank: 'bank_rates', clinic: 'clinic_xray', hotel: 'hotel_suite_tv',
+  arcade: 'arcade_screen', cinema: 'cinema_screen', karaoke: 'karaoke_tv', media: 'media_onair',
+  jewelry: 'jewelry_showcase', dojo: 'dojo_scroll', cafe: 'cafe_menu', bakery: 'bakery_menu',
+  ramen: 'ramen_menu', izakaya: 'izakaya_menu', patisserie: 'patisserie_menu',
+};
+
+// Two wings face a common gallery. All doors open toward the clear path to the lift.
+export function buildMiddleFloor(R) {
+  const { xMin, xMax, zMin, zMax } = R.skyBounds;
+  const { floorNum, brand, accent, h } = R;
+  const cat = brand.category;
+  const { department, label } = brand.floorDirectory[floorNum - 1];
+  const seed = floorNum + brand.index;
+  const fabric = [0x346568, 0x794a49, 0x395779, 0x675579][seed % 4];
+  const b = R.b;
+  const width = 4.1 - xMin;
+  const cx = (xMin + 4.1) / 2;
+  const clinical = cat === 'clinic';
+  const dining = ['cafe', 'bakery', 'patisserie', 'izakaya', 'ramen'].includes(cat);
+  const studio = ['cinema', 'arcade', 'karaoke', 'vinyl'].includes(cat);
+  const office = ['tech', 'bank', 'media'].includes(cat);
+  const light = clinical || cat === 'tech' ? PORCELAIN : WARM_LIGHT;
+
+  // Inlaid runner, illuminated skirting, downlights and return air grilles.
+  b(cx, 0.012, 0, width - 0.4, 0.022, 2.28, clinical ? TEAL_MED : fabric, 'fabric');
+  for (const sign of [-1, 1]) {
+    b(cx, 0.025, sign * 1.05, width - 0.56, 0.008, 0.035, BRASS, 'metal');
+    b(cx, h - 0.08, sign * 1.41, width, 0.16, 0.22, brand.trimHex, 'wood');
+    b(cx, h - 0.17, sign * 1.41, width - 0.2, 0.025, 0.075, light, 'glow');
+    drawSkyPlanter(R, xMin + 0.86, sign * 1.62);
+  }
+  for (let x = xMin + 2; x < 4; x += 3.1) {
+    b(x, h - 0.04, 0, 0.38, 0.07, 0.38, CHROME, 'round');
+    b(x, h - 0.08, 0, 0.28, 0.03, 0.28, light, 'glow');
+    for (let i = 0; i < 5; i++) b(x + 0.92, h - 0.01, i * 0.06 - 0.12, 0.64, 0.024, 0.03, STEEL, 'metal');
+  }
+  const role = FLOOR_DISPLAYS[cat] || cat + '_board';
+  b(xMin + 0.45, 1.44, 0, 0.2, 1.44, 2.55, INK, 'metal');
+  b(xMin + 0.46, 0.45, 0, 0.36, 0.9, 2.55, WALNUT, 'wood');
+  // Close the unusable gap behind the information cabinet against the window.
+  R.solid(xMin + 0.32, 0, 0.64, 2.55, 2.2);
+  emitScreen(R, { x: xMin + 0.565, y: 1.44, z: 0, w: 2.42, h: 1.29, yaw: Math.PI / 2, role, title: label });
+  emitStation(R, { x: xMin + 1.65, z: 0, prompt: '[E] Xem màn hình thông tin',
+    toast: `Tầng ${floorNum} · ${label}`, screenRole: role });
+
+  function displayBay(x, z, turn) {
+    const L = localRoom(R, x, z, turn);
+    if (!claimRoom(R, x, z, 2.8, 1.1, turn)) return;
+    L.solid(0, 0, 2.8, 0.78, 1.85);
+    L.b(0, 0.36, 0, 2.76, 0.72, 0.72, WALNUT, 'wood');
+    L.b(0, 0.74, 0, 2.8, 0.06, 0.76, MARBLE, 'stone');
+    for (const dx of [-1.34, 1.34]) L.b(dx, 1.3, 0, 0.04, 1.1, 0.6, BRASS, 'metal');
+    L.glow(0, 1.85, 0, 2.74, 0.045, 0.56, light);
+    if (cat === 'bookstore' || cat === 'vinyl') {
+      for (let i = 0; i < 20; i++) {
+        const ht = 0.34 + ((i * 7 + seed) % 5) * 0.052;
+        L.b(-1.15 + i * 0.12, 0.77 + ht / 2, 0, 0.105, ht, 0.35,
+          [0x924948, fabric, LINEN, 0x41817c, OAK][i % 5]);
+      }
+    } else {
+      for (const dx of [-0.84, 0, 0.84]) {
+        L.cyl(dx, 0.85, 0, 0.46, 0.16, brand.trimHex);
+        L.b(dx, 1.2, 0, 0.36, 0.56, 0.36, cat === 'florist' ? 0x488955 : accent, 'leaf', dx, 0.22);
+      }
+    }
+  }
+
+  function workstation(x, z, turn) {
+    if (!claimRoom(R, x, z, 3.1, 2.25, turn)) return;
+    const L = localRoom(R, x, z, turn);
+    L.solid(0, -.51, 3.04, 1.04, 1.42);
+    L.b(0, .76, -.51, 3, .085, .92, OAK, 'wood');
+    L.b(0, 1.03, -.97, 3, .73, .065, fabric, 'fabric');
+    for (const side of [-1, 1]) {
+      const x = side * .74;
+      L.b(side * 1.4, .36, -.5, .09, .73, .84, STEEL, 'metal');
+      L.b(x, .96, -.68, .067, .31, .06, STEEL, 'metal');
+      L.b(x, 1.21, -.68, .87, .48, .065, INK, 'metal');
+      L.glow(x, 1.22, -.644, .82, .42, .012, 0x163153);
+      for (let k = 0; k < 6; k++) {
+        const len = .12 + ((seed + k * 7) % 9) * .055;
+        L.glow(x - .35 + len / 2, 1.36 - k * .055, -.633, len, .018, .012, k % 2 ? accent : CHROME);
+      }
+      L.b(x, .82, -.24, .49, .04, .18, INK, 'metal');
+      L.cyl(x - .56, .89, -.46, .13, .17, PORCELAIN);
+      L.solid(x, .54, .62, .64, 1.1);
+      L.cyl(x, .09, .54, .51, .08, INK);
+      L.cyl(x, .28, .54, .1, .34, CHROME);
+      L.b(x, .46, .54, .56, .12, .53, fabric, 'cushion');
+      L.b(x, .84, .8, .56, .73, .1, INK, 'cushion', 0, .07);
+    }
+  }
+
+  for (const sign of [-1, 1]) {
+    const turn = sign < 0 ? 0 : 2;
+    const edge = sign < 0 ? zMin + 0.55 : zMax - 0.55;
+    const inward = depth => edge - sign * depth;
+    const depth = Math.abs(edge) - 2.15;
+    const start = xMin + 0.55;
+    const primary = sign === (seed % 2 ? 1 : -1);
+    let used = 0;
+    const opts = { accentHex: accent, withStation: true, mode: primary ? 'conference' : 'executive' };
+    if (clinical && depth > 4.2) {
+      if (buildHospitalWardRoom(R, start + 2.6, inward(2.1), turn, opts)) used = 5.2;
+    } else if (cat === 'hotel' && department === 1 && depth > 2.8) {
+      if (buildBathroomSuite(R, start + 1.7, inward(1.4), turn, { bathtub: true })) used = 3.4;
+    } else if (cat === 'hotel' && department !== 2 && depth > 5.2) {
+      if (buildHotelBedroomSuite(R, start + 3.1, inward(2.6), turn, opts)) used = 6.2;
+    } else if (dining && primary && depth > 2.2) {
+      if (buildPrepKitchen(R, start + 2, inward(1.1), turn, opts)) used = 4;
+    } else if (cat === 'fashion' && depth > 2.2) {
+      if (buildFittingRoomPair(R, start + 1.8, inward(1.1), turn, opts)) used = 3.6;
+    } else if (cat === 'dojo' && depth > 2.6) {
+      if (buildLockerChangingRoom(R, start + 1.9, inward(1.3), turn, opts)) used = 3.8;
+    } else if ((office || cat === 'hotel') && depth > 3.4) {
+      if (buildOfficeOrBoardroom(R, start + 2.3, inward(1.7), turn, opts)) used = 4.6;
+    }
+    const display = ['bookstore', 'vinyl', 'gallery', 'florist', 'jewelry', 'fashion'].includes(cat);
+    for (let x = start + used + 2.1; x < xMax - 1.9; x += 3.8) {
+      if (office && depth > 2.5) workstation(x, inward(1.2), turn);
+      else if (depth > 1.1 && display) displayBay(x, inward(0.6), turn);
+      else if (depth > 1.1 && (studio || clinical || primary)) drawSkySofa(R, x, inward(0.65), -sign, fabric, accent);
+      else if (depth > 1.75) drawSkyTableSet(R, x, inward(0.92), accent);
+      if (office && depth > 6.2) workstation(x, inward(5), turn);
+      else if (!office && depth > 4.8) drawSkyTableSet(R, x, inward(3.75), accent);
+      if (depth > 8.7) drawSkySofa(R, x, inward(7.9), sign, fabric, accent);
+      b(x, h - 0.12, inward(1), 1.55, 0.08, 0.26, brand.trimHex, 'metal');
+      b(x, h - 0.17, inward(1), 1.45, 0.03, 0.18, studio ? accent : light, 'glow');
+    }
+  }
+}
+
 export function buildCategorySkyFloor(R) {
   if (!R || !R.skyBounds) return false;
   const { xMin, xMax, zMin, zMax, wrapLift } = R.skyBounds;

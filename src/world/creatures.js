@@ -1727,17 +1727,21 @@ export function createCreatureSystem(ctx = {}) {
     const time = Number.isFinite(t) ? t : 0;
     const ph = Number.isFinite(m.ph) ? m.ph : 0;
     const hurt = Number.isFinite(m.hurt) ? m.hurt : 0;
-    const wind = m.st === 1 ? clamp(m.t / 0.5, 0, 1) : 0;
-    const strike = m.st === 2 ? clamp(1 - m.t / 0.6, 0, 1) : 0;
+    // Coil and release before the damage tick. Both sides of the hit share one pose.
+    const charge = m.st === 1 ? clamp(m.t / 0.5, 0, 1) : 0;
+    const release = smoothstep(0.65, 1, charge);
+    const wind = smoothstep(0, 0.65, charge) * (1 - release);
+    const strike = release + (m.st === 2 ? 1 - smoothstep(0, 0.6, m.t) : 0);
+    const targetMove = moving ? 1 : 0;
+    const move = r.moveBlend = damp(r.moveBlend ?? targetMove, targetMove, 12, safeDt);
     const kind = r.kind != null ? r.kind : (m.k || 0);
 
     if (kind === 0) {
       // Slime Aether HD: bouncy jelly squash-stretch, bobbing crown, spinning star-core & landing water ripple
-      const hop = moving ? Math.abs(Math.sin(ph)) : 0;
+      const hop = Math.abs(Math.sin(ph)) * move;
       const bob = hop * 0.40 + Math.sin(time * 2.8 + ph) * 0.025;
-      let sq = 1 + hurt * 0.24 + (moving ? (hop - 0.35) * 0.45 : Math.sin(time * 3.4 + ph) * 0.06);
-      if (m.st === 1) sq = 1 - 0.34 * wind;
-      else if (m.st === 2) sq = 1.38 * strike + (1 - strike);
+      const bounce = 1 + hurt * 0.24 + (hop - 0.35 * move) * 0.45 + (1 - move) * Math.sin(time * 3.4 + ph) * 0.06;
+      const sq = bounce * (1 - wind - strike) + 0.66 * wind + 1.38 * strike;
       const invSq = 1 / Math.sqrt(Math.max(0.42, sq));
 
       r.body.position.y = bob;
@@ -1762,46 +1766,48 @@ export function createCreatureSystem(ctx = {}) {
         b.visible = m.st === 1 || m.st === 2 || m.st === 3;
       });
       if (r.ripple) {
-        const ripP = ((time * (moving ? 2.4 : 1.0) + ph * 0.3) % 1);
-        const sc = 0.72 + ripP * (moving ? 1.15 : 0.45);
+        const ripP = r.ripplePhase = ((r.ripplePhase ?? ph * 0.3) + safeDt * lerp(1, 2.4, move)) % 1;
+        const sc = 0.72 + ripP * lerp(0.45, 1.15, move);
         r.ripple.scale.setScalar(sc);
-        r.rippleMat.opacity = (1 - ripP) * (moving ? 0.52 : 0.24);
+        r.rippleMat.opacity = (1 - ripP) * lerp(0.24, 0.52, move);
       }
     } else if (kind === 1) {
       // Sói Bóng Đêm HD: fluid quadruped gallop, articulated shoulder blades, coiled pounce, snapping jaws
       const stride = ph * 1.38;
-      const run = moving ? Math.sin(stride) : 0;
-      r.body.position.y = 0.80 + (moving ? Math.abs(Math.cos(stride)) * 0.12 : Math.sin(time * 2.5 + ph) * 0.025) - wind * 0.24 + strike * 0.16;
+      const run = Math.sin(stride) * move;
+      r.body.position.y = 0.80 + lerp(Math.sin(time * 2.5 + ph) * 0.025, Math.abs(Math.cos(stride)) * 0.12, move) - wind * 0.24 + strike * 0.16;
       r.body.position.z = strike * 0.62 - wind * 0.28;
-      r.body.rotation.x = moving ? run * 0.11 : 0.24 * wind - 0.20 * strike;
+      r.body.rotation.x = run * 0.11 + 0.24 * wind - 0.20 * strike;
       if (r.neck) r.neck.rotation.x = -0.06 + wind * 0.22 - strike * 0.24;
       r.head.rotation.x = -0.15 * wind + 0.16 * strike + Math.sin(time * 2.2 + ph) * 0.04;
-      r.jaw.rotation.x = m.st === 1 || m.st === 2 ? 0.54 + wind * 0.30 : m.st === 3 ? 0.24 : 0.05;
+      const jaw = m.st === 1 || m.st === 2 ? 0.54 + wind * 0.30 : m.st === 3 ? 0.24 : 0.05;
+      r.jaw.rotation.x = damp(r.jaw.rotation.x, jaw, 16, safeDt);
       r.ears.forEach((e) => {
         e.rotation.x = -0.18 - wind * 0.72;
       });
       if (r.shoulders) {
         r.shoulders.forEach((sb, i) => {
-          sb.position.y = 0.12 + (moving ? Math.sin(stride + i * 0.5) * 0.055 : 0);
+          sb.position.y = 0.12 + Math.sin(stride + i * 0.5) * 0.055 * move;
         });
       }
       r.legs.forEach((lg) => {
         const lph = lg.front
           ? (lg.side > 0 ? stride : stride + 0.48)
           : (lg.side > 0 ? stride + Math.PI : stride + Math.PI + 0.48);
-        const sw = moving ? Math.sin(lph) * 0.82 : 0;
+        const sw = Math.sin(lph) * 0.82 * move;
         lg.hip.rotation.x = sw + (lg.front ? -0.50 * wind + 0.76 * strike : 0.50 * wind - 0.64 * strike);
-        lg.knee.rotation.x = moving ? Math.max(0, Math.cos(lph)) * 0.78 : 0.50 * wind;
+        lg.knee.rotation.x = Math.max(0, Math.cos(lph)) * 0.78 * move + 0.50 * wind;
       });
+      r.tailPhase = (r.tailPhase ?? ph) + safeDt * lerp(3.6, 9.5, move);
       r.tail.forEach((sg, i) => {
-        sg.rotation.y = Math.sin(time * (moving ? 9.5 : 3.6) + ph - i * 0.75) * (moving ? 0.38 : 0.22);
+        sg.rotation.y = Math.sin(r.tailPhase - i * 0.75) * lerp(0.22, 0.38, move);
         sg.rotation.x = 0.20 - wind * 0.18 + Math.cos(time * 4.2 - i) * 0.09;
       });
     } else if (kind === 2) {
       // Golem Sao Đá HD: heavy seismic march, floating armor breathe, dual counter-rotating rings, 2-handed slam!
-      const stp = moving ? Math.sin(ph * 0.95) : 0;
-      r.body.position.y = 1.30 + (moving ? Math.abs(stp) * 0.09 : Math.sin(time * 1.8 + ph) * 0.03) + wind * 0.18 - strike * 0.26;
-      r.body.rotation.z = moving ? stp * 0.075 : 0;
+      const stp = Math.sin(ph * 0.95) * move;
+      r.body.position.y = 1.30 + Math.abs(stp) * 0.09 + (1 - move) * Math.sin(time * 1.8 + ph) * 0.03 + wind * 0.18 - strike * 0.26;
+      r.body.rotation.z = stp * 0.075;
       r.body.rotation.x = -0.24 * wind + 0.46 * strike;
 
       r.core.rotation.z = time * 1.8 + ph;
@@ -1820,17 +1826,15 @@ export function createCreatureSystem(ctx = {}) {
       r.head.rotation.y = Math.sin(time * 1.3 + ph) * 0.14;
 
       r.arms.forEach((a) => {
-        const walkA = moving ? stp * a.s * 0.60 : 0;
-        const slamP = Math.min(1, (m.t || 0) / 0.16);
-        const slamEase = 1 - Math.pow(1 - slamP, 3);
-        const slamX = wind > 0 ? -2.55 * wind : m.st === 2 ? lerp(-2.55, -0.30, slamEase) : walkA;
+        const walkA = stp * a.s * 0.60;
+        const slamX = walkA * (1 - wind - strike) - 2.55 * wind - 0.30 * strike;
         a.sh.rotation.set(slamX, 0, a.s * (0.16 + wind * 0.14));
-        a.el.rotation.x = -0.40 - wind * 0.36 + (m.st === 2 ? 0.28 * slamEase : 0);
+        a.el.rotation.x = -0.40 - wind * 0.36 + 0.28 * strike;
       });
       r.legs.forEach((lg) => {
-        const lw = moving ? -stp * lg.s * 0.54 : 0;
+        const lw = -stp * lg.s * 0.54;
         lg.hip.rotation.x = lw;
-        lg.knee.rotation.x = moving ? Math.max(0, -lw) * 0.68 : 0.08;
+        lg.knee.rotation.x = Math.max(0, -lw) * 0.68 + 0.08 * (1 - move);
       });
 
       // Footstep seismic dust burst
@@ -1857,9 +1861,9 @@ export function createCreatureSystem(ctx = {}) {
       r.idleTime = (r.idleTime ?? ph) + safeDt;
       const flap = Math.sin(r.flapPhase);
       // Carry the lunge through the windup/impact boundary; the hit is at 0.5 s.
-      const coil = smoothstep(0, 0.65, wind) * (1 - smoothstep(0.65, 1, wind));
-      const lunge = smoothstep(0.65, 1, wind) + smoothstep(0, 1, strike);
-      const gape = smoothstep(0, 0.63, wind) * (1 - smoothstep(0.70, 1, wind));
+      const coil = wind;
+      const lunge = strike;
+      const gape = smoothstep(0, 0.63, charge) * (1 - smoothstep(0.70, 1, charge));
       r.body.position.y = 1.38 + Math.sin(r.flapPhase - 0.6) * 0.18 + coil * 0.24 - lunge * 0.18;
       r.body.position.z = lunge * 0.72 - coil * 0.32;
       r.body.rotation.x = damp(r.body.rotation.x, (moving ? 0.16 : 0.06) - coil * 0.32 + lunge * 0.36, 16, safeDt);

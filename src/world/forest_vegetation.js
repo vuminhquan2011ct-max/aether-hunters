@@ -12,15 +12,24 @@ const SPECIES = [
 ];
 
 // Crop the empty sides of each atlas tile to limit overdraw in dense stands.
+// Dome-biased upward normals let crossed tree cards light smoothly under MeshLambertMaterial
+// across day, dusk, and night without dark X-intersection seams or glowing night silhouettes.
 function distantCrown(THREE, index) {
   const w = SPECIES[index][4];
-  const pos = [], uv = [], indices = [];
+  const pos = [], norm = [], uv = [], indices = [];
   for (let side = 0; side < 2; side++) {
     const start = pos.length / 3;
     for (const v of [0, 1]) {
       for (const x of [-w, w]) {
         const y = v * 1.05 - 0.025;
-        pos.push(side ? 0 : x, y, side ? -x : 0);
+        const px = side ? 0 : x;
+        const pz = side ? -x : 0;
+        pos.push(px, y, pz);
+        const nx = (px / (w || 1)) * (v ? 0.28 : 0.42);
+        const ny = v ? 0.92 : 0.78;
+        const nz = (pz / (w || 1)) * (v ? 0.28 : 0.42);
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        norm.push(nx / nl, ny / nl, nz / nl);
         uv.push((index % 3 + 0.5 + x / 2.1) / 3, (1 - Math.floor(index / 3) + v) / 2);
       }
     }
@@ -28,6 +37,7 @@ function distantCrown(THREE, index) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(indices);
   return geo;
@@ -53,6 +63,11 @@ export function createForestVegetation({
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   const up = new THREE.Vector3(0, 1, 0), slope = new THREE.Vector3();
   const tilt = new THREE.Quaternion(), rotation = new THREE.Quaternion();
+  const uNight = { value: 0 };
+
+  function setNight(night = 0) {
+    if (Number.isFinite(night)) uNight.value = Math.max(0, Math.min(1, night));
+  }
 
   // Follow the actual visible triangles, including the overlap of the two grids.
   function ground(x, z) {
@@ -169,12 +184,12 @@ export function createForestVegetation({
     return hit;
   }
 
-  function batch(name, geo, mat, capacity, shadows = false) {
+  function batch(name, geo, mat, capacity, shadows = false, receiveShadow = !mat.isMeshBasicMaterial) {
     const mesh = new THREE.InstancedMesh(geo, mat, capacity);
     mesh.name = name;
     mesh.count = 0;
     mesh.castShadow = shadows;
-    mesh.receiveShadow = !mat.isMeshBasicMaterial;
+    mesh.receiveShadow = receiveShadow;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     root.add(mesh);
     owned.add(mesh);
@@ -216,19 +231,48 @@ export function createForestVegetation({
     const failed = err => console.warn('[Forest] Cannot load vegetation:', err);
     const atlas = new THREE.TextureLoader().load(new URL('trees/forest_lod.png', modelRoot).href, map => {
       if (disposed) return;
-      const mat = new THREE.MeshBasicMaterial({ map, alphaTest:0.27, side:THREE.DoubleSide });
-      if (meadowHills) {
-        mat.onBeforeCompile = shader => {
-          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-            '#include <map_fragment>\n diffuseColor.rgb += vec3(0.023, 0.041, 0.008);');
-        };
-      }
+      // Lit Lambert material responds naturally to sun + hemisphere lighting across day, dusk & night
+      // (fixing unlit bright-green distant forest cards glowing at night).
+      const mat = new THREE.MeshLambertMaterial({
+        map,
+        color: meadowHills ? 0xd2d8cc : 0xcdd4c8,
+        alphaTest: 0.27,
+        side: THREE.DoubleSide,
+      });
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.uNight = uNight;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vCardH;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCardH = clamp(position.y, 0.0, 1.0);');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vCardH;')
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+  ${meadowHills ? 'diffuseColor.rgb += vec3(0.023, 0.041, 0.008);' : ''}
+  diffuseColor.rgb *= mix(0.76, 1.05, smoothstep(0.0, 0.26, vCardH));`
+          )
+          .replace(
+            '#include <normal_fragment_begin>',
+            `#include <normal_fragment_begin>
+#ifdef DOUBLE_SIDED
+  normal *= faceDirection;
+  nonPerturbedNormal = normal;
+#endif`
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            `outgoingLight *= mix(vec3(1.0), vec3(0.42, 0.50, 0.68), uNight);
+#include <opaque_fragment>`
+          );
+      };
+      mat.customProgramCacheKey = () => meadowHills ? 'forest-distant-lambert-meadow-v1' : 'forest-distant-lambert-v1';
       owned.add(mat);
       for (const i of kinds) {
         const group = species[i];
         const geo = distantCrown(THREE, i);
         owned.add(geo);
-        group.far = batch(SPECIES[i][0] + '_distant', geo, mat, group.trees.length);
+        group.far = batch(SPECIES[i][0] + '_distant', geo, mat, group.trees.length, false, false);
       }
     }, undefined, failed);
     atlas.colorSpace = THREE.SRGBColorSpace;
@@ -275,7 +319,8 @@ export function createForestVegetation({
     return items;
   }
 
-  function update(x, z) {
+  function update(x, z, night) {
+    if (Number.isFinite(night)) setNight(night);
     if (!started || disposed || (!dirty && (x-lastX)**2 + (z-lastZ)**2 < 16)) return;
     dirty = false;
     lastX = x;
@@ -342,5 +387,5 @@ export function createForestVegetation({
       groundCover: Object.fromEntries([...cover].map(([name, mesh]) => [name, mesh.count])),
     };
   }
-  return { preload, update, collide, dispose, getStats };
+  return { preload, update, setNight, collide, dispose, getStats };
 }

@@ -6,6 +6,58 @@ Bạn vào vai kiếm sĩ Kaito, theo đuổi cốt truyện của Làng Anh Đ�
 
 Trong thư mục game, chạy `node play.mjs` để mở game (mặc định là [localhost:4400](http://localhost:4400/)). Để chơi không tự tải lại khi sửa mã, chạy `node play.mjs --no-watch`. Không mở trực tiếp tệp HTML bằng giao thức file: vì trình duyệt sẽ chặn mô-đun 3D.
 
+## Đấu Trường Huấn Luyện
+
+Chọn **Mở Rộng → Đấu Trường Huấn Luyện** hoặc nhấn **E** tại cổng ở tọa độ **(34, −48)**. Trong võ đài, đến gần cổng mang tên boss và nhấn **E**, hoặc bấm tên ở mục **Cổng boss** bên trái. Mỗi cổng khóa một đối thủ. Sau khi bị hạ, boss hồi sinh mạnh hơn sau 1,2 giây. Tắt **Khóa 1 Boss** để tiếp tục leo tầng.
+
+| Tầng | Cổng | Boss | HP vòng đầu | Công |
+| ---: | --- | --- | ---: | ---: |
+| 15 | Xanh ngọc | Xeno Raven | 11.500 | 88 |
+| 16 | Cam | Ma Vương Song Trảo | 14.200 | 102 |
+| 17 | Xanh lam | Nữ Kiếm Sĩ Android | 17.600 | 118 |
+| 18 | Tím | Nữ Hoàng Ma Giới | 22.000 | 136 |
+| 19 | Vàng ở giữa | Dark Sun Gwyndolin | 32.000 | 175 |
+
+Gwyndolin là boss mạnh nhất mỗi vòng. Khi còn nửa máu, boss dùng **Nhật Thực** và bắn bảy quả cầu mỗi đợt. Hãy ra khỏi vòng sáng trước khi đòn đánh phát nổ. **Bất Tử** mặc định bật để tập combo. Bạn có thể tắt để luyện né đòn.
+
+![Đấu với Dark Sun Gwyndolin ở tầng 19](./docs/huan-luyen-gwyndolin.jpg)
+
+## Săn thưởng và ghim điểm đến
+
+Trên đất liền, nhấn **F2** hoặc bấm **Săn thưởng** để mở bảng của Hội Thợ Săn. Trò chơi tạm dừng khi bạn xem bảng, mở hành trang **I** hoặc vào cửa hàng.
+
+![Bảng săn thưởng của Hội Thợ Săn](./docs/hoi-tho-san.jpg)
+
+- Chọn **Nhận** để làm nhiệm vụ khi tiện hoặc **Nhận và dẫn đường** để theo dõi ngay. Khi đủ điều kiện, mở lại bảng và chọn **Nhận thưởng**.
+- Đi theo mũi tên xanh ngọc. Cột sáng đánh dấu đích đến khi bạn tới gần. Khoảng cách tính theo đường thẳng, bạn tự chọn lối đi qua địa hình.
+- Nhấn **M** hoặc bấm vào bản đồ nhỏ. Bấm vào vùng trống trên bản đồ đất liền để ghim đích đến. Giữ **Shift** khi bấm để ghim ngay trên một biểu tượng.
+- Mỗi lần bạn có thể theo dõi một đích đến. Chọn **Bỏ ghim** để quay lại dấu ấn đang theo dõi. Đổi đích đến vẫn giữ tiến độ các nhiệm vụ đã nhận.
+
+## Dệt sao
+
+Chọn **Dệt sao** ở góc dưới bên phải màn hình đầu hoặc **Mở Rộng → Dệt sao** trong game. Thế giới tạm dừng trong lúc bạn giải đố.
+
+![Thử thách nối sao Cánh bướm](./docs/det-sao.jpg)
+
+- Bắt đầu từ ngôi sao vàng. Bấm lần lượt các sao kề nhau hoặc giữ và kéo qua các sao. Bạn có thể quay lại một ngôi sao nhiều lần nhưng mỗi đoạn chỉ được đi qua một lần.
+- Nhấn **Z** để lùi một nét, **R** để vẽ lại, **H** để xem gợi ý. Nếu đường hiện tại không thể hoàn thành, gợi ý sẽ lùi vừa đủ và đánh dấu sao tiếp theo bằng vòng sáng trắng. Nhấn **Esc** để quay lại.
+- Năm chòm sao lần lượt mở khóa năm màu cánh cho bướm tinh linh bay theo nhân vật. Mở **Cánh tinh linh** để đổi màu hoặc ẩn bướm. Chọn hình thoi phía dưới tên chòm sao để chơi lại.
+- Màu cánh và các chòm đã hoàn thành được lưu riêng trong trình duyệt, kể cả khi bắt đầu hành trình mới. Tải lại trang sẽ đặt lại các nét đang vẽ.
+
+## Biển Ngàn Buồm
+
+Chọn **⚓ Biển Hải Tặc** trên màn hình đầu để cầm lái tàu Hải Âu Đỏ. Lối vào này tải hành trình đang có hoặc bỏ qua phim mở đầu nếu bạn chơi lần đầu. Khi đang ở đất liền, nhấn **M → Hải Tặc** rồi **E** tại [cổng bánh lái ở (-64, 144)](./docs/cong-hai-tac.jpg).
+
+![Tàu Hải Âu Đỏ tiến về Cảng Gió Hát](./docs/bien-ngan-buom.jpg)
+
+- Giữ **W** để đi thẳng tới Cảng Gió Hát. **A / D** để rẽ, **S** để phanh rồi lùi, **Shift + W** để tăng tốc. Kéo chuột để quan sát, cuộn để thu phóng, nhấn **T** để nhìn thẳng theo mũi tàu.
+- Nhấn **Y** hoặc bấm **Đi trên boong** để thả neo. Dùng **WASD** để đi lại, **Space** để nhảy. Từ cạnh bánh lái, giữ **W** để xuống [boong chính](./docs/boong-hai-au-do.jpg), đi qua hai hàng đại bác và lên mũi tàu. Thân tàu dài 36 m, rộng gần 13 m ở giữa.
+- Nhấn **Y** để cầm lái ngay hoặc đi đến bánh lái và nhấn **E**. Muốn rời tàu khi đang đi bộ, đến sát lan can rồi nhấn **E**.
+- Nhấn **M** và chọn một đảo trên hải đồ. Xoay tàu theo mũi tên vàng đến khi mũi tên hướng lên. Chọn lại đảo để tắt dẫn đường.
+- Khi thấy **Cập bờ**, nhấn **E** để lên bãi cát. Theo hướng mũi tên đến cột sáng vàng và nhấn **E** mở rương. Khi đang lái tàu ngoài khơi, nhấn **E** để xuống bơi. Khi bơi sát tàu, nhấn **E** để lên lại. Từ bất cứ đâu trong vùng biển, nhấn **Y** để trở về bánh lái.
+- Sáu rương nằm ở Cảng Gió Hát, Đảo Hoa Mây, Núi Lửa Tro Đỏ, Vịnh Xương Trắng, Đền Mặt Trời và Thác Cầu Vồng. Trong năm lần mở rương đầu tiên, mỗi lần bạn nhận 120 XP và 2 tinh thể. Rương cuối cho 500 XP và 10 tinh thể.
+- Nhấn **Rời Biển Hải Tặc** để về đất liền. Rương và phần thưởng được lưu cùng hành trình. Nếu lưu khi đang ở biển, **Tiếp tục hành trình** đưa bạn về cổng trên đất liền. **Biển Hải Tặc** đưa bạn lên tàu trước Cảng Gió Hát.
+
 ## Hành trình tinh tú
 
 - Qua màn mở đầu, đi theo mũi tên vàng đến vòng cột đá phía đông làng. Nhấn **E** gần viên ngọc để nhận ấn **Hoa thức giấc**. Nhấn **N** để đọc ký ức và dùng điểm đầu tiên.
@@ -18,6 +70,8 @@ Trong thư mục game, chạy `node play.mjs` để mở game (mặc định là
 
 Game tự lưu sau màn mở đầu, khi đổi mục tiêu cốt truyện, nhận ấn, nâng thiên phú, dùng hoặc pha thuốc và định kỳ sau 10 giây chơi. Nhấn **N → Lưu ngay** để xem trạng thái. Bản lưu giữ tiến trình đã đạt, không giữ giữa đoạn phim hay giữa một thử thách di tích. Khi tải lại, Kaito đứng trên mặt đất.
 
+Game lưu cả đích đến, rương đã mở trên đất liền, Tinh Hạch đã nhặt, chặng đường của từng Tinh Linh và cấp Thần Tượng. Bạn có thể tiếp tục bản lưu cũ. Những vật phẩm đã thu thập trước khi bản lưu ghi nhận tiến độ khám phá có thể xuất hiện lại.
+
 Chọn **Tiếp tục hành trình** trên cùng trình duyệt, hồ sơ và địa chỉ (kể cả số cổng). Bản lưu nằm trong bộ nhớ trình duyệt, không đồng bộ sang thiết bị khác. **Hành trình mới** yêu cầu xác nhận trước khi thay thế bản lưu. Các chế độ thử `--test`, `--god` và `--lvl` dùng ô lưu tách biệt với chơi thường.
 
 ## Điều khiển
@@ -25,18 +79,25 @@ Chọn **Tiếp tục hành trình** trên cùng trình duyệt, hồ sơ và đ
 | Phím | Hành động |
 |---|---|
 | W A S D | Di chuyển theo hướng camera |
-| Click chuột trái hoặc J | Chém (tự nhắm quái gần nhất) |
+| Giữ chuột phải và kéo | Nhìn quanh nhân vật mà vẫn chạy theo hướng cũ. Thả ra để camera tự quay về. |
+| Nhấp chuột phải | Xoay camera một vòng 360° khi đứng hoặc chạy. Nhấp lại để quay về sớm. |
+| Nhấp chuột trái hoặc J | Đánh thường hoặc lao xuống khi đang lượn |
 | Space | Nhảy |
 | Shift | Lướt (tốn thể lực, bất tử ngắn) |
 | 1 | Vòng xoáy kiếm |
 | 2 | Sóng chấn động |
 | 3 / Q, 4 / V | Thiên Long Trảm, Tinh Vân Thiên Giáng |
 | E | Tương tác với di tích, cửa hoặc nhân vật |
-| M | Bản đồ, theo dõi ấn, dịch chuyển |
+| M | Bản đồ, ghim điểm đến, theo dõi ấn, dịch chuyển |
+| F2 | Săn thưởng và nhận quà |
+| I | Hành trang và trang bị |
+| P | Chọn nhân vật |
+| O | Chụp ảnh |
+| U / F3 | Thu gọn giao diện / bật tắt thông số hiệu năng |
 | N | Nhật ký, thiên phú, hành trang, lưu game hoặc dừng thử thách |
 | H | Uống thuốc |
 | F / nhấn Space hai lần | Bay; Space lên, Ctrl hoặc X xuống, Shift tăng tốc |
-| Kéo chuột | Xoay camera tự do |
+| Giữ chuột trái và kéo | Đổi góc camera và hướng di chuyển theo WASD |
 | Cuộn chuột | Zoom gần hoặc xa |
 | Phím mũi tên | Xoay camera bằng bàn phím |
 | C | Đổi góc nhìn (4 góc có sẵn) |
@@ -50,9 +111,10 @@ Chọn **Tiếp tục hành trình** trên cùng trình duyệt, hồ sơ và đ
 - Thế giới mở sinh theo chunk quanh người chơi, đi tới đâu địa hình nạp tới đó (núi, hồ, đồng hoa anh đào).
 - Sáu vùng: Đồng Anh Đào, Rừng Bóng Đêm, Hồ Ngọc Lam, Đỉnh Sao Đá, Đất Dung Nham và Cấm Địa Thiên Đỉnh.
 - **Hải Long Vương**: Nhấn **M → Deep Sea King** để tới Bến Bờ Hồ Ngọc Lam, rồi đi theo doi cát tới đấu trường. Boss cao khoảng 21 m, có hai giai đoạn chiến đấu. Có thể chém chân từ mặt đất hoặc bay lên tấn công thân trên. Camera tự lùi khi nhìn về phía boss.
-- Thành Phố Aether: siêu đô thị đường kính 2 km ở phía tây Hồ Ngọc Lam, nối với Thương Cảng Ánh Sao bằng cầu đắp cao. Có tòa nhà kính, công viên, đại lộ có xe chạy, biển hiệu neon và đèn đường sáng lên về đêm, kính phản chiếu bầu trời theo giờ. Cổng dịch chuyển nhanh thứ bảy là TP Aether (mở bản đồ bằng phím M).
-- **Vào nhà ở TP Aether:** đi bộ đến biểu tượng cửa vàng trên bản đồ nhỏ, nhấn **E** hoặc bấm **Mở cửa** rồi đi qua cửa kính. Mỗi tòa tháp có hai cửa đối diện nhau ở tầng trệt. Cửa đã mở hiện màu xanh ngọc. Đứng lệch khỏi ngưỡng rồi nhấn **E** để đóng từ trong hoặc ngoài. Bạn có thể ghé Cà phê Ban Mai, Nhà sách Mộc, Khách sạn Thiên Hà và Phòng tranh Lam.
-- **Khám phá tầng 2:** tìm biểu tượng bậc thang vàng trên bản đồ nhỏ rồi đi bộ qua chiếu nghỉ. Hoặc đến chỗ **↕** màu xanh, nhấn **E** gọi thang máy, chờ cửa mở, bước hẳn vào cabin và nhấn **E** lần nữa. Khi nghe chuông và cửa mở, bước ra ở tầng mới. Tầng trên của bốn loại cửa hàng lần lượt là phòng trà và quầy bánh, phòng đọc, phòng suite và xưởng vẽ. Nếu lưu khi ở trong cabin, bạn sẽ tiếp tục ở sảnh thang máy của tầng gần nhất.
+- **Thành phố Aether** nằm phía tây Hồ Ngọc Lam. Nhấn **M** và chọn **TP Aether** để đến thành phố. Trên các đại lộ có đèn tín hiệu và vạch sang đường. Chọn mức đồ họa **Vừa** trở lên để thấy xe chạy.
+- **Vào tòa nhà** bằng cách đến biểu tượng cửa vàng trên bản đồ nhỏ, nhấn **E** hoặc bấm **Mở cửa** rồi đi qua cửa kính. Tầng trệt được tính là tầng 1. Mỗi tòa nhà có hai cửa đối diện nhau. Cửa đã mở hiện màu xanh ngọc. Đứng lệch khỏi ngưỡng rồi nhấn **E** để đóng từ trong hoặc ngoài.
+- **Chọn tầng** tại biểu tượng **↕** màu xanh. Nhấn **E** gọi thang máy, chờ cửa mở, bước hẳn vào cabin rồi nhấn **E** lần nữa. Bấm nút tầng hoặc gõ số và nhấn **Enter**. Nhấn **Esc** để hủy. Tòa hai tầng tự đi đến tầng còn lại. Cầu thang bộ nối tầng 1 và 2.
+- **Khám phá các tầng** theo bảng chỉ dẫn ở sảnh. Mỗi hàng cửa sổ ứng với một tầng có thể đến. Thử ghé khu văn phòng ở tầng 14 hoặc đài quan sát tầng 26 của Tập Đoàn Aether Dynamics. Khi lưu trong cabin đang di chuyển, bạn sẽ tiếp tục ở sảnh tầng đích.
 - Quái phát hiện bạn trong tầm 18 đơn vị, báo đòn rồi mới tấn công, hãy lướt để né.
 - Hạ quái nhận XP, lên cấp tăng máu tối đa và sát thương, có thể rơi Tinh thể Aether.
 - Nhiệm vụ săn bắt tăng dần theo vòng, hoàn thành nhận thêm XP.
@@ -108,6 +170,16 @@ Game sử dụng [GLB gốc](./models/dragon_nemesis__the_infernal_wyrm.glb) c�
 
 [Deep Sea King (Monster Form)](https://sketchfab.com/3d-models/deep-sea-king-monster-form-a990d44a702b464eb9269f92dd66dbb0) của LorisC93, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Game nạp trực tiếp [tệp GLB gốc](./models/deep_sea_king_monster_form.glb), chỉnh tỉ lệ, ẩn các lớp mặt trùng, điều chỉnh ánh sáng và điều khiển bộ xương khi chạy. Kiểm thử bằng `node scripts/test_sea_king.mjs`.
 
+## Mô hình boss huấn luyện
+
+[Công cụ xử lý GLB](./scripts/optimize_training_bosses.mjs) đọc bản gốc trong `models/` và tạo bản dùng trong game ở `models/bosses/`. Các bản này đã được đóng gói lại, nén ảnh vật liệu, giảm số tam giác cho nữ kiếm sĩ và nữ hoàng, đồng thời sửa tỷ lệ phần mặt và rắn của Gwyndolin.
+
+- [Xeno Raven](https://sketchfab.com/3d-models/xeno-raven-e444a88e999549d99eacb1ea0f8e04e4) của Henrique Naspolini, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+- [Lowpoly boss monster guy](https://sketchfab.com/3d-models/lowpoly-boss-monster-guy-4207171bc9b142638eec6751c541d37e) của Khyoocumber, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Blindfolded Android Swordswoman](https://sketchfab.com/3d-models/blindfolded-android-swordswoman-image-to-stl-54c48801db3a4f3aae9c7c9f76330bae) của Rohan Karim, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Dark Fantasy Demon Queen](https://sketchfab.com/3d-models/dark-fantasy-demon-queen-cf6d025aa12249c48eb6bd5058f8cfe7) của ItsKrish7, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Dark Sun Gwyndolin](https://sketchfab.com/3d-models/dark-sun-gwyndolin-518e87c13ae94c0da7b2f6a21d0e5487) của 9S, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Mô hình cỏ
 
 Game dùng [meadow.glb](./models/grass/meadow.glb), được tách từ hai tệp gốc trong [models](./models). Từng cụm dùng chung hình học và vật liệu, bám theo tam giác địa hình và đung đưa theo gió. Có thể chỉnh **Cài đặt → Mật độ cỏ và hoa**.
@@ -119,6 +191,12 @@ Game dùng [meadow.glb](./models/grass/meadow.glb), được tách từ hai tệ
 
 ## Kiểm thử
 
+Chạy `node scripts/test_training_arena.mjs` để kiểm tra 19 tầng, năm cổng, hồi sinh và bản lưu. Khi máy chủ game đang chạy, dùng `node scripts/test_training_arena_browser.mjs` để kiểm tra phím E, mô hình và các nút chọn boss trên Chrome với `playwright-core`.
+
+Chạy `node scripts/test_realm_portals.mjs` để kiểm tra tám cổng, địa hình, lái tàu, bơi, cập bờ và nhận thưởng trên sáu đảo.
+
 Với Node.js 22.15+ hoặc 24+, chạy `node test-watch.mjs --once`, `node scripts/test_adventure.mjs`, `node scripts/test_star_trials.mjs` và `node scripts/test_adventure_save.mjs`. Các bài kiểm tra dùng thư viện có sẵn trong dự án.
 
 Để thử trên Chrome với hồ sơ tạm, chạy máy chủ bằng `node play.mjs --no-open`, rồi chạy `node scripts/test_adventure_browser.mjs` khi có `playwright-core`. Có thể truyền địa chỉ máy chủ và đường dẫn đến `playwright-core/index.mjs` làm hai đối số.
+
+Chạy `node scripts/test_field_guide.mjs "http://localhost:4400/?watch=0"` để thử săn thưởng, dẫn đường, lưu tiến độ khám phá và dịch chuyển khỏi đấu trường trên Chrome. Bài kiểm tra mô phỏng sự kiện hạ quái để kiểm tra tiến độ và phần thưởng.

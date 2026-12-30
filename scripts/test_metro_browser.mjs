@@ -2,10 +2,13 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 const { chromium } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : 'playwright-core');
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
-  page.setDefaultTimeout(60000);
+  page.setDefaultTimeout(105000);
+  await page.addInitScript(() => localStorage.setItem('aw_settings', JSON.stringify({
+    preset: 0, dens: .04, res: 1, view: 0, shadow: 0, aa: 0, bloom: 0, charId: 'kaito-proc', _v: 15,
+  })));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', m => {
@@ -24,8 +27,7 @@ try {
   await page.waitForFunction(() => window.__aw.storySys.getState().step === 'meet_ayaka');
   const door = await page.evaluate(() => {
     const { metroCity, teleport, CAM } = window.__aw;
-    const { x, z, name } = metroCity.entrances.find(d => d.side === 1 && d.name.includes('Cà phê') &&
-      d.x > -900 && d.z > 100 && d.z < 500);
+    const { x, z, name } = metroCity.towers.find(t => t.floors === 2 && t.brand.isHero).doors[1];
     teleport(x, z + 2);
     CAM.yaw = 0;
     CAM.pitch = 0.14;
@@ -71,7 +73,7 @@ try {
   };
   async function walk(key, check, destination) {
     await page.keyboard.down(key);
-    try { await page.waitForFunction(check, destination, { timeout: 12000 }); }
+    try { await page.waitForFunction(check, destination, { timeout: 45000 }); }
     finally { await page.keyboard.up(key); }
   }
   await place(-6.4, 7.5, 0);
@@ -83,7 +85,7 @@ try {
   assert.ok(await page.evaluate(() => window.__aw.P.pos.y < 2.2));
   console.log('PASS: climb and descend both flights');
   await place(2, 0, 0, -Math.PI / 2, 0.05);
-  const waitPrompt = text => page.waitForFunction(s => document.querySelector('#doorPrompt.show')?.textContent.includes(s), text, { timeout: 12500 });
+  const waitPrompt = text => page.waitForFunction(s => document.querySelector('#doorPrompt.show')?.textContent.includes(s), text, { timeout: 45000 });
   await waitPrompt('Gọi thang máy');
   await shot('metro-lift');
   await page.keyboard.press('e');
@@ -103,6 +105,61 @@ try {
   assert.ok(await page.evaluate(() => window.__aw.P.pos.y < 2.2));
   await walk('s', x => window.__aw.P.pos.x < x, door.x + 2.7);
   console.log('PASS: call, board, ride upstairs, exit, board and ride downstairs');
+  const highRise = await page.evaluate(() => {
+    const { metroCity: m, teleport, P, CAM } = window.__aw;
+    const tower = m.towers.find(t => t.floors === 26 && t.brand.category === 'tech');
+    const x = m.root.position.x + tower.x, z = m.root.position.z + tower.z;
+    const base = m.restoreFloor(x + 2.7, z, 1);
+    teleport(x + 2.7, z, base);
+    CAM.yaw = -Math.PI / 2;
+    m.interact(P.pos);
+    m.update(.6, 0, P.pos);
+    teleport(x + 6, z, base);
+    return { x, base };
+  });
+  await waitPrompt('Chọn tầng');
+  await page.keyboard.press('e');
+  const panel = page.locator('#liftPanel[open]');
+  await panel.waitFor();
+  assert.equal(await panel.locator('#liftGrid button').count(), 26);
+  await shot('metro-panel');
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+  await page.keyboard.press('e');
+  await panel.waitFor();
+  await page.keyboard.press('1');
+  await page.keyboard.press('4');
+  await page.keyboard.press('Enter');
+  const arrive = floor => page.waitForFunction(f => {
+    const { metroCity: m, P } = window.__aw;
+    return m.liftPanelAt(P.pos)?.current === f;
+  }, floor);
+  await arrive(14);
+  await walk('s', x => window.__aw.P.pos.x < x, highRise.x + 3);
+  const cp = await page.evaluate(() => {
+    const { metroCity: m, P, CAM } = window.__aw;
+    CAM.yaw = Math.PI / 2;
+    return { ...m.checkpoint(P.pos), y: P.pos.y, inside: m.isIndoor(P.pos), cabin: m.inLift(P.pos) };
+  });
+  assert.ok(cp.inside && !cp.cabin && cp.storey === 14 && Math.abs(cp.y - highRise.base - 55) < .1);
+  await shot('metro-14');
+  await walk('s', x => window.__aw.P.pos.x > x, highRise.x + 5.5);
+  await waitPrompt('Chọn tầng');
+  await page.keyboard.press('e');
+  await panel.locator('button[value="5"]').click();
+  await arrive(5);
+  console.log('PASS: 26 stops, cancel, keyboard to 14, walk out and back, click to 5');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#loading', { state: 'hidden' });
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.aw_adventure).player.storey), 5);
+  await page.click('#startBtn');
+  await page.waitForFunction(() => window.__aw.G.run);
+  const restored = await page.evaluate(() => {
+    const { metroCity: m, P } = window.__aw;
+    return [m.checkpoint(P.pos)?.storey, m.isIndoor(P.pos), m.inLift(P.pos)];
+  });
+  assert.deepEqual(restored, [5, true, false]);
+  console.log('PASS: resumed safely in the 5F lobby after a browser reload');
   if (process.env.QA_DIR) {
     await place(0, door.z - door.center + 2, 0);
     await page.evaluate(() => {
@@ -123,11 +180,11 @@ try {
     await page.waitForFunction(() => window.__aw.CAM.dist < 4.6);
     await shot('metro-lounge');
     // Inspect the primary upstairs bay of each venue without interfering with a user's save.
-    for (const [index, type] of ['Cà phê', 'Nhà sách', 'Khách sạn', 'Phòng tranh'].entries()) {
+    for (const [index, type] of ['cafe', 'bookstore', 'hotel', 'gallery'].entries()) {
       const point = await page.evaluate(type => {
         const { metroCity, teleport, CAM, S } = window.__aw;
         S.time = 11;
-        const d = metroCity.entrances.find(d => d.name.startsWith(type) && d.side === -1 && d.x > -900 && d.z > 100 && d.z < 500);
+        const d = metroCity.towers.find(t => t.brand.category === type && t.floors > 1).doors[0];
         const y = metroCity.restoreFloor(d.x, d.z + 1, 2);
         let edge = 0;
         while (metroCity.floorAt(d.x + edge, d.z + 1) != null) edge += 0.1;

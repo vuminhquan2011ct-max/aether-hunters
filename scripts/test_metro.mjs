@@ -16,9 +16,55 @@ hooks.deregister();
 const metro = buildMetropolis({ THREE, city, quality: 0, groundY: () => city.y,
   extraKeeps: [{ x: city.x - 460, z: city.z - 460, r: 345 }] });
 assert.equal(metro.entrances.length, metro.stats.towers * 2);
-assert.equal(new Set(metro.entrances.map(d => d.name)).size, 4);
+assert.equal(new Set(metro.entrances.map(d => d.name)).size, metro.stats.towers);
 const p = new THREE.Vector3();
 const tick = () => metro.update(0.5, 0, p);
+// Count the actual window rows sent to the GPU, including the distant shopfront.
+// This must run before streaming hides the near podium instances.
+const visibleRows = new Map();
+let blockMap;
+for (const mesh of metro.root.children) {
+  const meta = mesh.geometry?.getAttribute('aFacadeMeta');
+  if (!meta) continue;
+  const shader = { vertexShader: '', fragmentShader: '', uniforms: {} };
+  mesh.material.onBeforeCompile(shader);
+  blockMap ??= shader.uniforms.uBlocks.value;
+  assert.equal(shader.uniforms.uBlocks.value, blockMap, 'one shared map for all tower types');
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    const m = matrix.elements;
+    const tower = metro.getBuildingAt(city.x + m[12], city.z + m[14]);
+    assert.ok(tower);
+    const rows = meta.getX(i);
+    if (m[13] === 0) assert.equal(rows, Math.min(2, tower.floors));
+    else {
+      assert.equal(m[13], 11);
+      assert.equal(m[5], rows * 4);
+      assert.equal(m[13] + m[5], tower.h);
+      for (const fraction of tower.setbacks || []) {
+        assert.ok(Math.abs(rows * fraction - Math.round(rows * fraction)) < 1e-5);
+      }
+    }
+    visibleRows.set(tower, (visibleRows.get(tower) || 0) + rows);
+  }
+}
+for (const t of metro.towers) assert.equal(visibleRows.get(t), t.floors, t.brand.name);
+const lots = blockMap.image.data;
+assert.equal(lots.filter((h, i) => i % 8 === 7 && h > 0).length, metro.towers.length);
+for (const t of metro.towers) {
+  const i = ((Math.floor(t.z / 64) + 16) * 32 + Math.floor(t.x / 64) + 16) * 8;
+  assert.equal(lots[i + 7], Math.fround(t.h));
+  assert.equal(lots[i + 2], Math.fround(t.pw / 2));
+  assert.equal(lots[i + 3], Math.fround(t.pd / 2));
+  for (const b of t.balconies ?? []) {
+    assert.ok(b.y > 15 && b.y < t.h && b.width > 3 && b.depth >= 1.35);
+    assert.ok(Number.isFinite(b.x + b.z + b.yaw));
+  }
+}
+let disposed = 0;
+blockMap.addEventListener('dispose', () => disposed++);
+console.log('PASS: exterior window rows, setbacks and roof elevations');
 for (const door of metro.entrances) {
   const { x, z, side } = door;
   p.set(x, city.y, z + 2 * side);
@@ -32,6 +78,13 @@ for (const door of metro.entrances) {
   assert.ok(metro.interact(p));
   tick();
   assert.equal(door.progress, 1);
+  const { meshes } = metro.getBuildingAt(x,z).room;
+  assert.equal(door.moving.filter(m => m.style === 'window').length, 2);
+  for (const { style, i } of door.moving) {
+    const data = meshes[style].instanceMatrix.array;
+    const clearance = Math.abs(data[i*16+12]) - data[i*16]/2;
+    assert.ok(clearance >= 2, 'both handles, glass and markings clear the opening');
+  }
   assert.ok(!metro.isIndoor(p));
   p.z = z;
   assert.ok(!metro.interact(p), 'no closing on an occupied threshold');
@@ -70,12 +123,22 @@ for (const door of metro.entrances) {
 }
 // Verify two independent vertical routes and the empty-shaft barrier in every lot.
 const upstairs = new Set();
+let served = 0;
 for (let i = 0; i < metro.entrances.length; i += 2) {
-  const { x, z } = metro.entrances[i];
+  const { x, z, floors } = metro.entrances[i];
+  const tower = metro.towers[i / 2];
   const center = (z + metro.entrances[i + 1].z) / 2;
   const base = metro.floorAt(x, center);
   p.set(x - 6.4, base, center + 6);
   tick();
+  assert.equal(tower.brand.floorDirectory.length, floors);
+  served++;
+  if (floors === 1) {
+    assert.equal(tower.room.lift, null);
+    assert.equal(metro.floorAt(x - 6.4, center, base), base);
+    continue;
+  }
+  assert.equal(tower.room.lift.stops.length, floors);
   for (const dir of [-1, 1]) {
     for (let j = 0; j < 120; j++) {
       p.z += dir * 0.1;
@@ -99,8 +162,8 @@ for (let i = 0; i < metro.entrances.length; i += 2) {
   for (let j = 0; j < 7; j++) tick();
   for (let j = 0; j < 26; j++) { p.x += 0.1; metro.collideWalls(p); }
   assert.ok(metro.inLift(p));
-  assert.match(metro.getInteractPrompt(p), /Xuống tầng 1/);
-  assert.ok(metro.interact(p));
+  assert.match(metro.getInteractPrompt(p), floors > 2 ? /Chọn tầng/ : /Xuống tầng 1/);
+  assert.ok(metro.interact(p, null, 1));
   assert.ok(!metro.interact(p), 'busy lift ignores duplicate input');
   let prev = p.y;
   for (let j = 0; j < 37; j++) {
@@ -112,12 +175,62 @@ for (let i = 0; i < metro.entrances.length; i += 2) {
   assert.equal(p.y, base);
   const cp = metro.checkpoint(p);
   assert.ok(cp.x < x + 4 && cp.storey === 1, 'resume safely outside cabin');
-  assert.match(metro.getInteractPrompt(p), /Lên tầng 2/);
+  assert.match(metro.getInteractPrompt(p), floors > 2 ? /Chọn tầng/ : /Lên tầng 2/);
+  served++;
+  if (floors === 2) continue;
+  const panel = metro.liftPanelAt(p);
+  assert.equal(panel.current, 1);
+  for (const invalid of [0, 1, 2.5, floors + 1]) assert.equal(metro.interact(p, null, invalid), false);
+  for (let f = 3; f <= floors; f++) {
+    const expected = base + 11 + (f - 3) * 4;
+    assert.equal(panel.stops[f - 1].label, tower.brand.floorDirectory[f - 1].label);
+    assert.ok(metro.interact(p, null, f));
+    assert.equal(metro.checkpoint(p).storey, f);
+    for (let j = 0; j < 12; j++) tick();
+    assert.equal(metro.liftPanelAt(p).current, f);
+    assert.ok(Math.abs(p.y - expected) < 1e-6);
+    for (let j = 0; j < 38; j++) { p.x -= 0.1; metro.collideWalls(p); }
+    assert.ok(!metro.inLift(p) && metro.isIndoor(p));
+    assert.ok(metro.shopAt(p).startsWith(`Tầng ${f}/${floors}`));
+    assert.equal(metro.floorAt(p.x, p.z, p.y + 1.8), p.y);
+    assert.equal(metro.checkpoint(p).storey, f);
+    assert.equal(metro.restoreFloor(p.x, p.z, f), p.y);
+    if (f < floors) {
+      assert.equal(tower.room.middle.level.floor, f);
+      assert.ok(tower.room.stations.some(st => st.floor === f));
+      assert.ok(tower.room.middle.group.children.length > 5);
+      const level = tower.room.middle.level;
+      const probe = new THREE.Vector3(x + level.xMin + .15, p.y, center + 1.1);
+      metro.collideWalls(probe);
+      assert.ok(probe.x - x > level.xMin + .4,
+        `glass wall on ${tower.brand.name} ${f}F, minX=${level.xMin}, got ${probe.x - x}, ${probe.z - center}`);
+    }
+    for (let j = 0; j < 38; j++) { p.x += 0.1; metro.collideWalls(p); }
+    assert.ok(metro.inLift(p));
+    served++;
+  }
 }
-assert.equal(upstairs.size, 4);
+assert.equal(upstairs.size, metro.towers.filter(t => t.floors >= 2).length);
+assert.equal(served, metro.towers.reduce((n, t) => n + t.floors, 0));
+console.log('PASS:', served, 'floors served and identified');
 console.log('PASS: staircases, lift calls, rides and floor checkpoints');
+// A fresh restore must work before a frame update, with a newly streamed lift.
+const highRise = metro.towers.find(t => t.floors === 26);
+const hx = city.x + highRise.x + 2.7, hz = city.z + highRise.z;
+p.set(hx, metro.restoreFloor(hx, hz, 14), hz);
+const saved = metro.checkpoint(p);
+assert.equal(saved.storey, 14);
+p.set(0, 0, 0);
+tick();
+assert.equal(highRise.room, null);
+assert.equal(metro.restoreFloor(saved.x, saved.z, saved.storey), city.y + .085 + 55);
+assert.equal(highRise.room.middle.level.floor, 14);
+assert.equal(highRise.room.lift.currentFloor, 14);
+p.set(hx, city.y + .085 + 55, hz);
+tick();
 p.set(0, 0, 0);
 tick();
 assert.equal(metro.root.children.length, metro.stats.meshes);
 metro.dispose();
+assert.equal(disposed, 1, 'shared reflection map released once');
 console.log('PASS:', metro.stats.towers, 'towers,', metro.entrances.length, 'two-way entrances');

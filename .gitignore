@@ -21,8 +21,12 @@ models/*
 !models/grass/
 !models/hills/
 !models/monsters/
+!models/monsters/crimson_witch.glb
+!models/monsters/abyssal_minotaur.glb
 !models/npcs/
 !models/trees/
+!models/vehicles/
+!models/vehicles/amg_gt3.glb
 
 # Live playable VRM/GLB characters, bosses & city loaded directly from models/ root
 !models/kaito.vrm
@@ -35,3 +39,14 @@ models/*
 !models/deep_sea_king_monster_form.glb
 !models/dragon_nemesis__the_infernal_wyrm.glb
 !models/cyberpunk_city.glb
+!models/sukuna.glb
+!models/freefire_new_gojo_coal_model.glb
+!models/one_piece_bounty_rush_shanks_yonko.glb
+!models/satoru_gojo_shinjuku_battle_version__jjk.glb
+!models/ryomen_sukuna_from_jujutsu_kaisen.glb
+!models/young_gojo_satoru_-_jujutsu_kaisen_ridho.mnf.glb
+!models/dbsz_cc_goku_base.glb
+
+# Live Frostveil Snow Realm terrain & mountain models
+!models/snowy_mountain_-_terrain.glb
+!models/snowy_mountain.glb

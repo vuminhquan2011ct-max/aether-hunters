@@ -9,7 +9,7 @@ const killList = a => Array.isArray(a) && a.length === 4 && a.every(count);
 
 export function createAdventureSave({
   P, G, CAM, storySys, bossSys, groundY, loco, updateTerrain, metroCity,
-  readExtra, validateExtra, restoreExtra, testMode = false
+  readExtra, validateExtra, restoreExtra, checkpoint, testMode = false
 }) {
   const key = testMode ? 'aw_adventure_test' : 'aw_adventure';
   let delay = 0;
@@ -62,7 +62,7 @@ export function createAdventureSave({
     const data = {
       version: 1, time: Date.now(), story, extra: readExtra(),
       player: { ...pick(P, PLAYER_FIELDS), x: P.pos.x, z: P.pos.z,
-        ...(!P.flying && metroCity?.checkpoint(P.pos)) },
+        ...(checkpoint?.() ?? (!P.flying && metroCity?.checkpoint(P.pos))) },
       game: { ...pick(G, COUNTERS), score: G.score, kk: G.kk, qBase: G.qBase },
       bosses: bossSys.bosses.map(b => pick(b, ['id', 'defeatedCount', 'blessingGranted']))
     };

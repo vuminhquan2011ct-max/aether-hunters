@@ -98,8 +98,8 @@ const DEFAULT_MANIFEST = {
 const DARK_BARK_LIFT_KEYS = new Set(['ancient_tree', 'realistic_tree', 'pine_tree']);
 const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
 
-const FOLIAGE_CACHE_KEY = 'glb-tree-foliage-v1';
-const BARK_CACHE_KEY = 'glb-tree-bark-v1';
+const FOLIAGE_CACHE_KEY = 'glb-tree-foliage-v2';
+const BARK_CACHE_KEY = 'glb-tree-bark-v2';
 
 const CHUNK_TRUNK_SINK_Y = 0.16;
 const SANCTUARY_TRUNK_SINK_Y = 0.18;
@@ -133,12 +133,15 @@ function configureTextureAnisotropy(mat, aniso) {
   }
 }
 
-function patchFoliageShader(mat, uTime, uNight, alphaBoost = 1.0) {
+function patchFoliageShader(mat, uTime, uNight, uWetness, uRain, uWind, alphaBoost = 1.0) {
   const uAlphaBoost = { value: alphaBoost };
   mat.userData.uAlphaBoost = uAlphaBoost;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uTime;
     shader.uniforms.uNight = uNight;
+    shader.uniforms.uWetness = uWetness;
+    shader.uniforms.uRain = uRain;
+    shader.uniforms.uWind = uWind;
     shader.uniforms.uAlphaBoost = uAlphaBoost;
 
     if (
@@ -147,21 +150,31 @@ function patchFoliageShader(mat, uTime, uNight, alphaBoost = 1.0) {
       !shader.vertexShader.includes('uniform float uTime;')
     ) {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform float uTime;\nuniform float uRain;\nuniform float uWind;\nvarying float vTreeH;'
+        )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
 {
+  vTreeH = clamp(position.y, 0.0, 1.0);
   #ifdef USE_INSTANCING
-    float glbPhase = mod((instanceMatrix[3].x + instanceMatrix[3].z + modelMatrix[3].x + modelMatrix[3].z) * 0.45, 6.2831853);
+    vec2 glbTreeXZ = vec2(instanceMatrix[3].x + modelMatrix[3].x, instanceMatrix[3].z + modelMatrix[3].z);
   #else
-    float glbPhase = mod((modelMatrix[3].x + modelMatrix[3].z) * 0.45, 6.2831853);
+    vec2 glbTreeXZ = vec2(modelMatrix[3].x, modelMatrix[3].z);
   #endif
-  float glbMask = clamp(position.y - 0.22, 0.0, 1.0);
-  float glbSwayX = sin(uTime * 1.45 + glbPhase) * 0.016 * glbMask;
-  float glbSwayZ = cos(uTime * 1.18 + glbPhase * 1.27) * 0.011 * glbMask;
+  float glbPhase = mod((glbTreeXZ.x + glbTreeXZ.y) * 0.45, 6.2831853);
+  float glbMask = clamp(position.y - 0.20, 0.0, 1.0);
+  float glbGust = 0.5 + 0.5 * sin(glbTreeXZ.x * 0.032 + glbTreeXZ.y * 0.024 - uTime * (1.05 + uWind * 1.35));
+  float glbWindAmp = 1.0 + uWind * (0.95 + 0.85 * glbGust) + uRain * 0.22;
+  float glbSpeed = 1.0 + uWind * 0.55;
+  float glbFlutter = sin(uTime * 3.6 * glbSpeed + position.x * 6.5 + position.z * 6.5 + glbPhase) * 0.004 * (0.30 + uWind * 0.90);
+  float glbSwayX = (sin(uTime * 1.45 * glbSpeed + glbPhase) * 0.016 + uWind * glbGust * 0.012) * glbWindAmp * glbMask + glbFlutter * glbMask;
+  float glbSwayZ = (cos(uTime * 1.18 * glbSpeed + glbPhase * 1.27) * 0.011 + uWind * glbGust * 0.007) * glbWindAmp * glbMask + glbFlutter * 0.65 * glbMask;
   transformed.x += glbSwayX;
   transformed.z += glbSwayZ;
+  transformed.y -= abs(glbSwayX) * 0.10;
 }`
         );
     }
@@ -172,7 +185,7 @@ function patchFoliageShader(mat, uTime, uNight, alphaBoost = 1.0) {
     ) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <common>',
-        '#include <common>\nuniform float uNight;\nuniform float uAlphaBoost;'
+        '#include <common>\nuniform float uNight;\nuniform float uWetness;\nuniform float uRain;\nuniform float uAlphaBoost;\nvarying float vTreeH;'
       );
 
       if (shader.fragmentShader.includes('#include <map_fragment>')) {
@@ -189,7 +202,11 @@ function patchFoliageShader(mat, uTime, uNight, alphaBoost = 1.0) {
   vec3 blossomBase = vec3(clamp(0.54 + leafLuma * 0.92, 0.38, 1.08));
   sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, blossomBase, pinkness);
   diffuseColor *= sampledDiffuseColor;
-#endif`
+#endif
+  // Subtle root-base grounding (for single-mesh species like banana_tree) + volumetric crown height shading
+  float glbRootAo = mix(0.60, 1.0, smoothstep(0.0, 0.15, vTreeH));
+  float glbCrownGrad = mix(0.88, 1.06, smoothstep(0.28, 0.94, vTreeH));
+  diffuseColor.rgb *= glbRootAo * glbCrownGrad * (1.0 - uWetness * 0.12);`
         );
       }
 
@@ -201,16 +218,24 @@ function patchFoliageShader(mat, uTime, uNight, alphaBoost = 1.0) {
         );
       }
 
+      if (shader.fragmentShader.includes('#include <roughnessmap_fragment>')) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor * (1.0 - uWetness * 0.34), 0.36, 1.0);`
+        );
+      }
+
       if (shader.fragmentShader.includes('#include <emissivemap_fragment>')) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
-          `totalEmissiveRadiance += diffuseColor.rgb * (0.17 * (1.0 - uNight * 0.68));
+          `totalEmissiveRadiance += diffuseColor.rgb * (0.17 * (1.0 - uNight * 0.68) * (1.0 - uRain * 0.24) * mix(0.45, 1.0, smoothstep(0.0, 0.18, vTreeH)));
 #include <emissivemap_fragment>`
         );
       } else if (shader.fragmentShader.includes('#include <opaque_fragment>')) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <opaque_fragment>',
-          `outgoingLight += diffuseColor.rgb * (0.17 * (1.0 - uNight * 0.68));
+          `outgoingLight += diffuseColor.rgb * (0.17 * (1.0 - uNight * 0.68) * (1.0 - uRain * 0.24) * mix(0.45, 1.0, smoothstep(0.0, 0.18, vTreeH)));
 #include <opaque_fragment>`
         );
       }
@@ -220,30 +245,84 @@ function patchFoliageShader(mat, uTime, uNight, alphaBoost = 1.0) {
   mat.needsUpdate = true;
 }
 
-function patchBarkShader(mat, uNight) {
+function patchBarkShader(mat, uTime, uNight, uWetness, uRain, uWind) {
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uTime;
     shader.uniforms.uNight = uNight;
+    shader.uniforms.uWetness = uWetness;
+    shader.uniforms.uRain = uRain;
+    shader.uniforms.uWind = uWind;
+
+    if (
+      shader.vertexShader.includes('#include <common>') &&
+      shader.vertexShader.includes('#include <begin_vertex>') &&
+      !shader.vertexShader.includes('varying float vTreeH;')
+    ) {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform float uTime;\nuniform float uRain;\nuniform float uWind;\nvarying float vTreeH;'
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+{
+  vTreeH = clamp(position.y, 0.0, 1.0);
+  #ifdef USE_INSTANCING
+    vec2 glbBarkXZ = vec2(instanceMatrix[3].x + modelMatrix[3].x, instanceMatrix[3].z + modelMatrix[3].z);
+  #else
+    vec2 glbBarkXZ = vec2(modelMatrix[3].x, modelMatrix[3].z);
+  #endif
+  float glbPhase = mod((glbBarkXZ.x + glbBarkXZ.y) * 0.45, 6.2831853);
+  float glbFlex = clamp(position.y - 0.34, 0.0, 1.0);
+  float glbGust = 0.5 + 0.5 * sin(glbBarkXZ.x * 0.032 + glbBarkXZ.y * 0.024 - uTime * (1.05 + uWind * 1.35));
+  float glbWindAmp = (uWind * (0.90 + 0.80 * glbGust) + uRain * 0.18) * 0.65;
+  float glbSpeed = 1.0 + uWind * 0.55;
+  transformed.x += (sin(uTime * 1.45 * glbSpeed + glbPhase) * 0.011 + uWind * glbGust * 0.008) * glbWindAmp * glbFlex;
+  transformed.z += (cos(uTime * 1.18 * glbSpeed + glbPhase * 1.27) * 0.008 + uWind * glbGust * 0.005) * glbWindAmp * glbFlex;
+}`
+        );
+    }
 
     if (
       shader.fragmentShader.includes('#include <common>') &&
       !shader.fragmentShader.includes('uniform float uNight;')
     ) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        '#include <common>\nuniform float uNight;\nuniform float uWetness;\nuniform float uRain;\nvarying float vTreeH;'
+      );
+
+      if (shader.fragmentShader.includes('#include <map_fragment>')) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+  // Root-base ambient occlusion & earthy contact grounding + rain wet-bark darkening
+  vec3 glbRootTint = mix(vec3(0.48, 0.45, 0.39), vec3(1.0), smoothstep(0.0, 0.17, vTreeH));
+  diffuseColor.rgb *= glbRootTint * (1.0 - uWetness * 0.24);`
+        );
+      }
+
+      if (shader.fragmentShader.includes('#include <roughnessmap_fragment>')) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor * (1.0 - uWetness * 0.48), 0.26, 1.0);`
+        );
+      }
+
       if (shader.fragmentShader.includes('#include <emissivemap_fragment>')) {
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uNight;')
-          .replace(
-            '#include <emissivemap_fragment>',
-            `totalEmissiveRadiance += diffuseColor.rgb * (0.15 * (1.0 - uNight * 0.68));
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `totalEmissiveRadiance += diffuseColor.rgb * (0.15 * (1.0 - uNight * 0.68) * (1.0 - uRain * 0.26) * smoothstep(0.0, 0.18, vTreeH));
 #include <emissivemap_fragment>`
-          );
+        );
       } else if (shader.fragmentShader.includes('#include <opaque_fragment>')) {
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uNight;')
-          .replace(
-            '#include <opaque_fragment>',
-            `outgoingLight += diffuseColor.rgb * (0.15 * (1.0 - uNight * 0.68));
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `outgoingLight += diffuseColor.rgb * (0.15 * (1.0 - uNight * 0.68) * (1.0 - uRain * 0.26) * smoothstep(0.0, 0.18, vTreeH));
 #include <opaque_fragment>`
-          );
+        );
       }
     }
   };
@@ -305,6 +384,15 @@ export function createGLBTreeLibrary(ctx = {}) {
 
   const uTime = { value: 0 };
   const uNight = { value: 0 };
+  const uWetness = { value: 0 };
+  const uRain = { value: 0 };
+  const uWind = { value: 0 };
+
+  function setWeather(wetness = 0, rain = 0, wind = 0) {
+    if (Number.isFinite(wetness)) uWetness.value = Math.max(0, Math.min(1, wetness));
+    if (Number.isFinite(rain)) uRain.value = Math.max(0, Math.min(1, rain));
+    if (Number.isFinite(wind)) uWind.value = Math.max(0, Math.min(1, wind));
+  }
 
   let manifest = DEFAULT_MANIFEST;
   let loaded = false;
@@ -343,7 +431,7 @@ export function createGLBTreeLibrary(ctx = {}) {
       mat.roughness = 0.72;
       mat.metalness = 0.0;
       const alphaBoost = key === 'ancient_tree' ? 1.42 : 1.0;
-      patchFoliageShader(mat, uTime, uNight, alphaBoost);
+      patchFoliageShader(mat, uTime, uNight, uWetness, uRain, uWind, alphaBoost);
     } else if (isBark) {
       const isCortex = partName.toLowerCase().includes('cortex');
       mat.roughness = 0.88;
@@ -358,7 +446,7 @@ export function createGLBTreeLibrary(ctx = {}) {
       } else if (DARK_BARK_LIFT_KEYS.has(key) && mat.color) {
         mat.color.setRGB(1.16, 1.10, 1.04);
       }
-      patchBarkShader(mat, uNight);
+      patchBarkShader(mat, uTime, uNight, uWetness, uRain, uWind);
     }
 
     return mat;
@@ -856,10 +944,15 @@ export function createGLBTreeLibrary(ctx = {}) {
   }
 
   function createWorldTreePool(scene, opts = {}) {
-    const nearDist = Number.isFinite(opts.nearDist) ? opts.nearDist : 68;
+    // Tighten near shadow-casting ring to <=50m to match the ±46m directional sun shadow frustum.
+    const nearDist = Math.min(50, Number.isFinite(opts.nearDist) ? opts.nearDist : 50);
     const farDist = Number.isFinite(opts.farDist) ? opts.farDist : 185;
-    const realisticLodDist = Number.isFinite(opts.realisticLodDist) ? opts.realisticLodDist : 120;
-    const bananaMaxDist = Number.isFinite(opts.bananaMaxDist) ? opts.bananaMaxDist : 115;
+    const realisticLodDist = Math.min(95, Number.isFinite(opts.realisticLodDist) ? opts.realisticLodDist : 95);
+    const ancientLodDist = Math.min(130, Number.isFinite(opts.ancientLodDist) ? opts.ancientLodDist : 130);
+    const bananaLodDist = Math.min(85, Number.isFinite(opts.bananaLodDist) ? opts.bananaLodDist : 85);
+    const farProxyDist = Number.isFinite(opts.farProxyDist) ? opts.farProxyDist : 135;
+    const bananaMaxDist = Math.max(bananaLodDist + 30, Number.isFinite(opts.bananaMaxDist) ? opts.bananaMaxDist : 115);
+    const lodHysteresis = 6;
     const maxNear = Math.max(1, Math.floor(Number.isFinite(opts.maxNear) ? opts.maxNear : 180));
     const maxFar = Math.max(1, Math.floor(Number.isFinite(opts.maxFar) ? opts.maxFar : 640));
 
@@ -979,6 +1072,7 @@ export function createGLBTreeLibrary(ctx = {}) {
       }
 
       const hasLowpolyLod = poolSpecies.has('lowpoly_a');
+      const hasFarProxyLod = poolSpecies.has('lowpoly_b');
       const whiteHex = 0xffffff;
       const iter = typeof chunks.values === 'function' ? chunks.values() : chunks;
 
@@ -1001,13 +1095,13 @@ export function createGLBTreeLibrary(ctx = {}) {
           }
 
           const d = Math.hypot(entry.wx - px, entry.wz - pz);
-          // Near trees still cast shadows and remain available for chopping.
-          // Expand the frustum by the crown plus camera travel between syncs.
+          // Near trees (<=50m) cast shadows within the ±46m frustum and stay ready for chopping.
+          // Beyond nearDist, frustum-cull conservatively using crown radius + inter-sync view travel.
           let outside = false;
           if (camera && d > nearDist) {
             const height = entry.s || 10;
             crown.set(entry.wx, entry.wy + height * 0.5, entry.wz);
-            const padding = height * Math.max(1, entry.wScale || 1) + 5 + 0.14 * lastEye.distanceTo(crown);
+            const padding = height * 0.65 * Math.max(1, entry.wScale || 1) + 4.0 + 0.095 * lastEye.distanceTo(crown);
             for (const plane of view.planes) {
               if (plane.distanceToPoint(crown) < -padding) { outside = true; break; }
             }
@@ -1022,10 +1116,62 @@ export function createGLBTreeLibrary(ctx = {}) {
             continue;
           }
 
-          const renderKind =
-            entry.kind === 'realistic_tree' && d > realisticLodDist && hasLowpolyLod
-              ? 'lowpoly_a'
-              : entry.kind;
+          // Smooth multi-tier distance LOD-swapping with hysteresis so nearby hero trees stay 100% lush
+          // while distant heavy trees (>130m ancient, >85m banana, >95m realistic, >135m far horizon) drop 75–92% tris.
+          let renderKind = entry.kind;
+          let lodWScaleMul = 1.0;
+          let lodHScaleMul = 1.0;
+          const prevLod = entry._lodLevel || 0; // 0 = hero, 1 = lowpoly_a, 2 = lowpoly_b
+          let nextLod = 0;
+
+          if (entry.kind === 'ancient_tree' && (hasFarProxyLod || hasLowpolyLod)) {
+            const swap = prevLod >= 2 ? d > ancientLodDist - lodHysteresis : d > ancientLodDist;
+            if (swap) {
+              nextLod = hasFarProxyLod ? 2 : 1;
+              renderKind = hasFarProxyLod ? 'lowpoly_b' : 'lowpoly_a';
+              lodWScaleMul = hasFarProxyLod ? 1.38 : 1.18;
+              lodHScaleMul = 0.96;
+            }
+          } else if (entry.kind === 'banana_tree' && (hasLowpolyLod || hasFarProxyLod)) {
+            const swap = prevLod >= 1 ? d > bananaLodDist - lodHysteresis : d > bananaLodDist;
+            if (swap) {
+              nextLod = hasLowpolyLod ? 1 : 2;
+              renderKind = hasLowpolyLod ? 'lowpoly_a' : 'lowpoly_b';
+              lodWScaleMul = hasLowpolyLod ? 1.06 : 1.24;
+              lodHScaleMul = 0.94;
+            }
+          } else if (entry.kind === 'realistic_tree' && (hasLowpolyLod || hasFarProxyLod)) {
+            const farSwap = hasFarProxyLod && (prevLod >= 2 ? d > farProxyDist - lodHysteresis : d > farProxyDist);
+            const midSwap = !farSwap && hasLowpolyLod && (prevLod >= 1 ? d > realisticLodDist - lodHysteresis : d > realisticLodDist);
+            if (farSwap) {
+              nextLod = 2;
+              renderKind = 'lowpoly_b';
+              lodWScaleMul = 1.32;
+              lodHScaleMul = 0.97;
+            } else if (midSwap) {
+              nextLod = 1;
+              renderKind = 'lowpoly_a';
+              lodWScaleMul = 1.08;
+              lodHScaleMul = 0.98;
+            }
+          } else if (entry.kind === 'pine_tree' && hasFarProxyLod) {
+            const farSwap = prevLod >= 2 ? d > farProxyDist - lodHysteresis : d > farProxyDist;
+            if (farSwap) {
+              nextLod = 2;
+              renderKind = 'lowpoly_b';
+              lodWScaleMul = 1.08;
+              lodHScaleMul = 1.0;
+            }
+          } else if (entry.kind === 'lowpoly_a' && hasFarProxyLod) {
+            const farSwap = prevLod >= 2 ? d > farProxyDist + 5 - lodHysteresis : d > farProxyDist + 5;
+            if (farSwap) {
+              nextLod = 2;
+              renderKind = 'lowpoly_b';
+              lodWScaleMul = 1.24;
+              lodHScaleMul = 0.98;
+            }
+          }
+          entry._lodLevel = nextLod;
 
           const spBucket = resolvePoolBucket(renderKind);
           if (!spBucket) {
@@ -1054,8 +1200,8 @@ export function createGLBTreeLibrary(ctx = {}) {
           }
 
           const slot = tier.count++;
-          const h = Number.isFinite(entry.s) && entry.s > 0 ? entry.s : 10.0;
-          const wScale = Number.isFinite(entry.wScale) && entry.wScale > 0 ? entry.wScale : 1;
+          const h = (Number.isFinite(entry.s) && entry.s > 0 ? entry.s : 10.0) * lodHScaleMul;
+          const wScale = (Number.isFinite(entry.wScale) && entry.wScale > 0 ? entry.wScale : 1) * lodWScaleMul;
           const ry = Number.isFinite(entry.ry) ? entry.ry : 0;
           const tiltX = Number.isFinite(entry.tiltX) ? entry.tiltX : 0;
           const tiltZ = Number.isFinite(entry.tiltZ) ? entry.tiltZ : 0;
@@ -1164,6 +1310,7 @@ export function createGLBTreeLibrary(ctx = {}) {
     const poolApi = {
       group,
       sync,
+      setWeather,
       getStats: getPoolStats,
       dispose: disposePool,
     };
@@ -1183,11 +1330,12 @@ export function createGLBTreeLibrary(ctx = {}) {
     }
     if (sanctuaryShides.length > 0) {
       const time = uTime.value;
+      const windBoost = 1 + uWind.value * 1.15;
       for (let i = 0; i < sanctuaryShides.length; i++) {
         const s = sanctuaryShides[i];
         if (!s || !s.group) continue;
-        s.group.rotation.z = Math.sin(time * 2.15 + s.phase) * 0.14;
-        s.group.rotation.x = Math.cos(time * 1.65 + s.phase * 0.7) * 0.08;
+        s.group.rotation.z = Math.sin(time * (2.15 + uWind.value * 1.35) + s.phase) * 0.14 * windBoost;
+        s.group.rotation.x = Math.cos(time * (1.65 + uWind.value * 1.05) + s.phase * 0.7) * 0.08 * windBoost;
       }
     }
   }
@@ -1282,6 +1430,7 @@ export function createGLBTreeLibrary(ctx = {}) {
     disposeFallingGroup,
     createCityTreeMeshes,
     createWorldTreePool,
+    setWeather,
     update,
     getStats,
     dispose,

@@ -1,6 +1,6 @@
 import { PATHS } from './adventure.js';
 
-export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave: saves, storySys, toast, startGame, clearActions, openOptions, openMap, busy}) {
+export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave: saves, storySys, toast, startGame, clearActions, openOptions, openMap, busy, fieldGuide, openHunterBoard}) {
   const $ = id => document.getElementById(id);
   const atlas = $('atlas'), guide = $('guide'), prompt = $('sealPrompt');
   const preview = saves.info();
@@ -9,7 +9,9 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   const dist = s => Math.hypot(s.x-P.pos.x, s.z-P.pos.z, s.y-P.pos.y);
   const current = () => a.sites.find(s => s.id === a.tracked);
   const active = () => trials.getActive();
-  const target = () => active()?.target ?? current();
+  const target = () => active()?.target ?? fieldGuide?.target() ?? current();
+  const following = id => !fieldGuide?.target() && id === a.tracked;
+  const heroName = () => $('heroHudName')?.textContent || 'Kaito';
   const nearby = () => a.sites.find(s => dist(s) <= 5 && !a.claimed.has(s.id));
   const allowed = () => G.run && !P.dead && !busy() && !atlas.open;
   const number = n => String(n).padStart(2,'0');
@@ -52,7 +54,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
       `<button data-act="site-${item.id}" style="--tint:${hex(item)}" aria-pressed="${item===s}">
         <span class="seal-index">${a.claimed.has(item.id)?'✓':number(i+1)}</span>
         <span><small>${item.region}</small>${item.name}</span>
-        ${item.id===a.tracked?icon('star'):''}</button>`).join('');
+        ${following(item.id)?icon('star'):''}</button>`).join('');
     return `<div class="seal-grid">
       <div class="seal-list">${list}</div>
       <section class="seal-detail" style="--tint:${hex(s)}">
@@ -63,7 +65,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
           <p>${taken?s.lore:s.task}</p>
           <div class="seal-loot">${taken?'Đã nhận':'Phần thưởng'} · ${s.xp} XP　${s.crystals} Aether　${s.id==='zenith'?'+6 ATK · ':''}${a.points+a.ranks.reduce((v,n)=>v+n,0)<12?'1 điểm thiên phú':'Thiên phú đã đủ điểm'}</div>
           <div class="atlas-actions">
-            ${taken?'':action('track',a.tracked===s.id?'Bỏ theo dõi':'Dẫn đường',!!active())}
+            ${taken?'':action('track',following(s.id)?'Bỏ theo dõi':'Dẫn đường',!!active())}
             <button data-act="map">Bản đồ <kbd>M</kbd></button>
           </div>
         </div>
@@ -82,7 +84,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
 
   function bagView() {
     const full = a.potions >= 5;
-    return `<div class="atlas-intro"><h3>Kaito · Cấp ${P.lvl}</h3><p>${P.xp} / ${P.xpNext} XP　·　${Math.ceil(P.hp)} / ${P.maxHp} HP　·　+${P.atkBonus+a.damageBonus} ATK</p></div>
+    return `<div class="atlas-intro"><h3><span data-hero></span> · Cấp ${P.lvl}</h3><p>${P.xp} / ${P.xpNext} XP　·　${Math.ceil(P.hp)} / ${P.maxHp} HP　·　+${P.atkBonus+a.damageBonus} ATK</p></div>
       <div class="bag-grid"><section><div class="path-icon">${icon('flask')}</div><h3>Bình hồi phục · ${a.potions}/5</h3>
         <p>Nhấn <kbd>H</kbd> khi chiến đấu để hồi 45% HP. Sau 12 giây có thể dùng tiếp.</p>
         <strong>Nguyên liệu: 2 gỗ + 1 tinh thể Aether</strong>
@@ -101,12 +103,11 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
       content = `<p>Bản lưu hiện tại sẽ được thay thế khi bạn đến điểm lưu đầu tiên của hành trình mới.</p>
         <div class="atlas-actions"><button data-act="close">Quay lại</button>${action('new','Bắt đầu lại')}</div>`;
     } else if (page==='keys') {
-      content = `<div class="atlas-help"><p><kbd>N</kbd> Nhật ký, thiên phú và pha thuốc　<kbd>H</kbd> Hồi máu<br>
-        <kbd>E</kbd> Khởi động thử thách tại di tích　<kbd>Tab</kbd> Bỏ qua hội thoại</p>${$('controlsTemplate').innerHTML}</div>`;
+      content = $('controlsTemplate').innerHTML;
     } else content = page==='seals'?sealsView():page==='talents'?talentsView():bagView();
     const nav = Object.entries(tabs).map(([id,name])=>`<button data-act="${id}" aria-pressed="${page===id}">${name}${id==='talents'&&a.points?' · '+a.points:''}</button>`).join('');
     atlas.innerHTML = `<div class="atlas-shell">
-      <header><div><small>${G.run?(a.claimed.size===6?'NGƯỜI DẪN SAO':'KAITO · CẤP '+P.lvl):'AETHER HUNTERS'}</small>
+      <header><div><small>${G.run?(a.claimed.size===6?'NGƯỜI DẪN SAO':'<span data-hero></span> · CẤP '+P.lvl):'AETHER HUNTERS'}</small>
       <h2 id="atlasTitle">${G.run?'Nhật ký tinh tú':confirm?'Hành trình mới?':'Điều khiển'}</h2></div>
       ${G.run?`<span class="seal-total">${icon('star')} ${a.claimed.size} / 6 ấn</span>`:''}
       <button aria-label="Đóng" class="close-atlas" data-act="close">×</button></header>
@@ -115,6 +116,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
       ${G.run?`<footer><span id="saveStatus" role="status"></span><button data-act="save">Lưu ngay</button>
       ${active()?'<button data-act="cancel">Dừng thử thách</button>':''}<button data-act="close">Trở lại <kbd>Esc</kbd></button></footer>`:''}
     </div>`;
+    for(const node of atlas.querySelectorAll('[data-hero]'))node.textContent=heroName();
     if ($('saveStatus')) $('saveStatus').textContent=saves.status();
     const story=atlas.querySelector('.story-line');
     if(story) {
@@ -139,7 +141,8 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   }
   function track(id) {
     if (active()) return;
-    if(a.track(id)) {
+    if((id===a.tracked&&fieldGuide?.target())||a.track(id)) {
+      fieldGuide?.clear();
       saves.save();
       refreshIn=0;
     }
@@ -216,7 +219,12 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   $('openJournal').onclick=()=>open();
   $('useFlask').onclick=drink;
   prompt.onclick=interact;
-  guide.onclick=()=>open('seals',true);
+  guide.onclick=()=>{
+    const t=target();
+    if(t?.contractId)openHunterBoard();
+    else if(t?.route)openMap();
+    else open('seals',true);
+  };
 
   function update(dt) {
     refreshIn-=dt;
@@ -231,12 +239,27 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     $('pendingPoints').textContent=a.points?'+'+a.points:'';
     $('flaskCount').textContent=a.cooldown>0?Math.ceil(a.cooldown)+'s':'Thuốc ×'+a.potions;
     const trial=active();
-    const t=trial?.target ?? current();
+    const t=target();
     guide.hidden=!t;
     if(!t)return;
+    guide.classList.toggle('route',!!t.route);
+    guide.classList.toggle('ready',!!t.ready);
+    guide.title=t.contractId?t.name+' · F2 để mở bảng săn thưởng':t.route?'Xem điểm ghim trên bản đồ':'Mở nhật ký tinh tú';
+    if(t.ready||t.away){
+      guide.firstElementChild.style.transform='';
+      guide.lastElementChild.textContent=t.ready?'Nhận thưởng · F2':(t.progress?t.progress+' · ':'')+'Trở về đất liền';
+      return;
+    }
     const dx=t.x-P.pos.x,dz=t.z-P.pos.z;
-    const angle=Math.atan2(dx*Math.sin(CAM.yaw)+dz*Math.cos(CAM.yaw),dx*Math.cos(CAM.yaw)-dz*Math.sin(CAM.yaw));
+    const yaw=CAM.viewYaw??CAM.yaw;
+    const angle=Math.atan2(dx*Math.sin(yaw)+dz*Math.cos(yaw),dx*Math.cos(yaw)-dz*Math.sin(yaw));
     guide.firstElementChild.style.transform='rotate('+angle+'rad)';
+    if(t.route){
+      const m=Math.round(Math.hypot(dx,dz));
+      const label=t.contractId?'Săn thưởng '+t.progress:t.name;
+      guide.lastElementChild.textContent=label+' · '+(m<=5?'Đã tới':m+' m');
+      return;
+    }
     const diff=Math.round(t.y-P.pos.y);
     const elevation=!trial&&Math.abs(diff)>5?(diff>0?' ↑ ':' ↓ ')+Math.abs(diff)+' m':'';
     guide.lastElementChild.textContent=(trial?.text??t.name)+' · '+Math.round(dist(t))+' m'+elevation;

@@ -130,6 +130,7 @@ function createGeoAccumulator(T) {
     const posArr = new Float32Array(totalVerts * 3);
     const normArr = new Float32Array(totalVerts * 3);
     const colArr = new Float32Array(totalVerts * 3);
+    const uvArr = new Float32Array(totalVerts * 2);
     const _v = new T.Vector3();
     const _n = new T.Vector3();
     const _nm = new T.Matrix3();
@@ -148,18 +149,36 @@ function createGeoAccumulator(T) {
         const tri = Math.min(3, count - k);
         for (let j = 0; j < tri; j++) {
           const si = flip && tri === 3 ? (j === 1 ? k + 2 : j === 2 ? k + 1 : k) : (k + j);
-          const d3 = (off + k + j) * 3;
+          const vi = off + k + j;
+          const d3 = vi * 3;
+          const d2 = vi * 2;
           _v.fromBufferAttribute(pos, si).applyMatrix4(pt.mat);
-          posArr[d3] = Number.isFinite(_v.x) ? _v.x : 0;
-          posArr[d3 + 1] = Number.isFinite(_v.y) ? _v.y : 0;
-          posArr[d3 + 2] = Number.isFinite(_v.z) ? _v.z : 0;
+          const vx = Number.isFinite(_v.x) ? _v.x : 0;
+          const vy = Number.isFinite(_v.y) ? _v.y : 0;
+          const vz = Number.isFinite(_v.z) ? _v.z : 0;
+          posArr[d3] = vx;
+          posArr[d3 + 1] = vy;
+          posArr[d3 + 2] = vz;
 
           _n.fromBufferAttribute(norm, si).applyMatrix3(_nm);
           const nl = Math.hypot(_n.x, _n.y, _n.z);
-          if (!Number.isFinite(nl) || nl < 1e-4) {
-            normArr[d3] = 0; normArr[d3 + 1] = 1; normArr[d3 + 2] = 0;
+          let nx = 0, ny = 1, nz = 0;
+          if (Number.isFinite(nl) && nl >= 1e-4) {
+            nx = _n.x / nl; ny = _n.y / nl; nz = _n.z / nl;
+          }
+          normArr[d3] = nx; normArr[d3 + 1] = ny; normArr[d3 + 2] = nz;
+
+          // Seamless box-projected UVs so weathered stone & cedar wood textures map cleanly
+          const anx = Math.abs(nx), any = Math.abs(ny), anz = Math.abs(nz);
+          if (any >= anx && any >= anz) {
+            uvArr[d2] = vx * 0.65;
+            uvArr[d2 + 1] = vz * 0.65;
+          } else if (anx >= anz) {
+            uvArr[d2] = vz * 0.65;
+            uvArr[d2 + 1] = vy * 0.65;
           } else {
-            normArr[d3] = _n.x / nl; normArr[d3 + 1] = _n.y / nl; normArr[d3 + 2] = _n.z / nl;
+            uvArr[d2] = vx * 0.65;
+            uvArr[d2 + 1] = vy * 0.65;
           }
 
           if (col) {
@@ -181,6 +200,7 @@ function createGeoAccumulator(T) {
     out.setAttribute('position', new T.BufferAttribute(posArr, 3));
     out.setAttribute('normal', new T.BufferAttribute(normArr, 3));
     out.setAttribute('color', new T.BufferAttribute(colArr, 3));
+    out.setAttribute('uv', new T.BufferAttribute(uvArr, 2));
     return sanitizeGeo(out);
   }
 
@@ -447,6 +467,83 @@ function createFabricAtlasTexture(T) {
   return tex;
 }
 
+function createWeatheredStoneTexture(T) {
+  const c = makeCanvas(256, 256);
+  const g = get2d(c);
+  if (g) {
+    let seed = 45091;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    g.fillStyle = '#eceee9';
+    g.fillRect(0, 0, 256, 256);
+    // Soft granite mineral mottling & subtle weathered lichen washes
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * 256, y = rnd() * 256;
+      const w = 6 + rnd() * 24, h = 4 + rnd() * 14;
+      const r = rnd();
+      g.fillStyle = r > 0.62
+        ? 'rgba(255,255,252,0.22)'
+        : (r > 0.24 ? 'rgba(130,136,144,0.16)' : 'rgba(104,132,96,0.14)');
+      g.fillRect(x, y, w, h);
+    }
+    // Fine hand-tooled granite grain & subtle stone speckles
+    for (let i = 0; i < 650; i++) {
+      g.fillStyle = rnd() > 0.5 ? 'rgba(92,98,108,0.20)' : 'rgba(255,254,248,0.24)';
+      g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 3, 1.5 + rnd() * 2.5);
+    }
+    // Subtle carved chisel lines
+    g.strokeStyle = 'rgba(108,112,120,0.14)';
+    g.lineWidth = 1.2;
+    for (let y = 12; y < 256; y += 22) {
+      g.beginPath();
+      g.moveTo(0, y + (rnd() - 0.5) * 4);
+      g.lineTo(256, y + (rnd() - 0.5) * 4);
+      g.stroke();
+    }
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.wrapS = T.RepeatWrapping;
+  tex.wrapT = T.RepeatWrapping;
+  if ('colorSpace' in tex) tex.colorSpace = T.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCedarGrainTexture(T) {
+  const c = makeCanvas(256, 256);
+  const g = get2d(c);
+  if (g) {
+    let seed = 45217;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    g.fillStyle = '#f4efe6';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 64; i++) {
+      const y = (i / 64) * 256;
+      g.strokeStyle = i % 3 === 0 ? 'rgba(138,108,82,0.18)' : 'rgba(98,72,52,0.12)';
+      g.lineWidth = 1.2 + rnd() * 1.4;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(85, y + (rnd() - 0.5) * 6, 170, y + (rnd() - 0.5) * 6, 256, y);
+      g.stroke();
+    }
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = rnd() > 0.5 ? 'rgba(255,250,242,0.16)' : 'rgba(102,76,56,0.10)';
+      g.fillRect(rnd() * 256, rnd() * 256, 12 + rnd() * 28, 2 + rnd() * 3);
+    }
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.wrapS = T.RepeatWrapping;
+  tex.wrapT = T.RepeatWrapping;
+  if ('colorSpace' in tex) tex.colorSpace = T.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createSoftMoteTexture(T) {
   const c = makeCanvas(64, 64);
   const g = get2d(c);
@@ -602,9 +699,11 @@ export function buildVillageDetailPack(ctx = {}) {
     torus: new T.TorusGeometry(0.5, 0.08, 6, 16),
   };
 
-  // Shared Vertex-Colored Materials (Zero custom GLSL, 100% ANGLE-safe!)
-  const matStone = trackMat(new T.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonGrad }));
-  const matCedar = trackMat(new T.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonGrad }));
+  // Shared Vertex-Colored Materials with Subtle Weathered Stone & Cedar Grain (Zero custom GLSL, 0 extra DC!)
+  const stoneTex = trackTex(createWeatheredStoneTexture(T));
+  const cedarTex = trackTex(createCedarGrainTexture(T));
+  const matStone = trackMat(new T.MeshToonMaterial({ color: 0xffffff, map: stoneTex, vertexColors: true, gradientMap: toonGrad }));
+  const matCedar = trackMat(new T.MeshToonMaterial({ color: 0xffffff, map: cedarTex, vertexColors: true, gradientMap: toonGrad }));
   const matGold = trackMat(new T.MeshToonMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -1108,20 +1207,29 @@ export function buildVillageDetailPack(ctx = {}) {
 
   const toroStoneGeo = (() => {
     const acc = createGeoAccumulator(T);
-    // Deep footing + broad hexagonal base + tapered shaft + carved lotus firebox table
-    acc.add(tmpPrims.cyl6, 0x6c7388, 0, -0.18, 0, 0.96, 0.45, 0.96);
-    acc.add(tmpPrims.cyl6, 0x7b8298, 0, 0.14, 0, 0.88, 0.24, 0.88);
-    acc.add(tmpPrims.cyl6, 0xb8bfce, 0, 0.76, 0, 0.34, 1.06, 0.34);
-    acc.add(tmpPrims.cyl6, 0xc8cedc, 0, 1.38, 0, 0.74, 0.20, 0.74);
+    // Deep footing + stepped weathered hexagonal lotus base + carved waisted shaft + moss patches
+    acc.add(tmpPrims.cyl6, 0x626a7c, 0, -0.18, 0, 1.00, 0.45, 1.00);
+    acc.add(tmpPrims.cyl6, 0x767f92, 0, 0.14, 0, 0.90, 0.24, 0.90);
+    acc.add(tmpPrims.cyl6, 0x8e96a8, 0, 0.30, 0, 0.66, 0.12, 0.66); // carved base lotus collar
+    acc.add(tmpPrims.cyl6, 0xb2b9c8, 0, 0.78, 0, 0.34, 1.02, 0.34);
+    acc.add(tmpPrims.cyl6, 0x9aa2b4, 0, 0.78, 0, 0.42, 0.14, 0.42); // carved shaft waist ring
+    acc.add(tmpPrims.cyl6, 0xbfc6d4, 0, 1.32, 0, 0.62, 0.14, 0.62); // lower lotus petal cradle
+    acc.add(tmpPrims.cyl6, 0xcad0de, 0, 1.43, 0, 0.78, 0.16, 0.78); // firebox table
     // 6 carved corner firebox mullions framing the glowing core
     for (let k = 0; k < 6; k++) {
       const a = (k * Math.PI) / 3;
-      acc.add(tmpPrims.box, 0x6f768c, Math.cos(a) * 0.24, 1.68, Math.sin(a) * 0.24, 0.055, 0.44, 0.055);
+      acc.add(tmpPrims.box, 0x6c7488, Math.cos(a) * 0.24, 1.70, Math.sin(a) * 0.24, 0.055, 0.44, 0.055);
+      // Subtle weathered moss tufts tucked on base ledges & eaves corners
+      if (k % 2 === 0) {
+        acc.add(tmpPrims.dodec, 0x5c8052, Math.cos(a) * 0.38, 0.27, Math.sin(a) * 0.38, 0.16, 0.08, 0.15, 0.2, a, 0);
+        acc.add(tmpPrims.dodec, 0x6a8e5c, Math.cos(a + 0.3) * 0.44, 1.98, Math.sin(a + 0.3) * 0.44, 0.18, 0.09, 0.16, 0, a, 0.2);
+      }
     }
-    // Sweeping hexagonal pagoda roof cap + golden jewel finial (hōju)
-    acc.add(tmpPrims.cone6, 0x70778e, 0, 2.08, 0, 1.24, 0.42, 1.24);
-    acc.add(tmpPrims.box, 0x9aa2b8, 0, 1.90, 0, 0.86, 0.06, 0.86, 0, Math.PI * 0.25, 0);
-    acc.add(tmpPrims.octa, 0xffd778, 0, 2.38, 0, 0.18, 0.24, 0.18);
+    // Sweeping hexagonal pagoda roof cap with upturned corner ridges + golden jewel finial (hōju)
+    acc.add(tmpPrims.cyl6, 0x7e879c, 0, 1.93, 0, 1.08, 0.08, 1.08);
+    acc.add(tmpPrims.cone6, 0x6d758b, 0, 2.12, 0, 1.28, 0.42, 1.28);
+    acc.add(tmpPrims.cyl6, 0x9aa2b6, 0, 2.31, 0, 0.34, 0.08, 0.34);
+    acc.add(tmpPrims.octa, 0xffd778, 0, 2.44, 0, 0.18, 0.24, 0.18);
     return trackGeo(acc.build());
   })();
 
@@ -1389,6 +1497,267 @@ export function buildVillageDetailPack(ctx = {}) {
       accGlow.add(tmpPrims.dodec, 0xffaa44, bx, bh + 0.04, bz, 0.24, 0.18, 0.24, 0.3, bx, 0, t2m);
     }
     if (STATIC_COLS) STATIC_COLS.push(t2x, t2z, 0.78);
+  }
+
+  /* ==========================================================================
+   * 6B. EVERYDAY REAL-LIFE SAKURA VILLAGE CLUTTER (MERGED INTO EXISTING 5 ACCUMULATORS -> 0 EXTRA DC!)
+   *     - Bamboo laundry/kimono drying racks beside cottages
+   *     - Cooped wooden rain barrels under eaves + split-firewood shelters
+   *     - Raised kitchen vegetable garden beds (trellises, cabbages, pumpkins)
+   *     - Weathered mossy stone Jizō roadside shrines with red cloth bibs
+   *     - Woven harvest baskets, stacked sake/tea crates & mossy cobble edging stones
+   * ========================================================================== */
+  {
+    // Helper: add a cooped wooden rain barrel with iron hoops, water mirror & bamboo eave spout
+    function addRainBarrel(wx, wz, rotY) {
+      const wy = groundY(wx, wz);
+      const bm = makeWorldMatrix(wx, wy, wz, rotY);
+      accStone.add(tmpPrims.cyl8, 0x6c7384, 0, -0.08, 0, 0.78, 0.26, 0.78, 0, 0, 0, bm);
+      accCedar.add(tmpPrims.cyl12, 0x7e5038, 0, 0.42, 0, 0.64, 0.78, 0.64, 0, 0, 0, bm);
+      accCedar.add(tmpPrims.cyl12, 0x643d2a, 0, 0.81, 0, 0.66, 0.05, 0.66, 0, 0, 0, bm);
+      accGold.add(tmpPrims.torus, 0x444a58, 0, 0.22, 0, 0.66, 0.66, 0.48, Math.PI * 0.5, 0, 0, bm);
+      accGold.add(tmpPrims.torus, 0x444a58, 0, 0.64, 0, 0.66, 0.66, 0.48, Math.PI * 0.5, 0, 0, bm);
+      // Shimmering collected rainwater inside barrel + bamboo downspout chute
+      accGlow.add(tmpPrims.cyl12, 0x56c6e4, 0, 0.78, 0, 0.54, 0.03, 0.54, 0, 0, 0, bm);
+      accCedar.add(tmpPrims.cyl6, 0x7a9e52, 0, 1.38, -0.24, 0.075, 1.24, 0.075, 0.14, 0, 0, bm);
+      if (STATIC_COLS) STATIC_COLS.push(wx, wz, 0.44);
+    }
+
+    // Helper: bamboo laundry / kimono drying rack with draped colorful linen & woven laundry basket
+    function addLaundryRack(wx, wz, rotY, palette) {
+      const wy = groundY(wx, wz);
+      const lm = makeWorldMatrix(wx, wy, wz, rotY);
+      // Paired crossed bamboo A-frame uprights & horizontal drying pole
+      for (const sx of [-1.18, 1.18]) {
+        accStone.add(tmpPrims.cyl6, 0x6f7788, sx, -0.06, 0, 0.34, 0.22, 0.34, 0, 0, 0, lm);
+        accCedar.add(tmpPrims.cyl6, 0x789e4e, sx, 0.86, -0.24, 0.065, 1.88, 0.065, 0.24, 0, 0, lm);
+        accCedar.add(tmpPrims.cyl6, 0x6c9044, sx, 0.86,  0.24, 0.065, 1.88, 0.065, -0.24, 0, 0, lm);
+        accCedar.add(tmpPrims.box, 0x4a2e26, sx, 1.66, 0, 0.12, 0.10, 0.14, 0, 0, 0, lm);
+      }
+      accCedar.add(tmpPrims.cyl6, 0x86ad58, 0, 1.66, 0, 0.06, 2.74, 0.06, 0, 0, Math.PI * 0.5, lm);
+      // Draped colorful kimono & linen sheets hanging over the bamboo pole
+      // Item 1: Draped Kimono with open hanging sleeves
+      accBright.add(tmpPrims.box, palette[0], -0.58, 1.18, 0, 0.58, 0.96, 0.06, 0.04, 0, 0, lm);
+      accBright.add(tmpPrims.box, palette[0], -0.96, 1.38, 0, 0.24, 0.52, 0.055, 0.04, 0, 0.08, lm);
+      accBright.add(tmpPrims.box, palette[0], -0.20, 1.38, 0, 0.24, 0.52, 0.055, 0.04, 0, -0.08, lm);
+      accBright.add(tmpPrims.box, palette[3], -0.58, 0.78, 0, 0.60, 0.11, 0.068, 0.04, 0, 0, lm);
+      // Item 2: Cream woven linen cloth & indigo hand towel
+      accBright.add(tmpPrims.box, palette[1], 0.18, 1.24, 0, 0.44, 0.82, 0.055, -0.05, 0, 0, lm);
+      accBright.add(tmpPrims.box, palette[2], 0.74, 1.32, 0, 0.48, 0.66, 0.055, 0.06, 0, 0, lm);
+      accBright.add(tmpPrims.box, 0xfaf2e2,   0.74, 1.04, 0, 0.50, 0.08, 0.062, 0.06, 0, 0, lm);
+      // Woven reed laundry basket tucked beneath the rack
+      accCedar.add(tmpPrims.cyl12, 0xb88c58, 0.22, 0.18, 0.36, 0.56, 0.34, 0.48, 0, 0.25, 0, lm);
+      accBright.add(tmpPrims.dodec, 0xf8f0e2, 0.22, 0.36, 0.36, 0.36, 0.16, 0.30, 0, 0.2, 0, lm);
+      if (STATIC_COLS) STATIC_COLS.push(wx, wz, 0.88);
+    }
+
+    // Helper: roofed split-firewood shelter with stacked logs, chopping stump & iron hatchet
+    function addFirewoodShelter(wx, wz, rotY) {
+      const wy = groundY(wx, wz);
+      const fm = makeWorldMatrix(wx, wy, wz, rotY);
+      // Stone pad & sturdy timber lean-to frame + pitched cedar shingle roof
+      accStone.add(tmpPrims.box, 0x6e7688, 0, -0.04, 0, 2.24, 0.22, 1.05, 0, 0, 0, fm);
+      for (const sx of [-0.98, 0.98]) {
+        accCedar.add(tmpPrims.box, 0x52322c, sx, 0.74, -0.34, 0.10, 1.44, 0.10, 0, 0, 0, fm);
+        accCedar.add(tmpPrims.box, 0x52322c, sx, 0.62,  0.34, 0.10, 1.20, 0.10, 0, 0, 0, fm);
+      }
+      accCedar.add(tmpPrims.box, 0x5e3b32, 0, 0.12, 0, 2.02, 0.08, 0.78, 0, 0, 0, fm);
+      accCedar.add(tmpPrims.box, 0x455674, 0, 1.38, 0, 2.34, 0.09, 1.12, 0.26, 0, 0, fm);
+      accCedar.add(tmpPrims.box, 0x6b4234, 0, 1.44, -0.44, 2.36, 0.08, 0.12, 0, 0, 0, fm);
+      // Neatly stacked split-firewood rows (dark bark + pale cut log faces)
+      for (let row = 0; row < 4; row++) {
+        const y = 0.24 + row * 0.19;
+        for (let col = 0; col < 7; col++) {
+          const lx = -0.78 + col * 0.255 + (row % 2) * 0.06;
+          if (Math.abs(lx) > 0.86) continue;
+          const bark = (row + col) % 2 === 0 ? 0x6d422e : 0x86543a;
+          accCedar.add(tmpPrims.cyl6, bark, lx, y, 0, 0.18, 0.74, 0.18, Math.PI * 0.5, 0, 0, fm);
+          accBright.add(tmpPrims.cyl6, 0xe8cca0, lx, y, 0.375, 0.145, 0.02, 0.145, Math.PI * 0.5, 0, 0, fm);
+        }
+      }
+      // Chopping stump + embedded iron hatchet beside shelter
+      accCedar.add(tmpPrims.cyl8, 0x6b432e, 1.36, 0.24, 0.16, 0.46, 0.48, 0.46, 0, 0, 0, fm);
+      accBright.add(tmpPrims.cyl8, 0xe6c89a, 1.36, 0.485, 0.16, 0.40, 0.02, 0.40, 0, 0, 0, fm);
+      accGold.add(tmpPrims.box, 0x5c6472, 1.38, 0.56, 0.16, 0.04, 0.18, 0.14, 0, 0.35, -0.45, fm);
+      accCedar.add(tmpPrims.cyl6, 0x9b6642, 1.54, 0.72, 0.22, 0.045, 0.46, 0.045, 0, 0.35, -0.95, fm);
+      if (STATIC_COLS) STATIC_COLS.push(wx, wz, 0.92);
+    }
+
+    // Helper: raised kitchen vegetable garden bed (dark rich soil, bamboo bean trellis, cabbages, pumpkins)
+    function addKitchenGarden(wx, wz, rotY) {
+      const wy = groundY(wx, wz);
+      const gm = makeWorldMatrix(wx, wy, wz, rotY);
+      // Timber-framed raised garden bed (3.2m x 2.2m) + dark tilled soil rows
+      accCedar.add(tmpPrims.box, 0x6a4130, 0, 0.12, -1.06, 3.24, 0.34, 0.12, 0, 0, 0, gm);
+      accCedar.add(tmpPrims.box, 0x6a4130, 0, 0.12,  1.06, 3.24, 0.34, 0.12, 0, 0, 0, gm);
+      accCedar.add(tmpPrims.box, 0x6a4130, -1.56, 0.12, 0, 0.12, 0.34, 2.24, 0, 0, 0, gm);
+      accCedar.add(tmpPrims.box, 0x6a4130,  1.56, 0.12, 0, 0.12, 0.34, 2.24, 0, 0, 0, gm);
+      accStone.add(tmpPrims.box, 0x443228, 0, 0.12, 0, 3.04, 0.24, 2.04, 0, 0, 0, gm);
+      // Raised tilled soil ridges
+      for (const rz of [-0.56, 0.04, 0.62]) {
+        accStone.add(tmpPrims.box, 0x382820, 0, 0.25, rz, 2.86, 0.10, 0.36, 0, 0, 0, gm);
+      }
+      // Rear bamboo A-frame bean trellis with climbing emerald vines & white blossoms
+      for (let i = 0; i < 4; i++) {
+        const bx = -1.15 + i * 0.76;
+        accCedar.add(tmpPrims.cyl6, 0x7ca250, bx, 0.96, -0.72, 0.045, 1.56, 0.045, 0.18, 0, 0, gm);
+        accCedar.add(tmpPrims.cyl6, 0x6f9546, bx, 0.96, -0.38, 0.045, 1.56, 0.045, -0.18, 0, 0, gm);
+        accBright.add(tmpPrims.dodec, 0x4ca454, bx + 0.08, 0.85 + (i % 2) * 0.28, -0.56, 0.26, 0.32, 0.22, 0.3, i, 0, gm);
+        accBright.add(tmpPrims.dodec, 0x66be66, bx - 0.10, 1.24, -0.56, 0.22, 0.24, 0.20, 0, i * 1.4, 0, gm);
+      }
+      accCedar.add(tmpPrims.cyl6, 0x86ad58, 0, 1.62, -0.55, 0.045, 2.55, 0.045, 0, 0, Math.PI * 0.5, gm);
+      accCedar.add(tmpPrims.cyl6, 0x7ca250, 0, 1.08, -0.55, 0.038, 2.48, 0.038, 0, 0, Math.PI * 0.5, gm);
+      // Middle row: lush layered green village cabbages & daikon leafy tops
+      for (let c = 0; c < 5; c++) {
+        const cx = -1.16 + c * 0.58;
+        accBright.add(tmpPrims.dodec, c % 2 === 0 ? 0x54a858 : 0x6fc46c, cx, 0.38, 0.04, 0.36, 0.28, 0.36, 0.2, c * 0.9, 0, gm);
+        accBright.add(tmpPrims.sph8, 0xa8e096, cx, 0.44, 0.04, 0.20, 0.18, 0.20, 0, 0, 0, gm);
+      }
+      // Front row: plump golden-orange village pumpkins + broad vine leaves
+      for (const [px, ps] of [[-0.95, 0.42], [-0.15, 0.48], [0.68, 0.38], [1.18, 0.34]]) {
+        accBright.add(tmpPrims.sph8, 0xe8802c, px, 0.30 + ps * 0.34, 0.62, ps, ps * 0.78, ps, 0, px, 0, gm);
+        accCedar.add(tmpPrims.cyl6, 0x526e32, px, 0.34 + ps * 0.72, 0.62, 0.05, 0.12, 0.05, 0.2, 0, 0, gm);
+        accBright.add(tmpPrims.dodec, 0x4a984e, px + 0.22, 0.34, 0.54, 0.24, 0.12, 0.22, 0, px, 0, gm);
+      }
+      // Terracotta watering jar & leaning wooden hoe at corner of garden bed
+      accCedar.add(tmpPrims.cyl8, 0xb86240, 1.84, 0.24, 0.62, 0.34, 0.46, 0.34, 0, 0, 0, gm);
+      accCedar.add(tmpPrims.cyl6, 0x94623e, -1.72, 0.64, 0.35, 0.04, 1.38, 0.04, 0.12, 0, -0.32, gm);
+      accGold.add(tmpPrims.box, 0x525a68, -1.94, 0.10, 0.42, 0.22, 0.04, 0.14, 0.12, 0, -0.32, gm);
+      if (STATIC_COLS) STATIC_COLS.push(wx, wz, 1.25);
+    }
+
+    // Helper: weathered mossy stone Jizō roadside shrine with red cloth bib & clay offering bowls
+    function addJizoShrine(wx, wz, rotY) {
+      const wy = groundY(wx, wz);
+      const jm = makeWorldMatrix(wx, wy, wz, rotY);
+      // Mossy stepped carved stone dais
+      accStone.add(tmpPrims.box, 0x6c7484, 0, -0.06, 0, 1.18, 0.36, 0.98, 0, 0, 0, jm);
+      accStone.add(tmpPrims.box, 0x8690a0, 0, 0.20, 0, 0.98, 0.18, 0.80, 0, 0, 0, jm);
+      accStone.add(tmpPrims.dodec, 0x5b7e50, -0.44, 0.26, 0.32, 0.24, 0.12, 0.20, 0, 0.4, 0, jm);
+      accStone.add(tmpPrims.dodec, 0x678a58,  0.42, 0.25, -0.26, 0.22, 0.12, 0.22, 0, 1.1, 0, jm);
+      // Miniature cedar timber rain-canopy shelter framing the Jizō
+      for (const sx of [-0.46, 0.46]) {
+        accCedar.add(tmpPrims.box, 0x583630, sx, 0.78, -0.28, 0.08, 1.06, 0.08, 0, 0, 0, jm);
+        accCedar.add(tmpPrims.box, 0x583630, sx, 0.78,  0.24, 0.08, 1.06, 0.08, 0, 0, 0, jm);
+      }
+      accCedar.add(tmpPrims.box, 0x455674, -0.28, 1.38, -0.02, 0.68, 0.07, 0.88, 0, 0, 0.36, jm);
+      accCedar.add(tmpPrims.box, 0x455674,  0.28, 1.38, -0.02, 0.68, 0.07, 0.88, 0, 0, -0.36, jm);
+      accCedar.add(tmpPrims.box, 0x52322c, 0, 1.50, -0.02, 0.12, 0.10, 0.92, 0, 0, 0, jm);
+      // Sculpted serene mossy stone Jizō figure + lotus halo backing
+      accStone.add(tmpPrims.cyl8, 0x9aa4b4, 0, 0.68, -0.14, 0.46, 0.76, 0.14, 0, 0, 0, jm);
+      accStone.add(tmpPrims.cyl8, 0xb8c0ce, 0, 0.56, 0.0, 0.34, 0.54, 0.30, 0, 0, 0, jm);
+      accStone.add(tmpPrims.sph8, 0xc4ccd8, 0, 0.94, 0.01, 0.24, 0.26, 0.24, 0, 0, 0, jm);
+      // Signature vermilion-red cloth bib (yodarekake) & woven red cap!
+      accBright.add(tmpPrims.cone4, 0xd82c3a, 0, 0.72, 0.14, 0.28, 0.26, 0.14, Math.PI, Math.PI * 0.25, 0, jm);
+      accBright.add(tmpPrims.sph8,  0xd82c3a, 0, 1.02, 0.00, 0.24, 0.14, 0.24, 0, 0, 0, jm);
+      // Clay offering bowls, twin bamboo sakura vases & warm tiny devotional candle
+      accStone.add(tmpPrims.cyl8, 0xe8dfd0, -0.20, 0.33, 0.28, 0.14, 0.08, 0.14, 0, 0, 0, jm);
+      accStone.add(tmpPrims.cyl8, 0xe8dfd0,  0.20, 0.33, 0.28, 0.14, 0.08, 0.14, 0, 0, 0, jm);
+      accCedar.add(tmpPrims.cyl6, 0x7ea252, -0.34, 0.42, 0.22, 0.07, 0.26, 0.07, 0, 0, 0, jm);
+      accCedar.add(tmpPrims.cyl6, 0x7ea252,  0.34, 0.42, 0.22, 0.07, 0.26, 0.07, 0, 0, 0, jm);
+      accBright.add(tmpPrims.dodec, 0xff9ec2, -0.34, 0.58, 0.22, 0.14, 0.14, 0.14, 0, 0, 0, jm);
+      accBright.add(tmpPrims.dodec, 0xffb8d4,  0.34, 0.58, 0.22, 0.14, 0.14, 0.14, 0, 0, 0, jm);
+      accGlow.add(tmpPrims.octa, 0xffd878, 0, 0.38, 0.29, 0.06, 0.11, 0.06, 0, 0, 0, jm);
+      if (STATIC_COLS) STATIC_COLS.push(wx, wz, 0.62);
+    }
+
+    // Helper: woven harvest baskets & stacked sake/tea crates cluster
+    function addHarvestSakeCluster(wx, wz, rotY) {
+      const wy = groundY(wx, wz);
+      const hm = makeWorldMatrix(wx, wy, wz, rotY);
+      // Stacked tea/produce wooden crates
+      accCedar.add(tmpPrims.box, 0x986442, -0.44, 0.28, 0, 0.68, 0.54, 0.56, 0, 0.12, 0, hm);
+      accCedar.add(tmpPrims.box, 0x7c4e34, -0.42, 0.78, -0.02, 0.56, 0.46, 0.48, 0, -0.18, 0, hm);
+      // Braided-straw sake barrel (komodaru) with red sash cord
+      accBright.add(tmpPrims.cyl12, 0xe8d9b8, 0.36, 0.34, -0.16, 0.58, 0.68, 0.58, 0, 0, 0, hm);
+      accBright.add(tmpPrims.torus, 0xc82e3c, 0.36, 0.34, -0.16, 0.60, 0.60, 0.52, Math.PI * 0.5, 0, 0, hm);
+      accCedar.add(tmpPrims.cyl12, 0x6c422c, 0.36, 0.69, -0.16, 0.52, 0.04, 0.52, 0, 0, 0, hm);
+      // Two woven harvest baskets brimming with crimson apples, golden persimmons & tea greens
+      for (const [bx, bz, fruitHex] of [[0.24, 0.48, 0xd83a44], [-0.42, 0.58, 0xf29a2e]]) {
+        accCedar.add(tmpPrims.cyl12, 0xb68a54, bx, 0.18, bz, 0.50, 0.34, 0.50, 0, 0, 0, hm);
+        for (let f = 0; f < 4; f++) {
+          const fa = (f / 4) * Math.PI * 2 + bx;
+          accBright.add(tmpPrims.sph8, fruitHex, bx + Math.cos(fa) * 0.11, 0.37 + (f % 2) * 0.05, bz + Math.sin(fa) * 0.11, 0.14, 0.13, 0.14, 0, 0, 0, hm);
+        }
+      }
+      if (STATIC_COLS) STATIC_COLS.push(wx, wz, 0.82);
+    }
+
+    // Place rain barrels under house eaves, laundry racks beside 3 cottages, and firewood sheds beside 3 cottages
+    const laundryPalettes = [
+      [0xe66a8c, 0xfbf4e4, 0x2e4a7d, 0xffd274], // Sakura kimono + cream linen + indigo towel
+      [0x3a648c, 0xfaefe0, 0xc84654, 0x9cdcf2], // Indigo yukata + cream + vermilion towel
+      [0x508462, 0xf8f0dc, 0xe8a448, 0xf5d488], // Matcha kimono + cream + marigold linen
+    ];
+    let laundryIdx = 0;
+    let houseIdx = 0;
+    for (let bi = 0; bi < buildingsMeta.length; bi++) {
+      const b = buildingsMeta[bi];
+      if (b.kind === 'house') {
+        const side = houseIdx % 2 === 0 ? 1 : -1;
+        // Cooped wooden rain barrel tucked snugly under back-side eave corner
+        const [rx, rz] = localToWorldXZ(b.x, b.z, b.rotY, side * (b.w * 0.5 + 0.46), -b.d * 0.36);
+        addRainBarrel(rx, rz, b.rotY + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5));
+
+        // Bamboo laundry/kimono drying rack in sunny side yard of Houses 0, 1, 4
+        if (houseIdx === 0 || houseIdx === 1 || houseIdx === 4) {
+          const [lx, lz] = localToWorldXZ(b.x, b.z, b.rotY, side * (b.w * 0.5 + 1.75), -0.35);
+          addLaundryRack(lx, lz, b.rotY + Math.PI * 0.5, laundryPalettes[laundryIdx % laundryPalettes.length]);
+          laundryIdx++;
+        }
+        // Roofed split-firewood shelter on opposite rear-side yard of Houses 0, 2, 3
+        if (houseIdx === 0 || houseIdx === 2 || houseIdx === 3) {
+          const [fx, fz] = localToWorldXZ(b.x, b.z, b.rotY, -side * (b.w * 0.5 + 1.48), -b.d * 0.38);
+          addFirewoodShelter(fx, fz, b.rotY + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5));
+        }
+        houseIdx++;
+      } else if (b.kind === 'teahouse' || b.kind === 'hall') {
+        const side = b.kind === 'teahouse' ? 1 : -1;
+        const [rx, rz] = localToWorldXZ(b.x, b.z, b.rotY, side * (b.w * 0.5 + 0.48), -b.d * 0.36);
+        addRainBarrel(rx, rz, b.rotY + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5));
+      }
+    }
+    // 4th split-firewood shelter near Daiki's woodcutter yard (clear of Daiki (9.4,-30.5) & North Ave)
+    addFirewoodShelter(8.6, -26.4, -0.45);
+
+    // 3 Raised Kitchen Vegetable Garden Beds (verified clear of doors, lanes & NPCs)
+    addKitchenGarden(-17.8, 16.4, 0.48);
+    addKitchenGarden(24.2, -15.2, -1.25);
+    addKitchenGarden(14.2, 19.6, -0.58);
+
+    // 3 Weathered Mossy Stone Jizō Roadside Shrines
+    addJizoShrine(-11.6, 18.2, -1.25);
+    addJizoShrine(4.2, -26.8, -1.55);
+    addJizoShrine(16.8, -11.8, -2.18);
+
+    // 3 Woven Harvest Basket & Stacked Sake/Tea Crate Clusters
+    addHarvestSakeCluster(19.4, -0.4, -0.92);
+    addHarvestSakeCluster(-10.8, 5.6, 0.72);
+    addHarvestSakeCluster(-12.2, -21.8, 0.55);
+
+    // Mossy Cobble Edging Stones along village lane borders, well apron & Tea Garden edges (0 collider obstruction!)
+    const edgingAnchors = [
+      // Around plaza & stone-path shoulders (strictly clear of Statue, Kaito, Ayaka, Hana, campfire)
+      [-8.8, -0.6], [-10.4, -1.0], [-12.2, -1.6], [-8.4, -5.8], [-10.2, -6.4],
+      [7.8, -1.2], [9.4, -0.4], [11.2, 0.2], [8.0, 2.6], [9.6, 4.2],
+      [-5.2, -15.8], [-3.8, -16.8], [3.6, -16.6], [5.4, -15.8],
+      [-2.4, -20.2], [-2.4, -24.8], [-2.4, -28.4], [2.4, -20.2], [2.4, -24.8], [2.4, -28.4],
+      [-5.8, 6.2], [-7.6, 8.6], [-12.6, 9.4], [-14.2, 11.4],
+      [6.4, 8.4], [8.8, 10.6], [11.6, 12.2], [14.2, 13.6],
+      [-13.0, 14.2], [-14.8, 19.8], [-16.8, 25.4], [-18.4, 31.2],
+    ];
+    for (let i = 0; i < edgingAnchors.length; i++) {
+      const [ex, ez] = edgingAnchors[i];
+      const ey = groundY(ex, ez);
+      const rot = (i * 1.17) % Math.PI;
+      const sx = 0.52 + (i % 3) * 0.14;
+      const sz = 0.34 + (i % 2) * 0.10;
+      const stoneCol = i % 3 === 0 ? 0x8a929e : (i % 3 === 1 ? 0x7a8584 : 0x9a9ea6);
+      const em = makeWorldMatrix(ex, ey, ez, rot);
+      accStone.add(tmpPrims.dodec, stoneCol, 0, 0.03, 0, sx, 0.14, sz, 0, 0, 0, em);
+      accStone.add(tmpPrims.dodec, 0x628656, sx * 0.32, 0.05, sz * 0.22, 0.22, 0.09, 0.18, 0, 0.5, 0, em);
+      accStone.add(tmpPrims.dodec, 0x949aa4, -sx * 0.42, 0.02, -sz * 0.15, 0.28, 0.11, 0.24, 0, 0.8, 0, em);
+    }
   }
 
   /* ==========================================================================

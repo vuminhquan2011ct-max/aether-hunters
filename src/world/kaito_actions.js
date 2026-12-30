@@ -49,7 +49,20 @@ export const KAITO_MENU_ACTIONS = Object.freeze([
   Object.freeze({ id: 'phoenixSpin', section: 'skill',   icon: '🔥', label: 'Viêm Vũ',  key: '6',    kind: 'skill',   accent: '#ff6e3a', fullTitle: 'Phượng Hoàng Viêm Vũ (6)' }),
   Object.freeze({ id: 'frostLotus',  section: 'skill',   icon: '❄️', label: 'Băng Vũ',  key: '7',    kind: 'skill',   accent: '#8ce8ff', fullTitle: 'Băng Nguyệt Loạn Vũ (7)' }),
   Object.freeze({ id: 'swordRain',   section: 'skill',   icon: '⚔️', label: 'Vạn Kiếm', key: '8',    kind: 'skill',   accent: '#ffe078', fullTitle: 'Vạn Kiếm Quy Tông (8)' }),
-  Object.freeze({ id: 'astralCut',   section: 'skill',   icon: '🌌', label: 'Phá Giới', key: '9',    kind: 'skill',   accent: '#b488ff', fullTitle: 'Tinh Thần Phá Giới (9 / G)' })
+  Object.freeze({ id: 'astralCut',   section: 'skill',   icon: '🌌', label: 'Phá Giới', key: '9',    kind: 'skill',   accent: '#b488ff', fullTitle: 'Tinh Thần Phá Giới (9 / G)' }),
+  // Section 4: Smooth Hand Gripping, Holdable 3D Props & Hand Gestures
+  Object.freeze({ id: 'grip_prop:lantern',     section: 'grip', category: 'grip', icon: '🏮', label: 'Đèn Lồng',       key: '`', kind: 'prop',      value: 'lantern',     fullTitle: 'Cầm Đèn Lồng Anh Đào (`)' }),
+  Object.freeze({ id: 'grip_prop:coffee',      section: 'grip', category: 'grip', icon: '☕', label: 'Cà Phê',         key: '',  kind: 'prop',      value: 'coffee',      fullTitle: 'Cầm Cà Phê Đá Aether' }),
+  Object.freeze({ id: 'grip_prop:croissant',   section: 'grip', category: 'grip', icon: '🥐', label: 'Bánh Sừng Bò',   key: '',  kind: 'prop',      value: 'croissant',   fullTitle: 'Cầm Bánh Sừng Bò Bơ Vàng' }),
+  Object.freeze({ id: 'grip_prop:umbrella',    section: 'grip', category: 'grip', icon: '☂️', label: 'Ô Anh Đào',      key: '',  kind: 'prop',      value: 'umbrella',    fullTitle: 'Cầm Ô Giấy Wagasa Anh Đào' }),
+  Object.freeze({ id: 'grip_prop:torch',       section: 'grip', category: 'grip', icon: '🔥', label: 'Đuốc Lửa',       key: '',  kind: 'prop',      value: 'torch',       fullTitle: 'Cầm Đuốc Lửa Thám Hiểm' }),
+  Object.freeze({ id: 'grip_prop:bokken',      section: 'grip', category: 'grip', icon: '🗡️', label: 'Kiếm Gỗ',        key: '',  kind: 'prop',      value: 'bokken',      fullTitle: 'Cầm Kiếm Gỗ Võ Đạo' }),
+  Object.freeze({ id: 'grip_prop:crate',       section: 'grip', category: 'grip', icon: '📦', label: 'Bê Thùng Gỗ',    key: '',  kind: 'prop',      value: 'crate',       fullTitle: 'Bê Thùng Gỗ Hàng Hóa (2 tay)' }),
+  Object.freeze({ id: 'grip_prop:barrel',      section: 'grip', category: 'grip', icon: '🛢️', label: 'Thùng Rượu',     key: '',  kind: 'prop',      value: 'barrel',      fullTitle: 'Bê Thùng Rượu Cảng Ánh Sao (2 tay)' }),
+  Object.freeze({ id: 'grip_prop:crystal_orb', section: 'grip', category: 'grip', icon: '🔮', label: 'Quả Cầu Pha Lê', key: '',  kind: 'prop',      value: 'crystal_orb', fullTitle: 'Cầm Quả Cầu Pha Lê Tinh Tú (2 tay)' }),
+  Object.freeze({ id: 'grip_gesture:fist',     section: 'grip', category: 'grip', icon: '✊', label: 'Nắm Tay',        key: '',  kind: 'gesture',   value: 'fist',        fullTitle: 'Cử chỉ tay: Nắm Tay' }),
+  Object.freeze({ id: 'grip_gesture:open',     section: 'grip', category: 'grip', icon: '🖐️', label: 'Mở Tay',         key: '',  kind: 'gesture',   value: 'open',        fullTitle: 'Cử chỉ tay: Mở Tay' }),
+  Object.freeze({ id: 'grip_drop',             section: 'grip', category: 'grip', icon: '✋', label: 'Thả Đồ',         key: '0', kind: 'grip_drop', value: null,          fullTitle: 'Thả vật phẩm đang cầm (0)' })
 ]);
 
 const PI = Math.PI;
@@ -850,8 +863,8 @@ const ACTION_UI_CSS = `
 
 #actionDrawer{
   position:absolute;right:16px;bottom:154px;width:288px;
-  max-height:300px;overflow-y:auto;
-  padding:7px 9px 8px;border-radius:12px;
+  max-height:368px;overflow-y:auto;
+  padding:5px 8px 6px;border-radius:12px;
   border:1.2px solid rgba(232,212,162,.42);
   background:linear-gradient(155deg,rgba(14,22,42,.90),rgba(10,16,32,.86));
   backdrop-filter:blur(12px);color:#eef4ff;font-family:inherit;
@@ -863,7 +876,7 @@ const ACTION_UI_CSS = `
 #actionDrawer.open{opacity:1;transform:translateY(0) scale(1);visibility:visible}
 #actionDrawer .ka-head{
   display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:4px;padding-bottom:4px;
+  margin-bottom:3px;padding-bottom:3px;
   border-bottom:1px solid rgba(232,212,162,.22);
 }
 #actionDrawer .ka-title{
@@ -871,26 +884,26 @@ const ACTION_UI_CSS = `
   text-shadow:0 1px 2px rgba(4,8,20,.85);
 }
 #actionDrawer .ka-close{
-  width:20px;height:20px;border-radius:6px;border:1px solid rgba(232,212,162,.32);
-  background:rgba(255,255,255,.06);color:#d7e6ff;font-size:12px;line-height:1;
+  width:18px;height:18px;border-radius:5px;border:1px solid rgba(232,212,162,.32);
+  background:rgba(255,255,255,.06);color:#d7e6ff;font-size:11px;line-height:1;
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
   transition:background .14s ease,border-color .14s ease;
 }
 #actionDrawer .ka-close:hover{background:rgba(244,214,136,.22);border-color:rgba(244,214,136,.75);color:#fff}
 #actionDrawer .ka-sec{
-  font-size:8.5px;font-weight:700;letter-spacing:.14em;line-height:1.25;color:rgba(166,226,255,.86);
-  margin:5px 0 3px;
+  font-size:8.5px;font-weight:700;letter-spacing:.14em;line-height:1.2;color:rgba(166,226,255,.86);
+  margin:3px 0 2px;
 }
 #actionDrawer .ka-sec:first-of-type{margin-top:1px}
 #actionDrawer .ka-grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
 }
 #actionDrawer .ka-btn{
-  position:relative;display:flex;align-items:center;justify-content:center;gap:3px;
-  min-height:24px;padding:2px 4px;border-radius:7px;
+  position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:3px;
+  min-height:21px;height:21px;padding:1px 4px;border-radius:6px;
   border:1px solid rgba(140,210,255,.26);
   background:linear-gradient(180deg,rgba(24,36,64,.82),rgba(16,24,46,.82));
-  color:#e4f2ff;font-family:inherit;font-size:10px;font-weight:600;line-height:1.1;
+  color:#e4f2ff;font-family:inherit;font-size:9.5px;font-weight:600;line-height:1.1;
   cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   transition:transform .12s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease,color .16s ease;
 }
@@ -1337,6 +1350,10 @@ export function createKaitoActionUI(ctx = {}) {
         el.classList.toggle('active', emote === act.value);
       } else if (act.kind === 'skill') {
         el.classList.toggle('active', !!(P && P.exSkill === act.id && P.exSkillT > 0));
+      } else if (act.kind === 'prop') {
+        el.classList.toggle('active', !!(P && P.holdPose && P.holdPose.active && P.holdPose.propId === act.value));
+      } else if (act.kind === 'gesture') {
+        el.classList.toggle('active', !!(P && P.handSignR === act.value && !(P.holdPose && P.holdPose.active)));
       } else {
         el.classList.remove('active');
       }
@@ -1440,7 +1457,8 @@ export function createKaitoActionUI(ctx = {}) {
     const sections = [
       { id: 'posture', title: 'TƯ THẾ & DI CHUYỂN' },
       { id: 'action',  title: 'HÀNH ĐỘNG & BIỂU CẢM' },
-      { id: 'skill',   title: 'TUYỆT KỸ (5-9)' }
+      { id: 'skill',   title: 'TUYỆT KỸ (5-9)' },
+      { id: 'grip',    title: '✋ Cầm Nắm & Vật Phẩm' }
     ];
 
     for (let sIdx = 0; sIdx < sections.length; sIdx++) {

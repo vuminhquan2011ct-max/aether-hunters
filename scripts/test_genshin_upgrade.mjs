@@ -577,6 +577,7 @@ let strictBurstCalls = 0;
     onAoEDamage: (pos, radius, dmg, kind) => aoeEvents.push({ pos: pos.clone(), radius, dmg, kind })
   });
 
+  const newExploration = gp.snapshot();
   // Audit all live ShaderMaterials in genshin_gameplay
   const gpShaders = auditSceneShaderMaterials(scene, 'genshin_gameplay');
   gpShaderCount = gpShaders.length;
@@ -736,6 +737,21 @@ let strictBurstCalls = 0;
   assert.equal(P.maxHp, maxHpBeforeStatue + 72, 'Statue Lv 1->5 (4 upgrades) must grant +72 Max HP');
   assert.equal(P.atkBonus, atkBeforeStatue + 12, 'Statue Lv 1->5 (4 upgrades) must grant +12 ATK');
   assert.equal(P.hp, P.maxHp, 'Statue upgrade must full-heal HP');
+
+  const fullExploration = JSON.parse(JSON.stringify(gp.snapshot()));
+  const earnedStats = [P.maxHp,P.atkBonus,G.crystals,totalXp];
+  assert.ok(gp.restore(newExploration));
+  assert.equal(gp.getProgress().chestsOpened,0);
+  assert.equal(gp.restore({...newExploration,statueLvl:5}),false);
+  assert.equal(gp.restore({...fullExploration,spirits:newExploration.spirits}),false);
+  assert.equal(gp.restore({...fullExploration,oculi:['unknown']}),false);
+  assert.deepEqual(gp.snapshot(),newExploration);
+  assert.ok(gp.restore(fullExploration));
+  assert.deepEqual(gp.snapshot(),fullExploration);
+  assert.deepEqual([P.maxHp,P.atkBonus,G.crystals,totalXp],earnedStats);
+  assert.equal(gp.getNearestChest(),null);
+  assert.equal(gp.getNearestOculus(),null);
+  assert.equal(gp.getProgress().seeliesHome,3);
 
   // 8. Plunge Impact VFX + Peak DC <= 16 + 0 NaN + Clean Dispose
   gp.triggerPlungeImpact(new THREE.Vector3(2, 0, 2));

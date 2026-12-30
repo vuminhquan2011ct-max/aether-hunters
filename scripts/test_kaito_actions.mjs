@@ -354,9 +354,9 @@ function createHarness({ vrmVersion = '0' } = {}) {
     hero.vrmWrap.add(activeVRM.vrm.scene);
   }
 
-  function stepFrame(dt = 1 / 60) {
+  function stepFrame(dt = 1 / 60, speedMult = 1) {
     clock += dt;
-    loco.updateMove(dt, clock);
+    loco.updateMove(dt, clock, speedMult);
     loco.animateHero(dt, clock);
     loco.syncVRM(dt, clock);
     loco.updateCamera(dt);
@@ -1002,6 +1002,34 @@ console.log('--- PART 6: 30 / 60 / 120 FPS Stability & Clean dispose() ---');
   }
 
   console.log(`  PASS: 30/60/120 FPS stability verified across ${totalFramesChecked} simulated frames (0 NaN/Infinity, 0 post-dispose scene objects).`);
+}
+
+// Speed bonuses must be visible even on 144 Hz frames without a physics step.
+{
+  let reference;
+  for (const fps of [30, 60, 120, 144]) {
+    const h = createHarness();
+    h.keys.KeyW = true;
+    const start = h.P.pos.clone();
+    const root = h.hero.root.position;
+    const prev = root.clone();
+    let peakError = 0;
+    for (let i = 0; i < fps * 2; i++) {
+      h.stepFrame(1 / fps, 1.35);
+      if (i >= fps) {
+        const renderedSpeed = Math.hypot(root.x - prev.x, root.z - prev.z) * fps;
+        peakError = Math.max(peakError, Math.abs(renderedSpeed - h.P.speed));
+      }
+      prev.copy(root);
+    }
+    const distance = h.P.pos.distanceTo(start);
+    reference ??= distance;
+    assert.ok(Math.abs(distance - reference) < 1e-4, 'Boosted distance drifted at ' + fps + ' FPS');
+    assert.ok(h.P.speed > 1 && Math.abs(h.P.speed - 1.35 * Math.hypot(h.P.vel.x, h.P.vel.z)) < 1e-4);
+    assert.ok(peakError < 0.01, 'Uneven boosted stride at ' + fps + ' FPS, error ' + peakError);
+    console.log('  PASS: ' + fps + ' FPS, 2s boosted distance ' + distance.toFixed(4) + 'm, peak steady speed error ' + peakError.toFixed(5) + 'm/s');
+    h.kaitoActions.dispose();
+  }
 }
 
 console.log('\nALL WAVE 30 KAITO ACTIONS & LIFELIKE LOCOMOTION TESTS PASSED!');

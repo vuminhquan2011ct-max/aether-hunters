@@ -1,12 +1,14 @@
-// Unified Manager for the 6 Colossal Dimensional Realm Portals & Explorable 1,300m × 1,300m Mega-Realms
-// Pocket realms (radius = 650m; non-overlapping centers at x = -4000, -7200, -10400; z = -4000, -7200; min separation >= 3,200m):
-//   1. 'snow'   — Vương Quốc Băng Tuyết Frostveil       (Overworld Gate: (76, -62))
-//   2. 'egypt'  — Sa Mạc Kim Tự Tháp Pharaoh            (Overworld Gate: (-76, 48))
-//   3. 'ocean'  — Đáy Đại Dương Atlantis                (Overworld Gate: (135, 165))
-//   4. 'forest' — Rừng Núi Đại Ngàn                     (Overworld Gate: (-68, -92))
-//   5. 'rice'   — Cánh Đồng Lúa Chín Vàng               (Overworld Gate: (112, 24))
-//   6. 'meadow' — Thảo Nguyên Xanh Bất Tận              (Overworld Gate: (-118, -8))
-// Owns: realm lifecycle, walk-in & [E] portal interaction, dimensional transition FX,
+// Unified manager for the dimensional portals & explorable 1,300m × 1,300m realms
+// Pocket realms (radius = 650m; non-overlapping centers at x = -4000, -7200, -10400; z = -4000, -7200, -10400; min separation >= 3,200m):
+//   1. 'snow'     — Vương Quốc Băng Tuyết Frostveil       (Overworld Gate: (76, -62))
+//   2. 'egypt'    — Sa Mạc Kim Tự Tháp Pharaoh            (Overworld Gate: (-76, 48))
+//   3. 'ocean'    — Đáy Đại Dương Atlantis                (Overworld Gate: (135, 165))
+//   4. 'forest'   — Rừng Núi Đại Ngàn                     (Overworld Gate: (-68, -92))
+//   5. 'rice'     — Cánh Đồng Lúa Chín Vàng               (Overworld Gate: (112, 24))
+//   6. 'meadow'   — Thảo Nguyên Xanh Bất Tận              (Overworld Gate: (-118, -8))
+//   7. 'celestia' — Thiên Giới Đảo Bay Aetheria           (Overworld Door: (42, 56), interactive double-leaf door)
+//   8. 'pirate'   — Biển Ngàn Buồm                         (Overworld Gate: (-64, 144))
+// Owns: realm lifecycle, walk-in & [E] portal / interactive physical door flow, dimensional transition FX,
 //       top-left exit button, floor/collision/atmosphere routing, minimap markers & clean disposal.
 
 import { SNOW_REALM_DEF, createSnowRealm } from './realm_snow.js';
@@ -15,6 +17,8 @@ import { OCEAN_REALM_DEF, createOceanRealm } from './realm_ocean.js';
 import { FOREST_REALM_DEF, createForestRealm } from './realm_forest.js';
 import { RICE_REALM_DEF, createRiceRealm } from './realm_rice.js';
 import { MEADOW_REALM_DEF, createMeadowRealm } from './realm_meadow.js';
+import { CELESTIA_REALM_DEF, createCelestiaRealm } from './realm_celestia.js';
+import { PIRATE_REALM_DEF, createPirateRealm } from './realm_pirate.js';
 
 export const DIMENSIONAL_REALMS = {
   snow: SNOW_REALM_DEF,
@@ -23,9 +27,11 @@ export const DIMENSIONAL_REALMS = {
   forest: FOREST_REALM_DEF,
   rice: RICE_REALM_DEF,
   meadow: MEADOW_REALM_DEF,
+  celestia: CELESTIA_REALM_DEF,
+  pirate: PIRATE_REALM_DEF,
 };
 
-export const REALM_ORDER = ['snow', 'egypt', 'ocean', 'forest', 'rice', 'meadow'];
+export const REALM_ORDER = Object.keys(DIMENSIONAL_REALMS);
 
 const DEFAULT_MAP_LABELS = {
   snow: 'TUYẾT',
@@ -34,6 +40,7 @@ const DEFAULT_MAP_LABELS = {
   forest: 'RỪNG NÚI',
   rice: 'ĐỒNG LÚA',
   meadow: 'THẢO NGUYÊN',
+  celestia: 'THIÊN GIỚI',
 };
 
 /**
@@ -53,7 +60,7 @@ export function isNearOverworldRealmPortal(x, z, pad = 16) {
     const dx = x - def.overworldX;
     const dz = z - def.overworldZ;
     if (dx * dx + dz * dz <= clearR2) return true;
-    // Ceremonial southern (+Z) viewing & approach corridor for all 6 colossal portals
+    // Ceremonial southern (+Z) viewing & approach corridor for all colossal portals
     if (Math.abs(dx) <= corrHalfW && dz >= -6 && dz <= corrMaxZ) return true;
   }
   return false;
@@ -93,8 +100,11 @@ export function createRealmPortalSystem(ctx = {}) {
   const forestRealm = createForestRealm(vegetationCtx);
   const riceRealm = createRiceRealm(realmCtx);
   const meadowRealm = createMeadowRealm(vegetationCtx);
+  const celestiaRealm = createCelestiaRealm(realmCtx);
+  const pirateRealm = createPirateRealm({ ...realmCtx, P, G, CAM, loco, toast, burst,
+    keys: ctx.keys, addXp: ctx.addXp, onTreasure: ctx.onTreasure });
 
-  const realms = [snowRealm, egyptRealm, oceanRealm, forestRealm, riceRealm, meadowRealm];
+  const realms = [snowRealm, egyptRealm, oceanRealm, forestRealm, riceRealm, meadowRealm, celestiaRealm, pirateRealm];
   const realmMap = new Map();
   for (let i = 0; i < realms.length; i++) {
     const r = realms[i];
@@ -251,6 +261,69 @@ export function createRealmPortalSystem(ctx = {}) {
   let activeRealmId = null;
   let portalCooldown = 0;
 
+  function hasDoor(r) {
+    return Boolean(r && r.def && r.def.requiresDoorOpen === true);
+  }
+
+  function isRealmDoorOpen(r, side) {
+    if (!hasDoor(r)) return true;
+    if (typeof r.isDoorOpen === 'function') return Boolean(r.isDoorOpen(side));
+    return false;
+  }
+
+  function resolveDoorTarget(realmId = 'celestia', which) {
+    const id = realmId || 'celestia';
+    const r = realmMap.get(id);
+    if (!r || !hasDoor(r)) return null;
+    const side = (which === 'overworld' || which === 'return')
+      ? which
+      : (activeRealmId === id ? 'return' : 'overworld');
+    return { id, r, side };
+  }
+
+  function formatDoorState(id, r, side) {
+    const raw = typeof r.getDoorState === 'function' ? r.getDoorState(side) : null;
+    if (!raw) {
+      const open = isRealmDoorOpen(r, side);
+      return {
+        realmId: id,
+        which: side,
+        open,
+        opening: false,
+        progress: open ? 1 : 0,
+        target: open ? 1 : 0,
+      };
+    }
+    return {
+      realmId: id,
+      which: raw.which || side,
+      open: Boolean(raw.open),
+      opening: Boolean(raw.opening),
+      progress: Number.isFinite(raw.progress) ? raw.progress : 0,
+      target: Number.isFinite(raw.target) ? raw.target : 0,
+    };
+  }
+
+  function openRealmDoor(realmId = 'celestia', which) {
+    const info = resolveDoorTarget(realmId, which);
+    if (!info) return null;
+    if (typeof info.r.openDoor === 'function') info.r.openDoor(info.side);
+    return formatDoorState(info.id, info.r, info.side);
+  }
+
+  function closeRealmDoor(realmId = 'celestia', which) {
+    const info = resolveDoorTarget(realmId, which);
+    if (!info) return null;
+    if (typeof info.r.closeDoor === 'function') info.r.closeDoor(info.side);
+    return formatDoorState(info.id, info.r, info.side);
+  }
+
+  function getRealmDoorState(realmId = 'celestia', which) {
+    const info = resolveDoorTarget(realmId, which);
+    if (!info) return null;
+    return formatDoorState(info.id, info.r, info.side);
+  }
+
   function syncExitButton() {
     if (!exitBtnEl) return;
     const show = activeRealmId !== null && (!G || G.run !== false);
@@ -300,8 +373,8 @@ export function createRealmPortalSystem(ctx = {}) {
       }
       return null;
     }
-    // Pocket-dimension coordinate band (x < -2000) fallback query across all 6 mega-realms
-    // (radius = 650m; centers at x = -4000..-10400, z = -4000..-7200; max eastern edge <= -3270)
+    // Pocket-dimension coordinate band (x < -2000) fallback query across all mega-realms
+    // (radius = 650m; centers at x = -4000..-10400, z = -4000..-10400; max eastern edge <= -3270)
     if (x < -2000) {
       for (let i = 0; i < realms.length; i++) {
         const r = realms[i];
@@ -350,6 +423,21 @@ export function createRealmPortalSystem(ctx = {}) {
     const px = pos.x, py = pos.y, pz = pos.z;
     const res = r.collide(pos, rad);
     return Boolean(res) || Math.abs(pos.x - px) > 1e-6 || Math.abs(pos.y - py) > 1e-6 || Math.abs(pos.z - pz) > 1e-6;
+  }
+
+  function collideOverworld(pos, rad = 0.45) {
+    if (activeRealmId || !pos) return false;
+    let hit = false;
+    for (let i = 0; i < realms.length; i++) {
+      const r = realms[i];
+      if (!r || typeof r.collideOverworld !== 'function') continue;
+      const px = pos.x, py = pos.y, pz = pos.z;
+      const res = r.collideOverworld(pos, rad);
+      if (Boolean(res) || Math.abs(pos.x - px) > 1e-6 || Math.abs(pos.y - py) > 1e-6 || Math.abs(pos.z - pz) > 1e-6) {
+        hit = true;
+      }
+    }
+    return hit;
   }
 
   function resetPlayerPose(tx, ty, tz, faceAng, camPitch) {
@@ -405,7 +493,13 @@ export function createRealmPortalSystem(ctx = {}) {
       burst(tx, ty + 1.3, tz, 38, r.def.color, 7.2, 2.4);
       burst(r.overworldPos.x, r.overworldPos.y + 6.0, r.overworldPos.z, 32, r.def.secondary, 6.2, 2.2);
     }
-    if (toast) toast(`✦ ${r.def.portalTitle} — Bấm [E] hoặc bước vào cổng!`);
+    if (toast) {
+      if (hasDoor(r) && !isRealmDoorOpen(r, 'overworld')) {
+        toast(`✦ ${r.def.portalTitle} — Bấm [E] để mở cánh cửa!`);
+      } else {
+        toast(`✦ ${r.def.portalTitle} — Bấm [E] hoặc bước vào cổng!`);
+      }
+    }
     if (logMsg) logMsg(`Dịch chuyển tới ${r.def.portalTitle} (${r.def.name})`);
 
     return r;
@@ -414,7 +508,9 @@ export function createRealmPortalSystem(ctx = {}) {
   function enterRealm(realmId) {
     const r = realmMap.get(realmId);
     if (!r) return null;
+    if (activeRealmId) exitRealm({ keepPosition: true, silent: true });
     const d = r.def;
+    if (typeof r.closeDoor === 'function') r.closeDoor('return');
 
     activeRealmId = d.id;
     for (let i = 0; i < realms.length; i++) {
@@ -437,6 +533,7 @@ export function createRealmPortalSystem(ctx = {}) {
     const face = Number.isFinite(sp.face) ? sp.face : Math.PI;
 
     resetPlayerPose(sx, sy, sz, face, 0.16);
+    r.enter?.();
 
     portalCooldown = 2.0;
     syncExitButton();
@@ -458,6 +555,7 @@ export function createRealmPortalSystem(ctx = {}) {
 
   function exitRealm(opts = {}) {
     const prevId = activeRealmId;
+    realmMap.get(prevId)?.leave?.();
     for (let i = 0; i < realms.length; i++) {
       const item = realms[i];
       if (item.realmGroup) item.realmGroup.visible = false;
@@ -526,49 +624,96 @@ export function createRealmPortalSystem(ctx = {}) {
       const r = realmMap.get(activeRealmId);
       if (!r || !r.returnPos) return null;
       const d = Math.hypot(pos.x - r.returnPos.x, pos.z - r.returnPos.z);
+      if (hasDoor(r)) {
+        if (d <= 8.5) {
+          if (!isRealmDoorOpen(r, 'return')) {
+            return '[E] Mở Cánh Cửa · Trở Về Thế Giới Mở';
+          }
+          return '[E] Bước qua Cánh Cửa · Trở Về Thế Giới Mở';
+        }
+        return null;
+      }
       if (d <= 7.5) return `[E] Rời ${r.def.shortName} · Trở Về Thế Giới Mở`;
-      return null;
+      return r.getInteractPrompt?.(pos) ?? null;
     }
     let best = null;
-    let bestD = 8.5;
+    let bestD = Infinity;
     for (let i = 0; i < realms.length; i++) {
       const r = realms[i];
       const op = r.overworldPos;
       if (!op) continue;
+      const maxRange = hasDoor(r) ? 9.0 : 8.5;
       const d = Math.hypot(pos.x - op.x, pos.z - op.z);
       const dy = Math.abs((pos.y || 0) - op.y);
-      if (d <= bestD && dy < 10.0) {
+      if (d <= maxRange && d < bestD && dy < 10.0) {
         bestD = d;
         best = r;
       }
     }
-    return best ? `[E] Bước vào ${best.def.shortName} · ${best.def.name}` : null;
+    if (!best) return null;
+    if (hasDoor(best)) {
+      if (!isRealmDoorOpen(best, 'overworld')) {
+        return `[E] Mở Cánh Cửa · ${best.def.shortName} (${best.def.name})`;
+      }
+      return `[E] Bước qua Cánh Cửa · ${best.def.shortName}`;
+    }
+    return `[E] Bước vào ${best.def.shortName} · ${best.def.name}`;
   }
 
   function interact(pos) {
     if (!pos) return false;
     if (activeRealmId) {
       const r = realmMap.get(activeRealmId);
-      if (r && r.returnPos && Math.hypot(pos.x - r.returnPos.x, pos.z - r.returnPos.z) <= 7.5) {
+      if (!r || !r.returnPos) return false;
+      const d = Math.hypot(pos.x - r.returnPos.x, pos.z - r.returnPos.z);
+      const maxRange = hasDoor(r) ? 8.5 : 7.5;
+      if (d <= maxRange) {
+        if (hasDoor(r) && !isRealmDoorOpen(r, 'return')) {
+          const stBefore = typeof r.getDoorState === 'function' ? r.getDoorState('return') : null;
+          const alreadyOpening = Boolean(stBefore && (stBefore.opening || stBefore.target >= 0.5));
+          if (typeof r.openDoor === 'function') r.openDoor('return');
+          if (!alreadyOpening) {
+            const rp = r.returnPos;
+            if (burst) burst(rp.x, rp.y + 3.6, rp.z, 48, r.def.secondary || r.def.color, 7.6, 2.4);
+            if (addShake) addShake(0.20);
+            if (toast) toast('🚪 CÁNH CỬA TRỞ VỀ ĐÃ MỞ — BƯỚC QUA ĐỂ VỀ THẾ GIỚI MỞ!');
+            if (logMsg) logMsg(`Đã mở cánh cửa trở về từ ${r.def.shortName}`);
+          }
+          return true;
+        }
         exitRealm();
         return true;
       }
-      return false;
+      return r.interact?.(pos) ?? false;
     }
     let best = null;
-    let bestD = 8.5;
+    let bestD = Infinity;
     for (let i = 0; i < realms.length; i++) {
       const r = realms[i];
       const op = r.overworldPos;
       if (!op) continue;
+      const maxRange = hasDoor(r) ? 9.0 : 8.5;
       const d = Math.hypot(pos.x - op.x, pos.z - op.z);
       const dy = Math.abs((pos.y || 0) - op.y);
-      if (d <= bestD && dy < 10.0) {
+      if (d <= maxRange && d < bestD && dy < 10.0) {
         bestD = d;
         best = r;
       }
     }
     if (best) {
+      if (hasDoor(best) && !isRealmDoorOpen(best, 'overworld')) {
+        const stBefore = typeof best.getDoorState === 'function' ? best.getDoorState('overworld') : null;
+        const alreadyOpening = Boolean(stBefore && (stBefore.opening || stBefore.target >= 0.5));
+        if (typeof best.openDoor === 'function') best.openDoor('overworld');
+        if (!alreadyOpening) {
+          const op = best.overworldPos;
+          if (burst && op) burst(op.x, op.y + 3.6, op.z, 48, best.def.color, 7.6, 2.4);
+          if (addShake) addShake(0.20);
+          if (toast) toast(`🚪 CÁNH CỬA ${best.def.shortName.toUpperCase()} ĐÃ MỞ — BƯỚC QUA ĐỂ SANG THẾ GIỚI MỚI!`);
+          if (logMsg) logMsg(`Đã mở cánh cửa ${best.def.shortName} (${best.def.name})`);
+        }
+        return true;
+      }
       enterRealm(best.def.id);
       return true;
     }
@@ -602,17 +747,26 @@ export function createRealmPortalSystem(ctx = {}) {
     if (canAutoPortal) {
       if (activeRealmId) {
         const r = realmMap.get(activeRealmId);
-        if (r && r.returnPos && Math.hypot(playerPos.x - r.returnPos.x, playerPos.z - r.returnPos.z) < 3.8) {
-          exitRealm();
+        if (r && r.returnPos) {
+          const doorRealm = hasDoor(r);
+          if (!doorRealm || isRealmDoorOpen(r, 'return')) {
+            const triggerR = doorRealm ? 3.6 : 3.8;
+            if (Math.hypot(playerPos.x - r.returnPos.x, playerPos.z - r.returnPos.z) < triggerR) {
+              exitRealm();
+            }
+          }
         }
       } else {
         for (let i = 0; i < realms.length; i++) {
           const r = realms[i];
           const op = r.overworldPos;
           if (!op) continue;
+          const doorRealm = hasDoor(r);
+          if (doorRealm && !isRealmDoorOpen(r, 'overworld')) continue;
+          const triggerR = doorRealm ? 3.6 : 4.2;
           const d = Math.hypot(playerPos.x - op.x, playerPos.z - op.z);
           const dy = Math.abs((playerPos.y || 0) - op.y);
-          if (d < 4.2 && dy < 5.5) {
+          if (d < triggerR && dy < 5.5) {
             enterRealm(r.def.id);
             break;
           }
@@ -696,6 +850,7 @@ export function createRealmPortalSystem(ctx = {}) {
 
   return {
     realms,
+    pirateRealm,
     getRealmDef,
     getPortalPos,
     isInRealm,
@@ -704,6 +859,10 @@ export function createRealmPortalSystem(ctx = {}) {
     floorAt,
     isNearOverworldPortal,
     collide,
+    collideOverworld,
+    openRealmDoor,
+    closeRealmDoor,
+    getRealmDoorState,
     teleportToPortal,
     enterRealm,
     exitRealm,

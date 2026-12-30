@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: aether-hunters
+    runtime: node
+    plan: free
+    autoDeploy: true
+    buildCommand: ""
+    startCommand: "npm start"
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
