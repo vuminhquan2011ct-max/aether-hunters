@@ -3,9 +3,14 @@ FROM node:22-alpine
 WORKDIR /app
 
 COPY package.json ./
+RUN npm install --no-audit --no-fund
+
+COPY scripts/build-prod.mjs ./scripts/build-prod.mjs
 COPY models/ ./models/
 COPY src/ ./src/
 COPY play.mjs index.html anime_open_world_rpg.html ./
+
+RUN npm run build && rm -rf node_modules && chown -R node:node /app/dist
 
 ENV NODE_ENV=production PORT=8080
 

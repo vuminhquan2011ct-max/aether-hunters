@@ -57,7 +57,9 @@ export function createForestVegetation({
   const tiles = new Map();
   const trunks = new Map();
   const owned = new Set();
-  const modelRoot = new URL('../../models/', import.meta.url);
+  const modelRoot = typeof document !== 'undefined' && document.baseURI
+    ? new URL('./models/', document.baseURI)
+    : new URL('../../models/', import.meta.url);
   let started = false, disposed = false, dirty = true;
   let lastX = Infinity, lastZ = Infinity;
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();

@@ -80,7 +80,9 @@ export function createMeadowHills(THREE, GLTFLoader, randomSource) {
   }
 
   async function loadAsset(file) {
-    const url = new URL('../../models/' + file, import.meta.url);
+    const url = typeof document !== 'undefined' && document.baseURI
+      ? new URL('./models/' + file, document.baseURI)
+      : new URL('../../models/' + file, import.meta.url);
     const { scene } = await new GLTFLoader().loadAsync(url.href);
     scene.traverse(node => {
       if (!node.isMesh) return;

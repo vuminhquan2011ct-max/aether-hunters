@@ -818,15 +818,22 @@ export function createForestMonsterSystem(ctx = {}) {
     });
   }
 
-  async function loadAllSpecies() {
-    if (!GLTFLoader) return 0;
+  const speciesPromises = Object.create(null);
+  let resolveReady;
+  let readyResolved = false;
+  const ready = new Promise((res) => { resolveReady = res; });
+  let allLoadPromise = null;
+
+  function ensureSpeciesLoaded(key) {
+    if (disposed || !GLTFLoader || !FOREST_MONSTER_SPECIES[key]) return Promise.resolve(false);
+    if (templates[key]) return Promise.resolve(true);
+    if (speciesPromises[key]) return speciesPromises[key];
     const loader = typeof GLTFLoader === 'function' ? new GLTFLoader() : GLTFLoader;
     if (!loader || (typeof loader.loadAsync !== 'function' && typeof loader.load !== 'function')) {
-      return 0;
+      return Promise.resolve(false);
     }
-
-    const jobs = SPECIES_KEYS.map(async (key) => {
-      const def = FOREST_MONSTER_SPECIES[key];
+    const def = FOREST_MONSTER_SPECIES[key];
+    const p = (async () => {
       try {
         const gltf = await loadSingleGLB(loader, def.url);
         if (disposed) return false;
@@ -838,25 +845,52 @@ export function createForestMonsterSystem(ctx = {}) {
         loadedSpeciesCount++;
 
         for (let i = 0; i < monsters.length; i++) {
-          if (monsters[i].species === key) {
+          if (monsters[i].species === key && !monsters[i].modelLoaded) {
             attachModelToMonster(monsters[i], tpl);
           }
         }
+        if (!readyResolved && loadedSpeciesCount >= SPECIES_KEYS.length) {
+          readyResolved = true;
+          resolveReady(loadedSpeciesCount);
+        }
         return true;
       } catch (err) {
+        if (speciesPromises[key] === p) delete speciesPromises[key];
         if (typeof console !== 'undefined' && console.warn) {
           console.warn(`[forest_monsters] Failed to load ${def.url}:`, err && err.message ? err.message : err);
         }
         return false;
       }
-    });
-
-    await Promise.allSettled(jobs);
-    return loadedSpeciesCount;
+    })();
+    speciesPromises[key] = p;
+    return p;
   }
 
-  // Graceful non-blocking async load — zero freeze on startup!
-  const ready = loadAllSpecies();
+  async function ensureLoaded(speciesKey = null) {
+    if (disposed || !GLTFLoader) return 0;
+    if (speciesKey) {
+      await ensureSpeciesLoaded(speciesKey);
+      return loadedSpeciesCount;
+    }
+    if (allLoadPromise) return allLoadPromise;
+    allLoadPromise = (async () => {
+      // Stagger with max 2 concurrent loads so bandwidth stays smooth
+      const queue = SPECIES_KEYS.filter((k) => !templates[k]);
+      async function worker() {
+        while (queue.length > 0 && !disposed) {
+          const k = queue.shift();
+          await ensureSpeciesLoaded(k);
+        }
+      }
+      await Promise.all([worker(), worker()]);
+      if (!readyResolved) {
+        readyResolved = true;
+        resolveReady(loadedSpeciesCount);
+      }
+      return loadedSpeciesCount;
+    })();
+    return allLoadPromise;
+  }
 
   /* ===== ZERO-DRIFT PROCEDURAL SKELETAL ANIMATORS ===== */
 
@@ -1351,6 +1385,11 @@ export function createForestMonsterSystem(ctx = {}) {
     const pz = playerPos ? finite(playerPos.z, 0) : 0;
     const playerDead = !!(P && P.dead);
     const cullDist = activeWorld === 'forest' ? RENDER_CULL_FOREST : RENDER_CULL_OVERWORLD;
+    const gameRunning = !G || G.run !== false;
+
+    if (gameRunning && activeWorld === 'forest' && loadedSpeciesCount < SPECIES_KEYS.length) {
+      ensureLoaded();
+    }
 
     // 1. Update each monster's visibility, AI state, movement, and animation
     for (let i = 0; i < monsters.length; i++) {
@@ -1396,6 +1435,9 @@ export function createForestMonsterSystem(ctx = {}) {
       const dxP = px - m.pos.x;
       const dzP = pz - m.pos.z;
       const distP = Math.hypot(dxP, dzP);
+      if (gameRunning && !templates[m.species] && distP < cullDist + 45) {
+        ensureSpeciesLoaded(m.species);
+      }
       const visible = distP < cullDist;
       m.root.visible = visible;
 
@@ -1817,6 +1859,7 @@ export function createForestMonsterSystem(ctx = {}) {
   return {
     monsters,
     ready,
+    ensureLoaded,
     update,
     damageInSlash,
     getTargetHUD,

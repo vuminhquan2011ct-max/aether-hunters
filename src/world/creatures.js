@@ -959,13 +959,14 @@ export function createCreatureSystem(ctx = {}) {
   // 512x512 Procedural Creature Textures
   const textures = createCreatureTextures(THREE, maxAniso);
 
-  // Colossal GLB SkinnedMesh Dragon Manager (gracefully skips when GLTFLoader is omitted)
+  // Colossal GLB SkinnedMesh Dragon Manager (deferred until spawnDragon / proximity after start)
   const dragonMgr = createGLBDragonManager({
     THREE,
     GLTFLoader: ctx.GLTFLoader || null,
     renderer: ctx.renderer || null,
     scene,
-    basePath: ctx.dragonBasePath || './models/dragons'
+    basePath: ctx.dragonBasePath || './models/dragons',
+    autoLoad: false
   });
 
   function sanitizeNormals(g) {
@@ -2934,6 +2935,7 @@ export function createCreatureSystem(ctx = {}) {
     // Note: dragon_rig.js already compensates for d.scale on its internal wrapper, so keep d.root.scale === d.scale!
     if (dragonMgr && typeof dragonMgr.attachToDragon === 'function') {
       dragonMgr.attachToDragon(d, {
+        deferLoad: true,
         onAttached(ctrl) {
           const glbCfg = DRAGON_GLB_CONFIGS && DRAGON_GLB_CONFIGS[d.variant];
           if (glbCfg && Number.isFinite(glbCfg.hitRadius)) d.hitRadius = glbCfg.hitRadius;
@@ -3156,6 +3158,9 @@ export function createCreatureSystem(ctx = {}) {
       d = createDragonInstance(key);
       dragons.push(d);
     }
+    if (dragonMgr && typeof dragonMgr.ensureLoaded === 'function') {
+      dragonMgr.ensureLoaded(key);
+    }
     return respawnDragon(d, true);
   }
 
@@ -3167,6 +3172,9 @@ export function createCreatureSystem(ctx = {}) {
     if (!d) {
       d = createDragonInstance(key);
       dragons.push(d);
+    }
+    if (dragonMgr && typeof dragonMgr.ensureLoaded === 'function') {
+      dragonMgr.ensureLoaded(key);
     }
 
     const bio = getDragonBioCfg(d.variant);
@@ -3942,6 +3950,13 @@ export function createCreatureSystem(ctx = {}) {
       const angToP = Math.atan2(dxP, dzP);
       const distHomeP = Math.hypot(P.pos.x - d.cfg.homeX, P.pos.z - d.cfg.homeZ);
       const outsideSanctuary = Math.hypot(P.pos.x, P.pos.z) > 22;
+
+      // Lazy on-demand dragon GLB download once player starts game and approaches dragon territory
+      if (G && G.run && !d.glbRig && outsideSanctuary && dragonMgr && typeof dragonMgr.ensureLoaded === 'function') {
+        if (distP < 160 || distHomeP < d.cfg.orbitR + 65) {
+          dragonMgr.ensureLoaded(d.variant);
+        }
+      }
 
       let targetPitch = 0;
       let targetRoll = 0;

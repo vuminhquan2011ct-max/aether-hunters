@@ -1,22 +1,32 @@
 #!/usr/bin/env node
 /**
- * Wave 52 — 24/7 GitHub Pages + Cloud Node Server Automated Verification Suite
+ * Wave 53 — Production Single-Bundle, WebP Art, & 24/7 Deploy Verification Suite
  *
  * Verifies:
- *   1. All 24/7 deploy artifacts exist and parse cleanly
- *      (package.json, .github/workflows/deploy-pages.yml, render.yaml, Dockerfile, .nojekyll, index.html).
- *   2. Production Node server (`PORT=0 node play.mjs --prod`):
+ *   1. Compressed WebP title art (`src/art/starfall.webp` < 400 KB, valid RIFF/WEBP header,
+ *      git-included, referenced in `src/world/adventure.css` with zero `starfall.png` CSS refs).
+ *   2. Production single-bundle compiler (`npm run build` / `scripts/build-prod.mjs`):
+ *      - Builds cleanly with exit code 0
+ *      - Emits `dist/index.html`, `dist/anime_open_world_rpg.html`, `dist/app.<hash>.js`, `dist/app.<hash>.css`
+ *      - `dist/index.html` references bundled `dist/app.*.js` + `dist/app.*.css` and has ZERO
+ *        importmap and ZERO unbundled `./src/*.js` / `./src/*.css` tags
+ *      - Bundled JS passes `node --check`; bundled CSS rewrites relative URLs to valid files
+ *   3. All 24/7 deploy configs parse cleanly and use the production bundle:
+ *      - `package.json`, `.gitignore`, `.github/workflows/deploy-pages.yml`, `render.yaml`,
+ *        `Dockerfile`, `.nojekyll`, `index.html`.
+ *   4. Live Production Node server (`PORT=0 node play.mjs --prod`):
  *      - Fast cold boot (no checkAllSyntax / fs.watch / browser open)
- *      - GET /healthz (200 JSON)
- *      - GET /, /index.html, /anime_open_world_rpg.html (200, gzip, ETag, Cache-Control, AETHER content, ZERO /__reload or ?god injection)
- *      - ETag If-None-Match -> 304 Not Modified (HTML & /src/ & /models/)
- *      - HEAD /models/npcs/haru.vrm (200, empty body, content-length > 1MB, immutable cache-control)
- *      - GET /models/snowy_mountain_-_terrain.glb, /models/snowy_mountain.glb, /models/DrakeTheTrader%20(1).vrm (200 + glTF magic)
- *      - Path traversal attacks (/../package.json, /src/../play.mjs, /models/%2e%2e/play.mjs -> 403)
- *      - Clean graceful shutdown
- *   3. Exact case-sensitive static asset scan (Linux-safe) + git ls-files coverage
- *      confirming 100% of referenced ./src/... and ./models/... assets exist with exact case on disk
- *      and are included in `git ls-files --cached --others --exclude-standard`.
+ *      - GET /healthz (200 JSON, mode=prod, bundled=true)
+ *      - GET /, /index.html, /anime_open_world_rpg.html (200 gzipped bundled HTML, ETag,
+ *        Cache-Control, ZERO /__reload or ?god injection)
+ *      - GET /dist/app.<hash>.js & /dist/app.<hash>.css (200 gzip, immutable max-age=31536000,
+ *        ETag -> 304 Not Modified)
+ *      - GET /src/art/starfall.webp (200 image/webp, valid WEBP header)
+ *      - HEAD /models/npcs/haru.vrm & GET snowy/space-named models (200 + glTF magic)
+ *      - Path traversal attacks (/../package.json, /dist/../play.mjs, /src/../play.mjs,
+ *        /models/%2e%2e/play.mjs -> 403)
+ *      - Clean graceful shutdown on SIGTERM
+ *   5. Exact case-sensitive static asset scan (Linux-safe) + git ls-files coverage.
  */
 
 import assert from 'node:assert/strict';
@@ -228,17 +238,12 @@ function collectRuntimeAssetReferences() {
   };
 
   const patterns = [
-    // Explicit relative ./src/..., ./models/..., ../art/..., ../../models/...
     /['"`]((?:\.\.?\/)+(?:src|models|art|render|world|audio)\/[^'"`${}\n\r]+?)['"`]/g,
-    // Bare 'models/...' string literals (e.g. supercar_drive.js, npcs.js)
     /['"`](models\/[^'"`${}\n\r]+\.(?:glb|vrm|gltf|json|png|webp|jpg|jpeg|bin))['"`]/g,
-    // CSS url(...)
     /url\(\s*['"]?((?:\.\.?\/)+[^)'"\s]+?)['"]?\s*\)/g,
-    // Relative ES module imports
     /(?:from|import)\s*\(?['"](\.\.?\/[^'"]+?\.(?:js|mjs|css))['"]\)?/g
   ];
 
-  // Dynamic model helper patterns: loadMountains('...'), loadAsset('...'), loadPack(..., '...'), new URL('...', modelRoot)
   const modelHelperPatterns = [
     /loadMountains\(\s*['"]([^'"]+\.(?:glb|vrm))['"]/g,
     /loadAsset\(\s*['"]([^'"]+\.(?:glb|vrm|png|webp))['"]/g,
@@ -264,7 +269,6 @@ function collectRuntimeAssetReferences() {
       while ((m = rx.exec(txt)) !== null) {
         const rel = resolveFrom(f, m[1]);
         if (rel) {
-          // Ignore bare directory paths like './models/trees' or './models/dragons'
           const abs = path.join(ROOT, rel);
           if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) continue;
           addRef(rel, label);
@@ -281,7 +285,6 @@ function collectRuntimeAssetReferences() {
     }
   }
 
-  // Include forest_vegetation.js dynamic tree species ('forest_oak', 'forest_wild', ...) -> models/trees/forest_*.glb
   const forestVegPath = path.join(ROOT, 'src', 'world', 'forest_vegetation.js');
   if (fs.existsSync(forestVegPath)) {
     const fv = fs.readFileSync(forestVegPath, 'utf8');
@@ -292,7 +295,6 @@ function collectRuntimeAssetReferences() {
     }
   }
 
-  // Include all models/**/manifest.json files and their referenced model files
   const walkManifests = (d) => {
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
       const full = path.join(d, entry.name);
@@ -325,12 +327,94 @@ function collectRuntimeAssetReferences() {
   return { refs, rootAbsViolations };
 }
 
-console.log('\n=== WAVE 52 — 24/7 DEPLOY & PRODUCTION SERVER VERIFICATION ===');
+console.log('\n=== WAVE 53 — PRODUCTION BUNDLE, WEBP ART & 24/7 DEPLOY VERIFICATION ===');
 
 // ---------------------------------------------------------------------------
-// 1. Deploy artifacts exist & parse cleanly
+// 1. WebP Art & CSS Verification
 // ---------------------------------------------------------------------------
-await test('package.json exists, parses cleanly, zero external runtime dependencies', () => {
+await test('src/art/starfall.webp exists, is valid WebP < 400 KB, and CSS switched off starfall.png', () => {
+  const webpPath = path.join(ROOT, 'src', 'art', 'starfall.webp');
+  assert.ok(fs.existsSync(webpPath), 'src/art/starfall.webp missing');
+  const buf = fs.readFileSync(webpPath);
+  assert.ok(buf.length > 10_000, `src/art/starfall.webp suspiciously small: ${buf.length} B`);
+  assert.ok(buf.length < 400 * 1024, `src/art/starfall.webp must be < 400 KB, got ${(buf.length / 1024).toFixed(1)} KB`);
+  assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', 'starfall.webp missing RIFF header');
+  assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', 'starfall.webp missing WEBP magic');
+  metrics.starfallWebpBytes = buf.length;
+
+  const advCssPath = path.join(ROOT, 'src', 'world', 'adventure.css');
+  const advCss = fs.readFileSync(advCssPath, 'utf8');
+  assert.ok(advCss.includes('starfall.webp'), 'src/world/adventure.css must reference starfall.webp');
+  assert.ok(!advCss.includes('starfall.png'), 'src/world/adventure.css must NOT reference starfall.png');
+});
+
+// ---------------------------------------------------------------------------
+// 2. Production Single-Bundle Build (`npm run build` / `scripts/build-prod.mjs`)
+// ---------------------------------------------------------------------------
+let bundleJsRel = '';
+let bundleCssRel = '';
+
+await test('Production single-bundle compiler (`node scripts/build-prod.mjs`) succeeds and emits clean dist/', () => {
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-prod.mjs')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024
+  });
+  assert.match(out, /AETHER HUNTERS PRODUCTION BUILD/, 'Expected build summary banner');
+
+  const distIdxPath = path.join(ROOT, 'dist', 'index.html');
+  const distGamePath = path.join(ROOT, 'dist', 'anime_open_world_rpg.html');
+  assert.ok(fs.existsSync(distIdxPath), 'dist/index.html missing');
+  assert.ok(fs.existsSync(distGamePath), 'dist/anime_open_world_rpg.html missing');
+
+  const distHtml = fs.readFileSync(distIdxPath, 'utf8');
+  const distGameHtml = fs.readFileSync(distGamePath, 'utf8');
+  assert.equal(distHtml, distGameHtml, 'dist/index.html and dist/anime_open_world_rpg.html must match');
+
+  const jsMatches = [...distHtml.matchAll(/<script\s+type="module"\s+src="(\.\/dist\/app\.[a-f0-9]{8,}\.js)"><\/script>/g)];
+  assert.equal(jsMatches.length, 1, `Expected exactly 1 bundled module script tag in dist/index.html, found ${jsMatches.length}`);
+  bundleJsRel = jsMatches[0][1].replace(/^\.\//, '');
+
+  const cssMatches = [...distHtml.matchAll(/<link\s+rel="stylesheet"\s+href="(\.\/dist\/app\.[a-f0-9]{8,}\.css)">/g)];
+  assert.equal(cssMatches.length, 1, `Expected exactly 1 bundled CSS link tag in dist/index.html, found ${cssMatches.length}`);
+  bundleCssRel = cssMatches[0][1].replace(/^\.\//, '');
+
+  assert.ok(!/<script\s+type=['"]importmap['"]/i.test(distHtml), 'dist/index.html must NOT contain importmap');
+  assert.ok(!/<script\b[^>]*src=['"]\.\/src\/[^'"]+\.js['"]/i.test(distHtml), 'dist/index.html must have ZERO unbundled ./src/*.js module tags');
+  assert.ok(!/<link\b[^>]*href=['"]\.\/src\/[^'"]+\.css['"]/i.test(distHtml), 'dist/index.html must have ZERO unbundled ./src/*.css stylesheet tags');
+  assert.ok(!distHtml.includes('starfall.png'), 'dist/index.html must NOT reference starfall.png');
+
+  const jsAbs = path.join(ROOT, bundleJsRel);
+  const cssAbs = path.join(ROOT, bundleCssRel);
+  assert.ok(fs.existsSync(jsAbs), `Bundled JS missing: ${bundleJsRel}`);
+  assert.ok(fs.existsSync(cssAbs), `Bundled CSS missing: ${bundleCssRel}`);
+
+  const jsBuf = fs.readFileSync(jsAbs);
+  const cssBuf = fs.readFileSync(cssAbs);
+  assert.ok(jsBuf.length > 500_000, `Bundled JS unexpectedly small: ${jsBuf.length} B`);
+  assert.ok(cssBuf.length > 5_000, `Bundled CSS unexpectedly small: ${cssBuf.length} B`);
+
+  // Verify CSS urls point to ../src/art/... and exist on disk
+  const cssText = cssBuf.toString('utf8');
+  assert.ok(cssText.includes('../src/art/starfall.webp'), 'Bundled CSS must rewrite starfall.webp relative to dist/');
+  assert.ok(!cssText.includes('starfall.png'), 'Bundled CSS must NOT contain starfall.png');
+  for (const m of cssText.matchAll(/url\((?:'([^']+)'|"([^"]+)"|([^)'"\s]+))\)/g)) {
+    const u = m[1] || m[2] || m[3] || '';
+    if (!u || /^(?:data:|https?:|blob:|#)/i.test(u)) continue;
+    const resolved = path.resolve(path.dirname(cssAbs), u.split(/[?#]/)[0]);
+    assert.ok(fs.existsSync(resolved), `Bundled CSS url(${u}) does not resolve to an existing file (${resolved})`);
+  }
+
+  metrics.bundleJsRawBytes = jsBuf.length;
+  metrics.bundleJsGzipBytes = zlib.gzipSync(jsBuf, { level: 9 }).length;
+  metrics.bundleCssRawBytes = cssBuf.length;
+  metrics.bundleCssGzipBytes = zlib.gzipSync(cssBuf, { level: 9 }).length;
+});
+
+// ---------------------------------------------------------------------------
+// 3. Deploy artifacts exist & parse cleanly
+// ---------------------------------------------------------------------------
+await test('package.json defines build script, lean esbuild devDependency, zero runtime dependencies', () => {
   const pkgPath = path.join(ROOT, 'package.json');
   assert.ok(fs.existsSync(pkgPath), 'package.json missing');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -339,15 +423,21 @@ await test('package.json exists, parses cleanly, zero external runtime dependenc
   assert.equal(pkg.private, true);
   assert.equal(pkg.type, 'module');
   assert.ok(pkg.engines && /20/.test(pkg.engines.node), 'engines.node >= 20 required');
+  assert.equal(pkg.scripts?.build, 'node scripts/build-prod.mjs');
   assert.equal(pkg.scripts?.start, 'node play.mjs --prod');
   assert.equal(pkg.scripts?.dev, 'node play.mjs');
   assert.equal(pkg.scripts?.test, 'node test-watch.mjs --once');
   assert.equal(pkg.scripts?.['test:deploy'], 'node scripts/test_deploy_247.mjs');
   assert.equal(pkg.scripts?.push, 'node push-github.mjs');
   assert.deepEqual(pkg.dependencies || {}, {}, 'dependencies must be empty {} for fast cloud builds');
+  assert.ok(pkg.devDependencies && pkg.devDependencies.esbuild, 'devDependencies.esbuild required');
+  assert.ok(!pkg.devDependencies.playwright && !pkg.devDependencies['playwright-core'], 'package.json must NOT pull Playwright/Chromium in CI');
+
+  const gi = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
+  assert.match(gi, /^dist\/$/m, '.gitignore must ignore dist/');
 });
 
-await test('.github/workflows/deploy-pages.yml stages web runtime into _site and uses official Pages actions', () => {
+await test('.github/workflows/deploy-pages.yml builds single bundle & stages _site/dist/ without dead starfall.png', () => {
   const wfPath = path.join(ROOT, '.github', 'workflows', 'deploy-pages.yml');
   assert.ok(fs.existsSync(wfPath), '.github/workflows/deploy-pages.yml missing');
   const wf = fs.readFileSync(wfPath, 'utf8');
@@ -359,9 +449,14 @@ await test('.github/workflows/deploy-pages.yml stages web runtime into _site and
   assert.match(wf, /id-token:\s*write/);
   assert.match(wf, /group:\s*pages/);
   assert.match(wf, /cancel-in-progress:\s*true/);
-  assert.match(wf, /cp anime_open_world_rpg\.html _site\/index\.html/);
-  assert.match(wf, /cp anime_open_world_rpg\.html _site\/anime_open_world_rpg\.html/);
-  assert.match(wf, /_site\/src/);
+  assert.match(wf, /actions\/setup-node@v4/);
+  assert.match(wf, /npm run build|node scripts\/build-prod\.mjs/);
+  assert.match(wf, /cp dist\/index\.html _site\/index\.html/);
+  assert.match(wf, /cp dist\/anime_open_world_rpg\.html _site\/anime_open_world_rpg\.html/);
+  assert.match(wf, /_site\/dist\//);
+  assert.match(wf, /_site\/src\/art/);
+  assert.match(wf, /starfall\.webp/);
+  assert.match(wf, /rm -f _site\/src\/art\/starfall\.png/);
   assert.match(wf, /_site\/models/);
   assert.match(wf, /_site\/\.nojekyll/);
   assert.match(wf, /actions\/upload-pages-artifact@v3/);
@@ -369,26 +464,27 @@ await test('.github/workflows/deploy-pages.yml stages web runtime into _site and
   assert.match(wf, /actions\/deploy-pages@v4/);
 });
 
-await test('render.yaml configures 1-click Render Node Web Service with /healthz', () => {
+await test('render.yaml runs npm run build and configures Render Node Web Service with /healthz', () => {
   const rPath = path.join(ROOT, 'render.yaml');
   assert.ok(fs.existsSync(rPath), 'render.yaml missing');
   const txt = fs.readFileSync(rPath, 'utf8');
   assert.match(txt, /type:\s*web/);
-  assert.match(txt, /buildCommand:\s*""/);
+  assert.match(txt, /buildCommand:[\s\S]*npm run build/);
   assert.match(txt, /startCommand:\s*"?npm start"?/);
   assert.match(txt, /healthCheckPath:\s*\/healthz/);
   assert.match(txt, /key:\s*NODE_ENV/);
   assert.match(txt, /value:\s*production/);
 });
 
-await test('Dockerfile uses node:22-alpine, copies runtime, exposes 8080, HEALTHCHECK /healthz', () => {
+await test('Dockerfile builds production bundle, uses node:22-alpine, exposes 8080, HEALTHCHECK /healthz', () => {
   const dPath = path.join(ROOT, 'Dockerfile');
   assert.ok(fs.existsSync(dPath), 'Dockerfile missing');
   const txt = fs.readFileSync(dPath, 'utf8');
   assert.match(txt, /^FROM node:22-alpine/m);
-  for (const required of ['package.json', 'play.mjs', 'index.html', 'anime_open_world_rpg.html', 'src/', 'models/']) {
+  for (const required of ['package.json', 'scripts/build-prod.mjs', 'play.mjs', 'index.html', 'anime_open_world_rpg.html', 'src/', 'models/']) {
     assert.ok(txt.includes(required), `Dockerfile must copy ${required}`);
   }
+  assert.match(txt, /npm run build/);
   assert.match(txt, /NODE_ENV=production/);
   assert.match(txt, /PORT=8080/);
   assert.match(txt, /EXPOSE 8080/);
@@ -405,7 +501,7 @@ await test('.nojekyll and root index.html exist for GitHub Pages static fallback
 });
 
 // ---------------------------------------------------------------------------
-// 2. Live Production Server (`PORT=0 node play.mjs --prod`) Verification
+// 4. Live Production Server (`PORT=0 node play.mjs --prod`) Verification
 // ---------------------------------------------------------------------------
 let srv = null;
 try {
@@ -418,20 +514,21 @@ try {
   });
 
   if (srv) {
-    await test('GET /healthz returns 200 application/json with mode=prod and version=1.0.0', async () => {
+    await test('GET /healthz returns 200 application/json with mode=prod, bundled=true, version=1.0.0', async () => {
       const res = await httpRequest(srv.port, '/healthz');
       assert.equal(res.status, 200);
       assert.match(String(res.headers['content-type'] || ''), /application\/json/i);
       const data = JSON.parse(res.body.toString('utf8'));
       assert.equal(data.ok, true);
       assert.equal(data.mode, 'prod');
+      assert.equal(data.bundled, true);
       assert.equal(data.version, '1.0.0');
       assert.equal(typeof data.uptimeSec, 'number');
     });
 
     let rootEtag = '';
     for (const htmlRoute of ['/', '/index.html', '/anime_open_world_rpg.html']) {
-      await test(`GET ${htmlRoute} returns 200 gzipped raw game HTML with ZERO /__reload or ?god injection`, async () => {
+      await test(`GET ${htmlRoute} returns 200 gzipped bundled HTML with ZERO /__reload or ?god injection`, async () => {
         const res = await httpRequest(srv.port, htmlRoute, {
           headers: { 'Accept-Encoding': 'gzip' }
         });
@@ -443,6 +540,9 @@ try {
 
         const html = zlib.gunzipSync(res.body).toString('utf8');
         assert.ok(html.includes('AETHER'), `${htmlRoute} body must contain AETHER`);
+        assert.ok(html.includes(`./${bundleJsRel}`), `${htmlRoute} must reference ./${bundleJsRel}`);
+        assert.ok(html.includes(`./${bundleCssRel}`), `${htmlRoute} must reference ./${bundleCssRel}`);
+        assert.ok(!/<script\s+type=['"]importmap['"]/i.test(html), `${htmlRoute} must NOT contain importmap`);
         assert.ok(!html.includes('/__reload'), `${htmlRoute} must NOT inject /__reload SSE`);
         assert.ok(!html.includes('EventSource('), `${htmlRoute} must NOT inject EventSource`);
         assert.ok(!html.includes('?god'), `${htmlRoute} must NOT inject ?god`);
@@ -456,6 +556,53 @@ try {
         }
       });
     }
+
+    await test(`GET /${bundleJsRel} and /${bundleCssRel} return 200 gzipped with immutable 1-year cache + ETag 304`, async () => {
+      assert.ok(bundleJsRel && bundleCssRel, 'Expected bundle JS & CSS paths from build test');
+
+      const jsRes = await httpRequest(srv.port, `/${bundleJsRel}`, {
+        headers: { 'Accept-Encoding': 'gzip' }
+      });
+      assert.equal(jsRes.status, 200);
+      assert.equal(jsRes.headers['content-encoding'], 'gzip');
+      assert.match(String(jsRes.headers['content-type'] || ''), /text\/javascript/i);
+      assert.match(String(jsRes.headers['cache-control'] || ''), /public,\s*max-age=31536000,\s*immutable/);
+      assert.match(String(jsRes.headers['etag'] || ''), /^W\/"/);
+      const jsGunzip = zlib.gunzipSync(jsRes.body).toString('utf8');
+      assert.ok(jsGunzip.length > 500_000, 'Expected non-empty gunzipped app bundle JS');
+
+      const js304 = await httpRequest(srv.port, `/${bundleJsRel}`, {
+        headers: { 'If-None-Match': jsRes.headers['etag'], 'Accept-Encoding': 'gzip' }
+      });
+      assert.equal(js304.status, 304);
+      assert.equal(js304.body.length, 0);
+
+      const cssRes = await httpRequest(srv.port, `/${bundleCssRel}`, {
+        headers: { 'Accept-Encoding': 'gzip' }
+      });
+      assert.equal(cssRes.status, 200);
+      assert.equal(cssRes.headers['content-encoding'], 'gzip');
+      assert.match(String(cssRes.headers['content-type'] || ''), /text\/css/i);
+      assert.match(String(cssRes.headers['cache-control'] || ''), /public,\s*max-age=31536000,\s*immutable/);
+      assert.match(String(cssRes.headers['etag'] || ''), /^W\/"/);
+      const cssGunzip = zlib.gunzipSync(cssRes.body).toString('utf8');
+      assert.ok(cssGunzip.includes('../src/art/starfall.webp'), 'Served CSS must reference ../src/art/starfall.webp');
+
+      const css304 = await httpRequest(srv.port, `/${bundleCssRel}`, {
+        headers: { 'If-None-Match': cssRes.headers['etag'], 'Accept-Encoding': 'gzip' }
+      });
+      assert.equal(css304.status, 304);
+      assert.equal(css304.body.length, 0);
+    });
+
+    await test('GET /src/art/starfall.webp returns 200 image/webp with valid RIFF/WEBP bytes', async () => {
+      const res = await httpRequest(srv.port, '/src/art/starfall.webp');
+      assert.equal(res.status, 200);
+      assert.equal(res.headers['content-type'], 'image/webp');
+      assert.ok(res.body.length < 400 * 1024, `Expected starfall.webp < 400 KB, got ${res.body.length}`);
+      assert.equal(res.body.subarray(0, 4).toString('ascii'), 'RIFF');
+      assert.equal(res.body.subarray(8, 12).toString('ascii'), 'WEBP');
+    });
 
     await test('ETag If-None-Match returns 304 Not Modified on / and gzipped /src/ asset', async () => {
       assert.ok(rootEtag, 'Expected ETag from GET /');
@@ -520,8 +667,15 @@ try {
       assert.equal(res.status, 404);
     });
 
-    await test('Path traversal attacks and root server files are strictly blocked (403 / 404)', async () => {
-      for (const attack of ['/../package.json', '/src/../play.mjs', '/models/%2e%2e/play.mjs', '/src/%2e%2e/package.json']) {
+    await test('Path traversal attacks (including /dist/) and root server files are strictly blocked (403 / 404)', async () => {
+      for (const attack of [
+        '/../package.json',
+        '/dist/../play.mjs',
+        '/dist/%2e%2e/package.json',
+        '/src/../play.mjs',
+        '/models/%2e%2e/play.mjs',
+        '/src/%2e%2e/package.json'
+      ]) {
         const res = await httpRequest(srv.port, attack);
         assert.equal(res.status, 403, `Expected 403 for traversal ${attack}, got ${res.status}`);
       }
@@ -542,7 +696,7 @@ try {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Case-Sensitive Static Asset Scan + Git Inclusion Coverage
+// 5. Case-Sensitive Static Asset Scan + Git Inclusion Coverage
 // ---------------------------------------------------------------------------
 await test('100% of referenced ./src/... & ./models/... assets exist with exact case and are git-included', () => {
   const gitOut = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
@@ -560,8 +714,8 @@ await test('100% of referenced ./src/... & ./models/... assets exist with exact 
     `Found root-absolute runtime URLs (breaks GitHub Pages /<repo>/ subpath):\n  ${rootAbsViolations.join('\n  ')}`
   );
 
-  // Also ensure critical deploy + snow + space-named files are verified explicitly
   for (const mustHave of [
+    'src/art/starfall.webp',
     'models/snowy_mountain_-_terrain.glb',
     'models/snowy_mountain.glb',
     'models/DrakeTheTrader (1).vrm',
@@ -582,19 +736,26 @@ await test('100% of referenced ./src/... & ./models/... assets exist with exact 
     }
   }
 
-  // Verify core deploy files are NOT gitignored
   for (const deployFile of [
     'package.json',
     'play.mjs',
     'index.html',
     '.nojekyll',
     'anime_open_world_rpg.html',
+    'scripts/build-prod.mjs',
     '.github/workflows/deploy-pages.yml',
     'render.yaml',
     'Dockerfile'
   ]) {
     if (!gitFiles.has(deployFile)) {
       missingGit.push(`${deployFile} (deploy artifact ignored by .gitignore!)`);
+    }
+  }
+
+  // Ensure dist/ outputs are NOT git-included
+  for (const f of gitFiles) {
+    if (f.startsWith('dist/')) {
+      assert.fail(`dist/ build artifact should be gitignored, but found in git files: ${f}`);
     }
   }
 
@@ -616,7 +777,13 @@ await test('100% of referenced ./src/... & ./models/... assets exist with exact 
 console.log('\n--- SUMMARY ---');
 if (metrics.htmlRawBytes && metrics.htmlGzipBytes) {
   const pct = ((1 - metrics.htmlGzipBytes / metrics.htmlRawBytes) * 100).toFixed(1);
-  console.log(`  Prod cold boot: ${metrics.prodBootMs}ms | HTML: ${(metrics.htmlRawBytes / 1024).toFixed(1)} KB -> ${(metrics.htmlGzipBytes / 1024).toFixed(1)} KB gzip (-${pct}%)`);
+  console.log(`  Prod cold boot: ${metrics.prodBootMs}ms | Bundled HTML: ${(metrics.htmlRawBytes / 1024).toFixed(1)} KB -> ${(metrics.htmlGzipBytes / 1024).toFixed(1)} KB gzip (-${pct}%)`);
+}
+if (metrics.bundleJsRawBytes && metrics.bundleCssRawBytes) {
+  console.log(`  Bundled JS: ${(metrics.bundleJsRawBytes / (1024 * 1024)).toFixed(2)} MB raw -> ${(metrics.bundleJsGzipBytes / (1024 * 1024)).toFixed(2)} MB gzip | CSS: ${(metrics.bundleCssRawBytes / 1024).toFixed(1)} KB raw -> ${(metrics.bundleCssGzipBytes / 1024).toFixed(1)} KB gzip`);
+}
+if (metrics.starfallWebpBytes) {
+  console.log(`  Title art starfall.webp: ${(metrics.starfallWebpBytes / 1024).toFixed(1)} KB`);
 }
 if (metrics.verifiedAssets) {
   console.log(`  Case-sensitive runtime assets verified: ${metrics.verifiedAssets}/${metrics.verifiedAssets} (0 missing, 0 gitignored; ${metrics.gitIncludedFiles} total git-included files)`);

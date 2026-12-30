@@ -1923,7 +1923,9 @@ export function createSnowRealm(ctx = {}) {
   let rangeCount = 0;
 
   async function loadMountains(file, isPeak) {
-    const url = new URL('../../models/' + file, import.meta.url);
+    const url = typeof document !== 'undefined' && document.baseURI
+      ? new URL('./models/' + file, document.baseURI)
+      : new URL('../../models/' + file, import.meta.url);
     const { scene: model } = await new ctx.GLTFLoader().loadAsync(url.href);
     const material = model.getObjectByProperty('isMesh', true).material;
     const map = material.map;

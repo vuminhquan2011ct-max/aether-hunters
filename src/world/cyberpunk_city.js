@@ -25,7 +25,8 @@ export const CYBERPUNK_CITY = {
   url: './models/cyberpunk_city.glb',
 };
 
-const DRACO_PATH = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/';
+const DRACO_PATH = './src/vendor/three/examples/jsm/libs/draco/gltf/';
+const LOAD_DIST = 950;  // Only fetch 69.56 MB GLB when player approaches Cyberpunk district or teleports
 const CELL = 0.5;      // walk-grid cell (m)
 const STEP = 0.5;      // floors within ±STEP of the street are walkable
 const BODY_HI = 1.8;   // geometry between STEP and BODY_HI above the street blocks
@@ -114,174 +115,230 @@ export function loadCyberpunkCity(ctx) {
   if (ctx.scene) ctx.scene.add(root);
   let grid = null;
   let envTex = null;
+  let disposed = false;
+  let bakedSpawn = null;
+  let loadState = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
+  let loadPromise = null;
+  let lastFailAt = 0;
+  let resolveReady, rejectReady;
+  let readySettled = false;
+  const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
+  const DEFAULT_SPAWN = Object.freeze({ x: cfg.x, z: cfg.z });
   const uCyberFade = { value: 0 };
 
-  const ready = (async () => {
-    const draco = new DRACOLoader().setDecoderPath(DRACO_PATH);
-    const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
-    let gltf;
-    try {
-      gltf = await loader.loadAsync(cfg.url);
-    } finally {
-      draco.dispose();
+  async function loadWithRetry(url, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (disposed) throw new Error('cyberpunk_city disposed');
+      const draco = new DRACOLoader().setDecoderPath(DRACO_PATH);
+      const LoaderCtor = ctx.GLTFLoader || GLTFLoader;
+      const loader = new LoaderCtor().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+      try {
+        return await loader.loadAsync(url);
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err && err.message || err || '');
+        if (/404|not found/i.test(msg) || attempt >= retries) throw err;
+        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+      } finally {
+        draco.dispose();
+      }
     }
-    const model = gltf.scene;
-    const meshes = [];
-    model.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) meshes.push(o); });
+    throw lastErr;
+  }
 
-    // 1. Scale relative to the player (1 storey ≈ 1.9 player heights at 1x, times SIZE_MUL).
-    model.scale.setScalar(UNIT);
-    model.updateMatrixWorld(true);
-
-    // 2. Box3: centre the footprint on the target and rest the bounding-box base on the ground.
-    const gy = ctx.groundY ? ctx.groundY(cfg.x, cfg.z) : 0;
-    const box = new THREE.Box3().setFromObject(model);
-    const centre = box.getCenter(new THREE.Vector3());
-    model.position.set(cfg.x - centre.x, gy - box.min.y, cfg.z - centre.z);
-    model.updateMatrixWorld(true);
-
-    // 3. The interior mesh dips below the road, so Box3.min is not the street. Take the street as
-    //    the up-facing height with the most surface area near the base and make that flush instead.
-    const BIN = 0.25;
-    const lowCut = gy + 0.5 * UNIT;
-    const area = new Map();
-    await forTriangles(meshes, (ax, ay, az, bx, by, bz, cx, cy, cz) => {
-      if (ay > lowCut && by > lowCut && cy > lowCut) return;
-      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      const a2 = Math.hypot(nx, ny, nz);
-      if (a2 < 1e-9 || Math.abs(ny) < 0.9 * a2) return;
-      const key = Math.round((ay + by + cy) / 3 / BIN);
-      const e = area.get(key);
-      if (e) { e[0] += a2; e[1] += a2 * (ay + by + cy) / 3; } else area.set(key, [a2, a2 * (ay + by + cy) / 3]);
-    });
-    // area-weighted mean height inside the winning bin = exact road surface
-    let roadY = gy, best = -1;
-    area.forEach((e) => { if (e[0] > best) { best = e[0]; roadY = e[1] / e[0]; } });
-    model.position.y += gy + LIFT - roadY;
-    model.updateMatrixWorld(true);
-    let street = gy + LIFT;
-
-    // 4. Walk grid over the final footprint (only the street-level slab is rasterised).
-    const fb = new THREE.Box3().setFromObject(model);
-    const x0 = fb.min.x, z0 = fb.min.z;
-    const nx = Math.ceil((fb.max.x - x0) / CELL) + 1;
-    const nz = Math.ceil((fb.max.z - z0) / CELL) + 1;
-    const floor = new Float32Array(nx * nz).fill(NaN);
-    const blocked = new Uint8Array(nx * nz);
-    const lo = street - STEP, hi = street + BODY_HI;
-    await forTriangles(meshes, (ax, ay, az, bx, by, bz, cx, cy, cz) => {
-      if ((ay > hi && by > hi && cy > hi) || (ay < lo && by < lo && cy < lo)) return;
-      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
-      const ny = uz * vx - ux * vz;
-      const nl = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx);
-      const up = nl > 1e-12 && Math.abs(ny) > 0.7 * nl;
-      sampleInSlab([[ax, ay, az], [bx, by, bz], [cx, cy, cz]], lo, hi, CELL * 0.5, (x, y, z) => {
-        const i = Math.floor((x - x0) / CELL), k = Math.floor((z - z0) / CELL);
-        if (i < 0 || k < 0 || i >= nx || k >= nz) return;
-        const id = k * nx + i;
-        const rel = y - street;
-        if (rel > STEP) blocked[id] = 1;
-        else if (up && !(floor[id] >= rel)) floor[id] = rel;
-      });
-    });
-    // Cells with no street floor are either outside the model (reachable from the footprint border
-    // through other floorless cells) or under a building / raised kerb. Block the enclosed ones.
-    const outside = new Uint8Array(nx * nz);
-    const queue = new Int32Array(nx * nz);
-    let qh = 0, qt = 0;
-    const seed = (id) => {
-      if (outside[id] || blocked[id] || floor[id] === floor[id]) return;
-      outside[id] = 1;
-      queue[qt++] = id;
-    };
-    for (let i = 0; i < nx; i++) { seed(i); seed((nz - 1) * nx + i); }
-    for (let k = 0; k < nz; k++) { seed(k * nx); seed(k * nx + nx - 1); }
-    while (qh < qt) {
-      const id = queue[qh++], i = id % nx;
-      if (i > 0) seed(id - 1);
-      if (i < nx - 1) seed(id + 1);
-      if (id >= nx) seed(id - nx);
-      if (id < (nz - 1) * nx) seed(id + nx);
+  function ensureLoaded(opts = {}) {
+    if (disposed) return Promise.resolve(null);
+    if (loadState === 'ready' || loadState === 'loading') return loadPromise;
+    // Brief cooldown after failure unless explicitly forced (e.g. teleport)
+    if (loadState === 'failed' && !opts.force && (Date.now() - lastFailAt) < 12000) {
+      return Promise.resolve(null);
     }
-    let walk = 0, solid = 0, sx = 0, sz = 0, sBest = Infinity, minRel = Infinity;
-    for (let id = 0; id < blocked.length; id++) {
-      if (floor[id] !== floor[id] && !outside[id]) blocked[id] = 1;
-      if (blocked[id]) { solid++; continue; }
-      if (floor[id] !== floor[id]) continue;
-      walk++;
-      if (floor[id] < minRel) minRel = floor[id];
-      const x = x0 + ((id % nx) + 0.5) * CELL, z = z0 + (Math.floor(id / nx) + 0.5) * CELL;
-      const d = Math.hypot(x - cfg.x, z - cfg.z);
-      if (d < sBest) { sBest = d; sx = x; sz = z; }
+    loadState = 'loading';
+    if (typeof ctx.onLoadStart === 'function') {
+      try { ctx.onLoadStart(); } catch {}
     }
-    // The model's road is not perfectly flat: raise everything so even the lowest walkable floor
-    // clears the ground by MIN_CLEAR. Floors are stored relative to `street`, so only it moves.
-    if (minRel < Infinity && street + minRel < gy + MIN_CLEAR) {
-      const dy = gy + MIN_CLEAR - (street + minRel);
-      model.position.y += dy;
-      model.updateMatrixWorld(true);
-      street += dy;
-    }
+    loadPromise = (async () => {
+      try {
+        const gltf = await loadWithRetry(cfg.url, 2);
+        if (disposed) return null;
+        const model = gltf.scene;
+        const meshes = [];
+        model.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) meshes.push(o); });
 
-    // 5. Rendering: the model's metallic PBR materials need an environment map or they go black.
-    if (ctx.renderer) {
-      const pm = new THREE.PMREMGenerator(ctx.renderer);
-      const room = new RoomEnvironment();
-      envTex = pm.fromScene(room, 0.04).texture;
-      if (room.dispose) room.dispose();
-      pm.dispose();
-    }
-    for (const o of meshes) {
-      o.castShadow = false; // ~1M triangles at 400 m tall: too costly for the shadow pass
-      o.receiveShadow = true;
-      o.frustumCulled = true;
-      if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-      for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (!mat) continue;
-        if (envTex && 'envMap' in mat) {
-          mat.envMap = envTex;
-          mat.envMapIntensity = 0.7;
+        // 1. Scale relative to the player (1 storey ≈ 1.9 player heights at 1x, times SIZE_MUL).
+        model.scale.setScalar(UNIT);
+        model.updateMatrixWorld(true);
+
+        // 2. Box3: centre the footprint on the target and rest the bounding-box base on the ground.
+        const gy = ctx.groundY ? ctx.groundY(cfg.x, cfg.z) : 0;
+        const box = new THREE.Box3().setFromObject(model);
+        const centre = box.getCenter(new THREE.Vector3());
+        model.position.set(cfg.x - centre.x, gy - box.min.y, cfg.z - centre.z);
+        model.updateMatrixWorld(true);
+
+        // 3. The interior mesh dips below the road, so Box3.min is not the street. Take the street as
+        //    the up-facing height with the most surface area near the base and make that flush instead.
+        const BIN = 0.25;
+        const lowCut = gy + 0.5 * UNIT;
+        const area = new Map();
+        await forTriangles(meshes, (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+          if (ay > lowCut && by > lowCut && cy > lowCut) return;
+          const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const a2 = Math.hypot(nx, ny, nz);
+          if (a2 < 1e-9 || Math.abs(ny) < 0.9 * a2) return;
+          const key = Math.round((ay + by + cy) / 3 / BIN);
+          const e = area.get(key);
+          if (e) { e[0] += a2; e[1] += a2 * (ay + by + cy) / 3; } else area.set(key, [a2, a2 * (ay + by + cy) / 3]);
+        });
+        if (disposed) return null;
+        // area-weighted mean height inside the winning bin = exact road surface
+        let roadY = gy, best = -1;
+        area.forEach((e) => { if (e[0] > best) { best = e[0]; roadY = e[1] / e[0]; } });
+        model.position.y += gy + LIFT - roadY;
+        model.updateMatrixWorld(true);
+        let street = gy + LIFT;
+
+        // 4. Walk grid over the final footprint (only the street-level slab is rasterised).
+        const fb = new THREE.Box3().setFromObject(model);
+        const x0 = fb.min.x, z0 = fb.min.z;
+        const nx = Math.ceil((fb.max.x - x0) / CELL) + 1;
+        const nz = Math.ceil((fb.max.z - z0) / CELL) + 1;
+        const floor = new Float32Array(nx * nz).fill(NaN);
+        const blocked = new Uint8Array(nx * nz);
+        const lo = street - STEP, hi = street + BODY_HI;
+        await forTriangles(meshes, (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+          if ((ay > hi && by > hi && cy > hi) || (ay < lo && by < lo && cy < lo)) return;
+          const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+          const ny = uz * vx - ux * vz;
+          const nl = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx);
+          const up = nl > 1e-12 && Math.abs(ny) > 0.7 * nl;
+          sampleInSlab([[ax, ay, az], [bx, by, bz], [cx, cy, cz]], lo, hi, CELL * 0.5, (x, y, z) => {
+            const i = Math.floor((x - x0) / CELL), k = Math.floor((z - z0) / CELL);
+            if (i < 0 || k < 0 || i >= nx || k >= nz) return;
+            const id = k * nx + i;
+            const rel = y - street;
+            if (rel > STEP) blocked[id] = 1;
+            else if (up && !(floor[id] >= rel)) floor[id] = rel;
+          });
+        });
+        if (disposed) return null;
+        // Cells with no street floor are either outside the model (reachable from the footprint border
+        // through other floorless cells) or under a building / raised kerb. Block the enclosed ones.
+        const outside = new Uint8Array(nx * nz);
+        const queue = new Int32Array(nx * nz);
+        let qh = 0, qt = 0;
+        const seed = (id) => {
+          if (outside[id] || blocked[id] || floor[id] === floor[id]) return;
+          outside[id] = 1;
+          queue[qt++] = id;
+        };
+        for (let i = 0; i < nx; i++) { seed(i); seed((nz - 1) * nx + i); }
+        for (let k = 0; k < nz; k++) { seed(k * nx); seed(k * nx + nx - 1); }
+        while (qh < qt) {
+          const id = queue[qh++], i = id % nx;
+          if (i > 0) seed(id - 1);
+          if (i < nx - 1) seed(id + 1);
+          if (id >= nx) seed(id - nx);
+          if (id < (nz - 1) * nx) seed(id + nx);
         }
-        if (!mat.userData._cyberFadePatched) {
-          mat.userData._cyberFadePatched = true;
-          const prevCompile = mat.onBeforeCompile;
-          mat.onBeforeCompile = (shader, renderer) => {
-            if (typeof prevCompile === 'function') prevCompile.call(mat, shader, renderer);
-            shader.uniforms.uCyberFade = uCyberFade;
-            if (
-              shader.fragmentShader.includes('#include <common>') &&
-              shader.fragmentShader.includes('#include <fog_fragment>') &&
-              !shader.fragmentShader.includes('uniform float uCyberFade;')
-            ) {
-              shader.fragmentShader = shader.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform float uCyberFade;')
-                .replace(
-                  '#include <fog_fragment>',
-                  `#include <fog_fragment>
+        let walk = 0, solid = 0, sx = 0, sz = 0, sBest = Infinity, minRel = Infinity;
+        for (let id = 0; id < blocked.length; id++) {
+          if (floor[id] !== floor[id] && !outside[id]) blocked[id] = 1;
+          if (blocked[id]) { solid++; continue; }
+          if (floor[id] !== floor[id]) continue;
+          walk++;
+          if (floor[id] < minRel) minRel = floor[id];
+          const x = x0 + ((id % nx) + 0.5) * CELL, z = z0 + (Math.floor(id / nx) + 0.5) * CELL;
+          const d = Math.hypot(x - cfg.x, z - cfg.z);
+          if (d < sBest) { sBest = d; sx = x; sz = z; }
+        }
+        // The model's road is not perfectly flat: raise everything so even the lowest walkable floor
+        // clears the ground by MIN_CLEAR. Floors are stored relative to `street`, so only it moves.
+        if (minRel < Infinity && street + minRel < gy + MIN_CLEAR) {
+          const dy = gy + MIN_CLEAR - (street + minRel);
+          model.position.y += dy;
+          model.updateMatrixWorld(true);
+          street += dy;
+        }
+
+        // 5. Rendering: the model's metallic PBR materials need an environment map or they go black.
+        if (ctx.renderer) {
+          const pm = new THREE.PMREMGenerator(ctx.renderer);
+          const room = new RoomEnvironment();
+          envTex = pm.fromScene(room, 0.04).texture;
+          if (room.dispose) room.dispose();
+          pm.dispose();
+        }
+        for (const o of meshes) {
+          o.castShadow = false; // ~1M triangles at 400 m tall: too costly for the shadow pass
+          o.receiveShadow = true;
+          o.frustumCulled = true;
+          if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+            if (!mat) continue;
+            if (envTex && 'envMap' in mat) {
+              mat.envMap = envTex;
+              mat.envMapIntensity = 0.7;
+            }
+            if (!mat.userData._cyberFadePatched) {
+              mat.userData._cyberFadePatched = true;
+              const prevCompile = mat.onBeforeCompile;
+              mat.onBeforeCompile = (shader, renderer) => {
+                if (typeof prevCompile === 'function') prevCompile.call(mat, shader, renderer);
+                shader.uniforms.uCyberFade = uCyberFade;
+                if (
+                  shader.fragmentShader.includes('#include <common>') &&
+                  shader.fragmentShader.includes('#include <fog_fragment>') &&
+                  !shader.fragmentShader.includes('uniform float uCyberFade;')
+                ) {
+                  shader.fragmentShader = shader.fragmentShader
+                    .replace('#include <common>', '#include <common>\nuniform float uCyberFade;')
+                    .replace(
+                      '#include <fog_fragment>',
+                      `#include <fog_fragment>
 #ifdef USE_FOG
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uCyberFade);
 #endif`
-                );
+                    );
+                }
+              };
+              const prevKey = typeof mat.customProgramCacheKey === 'function' ? mat.customProgramCacheKey.bind(mat) : null;
+              mat.customProgramCacheKey = () => (prevKey ? prevKey() + '|' : '') + 'cyber-dist-fade-v1';
             }
-          };
-          const prevKey = typeof mat.customProgramCacheKey === 'function' ? mat.customProgramCacheKey.bind(mat) : null;
-          mat.customProgramCacheKey = () => (prevKey ? prevKey() + '|' : '') + 'cyber-dist-fade-v1';
+            mat.needsUpdate = true;
+          }
         }
-        mat.needsUpdate = true;
-      }
-    }
 
-    root.add(model);
-    grid = { x0, z0, nx, nz, floor, blocked, street };
-    return {
-      size: fb.getSize(new THREE.Vector3()),
-      unit: UNIT,
-      street,
-      spawn: { x: sx, z: sz },
-      cells: { total: nx * nz, walkable: walk, blocked: solid },
-    };
-  })();
+        root.add(model);
+        grid = { x0, z0, nx, nz, floor, blocked, street };
+        bakedSpawn = { x: sx, z: sz };
+        loadState = 'ready';
+        const summary = {
+          size: fb.getSize(new THREE.Vector3()),
+          unit: UNIT,
+          street,
+          spawn: bakedSpawn,
+          cells: { total: nx * nz, walkable: walk, blocked: solid },
+        };
+        if (!readySettled) { readySettled = true; resolveReady(summary); }
+        if (typeof ctx.onLoadReady === 'function') {
+          try { ctx.onLoadReady(summary); } catch {}
+        }
+        return summary;
+      } catch (err) {
+        loadState = 'failed';
+        lastFailAt = Date.now();
+        if (typeof ctx.onLoadError === 'function') {
+          try { ctx.onLoadError(err); } catch {}
+        }
+        console.warn('[cyberpunk_city] load failed:', err);
+        return null;
+      }
+    })();
+    return loadPromise;
+  }
 
   // Pushes a circle (pos.x/z, rad) out of blocked cells. Same contract as collideTrees.
   // Up to 3 passes: leaving one wall cell can land in the next cell of a thick wall.
@@ -334,11 +391,17 @@ export function loadCyberpunkCity(ctx) {
   }
 
   function update(playerPos) {
-    if (!grid || !playerPos) return;
+    if (disposed || !playerPos) return;
     const dx = playerPos.x - cfg.x;
     const dz = playerPos.z - cfg.z;
     if (!Number.isFinite(dx) || !Number.isFinite(dz)) return;
     const dist = Math.hypot(dx, dz);
+    if (!grid) {
+      if (dist < LOAD_DIST && (!ctx.canAutoLoad || ctx.canAutoLoad())) {
+        ensureLoaded();
+      }
+      return;
+    }
     const limit = root.visible ? HIDE_DIST : SHOW_DIST;
     const show = dist < limit;
     if (root.visible !== show) root.visible = show;
@@ -351,6 +414,7 @@ export function loadCyberpunkCity(ctx) {
   }
 
   function dispose() {
+    disposed = true;
     if (root.parent) root.parent.remove(root);
     root.traverse((o) => {
       if (!o.isMesh) return;
@@ -364,8 +428,24 @@ export function loadCyberpunkCity(ctx) {
     grid = null;
   }
 
-  const api = { root, ready, collide, floorAt, update, dispose, spawn: null };
-  ready.then((s) => { api.spawn = s.spawn; }, () => {});
+  const api = {
+    root,
+    ready,
+    ensureLoaded,
+    isLoaded: () => !!grid,
+    isLoading: () => loadState === 'loading',
+    collide,
+    floorAt,
+    update,
+    dispose,
+    get spawn() {
+      ensureLoaded({ force: true });
+      return bakedSpawn || DEFAULT_SPAWN;
+    },
+  };
+  if (ctx.autoLoad !== false) {
+    ensureLoaded();
+  }
   return api;
 }
 

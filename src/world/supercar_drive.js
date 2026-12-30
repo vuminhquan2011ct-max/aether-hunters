@@ -436,6 +436,7 @@ export function createSupercarSystem({
   worldAudio = null,
   onToast = null,
   onDriveChange = null,
+  canAutoLoad = null,
 }) {
   const disposables = [];
   const track = (r) => { disposables.push(r); return r; };
@@ -496,34 +497,46 @@ export function createSupercarSystem({
   modelHolder.add(fallbackModel);
   bindModelParts(fallbackModel);
 
-  // Async load optimized models/vehicles/amg_gt3.glb when GLTFLoader & browser fetch are available
-  if (GLTFLoader && typeof fetch === 'function' && typeof window !== 'undefined') {
-    try {
-      const loader = new GLTFLoader();
-      loader.load(
-        MODEL_URL,
-        (gltf) => {
-          if (disposed || !gltf || !gltf.scene) return;
-          const loaded = gltf.scene;
-          loaded.traverse((obj) => {
-            if (obj.isMesh) {
-              obj.castShadow = true;
-              obj.receiveShadow = true;
-            }
-          });
-          modelHolder.remove(fallbackModel);
-          modelHolder.add(loaded);
-          bindModelParts(loaded);
-          glbLoaded = true;
-        },
-        undefined,
-        () => {
-          // Offline / test fallback already active
-        }
-      );
-    } catch (_) {
-      // Headless safe
+  // Lazy on-demand loader for models/vehicles/amg_gt3.glb (deferred until summon / drive / proximity)
+  let glbLoadPromise = null;
+  function ensureModelLoaded() {
+    if (disposed || glbLoaded) return Promise.resolve(glbLoaded);
+    if (glbLoadPromise) return glbLoadPromise;
+    if (!GLTFLoader || typeof fetch !== 'function' || typeof window === 'undefined') {
+      return Promise.resolve(false);
     }
+    glbLoadPromise = new Promise((resolve) => {
+      try {
+        const loader = new GLTFLoader();
+        loader.load(
+          MODEL_URL,
+          (gltf) => {
+            if (disposed || !gltf || !gltf.scene) { resolve(false); return; }
+            const loaded = gltf.scene;
+            loaded.traverse((obj) => {
+              if (obj.isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+              }
+            });
+            modelHolder.remove(fallbackModel);
+            modelHolder.add(loaded);
+            bindModelParts(loaded);
+            glbLoaded = true;
+            resolve(true);
+          },
+          undefined,
+          () => {
+            glbLoadPromise = null; // allow retry on later summon/approach
+            resolve(false);
+          }
+        );
+      } catch (_) {
+        glbLoadPromise = null;
+        resolve(false);
+      }
+    });
+    return glbLoadPromise;
   }
 
   // ---- Night Headlights (Volumetric Cones + Ground Pools) ----
@@ -814,6 +827,7 @@ export function createSupercarSystem({
   }
 
   function enterCar(playerPos) {
+    ensureModelLoaded();
     if (driving) return true;
     driving = true;
     hud.setVisible(true);
@@ -828,6 +842,7 @@ export function createSupercarSystem({
 
   function summonNear(playerPos, playerFace = 0) {
     if (!playerPos) return false;
+    ensureModelLoaded();
     const px = safeNum(playerPos.x);
     const pz = safeNum(playerPos.z);
     const py = sampleGround(px, pz);
@@ -999,6 +1014,13 @@ export function createSupercarSystem({
 
   function update(dtRaw, tRaw, keys, playerPos, camera, CAM, night = 0, weatherState = null) {
     if (disposed) return;
+    if (!glbLoaded && !glbLoadPromise && playerPos && (!canAutoLoad || canAutoLoad())) {
+      const dxCar = safeNum(playerPos.x, 99999) - carPos.x;
+      const dzCar = safeNum(playerPos.z, 99999) - carPos.z;
+      if (driving || Math.hypot(dxCar, dzCar) < 120) {
+        ensureModelLoaded();
+      }
+    }
     const dt = clamp(safeNum(dtRaw, 0.016), 0.001, 0.06);
     const t = safeNum(tRaw, 0);
     const nightK = clamp(safeNum(night, 0), 0, 1);
@@ -1440,6 +1462,7 @@ export function createSupercarSystem({
 
   return {
     root,
+    ensureLoaded: ensureModelLoaded,
     isDriving,
     canEnter,
     toggleDrive,

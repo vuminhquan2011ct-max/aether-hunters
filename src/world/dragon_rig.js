@@ -3166,6 +3166,7 @@ export function createGLBDragonManager(ctx = {}) {
     renderer = null,
     scene = null,
     basePath = './models/dragons',
+    autoLoad = true,
   } = ctx;
 
   const cleanBase = String(basePath || './models/dragons').replace(/\/+$/, '');
@@ -3186,6 +3187,7 @@ export function createGLBDragonManager(ctx = {}) {
   if (!THREE || !GLTFLoader) {
     return {
       ready: Promise.resolve({ celestial: false, crimson: false }),
+      ensureLoaded: () => Promise.resolve({ celestial: false, crimson: false }),
       isReady: () => false,
       attachToDragon: () => null,
       getStats: () => ({
@@ -3317,44 +3319,88 @@ export function createGLBDragonManager(ctx = {}) {
     return null;
   }
 
-  // Kick off async parallel loading immediately upon manager creation
-  const ready = Promise.all([
-    fetchManifest().then((m) => {
-      if (!disposed) manifest = m;
-    }),
-    loadVariantScene('celestial')
-      .then((sc) => {
-        if (disposed) {
-          disposeObjectGraph(sc);
-          return;
-        }
-        primaryCache.celestial = sc;
-        loadedFlags.celestial = true;
-      })
-      .catch((err) => {
-        console.warn('[dragon_rig] Failed to load velkhana.glb:', err);
-      }),
-    loadVariantScene('crimson')
-      .then((sc) => {
-        if (disposed) {
-          disposeObjectGraph(sc);
-          return;
-        }
-        primaryCache.crimson = sc;
-        loadedFlags.crimson = true;
-      })
-      .catch((err) => {
-        console.warn('[dragon_rig] Failed to load red_dragon.glb:', err);
-      }),
-  ]).then(() => {
-    if (disposed) return { celestial: false, crimson: false };
-    // Flush any queued attachToDragon() requests now that models are loaded
-    while (pendingAttachments.length > 0) {
-      const req = pendingAttachments.shift();
-      performAttach(req.d, req.opts);
+  let manifestPromise = null;
+  const variantPromises = { celestial: null, crimson: null };
+  let resolveReady;
+  const ready = new Promise((res) => { resolveReady = res; });
+  let readyDone = false;
+
+  function flushPendingForVariant(variant) {
+    for (let i = pendingAttachments.length - 1; i >= 0; i--) {
+      const req = pendingAttachments[i];
+      const v = normalizeVariant(req.opts?.variant || req.d?.variant || req.d?.id);
+      if (v === variant) {
+        pendingAttachments.splice(i, 1);
+        performAttach(req.d, req.opts);
+      }
     }
-    return { celestial: loadedFlags.celestial, crimson: loadedFlags.crimson };
-  });
+  }
+
+  function maybeResolveReady() {
+    if (!readyDone && loadedFlags.celestial && loadedFlags.crimson) {
+      readyDone = true;
+      resolveReady({ celestial: true, crimson: true });
+    }
+  }
+
+  function ensureManifest() {
+    if (manifestPromise) return manifestPromise;
+    manifestPromise = fetchManifest().then((m) => {
+      if (!disposed) manifest = m;
+      return manifest;
+    });
+    return manifestPromise;
+  }
+
+  function ensureVariantLoaded(variant) {
+    const v = normalizeVariant(variant);
+    if (disposed) return Promise.resolve(false);
+    if (loadedFlags[v]) return Promise.resolve(true);
+    if (variantPromises[v]) return variantPromises[v];
+    ensureManifest();
+    const p = loadVariantScene(v)
+      .then((sc) => {
+        if (disposed) {
+          disposeObjectGraph(sc);
+          return false;
+        }
+        primaryCache[v] = sc;
+        loadedFlags[v] = true;
+        flushPendingForVariant(v);
+        maybeResolveReady();
+        return true;
+      })
+      .catch((err) => {
+        if (variantPromises[v] === p) variantPromises[v] = null;
+        console.warn(`[dragon_rig] Failed to load ${DRAGON_GLB_CONFIGS[v].file}:`, err);
+        return false;
+      });
+    variantPromises[v] = p;
+    return p;
+  }
+
+  function ensureLoaded(variant = null) {
+    if (disposed) return Promise.resolve({ celestial: false, crimson: false });
+    if (variant != null) {
+      return ensureVariantLoaded(variant).then(() => ({
+        celestial: loadedFlags.celestial,
+        crimson: loadedFlags.crimson,
+      }));
+    }
+    return Promise.all([
+      ensureManifest(),
+      ensureVariantLoaded('celestial'),
+      ensureVariantLoaded('crimson'),
+    ]).then(() => {
+      const res = { celestial: loadedFlags.celestial, crimson: loadedFlags.crimson };
+      if (!readyDone) { readyDone = true; resolveReady(res); }
+      return res;
+    });
+  }
+
+  if (autoLoad) {
+    ensureLoaded();
+  }
 
   function isReady(variant) {
     if (variant == null) return loadedFlags.celestial && loadedFlags.crimson;
@@ -3374,6 +3420,9 @@ export function createGLBDragonManager(ctx = {}) {
     // Avoid duplicate queueing for the same dragon
     if (!pendingAttachments.some((item) => item.d === d)) {
       pendingAttachments.push({ d, opts });
+    }
+    if (!opts.deferLoad) {
+      ensureVariantLoaded(variant);
     }
     return null;
   }
@@ -3445,6 +3494,7 @@ export function createGLBDragonManager(ctx = {}) {
 
   return {
     ready,
+    ensureLoaded,
     isReady,
     attachToDragon,
     getStats,

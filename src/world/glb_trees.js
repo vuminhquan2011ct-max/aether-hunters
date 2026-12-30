@@ -377,6 +377,8 @@ export function createGLBTreeLibrary(ctx = {}) {
     renderer = null,
     basePath = './models/trees',
     onReady = null,
+    autoLoad = true,
+    maxConcurrency = 2,
   } = ctx;
 
   const cleanBase = String(basePath || './models/trees').replace(/\/+$/, '');
@@ -574,16 +576,24 @@ export function createGLBTreeLibrary(ctx = {}) {
     }
   }
 
-  async function loadSingleGLB(key, fileName) {
+  async function loadSingleGLB(key, fileName, retries = 2) {
     const url = `${cleanBase}/${fileName}`;
-    try {
-      const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync(url);
-      return { key, gltf, error: null };
-    } catch (err) {
-      console.warn(`[glb_trees] Failed to load ${url}:`, err);
-      return { key, gltf: null, error: err };
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (disposed) return { key, gltf: null, error: null };
+      try {
+        const loader = new GLTFLoader();
+        const gltf = await loader.loadAsync(url);
+        return { key, gltf, error: null };
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err && err.message || err || '');
+        if (/404|not found/i.test(msg) || attempt >= retries) break;
+        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      }
     }
+    console.warn(`[glb_trees] Failed to load ${url}:`, lastErr);
+    return { key, gltf: null, error: lastErr };
   }
 
   function isReady() {
@@ -1418,51 +1428,50 @@ export function createGLBTreeLibrary(ctx = {}) {
     sanctuaryShides.length = 0;
   }
 
-  const api = {
-    ready: null,
-    isReady,
-    getManifest,
-    getSpecies,
-    getSpeciesKeys,
-    buildChunkTrees,
-    buildSanctuaryTree,
-    getFallingTemplate,
-    disposeFallingGroup,
-    createCityTreeMeshes,
-    createWorldTreePool,
-    setWeather,
-    update,
-    getStats,
-    dispose,
-  };
+  let resolveReady, rejectReady;
+  let loadStarted = false;
+  let loadPromise = null;
+  const readyPromise = new Promise((res, rej) => {
+    resolveReady = res;
+    rejectReady = rej;
+  });
 
-  api.ready = (async () => {
+  async function runLoadAll() {
     if (!THREE || !GLTFLoader) {
       throw new Error('[glb_trees] Missing required THREE or GLTFLoader in ctx');
     }
 
-    // Launch manifest.json + all 6 GLB loads in parallel right away
-    const manifestPromise = fetchManifest();
-    const glbPromises = TREE_SPECIES_KEYS.map((key) => {
-      const defaultFile = DEFAULT_MANIFEST.trees[key]?.file || `${key}.glb`;
-      return loadSingleGLB(key, defaultFile);
-    });
-
-    const [loadedManifest, ...results] = await Promise.all([manifestPromise, ...glbPromises]);
+    const loadedManifest = await fetchManifest();
     if (disposed) return api;
-
     manifest = loadedManifest || DEFAULT_MANIFEST;
 
-    // If manifest overrides any filename vs defaults, reload only mismatched entries
+    // Load the 6 GLBs with low concurrency (default max 2) + yield between finishes
+    // to prevent HTTP/2 connection resets and main-thread hitches.
+    const concurrency = Math.max(1, Math.min(4, maxConcurrency | 0 || 2));
+    const queue = TREE_SPECIES_KEYS.slice();
+    const results = [];
+    async function worker() {
+      while (queue.length > 0 && !disposed) {
+        const key = queue.shift();
+        const meta = manifest.trees?.[key] || DEFAULT_MANIFEST.trees[key];
+        const file = meta?.file || DEFAULT_MANIFEST.trees[key]?.file || `${key}.glb`;
+        const res = await loadSingleGLB(key, file, 2);
+        results.push(res);
+        // Yield a frame so GPU texture/geometry uploads never freeze the main thread
+        await new Promise((r) => setTimeout(r, 16));
+      }
+    }
+    const workers = [];
+    for (let i = 0; i < Math.min(concurrency, TREE_SPECIES_KEYS.length); i++) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+    if (disposed) return api;
+
     for (let i = 0; i < results.length; i++) {
       const res = results[i];
       const meta = manifest.trees?.[res.key] || DEFAULT_MANIFEST.trees[res.key];
-      const defaultFile = DEFAULT_MANIFEST.trees[res.key]?.file || `${res.key}.glb`;
-      let gltf = res.gltf;
-      if (meta?.file && meta.file !== defaultFile) {
-        const reload = await loadSingleGLB(res.key, meta.file);
-        if (reload.gltf) gltf = reload.gltf;
-      }
+      const gltf = res.gltf;
       if (!gltf) continue;
       const extracted = extractSpecies(res.key, gltf, meta);
       if (extracted) {
@@ -1492,7 +1501,41 @@ export function createGLBTreeLibrary(ctx = {}) {
       }
     }
     return api;
-  })();
+  }
+
+  function startLoading() {
+    if (loadStarted) return loadPromise || readyPromise;
+    loadStarted = true;
+    loadPromise = runLoadAll().then(
+      (res) => { resolveReady(res); return res; },
+      (err) => { rejectReady(err); throw err; }
+    );
+    return loadPromise;
+  }
+
+  const api = {
+    ready: readyPromise,
+    startLoading,
+    isLoading: () => loadStarted && !loaded && !disposed,
+    isReady,
+    getManifest,
+    getSpecies,
+    getSpeciesKeys,
+    buildChunkTrees,
+    buildSanctuaryTree,
+    getFallingTemplate,
+    disposeFallingGroup,
+    createCityTreeMeshes,
+    createWorldTreePool,
+    setWeather,
+    update,
+    getStats,
+    dispose,
+  };
+
+  if (autoLoad) {
+    startLoading();
+  }
 
   return api;
 }

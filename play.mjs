@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const VERSION = '1.0.0';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(dir, 'anime_open_world_rpg.html');
+const distRoot = path.resolve(dir, 'dist');
+const prodHtmlFile = path.join(distRoot, 'index.html');
 const srcRoot = path.resolve(dir, 'src');
 const modelsRoot = path.resolve(dir, 'models');
 
@@ -209,12 +211,20 @@ function broadcastReload(changedFile) {
   }
 }
 
-// In-memory HTML cache for --prod mode (auto-invalidates whenever file ETag changes)
-let prodHtmlCache = { etag: '', raw: null, gzip: null };
+// In-memory HTML cache for --prod mode (auto-invalidates whenever target file or ETag changes)
+let prodHtmlCache = { target: '', etag: '', raw: null, gzip: null };
+
+async function resolveProdHtml() {
+  try {
+    const st = await fs.promises.stat(prodHtmlFile);
+    if (st.isFile()) return { target: prodHtmlFile, stat: st };
+  } catch {}
+  return { target: file, stat: await fs.promises.stat(file) };
+}
 
 async function serveHtml(req, res, isHead) {
   if (isProd) {
-    const stat = await fs.promises.stat(file);
+    const { target, stat } = await resolveProdHtml();
     const etag = makeWeakEtag(stat);
     const cacheControl = 'no-cache';
 
@@ -228,12 +238,12 @@ async function serveHtml(req, res, isHead) {
       return;
     }
 
-    if (prodHtmlCache.etag !== etag) {
-      const raw = await fs.promises.readFile(file);
+    if (prodHtmlCache.target !== target || prodHtmlCache.etag !== etag) {
+      const raw = await fs.promises.readFile(target);
       const gzipped = await new Promise((resolve, reject) => {
         zlib.gzip(raw, { level: 6 }, (err, buf) => (err ? reject(err) : resolve(buf)));
       });
-      prodHtmlCache = { etag, raw, gzip: gzipped };
+      prodHtmlCache = { target, etag, raw, gzip: gzipped };
     }
 
     const useGzip = acceptsGzip(req);
@@ -281,7 +291,9 @@ async function serveHtml(req, res, isHead) {
   res.end(isHead ? undefined : rawBuf);
 }
 
-async function serveStaticFile(req, res, rootDir, rel, isModels, isHead, urlPath) {
+async function serveStaticFile(req, res, rootDir, rel, kind, isHead, urlPath) {
+  const isModels = kind === 'models';
+  const isDist = kind === 'dist';
   if (!rel || rel.split('/').some((seg) => seg === '' || seg === '.' || seg === '..' || seg.startsWith('.'))) {
     res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     res.end('Forbidden');
@@ -321,7 +333,14 @@ async function serveStaticFile(req, res, rootDir, rel, isModels, isHead, urlPath
   const etag = makeWeakEtag(stat);
   let cacheControl;
   if (isProd) {
-    cacheControl = isModels ? 'public, max-age=604800, immutable' : 'public, max-age=3600';
+    if (isDist) {
+      const isHashedBundle = /^\/dist\/app\.[a-f0-9]{8,}\.(?:js|css)$/i.test(urlPath);
+      cacheControl = isHashedBundle
+        ? 'public, max-age=31536000, immutable'
+        : (ext === '.html' ? 'no-cache' : 'public, max-age=3600');
+    } else {
+      cacheControl = isModels ? 'public, max-age=604800, immutable' : 'public, max-age=3600';
+    }
   } else if (isModels) {
     const isCacheableModel =
       urlPath === '/models/dragon_nemesis__the_infernal_wyrm.glb' ||
@@ -422,6 +441,7 @@ const server = http.createServer(async (req, res) => {
       const payload = Buffer.from(JSON.stringify({
         ok: true,
         mode: isProd ? 'prod' : 'dev',
+        bundled: isProd ? fs.existsSync(prodHtmlFile) : false,
         uptimeSec: Math.floor(process.uptime()),
         version: VERSION
       }));
@@ -461,13 +481,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (p.startsWith('/dist/')) {
+      await serveStaticFile(req, res, distRoot, p.slice(6), 'dist', isHead, p);
+      return;
+    }
+
     if (p.startsWith('/src/')) {
-      await serveStaticFile(req, res, srcRoot, p.slice(5), false, isHead, p);
+      await serveStaticFile(req, res, srcRoot, p.slice(5), 'src', isHead, p);
       return;
     }
 
     if (p.startsWith('/models/')) {
-      await serveStaticFile(req, res, modelsRoot, p.slice(8), true, isHead, p);
+      await serveStaticFile(req, res, modelsRoot, p.slice(8), 'models', isHead, p);
       return;
     }
 
@@ -521,7 +546,8 @@ server.on('listening', () => {
 
   if (isProd) {
     const displayHost = listenHost || '0.0.0.0';
-    console.log(`[aether-hunters] Production server v${VERSION} listening on http://${displayHost}:${boundPort}`);
+    const hasDistBundle = fs.existsSync(prodHtmlFile);
+    console.log(`[aether-hunters] Production server v${VERSION} listening on http://${displayHost}:${boundPort} (${hasDistBundle ? 'bundled dist/' : 'source fallback'})`);
     console.log(`[aether-hunters] Health endpoint: http://${displayHost}:${boundPort}/healthz`);
     return;
   }

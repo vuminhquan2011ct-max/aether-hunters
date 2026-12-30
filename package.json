@@ -8,11 +8,15 @@
     "node": ">=20.0.0"
   },
   "scripts": {
+    "build": "node scripts/build-prod.mjs",
     "start": "node play.mjs --prod",
     "dev": "node play.mjs",
     "test": "node test-watch.mjs --once",
     "test:deploy": "node scripts/test_deploy_247.mjs",
     "push": "node push-github.mjs"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

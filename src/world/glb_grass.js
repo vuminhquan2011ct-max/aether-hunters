@@ -44,8 +44,39 @@ function bakeGrassVertexShading(geometry, name) {
 
 // The offline pack contains the original flowering grass and two different
 // groups from simple_grass_chunks.glb, with gallery floors/rocks removed.
-export async function loadGrassModels(makeMaterial) {
-  const {scene} = await new GLTFLoader().loadAsync('./models/grass/meadow.glb');
+export async function loadGrassModels(makeMaterial, opts = {}) {
+  const LoaderCtor = opts.GLTFLoader || GLTFLoader;
+  const timeoutMs = Number.isFinite(opts.timeoutMs) ? opts.timeoutMs : 25000;
+  const retries = Number.isFinite(opts.retries) ? opts.retries : 2;
+  let gltf = null;
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    let timer = null;
+    try {
+      const loader = new LoaderCtor();
+      const loadP = loader.loadAsync('./models/grass/meadow.glb');
+      if (timeoutMs > 0) {
+        gltf = await Promise.race([
+          loadP,
+          new Promise((_, rej) => {
+            timer = setTimeout(() => rej(new Error('Timeout loading meadow.glb')), timeoutMs);
+          }),
+        ]);
+      } else {
+        gltf = await loadP;
+      }
+      if (timer) clearTimeout(timer);
+      break;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      lastErr = err;
+      const msg = String(err && err.message || err || '');
+      if (/404|not found/i.test(msg) || attempt >= retries) throw err;
+      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
+  }
+  if (!gltf || !gltf.scene) throw lastErr || new Error('Failed to load meadow.glb');
+  const {scene} = gltf;
   return ['meadow','wild','clover'].map(name => {
     const mesh = scene.getObjectByName(name);
     if (!mesh?.isMesh || !mesh.material.map || !mesh.geometry.attributes.uv) {

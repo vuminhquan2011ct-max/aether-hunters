@@ -479,6 +479,7 @@ export function createShadowGauntlet({
   onToast,
   onReward,
   onPlayerHit,
+  canAutoLoad = null,
 } = {}) {
   if (!THREE) throw new Error('createShadowGauntlet requires THREE');
 
@@ -984,10 +985,40 @@ export function createShadowGauntlet({
     }
   }
 
-  const ready = Promise.allSettled([
-    loadTemplate('crimson_witch'),
-    loadTemplate('abyssal_minotaur'),
-  ]);
+  const templatePromises = Object.create(null);
+  let resolveReady;
+  let readyDone = false;
+  const ready = new Promise((res) => { resolveReady = res; });
+
+  function checkReadyResolved() {
+    if (!readyDone && templates.crimson_witch && templates.abyssal_minotaur) {
+      readyDone = true;
+      resolveReady(true);
+    }
+  }
+
+  function ensureTemplate(bossId) {
+    if (disposed || !GLTFLoader || !BOSS_DEFS[bossId]) return Promise.resolve(false);
+    if (templates[bossId]) return Promise.resolve(true);
+    if (templatePromises[bossId]) return templatePromises[bossId];
+    const p = loadTemplate(bossId).then((ok) => {
+      if (!ok && templatePromises[bossId] === p) delete templatePromises[bossId];
+      if (ok) checkReadyResolved();
+      return ok;
+    });
+    templatePromises[bossId] = p;
+    return p;
+  }
+
+  function ensureLoaded() {
+    return Promise.allSettled([
+      ensureTemplate('crimson_witch'),
+      ensureTemplate('abyssal_minotaur'),
+    ]).then(() => {
+      if (!readyDone) { readyDone = true; resolveReady(true); }
+      return Object.keys(templates);
+    });
+  }
 
   /* ----- 5. ACTIVE RUN & BOSS STATE ----- */
   let active = false;
@@ -1096,6 +1127,9 @@ export function createShadowGauntlet({
     intermissionT = 0;
 
     const bossId = waveNum % 2 === 1 ? 'crimson_witch' : 'abyssal_minotaur';
+    ensureTemplate(bossId);
+    // Pre-warm the alternating boss once inside the gauntlet
+    ensureTemplate(bossId === 'crimson_witch' ? 'abyssal_minotaur' : 'crimson_witch');
     const def = BOSS_DEFS[bossId];
     const wOff = Math.max(0, waveNum - 1);
     const hpMult = 1 + wOff * 0.32 + wOff * wOff * 0.04;
@@ -1905,6 +1939,14 @@ export function createShadowGauntlet({
 
     if (!active) {
       if (arenaGroup.visible) arenaGroup.visible = false;
+      const pCheck = playerPos || P?.pos;
+      if (pCheck && !templates.crimson_witch && !templatePromises.crimson_witch && (!canAutoLoad || canAutoLoad())) {
+        const pdx = finite(pCheck.x, 99999) - PORTAL_POS.x;
+        const pdz = finite(pCheck.z, 99999) - PORTAL_POS.z;
+        if (Math.hypot(pdx, pdz) < 24) {
+          ensureTemplate('crimson_witch');
+        }
+      }
       return;
     }
 
@@ -2161,6 +2203,8 @@ export function createShadowGauntlet({
     ARENA_POS,
     PORTAL_POS: portalPosFull,
     ready,
+    ensureLoaded,
+    ensureTemplate,
     isActive,
     isNearPortal,
     isNearReturnPortal,

@@ -2702,6 +2702,25 @@ export function createBossSystem(ctx = {}) {
     };
   }
 
+  function ensureBossModel(b) {
+    if (!b || !ctx.GLTFLoader || disposed) return Promise.resolve(false);
+    if (b._modelLoadPromise) return b._modelLoadPromise;
+    let p = null;
+    if (b.id === 'leviathan') p = loadSeaKing(b);
+    else if (b.id === 'titan') p = loadSonarTitan(b);
+    else if (b.id === 'kurogane') p = loadShadowflameSamurai(b);
+    else if (b.id === 'ignis') p = loadNemesis(b);
+    else if (b.id === 'aetherion') p = loadAldrich(b);
+    if (!p) return Promise.resolve(false);
+    const wrapped = p.then((ok) => {
+      if (!ok && b._modelLoadPromise === wrapped) b._modelLoadPromise = null;
+      return ok;
+    });
+    b._modelLoadPromise = wrapped;
+    b.modelReady = wrapped;
+    return wrapped;
+  }
+
   function init() {
     if (initialized) return bosses;
     initialized = true;
@@ -2715,12 +2734,8 @@ export function createBossSystem(ctx = {}) {
     }
     for (const def of BOSS_DEFS) {
       const boss=createBossInstance(def);
+      boss.modelReady = Promise.resolve(false);
       bosses.push(boss);
-      if(boss.id==='leviathan' && ctx.GLTFLoader)boss.modelReady=loadSeaKing(boss);
-      if(boss.id==='titan' && ctx.GLTFLoader)boss.modelReady=loadSonarTitan(boss);
-      if(boss.id==='kurogane' && ctx.GLTFLoader)boss.modelReady=loadShadowflameSamurai(boss);
-      if(boss.id==='ignis' && ctx.GLTFLoader)boss.modelReady=loadNemesis(boss);
-      if(boss.id==='aetherion' && ctx.GLTFLoader)boss.modelReady=loadAldrich(boss);
     }
     injectHud();
     return bosses;
@@ -2825,6 +2840,7 @@ export function createBossSystem(ctx = {}) {
       other.root.visible = false;
     }
     if (!target) return null;
+    ensureBossModel(target);
     if (!target.active || !target.alive || target.dying > 0) {
       respawnBoss(target.id);
     }
@@ -2881,6 +2897,7 @@ export function createBossSystem(ctx = {}) {
     if (!initialized) init();
     const b = findBossById(id);
     if (!b) return null;
+    ensureBossModel(b);
 
     if (bossPortals) {
       if (opts && opts.direct) {
@@ -5097,6 +5114,17 @@ export function createBossSystem(ctx = {}) {
     for (const b of bosses) {
       const isolatedOutside = !!(bossPortals && b.inPrivateArena && activeArenaId !== b.id);
 
+      // Lazy on-demand GLB trigger: only download a boss model after game starts and player nears its portal/arena
+      if (G.run && !b._modelLoadPromise && ctx.GLTFLoader) {
+        if (activeArenaId === b.id) {
+          ensureBossModel(b);
+        } else if (b.inPrivateArena && Number.isFinite(b.portalX) && Number.isFinite(b.portalZ)) {
+          if (Math.hypot(P.pos.x - b.portalX, P.pos.z - b.portalZ) < 85) ensureBossModel(b);
+        } else if (!isolatedOutside && Math.hypot(P.pos.x - b.homeX, P.pos.z - b.homeZ) < 180) {
+          ensureBossModel(b);
+        }
+      }
+
       // Dying dissolve animation — freeze yaw & zero velocity immediately!
       if (b.dying > 0) {
         b.vx = 0; b.vz = 0; b.vy = 0;
@@ -5483,6 +5511,7 @@ export function createBossSystem(ctx = {}) {
     if (!initialized) init();
     const b = findBossById(bossId);
     if (!b) return null;
+    ensureBossModel(b);
     if (!b.active || !b.alive || b.dying > 0) respawnBoss(b.id);
     b.culled = false;
     b.root.visible = true;
@@ -5516,6 +5545,7 @@ export function createBossSystem(ctx = {}) {
     const targets = (!bossId || bossId === 'all') ? bosses : [findBossById(bossId)].filter(Boolean);
     if (targets.length === 0) return null;
     for (const b of targets) {
+      ensureBossModel(b);
       if (typeof mode === 'string') {
         const m = mode.toLowerCase();
         if (m === 'reset') {
@@ -5614,6 +5644,7 @@ export function createBossSystem(ctx = {}) {
     bosses,
     BOSS_DEFS,
     init,
+    ensureBossModel,
     update,
     damageBossesInSlash,
     checkPerfectDodge,

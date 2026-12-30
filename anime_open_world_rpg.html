@@ -10,12 +10,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Aether Hunters · Dấu Ấn Tinh Tú">
 <meta property="og:description" content="Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt — khám phá đa cõi giới, săn đại boss và tung tuyệt kỹ tinh tú.">
-<meta property="og:image" content="./src/art/starfall.png">
+<meta property="og:image" content="./src/art/starfall.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Aether Hunters · Dấu Ấn Tinh Tú">
 <meta name="twitter:description" content="Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt.">
-<meta name="twitter:image" content="./src/art/starfall.png">
-<link rel="preload" as="image" href="./src/art/starfall.png">
+<meta name="twitter:image" content="./src/art/starfall.webp">
 <script type="importmap">
 {"imports":{
   "three":"./src/vendor/three/build/three.module.min.js",
@@ -232,7 +231,17 @@ body.aw-hud-zen #quest,body.aw-hud-zen #awStoryTracker,body.aw-hud-zen #guide,bo
 .sf button{background:linear-gradient(180deg,#f7ebd0,#dcc084);color:#151a2a;border:1px solid #fff3d4;border-radius:14px;padding:5px 11px;font-size:10.5px;font-weight:700;cursor:pointer}
 .filebtn{grid-column:2/4;background:linear-gradient(180deg,#eef8ff,#c4e4f8);color:#151a2a;border:1px solid rgba(232,212,162,.62);border-radius:5px;padding:4px 8px;font-size:10.5px;font-weight:700;cursor:pointer;text-align:center}
 .filebtn:hover{filter:brightness(1.06)}
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#1a2440,#0c1224);z-index:30;letter-spacing:.42em;color:var(--gi-gold);font-size:13.5px;font-weight:600;transition:opacity .6s}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1a2646,#0b1122 72%);z-index:30;color:var(--gi-gold);transition:opacity .38s ease}
+#loading .ld-box{width:min(380px,86vw);display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 26px;border-radius:16px;background:rgba(12,18,36,.72);border:1px solid rgba(232,212,162,.36);box-shadow:0 16px 44px rgba(4,8,20,.65);text-align:center}
+#loading .ld-title{letter-spacing:.34em;font-size:13.5px;font-weight:700;color:var(--gi-gold);text-shadow:0 0 14px rgba(232,212,162,.32)}
+#loading .ld-stage{letter-spacing:.06em;font-size:12px;font-weight:500;color:#dce9fa;min-height:18px}
+#loading .ld-track{width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(232,212,162,.34);overflow:hidden}
+#loading .ld-fill{height:100%;width:10%;border-radius:999px;background:linear-gradient(90deg,#52d4ff 0%,#e8d4a2 55%,#fff3c4 100%);box-shadow:0 0 12px rgba(118,240,255,.45);transition:width .28s ease-out}
+#loading .ld-diag{width:100%;margin-top:4px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(232,212,162,.22)}
+#loading .ld-err{letter-spacing:normal;font-size:12px;line-height:1.55;color:#ffd0d8}
+#loading .ld-retry{letter-spacing:.06em;padding:9px 20px;border-radius:999px;border:1px solid #fff0c8;background:linear-gradient(180deg,#f6e7c2,#d8b976);color:#141a2b;font:700 12.5px/1 'Segoe UI',system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(232,212,162,.32);transition:transform .14s,filter .14s}
+#loading .ld-retry:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#loading .ld-retry:active{transform:translateY(0) scale(.97)}
 </style>
 <link rel="stylesheet" href="./src/world/adventure.css">
 <link rel="stylesheet" href="./src/world/starweave.css">
@@ -484,13 +493,104 @@ body.at-helm #doorPrompt{bottom:89px}
   </section>
 </div>
 </template>
-<div id='loading'>✦ ĐANG KHỞI TẠO... ✦</div>
+<div id='loading'>
+  <div class='ld-box'>
+    <div class='ld-title'>✦ AETHER HUNTERS ✦</div>
+    <div class='ld-stage' id='loadingStage'>Đang tải mã nguồn 3D...</div>
+    <div class='ld-track'><div class='ld-fill' id='loadingBarFill'></div></div>
+    <div class='ld-diag' id='loadingDiag' style='display:none'>
+      <div class='ld-err' id='loadingErrorMsg'></div>
+      <button type='button' class='ld-retry' id='loadingRetryBtn'>↻ Tải lại game</button>
+    </div>
+  </div>
+</div>
 <script>
-if(location.protocol==='file:'){
-  const loading=document.getElementById('loading');
-  loading.textContent='Hãy chạy node play.mjs trong thư mục game để mở Aether Hunters. Trình duyệt không thể tải mô-đun 3D khi mở trực tiếp tệp HTML.';
-  Object.assign(loading.style,{letterSpacing:'normal',padding:'10vw',lineHeight:'1.7',textAlign:'center'});
-}
+(function(){
+  var loading=document.getElementById('loading');
+  var stageEl=document.getElementById('loadingStage');
+  var barEl=document.getElementById('loadingBarFill');
+  var diagEl=document.getElementById('loadingDiag');
+  var errEl=document.getElementById('loadingErrorMsg');
+  var retryBtn=document.getElementById('loadingRetryBtn');
+  window.__aetherBooted=false;
+  var curPct=10, failed=false, done=false, trickleTimer=null, watchdogTimer=null;
+  function setBar(p){
+    if(typeof p==='number'&&isFinite(p)&&p>curPct)curPct=Math.min(100,p);
+    if(barEl)barEl.style.width=curPct.toFixed(0)+'%';
+  }
+  window.__aetherBootStage=function(text,pct){
+    if(done)return;
+    if(stageEl&&text)stageEl.textContent=text;
+    if(typeof pct==='number'&&isFinite(pct))setBar(pct);
+  };
+  window.__aetherBootFail=function(msg){
+    if(done||window.__aetherBooted)return;
+    failed=true;
+    if(trickleTimer){clearInterval(trickleTimer);trickleTimer=null;}
+    if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}
+    if(stageEl)stageEl.textContent='Không thể khởi động trò chơi';
+    if(errEl)errEl.textContent=msg||'Không thể tải đầy đủ mã nguồn 3D. Vui lòng kiểm tra kết nối mạng và thử lại.';
+    if(diagEl)diagEl.style.display='flex';
+  };
+  window.__aetherBootDone=function(){
+    if(done)return;
+    done=true;
+    window.__aetherBooted=true;
+    setBar(100);
+    if(stageEl)stageEl.textContent='Sẵn sàng!';
+    if(trickleTimer){clearInterval(trickleTimer);trickleTimer=null;}
+    if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}
+    if(loading){
+      loading.style.pointerEvents='none';
+      requestAnimationFrame(function(){
+        loading.style.opacity='0';
+        setTimeout(function(){loading.style.display='none';},420);
+      });
+    }
+  };
+  if(retryBtn){
+    retryBtn.addEventListener('click',function(){
+      try{
+        var u=new URL(location.href);
+        u.searchParams.set('_r',String(Date.now()));
+        location.replace(u.toString());
+      }catch(e){location.reload();}
+    });
+  }
+  if(location.protocol==='file:'){
+    window.__aetherBootFail('Hãy chạy node play.mjs trong thư mục game để mở Aether Hunters. Trình duyệt không thể tải mô-đun 3D khi mở trực tiếp tệp HTML.');
+    if(retryBtn)retryBtn.style.display='none';
+    return;
+  }
+  setBar(14);
+  trickleTimer=setInterval(function(){
+    if(done||failed||window.__aetherBooted){clearInterval(trickleTimer);trickleTimer=null;return;}
+    if(curPct<72)setBar(curPct+(curPct<42?3.5:1.4));
+  },450);
+  watchdogTimer=setTimeout(function(){
+    if(!window.__aetherBooted&&!done){
+      window.__aetherBootFail('Tải mã nguồn 3D quá 20 giây (kết nối mạng chậm hoặc bị gián đoạn). Nhấn "↻ Tải lại game" để thử lại.');
+    }
+  },20000);
+  window.addEventListener('error',function(ev){
+    if(window.__aetherBooted||done)return;
+    var target=ev&&ev.target;
+    if(target&&target!==window&&target.tagName==='SCRIPT'){
+      var src=(target.src||'').split('/').pop()||'mô-đun';
+      window.__aetherBootFail('Lỗi tải tệp mã nguồn ('+src+'). Kết nối bị gián đoạn — nhấn tải lại để thử lại.');
+      return;
+    }
+    if(ev&&ev.message){
+      window.__aetherBootFail('Lỗi khởi tạo 3D: '+ev.message);
+    }
+  },true);
+  window.addEventListener('unhandledrejection',function(ev){
+    if(window.__aetherBooted||done)return;
+    var r=ev&&ev.reason;
+    var m=(r&&(r.message||String(r)))||'Lỗi tải tài nguyên';
+    window.__aetherBootFail('Lỗi khởi tạo 3D: '+m);
+  });
+})();
 </script>
 <script type='module'>
 import * as THREE from 'three';
@@ -499,7 +599,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader as BaseGLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { addGrass, grassSurface, loadGrassModels } from './src/world/glb_grass.js';
 import { createWorldTextures, createEnhancedTerrainMaterial, createHDWater, createTreeChopper, buildRichWorldDetails, registerChunkTrees, ensureUVs } from './src/world/world_fx.js';
 import { createLocomotionController } from './src/world/locomotion.js';
@@ -552,6 +652,92 @@ import { createIgrisSkillSystem, IGRIS_SKILLS } from './src/world/igris_skills.j
 import { createPhotoMode } from './src/world/photo_mode.js';
 import { createHandGripSystem } from './src/world/hand_grip_system.js';
 
+window.__aetherBootStage?.('Đang khởi tạo đồ họa 3D...',34);
+
+// Global concurrency-limited + auto-retried GLTF/VRM loader (max 2 concurrent downloads,
+// priority 0 for user/on-demand actions, priority 1 for background visual upgrades).
+const _MODEL_MAX_CONCURRENCY=2;
+let _modelActiveCount=0;
+const _modelQueue=[];
+function _pumpModelQueue(){
+  while(_modelActiveCount<_MODEL_MAX_CONCURRENCY&&_modelQueue.length>0){
+    const job=_modelQueue.shift();
+    _modelActiveCount++;
+    job();
+  }
+}
+function _enqueueModelTask(priority,runFn){
+  return new Promise((resolve,reject)=>{
+    const job=()=>{
+      Promise.resolve().then(runFn).then(
+        val=>{_modelActiveCount=Math.max(0,_modelActiveCount-1);setTimeout(_pumpModelQueue,16);resolve(val);},
+        err=>{_modelActiveCount=Math.max(0,_modelActiveCount-1);setTimeout(_pumpModelQueue,16);reject(err);}
+      );
+    };
+    if(priority<=0){
+      let idx=_modelQueue.findIndex(j=>j._prio>0);
+      job._prio=0;
+      if(idx<0)_modelQueue.push(job);
+      else _modelQueue.splice(idx,0,job);
+    }else{
+      job._prio=priority;
+      _modelQueue.push(job);
+    }
+    _pumpModelQueue();
+  });
+}
+function _isTransientModelError(err){
+  const msg=String((err&&err.message)||err||'');
+  if(/\b404\b|not found|syntaxerror|unexpected token|invalid/i.test(msg))return false;
+  if(/failed to fetch|network|reset|timeout|aborted|load failed|status 5\d\d|status 429|err_connection/i.test(msg))return true;
+  if(err&&typeof err==='object'&&err.type==='error')return true;
+  return false;
+}
+class QueuedGLTFLoader extends BaseGLTFLoader{
+  constructor(manager){
+    super(manager);
+    this._queuePriority=0;
+    this._maxRetries=2;
+  }
+  load(url,onLoad,onProgress,onError){
+    const isBlob=typeof url==='string'&&(url.startsWith('blob:')||url.startsWith('data:'));
+    if(isBlob){
+      super.load(url,onLoad,onProgress,onError);
+      return;
+    }
+    const self=this;
+    const maxRetries=this._maxRetries;
+    const prio=this._queuePriority;
+    (async()=>{
+      let lastErr=null;
+      for(let attempt=0;attempt<=maxRetries;attempt++){
+        try{
+          const gltf=await _enqueueModelTask(prio,()=>new Promise((res,rej)=>{
+            BaseGLTFLoader.prototype.load.call(self,url,res,onProgress,rej);
+          }));
+          if(typeof onLoad==='function')onLoad(gltf);
+          return;
+        }catch(err){
+          lastErr=err;
+          if(attempt>=maxRetries||!_isTransientModelError(err)){
+            if(typeof onError==='function')onError(err);
+            return;
+          }
+          await new Promise(r=>setTimeout(r,800*(attempt+1)));
+        }
+      }
+      if(typeof onError==='function')onError(lastErr);
+    })();
+  }
+}
+class BgQueuedGLTFLoader extends QueuedGLTFLoader{
+  constructor(manager){
+    super(manager);
+    this._queuePriority=1;
+  }
+}
+const GLTFLoader=QueuedGLTFLoader;
+
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -584,7 +770,7 @@ renderer.info.autoReset=false;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xd8efff);
 scene.fog=new THREE.Fog(0xd8efff,78,260);
-const treeLib=createGLBTreeLibrary({THREE,GLTFLoader,renderer,basePath:'./models/trees'});
+const treeLib=createGLBTreeLibrary({THREE,GLTFLoader:BgQueuedGLTFLoader,renderer,basePath:'./models/trees',autoLoad:false,maxConcurrency:2});
 let treePool=null,treePoolDirty=false;
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,700);
 camera.position.set(0,8,14);
@@ -1155,10 +1341,60 @@ function makeGrassMaterial(map=null){
   m.customProgramCacheKey=()=>'genshingrass_v2';
   return m;
 }
-const grassModels=await loadGrassModels(makeGrassMaterial).catch(error=>{
-  console.warn('Không tải được mô hình cỏ, dùng cỏ dự phòng.',error);
-  return [{name:'fallback',geometry:fallbackGrassGeometry(),material:makeGrassMaterial()}];
-});
+const _fallbackGrassEntry={name:'fallback',geometry:fallbackGrassGeometry(),material:makeGrassMaterial()};
+const grassModels=[_fallbackGrassEntry];
+let _grassUpgradePromise=null;
+let _grassUpgraded=false;
+function upgradeChunkGrass(ch){
+  if(!ch||!ch.userData||!ch.userData.decorated||!ch.userData.grassAnchors?.length)return;
+  const dd=ch.userData.dec;
+  if(dd){
+    for(let i=dd.length-1;i>=0;i--){
+      if(dd[i]&&dd[i].grass){
+        const im=dd[i].im;
+        if(im){
+          if(im.parent)im.parent.remove(im);
+          if(im.isInstancedMesh)im.dispose();
+        }
+        dd.splice(i,1);
+      }
+    }
+  }
+  addGrass(ch,grassModels,ch.userData.grassAnchors,rng(ch.userData.grassSeed),canGrowGrass,earthShatter);
+  applyDens(ch);
+  const near=ch.userData.lodNear!==false;
+  if(ch.userData.dec){
+    for(let i=0;i<ch.userData.dec.length;i++){
+      if(ch.userData.dec[i].grass)ch.userData.dec[i].im.visible=near;
+    }
+  }
+}
+function startGrassUpgrade(){
+  if(_grassUpgradePromise)return _grassUpgradePromise;
+  _grassUpgradePromise=loadGrassModels(makeGrassMaterial,{GLTFLoader:BgQueuedGLTFLoader,timeoutMs:30000,retries:2}).then(loaded=>{
+    if(!Array.isArray(loaded)||!loaded.length)return false;
+    grassModels.splice(0,grassModels.length,...loaded);
+    _grassUpgraded=true;
+    const list=Array.from(chunks.values());
+    let idx=0;
+    function stepUpgrade(){
+      const t0=performance.now();
+      while(idx<list.length&&performance.now()-t0<2.5){
+        const ch=list[idx++];
+        if(ch&&ch.parent===scene&&ch.userData&&ch.userData.decorated){
+          upgradeChunkGrass(ch);
+        }
+      }
+      if(idx<list.length)requestAnimationFrame(stepUpgrade);
+    }
+    requestAnimationFrame(stepUpgrade);
+    return true;
+  }).catch(error=>{
+    console.warn('Không tải được mô hình cỏ, dùng cỏ dự phòng.',error);
+    return false;
+  });
+  return _grassUpgradePromise;
+}
 function applyWildflowerSway(mat,cacheKey){
   const prev=mat.onBeforeCompile;
   mat.onBeforeCompile=(s,r)=>{
@@ -1622,7 +1858,7 @@ function decorate(ch,cx,cz){
   }
   ch.userData.treeColsBase=ch.userData.trees.slice();
   ch.userData.treePlacements=planChunkTreePlacements(cx,cz,ox,oz);
-  populateChunkTrees(ch);
+  populateChunkTrees(ch,!treeLib.isReady());
   if(SH.length){
     const n=SH.length,sm=inst(shroomStemGeo,flowerStemMat,n,false),cm=inst(shroomCapGeo,shroomCapMat,n,false),by=new Float32Array(n);
     SH.forEach((t,i)=>{by[i]=t[1];const wx=ox+t[0],wz=oz+t[2],off=(earthShatter&&earthShatter.getCraterOffset)?earthShatter.getCraterOffset(wx,wz):0,sc=(earthShatter&&earthShatter.getCraterScore)?earthShatter.getCraterScore(wx,wz):0,sink=sc>0.24?(sc-0.24)*1.15:0;putI(sm,i,t[0],t[1]+(Number.isFinite(off)?off:0)-sink,t[2],t[3],t[3],t[3],t[4]);_k.setHex(t[5]===5?(r()<0.5?0xe06eff:0x78e8ff):(r()<0.5?0xc882ff:0x66e6ff));cm.setColorAt(i,_k);});
@@ -1634,8 +1870,10 @@ function decorate(ch,cx,cz){
       GR.push([side*(3.85+0.63*Math.cos(z*3))-ox,0,z-oz,0.85,z*2,0]);
     }
   }
+  ch.userData.grassAnchors=GR.length?GR:null;
+  ch.userData.grassSeed=cx*31337+cz*97213+WORLD_SEED+8301;
   if(GR.length){
-    addGrass(ch,grassModels,GR,rng(cx*31337+cz*97213+WORLD_SEED+8301),canGrowGrass,earthShatter);
+    addGrass(ch,grassModels,GR,rng(ch.userData.grassSeed),canGrowGrass,earthShatter);
   }
   if(FL.length){
     const n=FL.length,sm=inst(flowerStemGeo,flowerStemMat,n,false),hm=inst(flowerHeadGeo,flowerHeadMat,n,false),by=new Float32Array(n);
@@ -1936,9 +2174,54 @@ const starweave=createStarweave({
   testMode,clearActions,playSound:worldAudio.playStar
 });
 let updateStarwing;
-cyberCity=loadCyberpunkCity({scene,renderer,groundY:baseGroundY});
-cyberCity.ready.then(s=>console.log('[cyberpunk_city] ready',s)).catch(e=>{console.warn('[cyberpunk_city] load failed',e);cyberCity=null;});
+window.__aetherBootStage?.('Đang khởi tạo thế giới...',62);
+cyberCity=loadCyberpunkCity({
+  scene,renderer,GLTFLoader,groundY:baseGroundY,
+  autoLoad:false,
+  canAutoLoad:()=>!!G.run,
+  onLoadStart:()=>{if(G.run&&typeof toast==='function')toast('🏙️ Đang tải khu phố Cyberpunk...');},
+  onLoadReady:(s)=>{
+    console.log('[cyberpunk_city] ready',s);
+    if(G.run&&typeof toast==='function')toast('✦ Khu phố Cyberpunk đã sẵn sàng!');
+    if(typeof P!=='undefined'&&P&&P.pos&&cyberCity){
+      const d=Math.hypot(P.pos.x-CYBERPUNK_CITY.x,P.pos.z-CYBERPUNK_CITY.z);
+      if(d<(CYBERPUNK_CITY.keepR||220)+25){
+        cyberCity.collide(P.pos,0.55);
+        const cf=cyberCity.floorAt(P.pos.x,P.pos.z);
+        if(cf!=null)P.pos.y=Math.max(P.pos.y,cf);
+        else if(s&&s.spawn){
+          P.pos.x=s.spawn.x;P.pos.z=s.spawn.z;
+          const sf=cyberCity.floorAt(s.spawn.x,s.spawn.z);
+          P.pos.y=sf!=null?sf:baseGroundY(s.spawn.x,s.spawn.z);
+        }
+      }
+    }
+  },
+  onLoadError:()=>{if(G.run&&typeof toast==='function')toast('⚠ Không tải được khu phố Cyberpunk (sẽ thử lại khi đến gần)');}
+});
 treeLib.ready.then(()=>{
+  for(const ch of chunks.values()){
+    if(!ch||!ch.userData||!ch.userData.decorated)continue;
+    const prevFelled=new Set();
+    const prevList=ch.userData.treeList;
+    if(prevList){
+      for(let i=0;i<prevList.length;i++){
+        if(prevList[i]&&(prevList[i].felled||prevList[i].chopped)){
+          prevFelled.add(Math.round(prevList[i].wx*10)+','+Math.round(prevList[i].wz*10));
+        }
+      }
+    }
+    populateChunkTrees(ch,false);
+    if(prevFelled.size&&ch.userData.treeList){
+      for(let i=0;i<ch.userData.treeList.length;i++){
+        const e=ch.userData.treeList[i];
+        if(prevFelled.has(Math.round(e.wx*10)+','+Math.round(e.wz*10))){
+          e.felled=true;e.chopped=true;
+          if(e.colIdx>=0&&ch.userData.trees)ch.userData.trees[e.colIdx+2]=0;
+        }
+      }
+    }
+  }
   if(treeLib.createWorldTreePool){
     treePool=treeLib.createWorldTreePool(scene,{nearDist:50,farDist:185,realisticLodDist:120,bananaMaxDist:85});
     const refPos=(typeof P!=='undefined'&&P&&P.pos)?P.pos:{x:0,z:0};
@@ -1971,7 +2254,7 @@ treeLib.ready.then(()=>{
 }).catch(err=>{
   console.warn('[glb_trees] load failed, falling back to procedural trees:',err);
   for(const ch of chunks.values()){
-    if(ch&&ch.userData&&ch.userData.decorated)populateChunkTrees(ch,true);
+    if(ch&&ch.userData&&ch.userData.decorated&&!(ch.userData.treeMeshes&&ch.userData.treeMeshes.length))populateChunkTrees(ch,true);
   }
 });
 let npcSys=null,storySys=null,bossPortals=null,realmPortals=null,bossSys=null,forestMonsters=null,worldMapUI=null,genshinGameplay=null;
@@ -3700,6 +3983,7 @@ function updateWindGlider(dt,t){
 }
 
 async function applyPlayerCharacter(entry,opts={}){
+  _deferredInitialAvatar=null;
   const silent=!!opts.silent;
   const seq=++_avatarApplySeq;
   const procEntry=CHARACTER_ROSTER.find(c=>c.id==='kaito-proc')||{id:'kaito-proc',name:'Kaito 3D',format:'proc',url:null,badge:'✧',accent:'#78e6ff'};
@@ -6624,6 +6908,7 @@ supercar=createSupercarSystem({
   groundY:craterGroundY,WATER_Y,
   collide:collideTrees,
   metroCity,worldAudio,
+  canAutoLoad:()=>!!G.run,
   onToast:toast,
   onDriveChange:(driving)=>{
     clearActions();
@@ -6693,6 +6978,7 @@ shadowGauntlet=createShadowGauntlet({
   THREE,scene,GLTFLoader,
   groundY:baseGroundY,
   P,burst,addShake,
+  canAutoLoad:()=>!!G.run,
   onToast:toast,
   onPlayerHit:(dmg)=>hurtPlayer(dmg),
   onReward:(rw)=>{
@@ -7741,6 +8027,35 @@ function respawn(){
   for(const m of mons){m.active=false;m.root.visible=false;}tgt.M=null;
   CAM.look.copy(P.pos);loco.reset();if(loco&&loco.sheathSword)loco.sheathSword(true);updateTerrain(0,0,true);toast('HỒI SINH TẠI LÀNG KHỞI ĐẦU');
 }
+let _deferredInitialAvatar=null;
+let _postStartUpgradesTriggered=false;
+let _postStartBgReady=false;
+let _startRenderSkipFrames=0;
+let _firstGameplayFrameDone=false;
+function triggerPostStartUpgrades(){
+  if(_postStartUpgradesTriggered)return;
+  _postStartUpgradesTriggered=true;
+  const startBackgroundAssets=()=>{
+    if(_postStartBgReady)return;
+    _postStartBgReady=true;
+    startGrassUpgrade();
+    treeLib.startLoading().catch(()=>{});
+  };
+  const pending=_deferredInitialAvatar;
+  _deferredInitialAvatar=null;
+  if(pending&&!activeAvatar&&!VRMK&&S.charMode!==1){
+    // Prioritize hero avatar upgrade first, then stagger grass & GLB trees (max 2 concurrent)
+    const fallbackBgTimer=setTimeout(startBackgroundAssets,2200);
+    setTimeout(()=>{
+      applyPlayerCharacter(pending,{silent:true}).finally(()=>{
+        clearTimeout(fallbackBgTimer);
+        setTimeout(startBackgroundAssets,120);
+      });
+    },80);
+  }else{
+    setTimeout(startBackgroundAssets,120);
+  }
+}
 function startGame(resume=false){
   if(G.run)return;
   unlockSwordAudio();
@@ -7754,6 +8069,8 @@ function startGame(resume=false){
   $('startScreen').inert=true;
   wasIndoor=false;savedOutdoorDist=null;
   CAM.distT=VIEWS[0][1];CAM.pitch=VIEWS[0][0];CAM.yaw=P.face+Math.PI;
+  // Let the click event & HUD transition paint cleanly (< 50ms) before the first 3D WebGL render pass
+  _startRenderSkipFrames=2;
   for(let i=0;i<8;i++)spawnMon(i<4);
   updateQuest();drawMini();
   if(!resume){
@@ -7998,6 +8315,10 @@ function frame(frameMs=performance.now()){
     if(commerceUI?.isOpen())commerceUI.update(raw);
     resetFrameDt();return;
   }
+  if(_startRenderSkipFrames>0){
+    _startRenderSkipFrames--;
+    resetFrameDt();return;
+  }
   if(isMapOpen()){
     resetFrameDt();
     worldMapUI.render(P.pos,P.face,bossSys.getBossMarkers(),creatureSys.dragons,storySys.getObjectiveMarker());
@@ -8220,6 +8541,10 @@ function frame(frameMs=performance.now()){
     if(!inSubZone)realisticSky.update?.(worldAnimDt,worldClockT,sky.material.uniforms.sunDir.value,sky.material.uniforms.night.value,weatherState,camera.position);
   }
   animeHeroSkills.renderWorld(composer);
+  if(!_firstGameplayFrameDone){
+    _firstGameplayFrameDone=true;
+    setTimeout(triggerPostStartUpgrades,60);
+  }
 }
 CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
 /* ===== SETTINGS: UI ===== */
@@ -8286,6 +8611,13 @@ const npcCombatBridge={
     if(trainingArena?.isActive?.())trainingArena.damageActiveEnemy(pos,face,range+1.2,full?Math.PI:arc,dmg,{source:'npc'});
   }
 };
+const _rawNpcVRM=createNPCVRMManager({THREE,GLTFLoader:BgQueuedGLTFLoader,importVRM:async()=>{if(!VRM_MOD)VRM_MOD=await import('@pixiv/three-vrm');return VRM_MOD;},calibrate:(m,cat)=>calibrateMToonGenshin(m,cat,GU,{cel:S.charCel,rim:S.rim,outline:S.outline})});
+const _lazyNpcVRM=Object.assign({},_rawNpcVRM,{
+  attach(npc,url,sc,targetH){
+    if(!G.run||!_postStartBgReady||!treeLib.isReady())return;
+    return _rawNpcVRM.attach(npc,url,sc,targetH);
+  }
+});
 npcSys=createNPCSystem({
   THREE,scene,camera,
   P,G,
@@ -8293,7 +8625,7 @@ npcSys=createNPCSystem({
   toon,toonGrad,OUT_FINE,OUT_HAIR,RIMK,RIMCOL,OUTK,
   genshinFaceHook:(mat)=>{const ax=createHeadAxes(THREE);patchGenshinFace(mat,GU,{centerU:0.5,headFwd:ax.headFwd,headRight:ax.headRight});return ax;},
   genshinHeadUpdate:updateHeadAxes,
-  npcVRM:createNPCVRMManager({THREE,GLTFLoader,importVRM:async()=>{if(!VRM_MOD)VRM_MOD=await import('@pixiv/three-vrm');return VRM_MOD;},calibrate:(m,cat)=>calibrateMToonGenshin(m,cat,GU,{cel:S.charCel,rim:S.rim,outline:S.outline})}),
+  npcVRM:_lazyNpcVRM,
   spots:villageSys.spots||VILLAGE_SPOTS,
   mons,creatureSys:npcCombatBridge,damageMon,
   burst,
@@ -8479,8 +8811,17 @@ function getTreeStats(){
   };
 }
 window.__aw=Object.assign(window.__aw||{},{
-  P,G,CAM,scene,camera,renderer,chunks,treeLib,treePool,treeChopper,metroCity,BIOMES,creatureSys,bossSys,bossPortals,realmPortals,forestMonsters,
-   updateTerrain,groundY,heightAt,
+  P,G,CAM,scene,camera,renderer,chunks,treeLib,treePool,treeChopper,metroCity,cyberCity,BIOMES,creatureSys,bossSys,bossPortals,realmPortals,forestMonsters,
+  updateTerrain,groundY,heightAt,
+  tpBoss:(id,opts)=>bossSys?.teleportToBoss?.(id,opts)||null,
+  tpCyber:()=>{
+    if(!cyberCity)return null;
+    cyberCity.ensureLoaded?.({force:true});
+    const s=cyberCity.spawn;
+    if(s)window.__aw.teleport(s.x,s.z);
+    return s;
+  },
+  isGrassUpgraded:()=>_grassUpgraded,
   enterBossArena:(id)=>bossSys?.enterBossArena?.(id),
   exitBossArena:(opts)=>bossSys?.exitBossArena?.(opts),
   triggerBossAttack:(bossId,attackId)=>bossSys?.forceAttack?.(bossId,attackId),
@@ -8754,13 +9095,23 @@ window.__aw=Object.assign(window.__aw||{},{
   handGripSys,
   getHandGripStats:()=>handGripSys?.getStats?.()||null
 });
+window.__aetherBootStage?.('Đang hoàn tất khởi tạo...',90);
 const _initialCharEntry=CHARACTER_ROSTER.find(c=>c.id===S.charId)||CHARACTER_ROSTER[0];
+currentCharEntry=_initialCharEntry;
 updateActiveCharacterUI(_initialCharEntry);
 syncHeroSkillBar(_initialCharEntry);
 refreshAll();applyS();applyTime(S.time);camera.fov=S.fov;camera.updateProjectionMatrix();
-applyPlayerCharacter(_initialCharEntry,{silent:true});
+// Defer heavy VRM/GLB avatar download until after #startBtn; show procedural 3D Kaito immediately on Title Screen
+if(_initialCharEntry&&_initialCharEntry.format!=='proc'&&_initialCharEntry.url&&S.charMode!==1){
+  _deferredInitialAvatar=_initialCharEntry;
+  setHeroMode();
+}else{
+  applyPlayerCharacter(_initialCharEntry,{silent:true});
+}
 frame();
-setTimeout(()=>{const l=$('loading');l.style.opacity='0';setTimeout(()=>{l.style.display='none';},700);},400);
+window.__aetherBooted=true;
+window.__aetherBootStage?.('Sẵn sàng!',100);
+window.__aetherBootDone?.();
 
 </script>
 </body>
