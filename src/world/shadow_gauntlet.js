@@ -986,16 +986,6 @@ export function createShadowGauntlet({
   }
 
   const templatePromises = Object.create(null);
-  let resolveReady;
-  let readyDone = false;
-  const ready = new Promise((res) => { resolveReady = res; });
-
-  function checkReadyResolved() {
-    if (!readyDone && templates.crimson_witch && templates.abyssal_minotaur) {
-      readyDone = true;
-      resolveReady(true);
-    }
-  }
 
   function ensureTemplate(bossId) {
     if (disposed || !GLTFLoader || !BOSS_DEFS[bossId]) return Promise.resolve(false);
@@ -1003,7 +993,6 @@ export function createShadowGauntlet({
     if (templatePromises[bossId]) return templatePromises[bossId];
     const p = loadTemplate(bossId).then((ok) => {
       if (!ok && templatePromises[bossId] === p) delete templatePromises[bossId];
-      if (ok) checkReadyResolved();
       return ok;
     });
     templatePromises[bossId] = p;
@@ -1014,10 +1003,7 @@ export function createShadowGauntlet({
     return Promise.allSettled([
       ensureTemplate('crimson_witch'),
       ensureTemplate('abyssal_minotaur'),
-    ]).then(() => {
-      if (!readyDone) { readyDone = true; resolveReady(true); }
-      return Object.keys(templates);
-    });
+    ]).then(() => Object.keys(templates));
   }
 
   /* ----- 5. ACTIVE RUN & BOSS STATE ----- */
@@ -2202,7 +2188,7 @@ export function createShadowGauntlet({
     root,
     ARENA_POS,
     PORTAL_POS: portalPosFull,
-    ready,
+    get ready() { return ensureLoaded().then(keys => keys.length === 2); },
     ensureLoaded,
     ensureTemplate,
     isActive,

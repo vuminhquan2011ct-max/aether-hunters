@@ -7,12 +7,12 @@ export function createSunCache(T, scene, sun) {
     'glb_world_tree_pool', 'aether_metro']);
   const skipped = [];
   let cached = false, dirty = true;
-  function configure(active) {
+  function configure(active, focused = false) {
     cached = active;
     dirty = true;
     shadow.autoUpdate = !cached;
-    shadow.intensity = cached ? .68 : 1;
-    const r = cached ? 26 : 46;
+    shadow.intensity = cached ? .78 : .90;
+    const r = cached ? 26 : focused ? 28 : 46;
     const camera = shadow.camera;
     camera.left = camera.bottom = -r;
     camera.right = camera.top = r;
@@ -81,7 +81,7 @@ export function createContactShadow(T, scene) {
   scene.add(patch);
   const normal = new T.Vector3(), up = new T.Vector3(0,1,0);
   let lastX = Infinity, lastZ = Infinity, lastY = Infinity;
-  return function update(pos, floor, sun, night, visible) {
+  return function update(pos, floor, sun, night, visible, cast = true) {
     patch.visible = visible;
     if (!visible) return;
     const y = floor(pos.x,pos.z);
@@ -97,7 +97,7 @@ export function createContactShadow(T, scene) {
     }
     patch.position.set(pos.x,y+.018,pos.z);
     uniforms.direction.value.set(-sun.x,-sun.z).multiplyScalar(
-      (1-night*.85)*Math.min(1.45/Math.max(1,sun.y),1.28/Math.max(1,Math.hypot(sun.x,sun.z))));
-    uniforms.strength.value = (1-height/2.5)*(1-night*.36);
+      cast ? (1-night*.85)*Math.min(1.45/Math.max(1,sun.y),1.28/Math.max(1,Math.hypot(sun.x,sun.z))) : 0);
+    uniforms.strength.value = Math.max(0,1-height/(cast?2.5:.65))*(1-night*.36)*(cast?1:.65);
   };
 }

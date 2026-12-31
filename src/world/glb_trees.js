@@ -201,6 +201,10 @@ function patchFoliageShader(mat, uTime, uNight, uWetness, uRain, uWind, alphaBoo
   float leafLuma = dot(sampledDiffuseColor.rgb, vec3(0.32, 0.56, 0.12));
   vec3 blossomBase = vec3(clamp(0.54 + leafLuma * 0.92, 0.38, 1.08));
   sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, blossomBase, pinkness);
+  // Transmitted skylight lifts the darkest leaf clusters, including the
+  // dark pixels left around cut-outs when the atlas is mipmapped.
+  vec3 bounce=mix(vec3(.024,.056,.028),vec3(.21,.12,.175),pinkness);
+  sampledDiffuseColor.rgb+=bounce*(1.-smoothstep(.06,.42,leafLuma))*(1.-.78*uNight);
   diffuseColor *= sampledDiffuseColor;
 #endif
   // Subtle root-base grounding (for single-mesh species like banana_tree) + volumetric crown height shading
@@ -299,6 +303,7 @@ function patchBarkShader(mat, uTime, uNight, uWetness, uRain, uWind) {
           `#include <map_fragment>
   // Root-base ambient occlusion & earthy contact grounding + rain wet-bark darkening
   vec3 glbRootTint = mix(vec3(0.48, 0.45, 0.39), vec3(1.0), smoothstep(0.0, 0.17, vTreeH));
+  diffuseColor.rgb += vec3(.038,.024,.022)*(1.-.76*uNight);
   diffuseColor.rgb *= glbRootTint * (1.0 - uWetness * 0.24);`
         );
       }

@@ -60,8 +60,10 @@ for (const sp of EXPECTED_SPECIES) {
 console.log('PASS manifest & GLB files on disk:', JSON.stringify(diskSizesMB));
 
 // 3. Headless GLTFLoader reading real GLBs from disk (keeps geometry, skeletons, weights & materials; strips image refs)
+const requests = [];
 class HeadlessMonsterLoader extends GLTFLoader {
   async loadAsync(relPath) {
+    requests.push(relPath);
     const clean = String(relPath).replace(/^\.?\//, '');
     const source = new URL(`../${clean}`, import.meta.url);
     const bytes = Buffer.from(await readFile(source));
@@ -154,7 +156,23 @@ const forestMonsters = createForestMonsterSystem({
   onMonsterKill: () => { killCallbacks++; },
 });
 
-await forestMonsters.ready;
+// Simulate entering the woods before the first download finishes. The synchronous
+// ticks keep the file reads pending while we exercise combat and proximity loading.
+assert.equal(requests.length, 0);
+const ready = forestMonsters.ready;
+const startPos = P.pos.clone();
+const pending = forestMonsters.monsters.find(m => m.realm === 'overworld');
+P.pos.copy(pending.pos);
+for (let i = 0; i < 240; i++) forestMonsters.update(1 / 60, i / 60, null, false);
+assert.equal(playerHurtCount, 0);
+assert.equal(forestMonsters.getStats().activeVisible, 0);
+assert.equal(forestMonsters.nearestTarget(P.pos, 20), null);
+assert.equal(forestMonsters.getMinimapMarkers().length, 0);
+assert.equal(forestMonsters.damageInSlash(P.pos, 0, 10, Math.PI, 100, 0, true), 0);
+P.pos.copy(startPos);
+assert.equal(await ready, EXPECTED_SPECIES.length);
+assert.equal(requests.length, EXPECTED_SPECIES.length, 'preload and proximity must share requests');
+console.log('PASS no invisible combat or duplicate downloads while entering the forest');
 
 // 5. Verify all 5 species loaded, 24 Forest Realm + 10 Overworld = 34 total, all 5 species present in BOTH forests
 const stats = forestMonsters.getStats();

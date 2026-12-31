@@ -2697,6 +2697,7 @@ export function createBossSystem(ctx = {}) {
       blessingGranted: false,
       culled: startHidden,
       shadowsOn: true,
+      get modelReady() { return ensureBossModel(this); },
       root: rig.root,
       rig
     };
@@ -2717,7 +2718,6 @@ export function createBossSystem(ctx = {}) {
       return ok;
     });
     b._modelLoadPromise = wrapped;
-    b.modelReady = wrapped;
     return wrapped;
   }
 
@@ -2732,11 +2732,7 @@ export function createBossSystem(ctx = {}) {
       scene.add(fxRoot);
       fxAdded = true;
     }
-    for (const def of BOSS_DEFS) {
-      const boss=createBossInstance(def);
-      boss.modelReady = Promise.resolve(false);
-      bosses.push(boss);
-    }
+    for (const def of BOSS_DEFS) bosses.push(createBossInstance(def));
     injectHud();
     return bosses;
   }
@@ -5114,7 +5110,7 @@ export function createBossSystem(ctx = {}) {
     for (const b of bosses) {
       const isolatedOutside = !!(bossPortals && b.inPrivateArena && activeArenaId !== b.id);
 
-      // Lazy on-demand GLB trigger: only download a boss model after game starts and player nears its portal/arena
+      // A nearby portal or direct arena entry can jump ahead of background preloading.
       if (G.run && !b._modelLoadPromise && ctx.GLTFLoader) {
         if (activeArenaId === b.id) {
           ensureBossModel(b);

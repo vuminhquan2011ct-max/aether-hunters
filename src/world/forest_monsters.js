@@ -688,8 +688,9 @@ export function createForestMonsterSystem(ctx = {}) {
       attackCd: 0.4 + rng() * 0.6,
       attackHitDone: false,
       hurtFlash: 0,
-      alive: true,
-      active: true,
+      // Empty scene groups must not attack, appear on the map or take damage.
+      alive: false,
+      active: false,
       dying: 0,
       respawnT: 0,
 
@@ -807,6 +808,8 @@ export function createForestMonsterSystem(ctx = {}) {
     m.materials = materials;
     indexMonsterBones(m, clone);
     m.modelLoaded = true;
+    m.alive = true;
+    m.active = true;
   }
 
   async function loadSingleGLB(loader, url) {
@@ -819,15 +822,14 @@ export function createForestMonsterSystem(ctx = {}) {
   }
 
   const speciesPromises = Object.create(null);
-  let resolveReady;
-  let readyResolved = false;
-  const ready = new Promise((res) => { resolveReady = res; });
+  const retryAfter = Object.create(null);
   let allLoadPromise = null;
 
   function ensureSpeciesLoaded(key) {
     if (disposed || !GLTFLoader || !FOREST_MONSTER_SPECIES[key]) return Promise.resolve(false);
     if (templates[key]) return Promise.resolve(true);
     if (speciesPromises[key]) return speciesPromises[key];
+    if (Date.now() < retryAfter[key]) return Promise.resolve(false);
     const loader = typeof GLTFLoader === 'function' ? new GLTFLoader() : GLTFLoader;
     if (!loader || (typeof loader.loadAsync !== 'function' && typeof loader.load !== 'function')) {
       return Promise.resolve(false);
@@ -838,28 +840,26 @@ export function createForestMonsterSystem(ctx = {}) {
         const gltf = await loadSingleGLB(loader, def.url);
         if (disposed) return false;
         const tpl = gltf && (gltf.scene || (gltf.scenes && gltf.scenes[0]));
-        if (!tpl) return false;
+        if (!tpl) throw new Error('Missing monster scene');
 
         collectTemplateAssets(tpl, ownedGeos, ownedMats, ownedTextures);
-        templates[key] = tpl;
-        loadedSpeciesCount++;
-
         for (let i = 0; i < monsters.length; i++) {
           if (monsters[i].species === key && !monsters[i].modelLoaded) {
             attachModelToMonster(monsters[i], tpl);
           }
         }
-        if (!readyResolved && loadedSpeciesCount >= SPECIES_KEYS.length) {
-          readyResolved = true;
-          resolveReady(loadedSpeciesCount);
-        }
+        templates[key] = tpl;
+        loadedSpeciesCount++;
         return true;
       } catch (err) {
-        if (speciesPromises[key] === p) delete speciesPromises[key];
+        // Proximity checks run every frame. Allow recovery without flooding the loader.
+        retryAfter[key] = Date.now() + 10000;
         if (typeof console !== 'undefined' && console.warn) {
           console.warn(`[forest_monsters] Failed to load ${def.url}:`, err && err.message ? err.message : err);
         }
         return false;
+      } finally {
+        delete speciesPromises[key];
       }
     })();
     speciesPromises[key] = p;
@@ -883,12 +883,8 @@ export function createForestMonsterSystem(ctx = {}) {
         }
       }
       await Promise.all([worker(), worker()]);
-      if (!readyResolved) {
-        readyResolved = true;
-        resolveReady(loadedSpeciesCount);
-      }
       return loadedSpeciesCount;
-    })();
+    })().finally(() => { allLoadPromise = null; });
     return allLoadPromise;
   }
 
@@ -1387,10 +1383,6 @@ export function createForestMonsterSystem(ctx = {}) {
     const cullDist = activeWorld === 'forest' ? RENDER_CULL_FOREST : RENDER_CULL_OVERWORLD;
     const gameRunning = !G || G.run !== false;
 
-    if (gameRunning && activeWorld === 'forest' && loadedSpeciesCount < SPECIES_KEYS.length) {
-      ensureLoaded();
-    }
-
     // 1. Update each monster's visibility, AI state, movement, and animation
     for (let i = 0; i < monsters.length; i++) {
       const m = monsters[i];
@@ -1435,8 +1427,11 @@ export function createForestMonsterSystem(ctx = {}) {
       const dxP = px - m.pos.x;
       const dzP = pz - m.pos.z;
       const distP = Math.hypot(dxP, dzP);
-      if (gameRunning && !templates[m.species] && distP < cullDist + 45) {
-        ensureSpeciesLoaded(m.species);
+      if (!m.modelLoaded) {
+        if (gameRunning && distP < cullDist + 45 && !speciesPromises[m.species]) {
+          ensureSpeciesLoaded(m.species);
+        }
+        continue;
       }
       const visible = distP < cullDist;
       m.root.visible = visible;
@@ -1858,7 +1853,7 @@ export function createForestMonsterSystem(ctx = {}) {
 
   return {
     monsters,
-    ready,
+    get ready() { return ensureLoaded(); },
     ensureLoaded,
     update,
     damageInSlash,

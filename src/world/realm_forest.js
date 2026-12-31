@@ -37,13 +37,13 @@ export const FOREST_REALM_DEF = {
   atmosphere: {
     fogHex: 0x4b7466,
     skyTintHex: 0x6ba698,
-    ambientHex: 0xd4f4dc,
+    ambientHex: 0xd6edff,
     fogBlend: 0.56,
     fogNear: 72,
     fogFar: 510,
     sunColor: 0xfff0c8,
     sunIntensity: 1.55,
-    hemiIntensity: 0.98,
+    hemiIntensity: 1.18,
   },
 };
 
@@ -249,12 +249,15 @@ function makeFallbackDataTexture(THREE, hexA, hexB, repeatX = 1, repeatY = 1, al
   return tex;
 }
 
+const FLOOR_TILE = 5;
 function makeForestFloorTexture(THREE) {
   const c2d = makeCanvas2D(512, 512);
-  if (!c2d) return makeFallbackDataTexture(THREE, 0x3b6e3a, 0x2c4a2b, 20, 20);
+  if (!c2d) return makeFallbackDataTexture(THREE, 0xeee9d9, 0xdddace);
   const { canvas, g } = c2d;
 
-  g.fillStyle = '#3c6b3a';
+  // Vertex colours supply the grass, trail and cliff hues in linear space.
+  // Keep the extra sRGB layer neutral so earth and stone stay legible.
+  g.fillStyle = '#deddd2';
   g.fillRect(0, 0, 512, 512);
 
   const rng = mulberry32(48219);
@@ -263,22 +266,16 @@ function makeForestFloorTexture(THREE) {
     const x = rng() * 512;
     const y = rng() * 512;
     const r = 14 + rng() * 44;
-    const rg = g.createRadialGradient(x, y, 2, x, y, r);
-    const kind = i % 3;
-    if (kind === 0) {
-      rg.addColorStop(0, 'rgba(92, 146, 66, 0.34)');
-      rg.addColorStop(1, 'rgba(92, 146, 66, 0.0)');
-    } else if (kind === 1) {
-      rg.addColorStop(0, 'rgba(34, 68, 42, 0.36)');
-      rg.addColorStop(1, 'rgba(34, 68, 42, 0.0)');
-    } else {
-      rg.addColorStop(0, 'rgba(96, 78, 52, 0.24)');
-      rg.addColorStop(1, 'rgba(96, 78, 52, 0.0)');
+    const tone = ['245,248,198','96,115,101','146,109,72'][i % 3];
+    // Wrap colour patches at the tile edges, including the four corners.
+    for (let u=x-512; u<512+r; u+=512) for (let v=y-512; v<512+r; v+=512) {
+      if (u < -r || v < -r) continue;
+      const rg = g.createRadialGradient(u, v, 2, u, v, r);
+      rg.addColorStop(0, 'rgba('+tone+',0.21)');
+      rg.addColorStop(1, 'rgba('+tone+',0)');
+      g.fillStyle = rg;
+      g.fillRect(u-r, v-r, r*2, r*2);
     }
-    g.fillStyle = rg;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
   }
 
   // Fine woodland moss tufts, pine needles & fallen golden leaves
@@ -288,7 +285,7 @@ function makeForestFloorTexture(THREE) {
     const len = 3 + rng() * 7;
     const ang = rng() * Math.PI * 2;
     const pick = rng();
-    if (pick < 0.55) g.strokeStyle = 'rgba(116, 174, 82, 0.32)';
+    if (pick < 0.55) g.strokeStyle = 'rgba(239, 246, 188, 0.56)';
     else if (pick < 0.85) g.strokeStyle = 'rgba(38, 62, 34, 0.35)';
     else g.strokeStyle = 'rgba(196, 168, 88, 0.28)';
     g.lineWidth = 1.2;
@@ -303,9 +300,14 @@ function makeForestFloorTexture(THREE) {
     const x = rng() * 512;
     const y = rng() * 512;
     const r = 1.2 + rng() * 3.4;
-    g.fillStyle = rng() > 0.45 ? 'rgba(118, 126, 122, 0.25)' : 'rgba(66, 72, 68, 0.28)';
+    const a = rng()*Math.PI;
+    g.fillStyle = 'rgba(60, 49, 36, .34)';
     g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
+    g.ellipse(x+1, y+1.4, r, r*.67, a, 0, Math.PI*2);
+    g.fill();
+    g.fillStyle = rng() > .5 ? '#f6f0df' : '#aaa99e';
+    g.beginPath();
+    g.ellipse(x, y, r, r*.67, a, 0, Math.PI*2);
     g.fill();
   }
 
@@ -313,7 +315,7 @@ function makeForestFloorTexture(THREE) {
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(20, 20);
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
@@ -2007,9 +2009,10 @@ export function createForestRealm(ctx = {}) {
       // Sunlit moss highland & alpine plateau variation
       const elevT = smoothstep(2.0, 26.0, h);
       const alpineT = smoothstep(28.0, 64.0, h);
-      cr = lerp(0.32, 0.44, elevT);
-      cg = lerp(0.58, 0.62, elevT);
-      cb = lerp(0.28, 0.34, elevT);
+      const patch = .5 + .5 * Math.sin(lx*.46 + Math.sin(lz*.39)) * Math.cos(lz*.52-lx*.21);
+      cr = lerp(.105 + .075*patch, .32, elevT);
+      cg = lerp(.32 + .095*patch, .52, elevT);
+      cb = lerp(.145 - .045*patch, .24, elevT);
 
       // High pine plateau sunlit sage-granite tint
       cr = lerp(cr, 0.52, alpineT * 0.42);
@@ -2027,10 +2030,11 @@ export function createForestRealm(ctx = {}) {
         const trailCenter = lz > 14
           ? Math.sin((lz - 36) * 0.11) * 1.6 * smoothstep(50, 38, lz) * smoothstep(14, 24, lz)
           : 1.0 * smoothstep(-28, -14, lz);
-        const trailT = (1.0 - smoothstep(2.4, 5.8, Math.abs(lx - trailCenter))) * 0.72;
-        cr = lerp(cr, 0.56, trailT);
-        cg = lerp(cg, 0.48, trailT);
-        cb = lerp(cb, 0.34, trailT);
+        const trailT = (1.0 - smoothstep(1.15, 3.6+patch, Math.abs(lx - trailCenter))) *
+          smoothstep(-28, -21, lz) * smoothstep(56, 48, lz);
+        cr = lerp(cr, .43+.12*patch, trailT);
+        cg = lerp(cg, .31+.08*patch, trailT);
+        cb = lerp(cb, .19+.045*patch, trailT);
       }
 
       // Soft distant basin-rim atmospheric depth shading
@@ -2067,8 +2071,11 @@ export function createForestRealm(ctx = {}) {
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
   trackGeo(terrainGeo);
 
+  forestFloorTex.repeat.setScalar(terrainSize/FLOOR_TILE);
   const terrainMat = makeStdMat({
     map: forestFloorTex,
+    bumpMap: forestFloorTex,
+    bumpScale: .022,
     vertexColors: true,
     roughness: 0.90,
     metalness: 0.02,
@@ -2077,7 +2084,7 @@ export function createForestRealm(ctx = {}) {
   terrainMesh.receiveShadow = true;
   realmGroup.add(terrainMesh);
 
-  // 2b. Outer Wilderness Terrain Mesh: 144x144 over 1,520m x 1,520m (tucked -0.12m under r < 170m, UV repeat ~4.2x!)
+  // Continue the inner valley's UV scale across the outer terrain.
   const outerTerrainSize = 1520;
   const outerTerrainSegs = 144;
   const outerTerrainGeo = new THREE.PlaneGeometry(outerTerrainSize, outerTerrainSize, outerTerrainSegs, outerTerrainSegs);
@@ -2089,9 +2096,10 @@ export function createForestRealm(ctx = {}) {
     const lz = otPos.getZ(i);
     const r = Math.hypot(lx, lz);
     const edgeDist = Math.max(Math.abs(lx), Math.abs(lz));
-    // Tucked -0.12m cleanly underneath inner terrain square & r < 170m so zero z-fighting and zero cracks
+    // Keep the coarse triangles beneath the path even where they bridge
+    // a hollow. Preserve the original overlap at the edge of the fine mesh.
     const tuckMask = Math.max(1.0 - smoothstep(164, 174, edgeDist), 1.0 - smoothstep(162, 172, r));
-    otPos.setY(i, localTerrainH(lx, lz) - 0.12 * tuckMask);
+    otPos.setY(i, localTerrainH(lx, lz) - 0.12 * tuckMask - 4 * (1-smoothstep(135,164,edgeDist)));
   }
   outerTerrainGeo.computeVertexNormals();
   const otNor = outerTerrainGeo.attributes.normal;
@@ -2107,7 +2115,7 @@ export function createForestRealm(ctx = {}) {
   const outerForestFloorTex = trackTex(forestFloorTex.clone());
   outerForestFloorTex.wrapS = THREE.RepeatWrapping;
   outerForestFloorTex.wrapT = THREE.RepeatWrapping;
-  outerForestFloorTex.repeat.set(84, 84); // 4.2x of inner 20x20 so mossy woodland floor stays razor-sharp!
+  outerForestFloorTex.repeat.setScalar(outerTerrainSize/FLOOR_TILE);
   outerForestFloorTex.needsUpdate = true;
 
   const outerTerrainMat = makeStdMat({
@@ -2665,6 +2673,13 @@ export function createForestRealm(ctx = {}) {
       const slope = Math.cos(u * Math.PI) * (archRise * Math.PI / (zMax - zMin));
 
       const slab = new THREE.BoxGeometry(halfW * 2.0, 0.56, stepLen * 1.22);
+      // Give the deck continuous stone grain instead of compressing three
+      // complete cliff textures into the depth of every narrow tread.
+      const uv = slab.attributes.uv;
+      for(let v=0;v<uv.count;v++){
+        const top = Math.abs(slab.attributes.normal.getY(v)) > .5;
+        uv.setXY(v,uv.getX(v)*halfW*.23,top ? (uv.getY(v)-i)*stepLen*.13 : uv.getY(v)*.135);
+      }
       pushTransformedPart(THREE, bridgeStoneParts, slab, {
         x: bx,
         y: by - 0.28,
@@ -2784,12 +2799,17 @@ export function createForestRealm(ctx = {}) {
   for (let i = 0; i < bridgeStoneParts.length; i++) bridgeStoneParts[i].dispose();
   for (let i = 0; i < bridgeMossParts.length; i++) bridgeMossParts[i].dispose();
 
-  const bridgeStoneMesh = new THREE.Mesh(bridgeStoneGeo, graniteMat);
+  const bridgeStoneMat = makeStdMat({
+    map:graniteTex, bumpMap:graniteTex, bumpScale:.032,
+    color:0xc9d3d9, roughness:.86,
+  });
+  const bridgeStoneMesh = new THREE.Mesh(bridgeStoneGeo, bridgeStoneMat);
   bridgeStoneMesh.castShadow = true;
   bridgeStoneMesh.receiveShadow = true;
   realmGroup.add(bridgeStoneMesh);
 
   const bridgeMossMesh = new THREE.Mesh(bridgeMossGeo, richMossMat);
+  bridgeMossMesh.receiveShadow = true;
   realmGroup.add(bridgeMossMesh);
 
   // 8. Woodland Stone Shrine (+28, -42) + Ancient 3-Tier Mountain-Top Pagoda Sanctuary (+210, -160)!
@@ -3194,22 +3214,39 @@ export function createForestRealm(ctx = {}) {
   const lanternCount = lanternCoords.length + stairLanterns.length; // 44 lanterns!
 
   const lStoneParts = [];
-  const lPed = new THREE.CylinderGeometry(0.32, 0.48, 1.85, 6);
-  pushTransformedPart(THREE, lStoneParts, lPed, { y: 0.92 });
-  lPed.dispose();
-  const lPlate = new THREE.BoxGeometry(0.92, 0.18, 0.92);
-  pushTransformedPart(THREE, lStoneParts, lPlate, { y: 1.92 });
-  lPlate.dispose();
-  const lRoof = new THREE.ConeGeometry(0.84, 0.58, 6);
-  pushTransformedPart(THREE, lStoneParts, lRoof, { y: 2.86 });
-  lRoof.dispose();
+  // Carved foot, tapered stem, octagonal light chamber and flared eaves.
+  // Merge the whole frame once for all the trail and stairway lamps.
+  function ring(top, bottom, y, height, sides=8) {
+    const g = new THREE.CylinderGeometry(top, bottom, height, sides);
+    pushTransformedPart(THREE, lStoneParts, g, {y});
+    g.dispose();
+  }
+  ring(.5,.62,.205,.41);
+  ring(.36,.47,.47,.125);
+  ring(.215,.3,1.07,1.1);
+  ring(.32,.25,1.64,.16);
+  ring(.55,.32,1.8,.23);
+  ring(.55,.57,1.96,.105);
+  const frame = new THREE.BoxGeometry(.068,.655,.068);
+  for (let i=0; i<8; i++) {
+    const a=i*Math.PI/4;
+    pushTransformedPart(THREE,lStoneParts,frame,{x:.386*Math.cos(a),y:2.33,z:.386*Math.sin(a),ry:-a});
+  }
+  frame.dispose();
+  ring(.52,.45,2.67,.10);
+  ring(.75,.8,2.755,.085);
+  ring(.39,.76,2.88,.18);
+  ring(.14,.39,3.10,.27);
+  ring(.18,.18,3.25,.08);
+  ring(.035,.13,3.405,.24);
   const lStoneGeo = trackGeo(mergeBufferGeometries(THREE, lStoneParts));
   for (let i = 0; i < lStoneParts.length; i++) lStoneParts[i].dispose();
 
-  const lCoreGeo = trackGeo(new THREE.OctahedronGeometry(0.32, 0));
+  const lCoreGeo = trackGeo(new THREE.CylinderGeometry(.326,.326,.62,8));
   const lanternStoneIM = new THREE.InstancedMesh(lStoneGeo, graniteMat, lanternCount);
   const lanternGlowIM = new THREE.InstancedMesh(lCoreGeo, warmLanternGlowMat, lanternCount);
   lanternStoneIM.castShadow = true;
+  lanternStoneIM.receiveShadow = true;
 
   for (let i = 0; i < lanternCoords.length; i++) {
     const [lx, lz] = lanternCoords[i];
@@ -3517,8 +3554,11 @@ export function createForestRealm(ctx = {}) {
     const safeDt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0.016;
     const safeT = Number.isFinite(t) ? t : 0;
 
-    if (isActiveRealm || (playerPos && Math.hypot(playerPos.x - owX, playerPos.z - owZ) < 48)) {
+    const portalDistance = playerPos ? Math.hypot(playerPos.x - owX, playerPos.z - owZ) : Infinity;
+    if (isActiveRealm || portalDistance < 48) {
       vegetation.preload();
+    } else if (portalDistance < 125) {
+      vegetation.preloadCanopy();
     }
     if (isActiveRealm) {
       skyDomeMat.uniforms.uTime.value = safeT;

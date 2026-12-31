@@ -27,7 +27,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-
+ 
 def read_range(path, offset, length):
     with open(path, "rb") as f:
         f.seek(offset)

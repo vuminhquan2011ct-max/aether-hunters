@@ -121,7 +121,9 @@ Chọn **Tiếp tục hành trình** trên cùng trình duyệt, hồ sơ và đ
 
 ## Cài đặt (nút ⚙ hoặc Esc / Tab)
 
-- Đồ họa: mức chất lượng có sẵn (Thấp đến Cực cao), độ phân giải, khử răng cưa MSAA, chất lượng bóng, tầm nhìn thế giới, mật độ cỏ và hoa.
+- **Cực cao** là mức mặc định. Game dựng cảnh ở tối đa 150% theo mỗi chiều, với giới hạn tổng số điểm ảnh bằng khung 4K và giới hạn kích thước của GPU. Mức này bật làm mịn theo viền, bóng tiếp xúc (SSAO), tầm nhìn 320 m và mật độ cỏ, hoa 100%.
+- Khi **Tự giảm độ phân giải khi tụt FPS** đang bật ở mức Cực cao, game giảm phần lấy mẫu vượt độ phân giải màn hình trước. Khi tải nặng, bóng động tập trung quanh nhân vật ở 2048 thay vì 4096. Tắt tùy chọn này để giữ chất lượng tối đa khi chụp ảnh.
+- Nhấn **F3** để xem FPS và độ phân giải dựng cảnh thực tế. Nếu máy chạy chậm, chọn **Đẹp & mượt (Tự động)** trong mục **Đồ họa**. Có thể chỉnh riêng MSAA, bóng và độ sắc nét.
 - Phong cách anime: số bậc đổ bóng toon, độ dày viền, ánh sáng viền, bloom, độ rực màu, tương phản, vignette.
 - Môi trường: giờ trong ngày (bình minh, hoàng hôn, đêm có sao) và chế độ ngày đêm tự chạy.
 - Camera: FOV, độ nhạy chuột, đảo trục dọc, độ bám, lệch vai, hiệu ứng tốc độ, rung màn hình.

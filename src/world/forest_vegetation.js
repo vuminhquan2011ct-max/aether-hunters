@@ -61,6 +61,7 @@ export function createForestVegetation({
     ? new URL('./models/', document.baseURI)
     : new URL('../../models/', import.meta.url);
   let started = false, disposed = false, dirty = true;
+  let atlasRequested = false, canopyMaterial = null;
   let lastX = Infinity, lastZ = Infinity;
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   const up = new THREE.Vector3(0, 1, 0), slope = new THREE.Vector3();
@@ -127,7 +128,7 @@ export function createForestVegetation({
         .scale(scale.set(width, height, width)).setPosition(x, base, z);
       const tint = new THREE.Color().setHSL(0.18 + random() * 0.15, 0.16 + random() * 0.25, 0.68 + random() * 0.29);
       if (meadowHills) tint.multiplyScalar(1.48);
-      const tree = { x, z, base, height, r: width * thickness, transform, tint };
+      const tree = { kind, x, z, base, height, r: width * thickness, transform, tint };
       species[kind].trees.push(tree);
       if (cliff) return;
       const key = Math.floor(x / 12) * 256 + Math.floor(z / 12);
@@ -174,6 +175,8 @@ export function createForestVegetation({
       const cell = trunks.get(a*256+b);
       if (!cell) continue;
       for (const t of cell) {
+        const group = species[t.kind];
+        if (!group.far && !group.detail.length) continue;
         if (pos.y > realmGroup.position.y + t.base + t.height * 0.72) continue;
         const dx = pos.x - realmGroup.position.x - t.x, dz = pos.z - realmGroup.position.z - t.z;
         const d = Math.hypot(dx, dz), limit = rad + t.r;
@@ -226,11 +229,23 @@ export function createForestVegetation({
     if (disposed) release();
   }
 
-  function preload() {
-    if (started || disposed || !GLTFLoader) return;
-    started = true;
-    const loader = new GLTFLoader();
-    const failed = err => console.warn('[Forest] Cannot load vegetation:', err);
+  const failed = err => console.warn('[Forest] Cannot load vegetation:', err);
+
+  function buildCanopy() {
+    if (!started || !canopyMaterial) return;
+    for (const i of kinds) {
+      const group = species[i];
+      const geo = distantCrown(THREE, i);
+      owned.add(geo);
+      group.far = batch(SPECIES[i][0] + '_distant', geo, canopyMaterial, group.trees.length, false, false);
+    }
+  }
+
+  // Fetch the small tree atlas first. It can stand in for every species until
+  // the detailed models arrive, without planting the entire forest at startup.
+  function preloadCanopy() {
+    if (atlasRequested || disposed || !GLTFLoader) return;
+    atlasRequested = true;
     const atlas = new THREE.TextureLoader().load(new URL('trees/forest_lod.png', modelRoot).href, map => {
       if (disposed) return;
       // Lit Lambert material responds naturally to sun + hemisphere lighting across day, dusk & night
@@ -270,22 +285,26 @@ export function createForestVegetation({
       };
       mat.customProgramCacheKey = () => meadowHills ? 'forest-distant-lambert-meadow-v1' : 'forest-distant-lambert-v1';
       owned.add(mat);
-      for (const i of kinds) {
-        const group = species[i];
-        const geo = distantCrown(THREE, i);
-        owned.add(geo);
-        group.far = batch(SPECIES[i][0] + '_distant', geo, mat, group.trees.length, false, false);
-      }
+      canopyMaterial = mat;
+      buildCanopy();
     }, undefined, failed);
     atlas.colorSpace = THREE.SRGBColorSpace;
     owned.add(atlas);
+  }
+
+  function preload() {
+    if (started || disposed || !GLTFLoader) return;
+    started = true;
+    const loader = new GLTFLoader();
+    plantTrees();
+    buildCanopy();
+    preloadCanopy();
     for (const i of kinds) loadPack(loader, 'trees/' + SPECIES[i][0] + '.glb', i).catch(failed);
     loadPack(loader, 'grass/forest.glb').catch(failed);
     // Borrow the overworld grass assets without taking ownership of them.
     for (const { name, geometry, material } of grassModels || []) {
       cover.set(name, batch(name, geometry, material, 8500));
     }
-    plantTrees();
   }
 
   // Cache seeded patches, not a million individual tufts across the entire map.
@@ -389,5 +408,5 @@ export function createForestVegetation({
       groundCover: Object.fromEntries([...cover].map(([name, mesh]) => [name, mesh.count])),
     };
   }
-  return { preload, update, setNight, collide, dispose, getStats };
+  return { preloadCanopy, preload, update, setNight, collide, dispose, getStats };
 }

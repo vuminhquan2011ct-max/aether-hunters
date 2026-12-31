@@ -1125,21 +1125,26 @@ float _tPuddleRing = 0.0;
     vec2 _pCell = floor(_wp * 9.2);
     vec2 _pFrac = fract(_wp * 9.2);
     vec2 _pOff = _tHash22(_pCell);
-    float _pDist = length(_pFrac - (0.22 + 0.56 * _pOff));
-    float _pebble = (1.0 - smoothstep(0.08, 0.22 + _pOff.x * 0.07, _pDist)) * step(0.56, _pOff.y) * _near;
-    float _pebbleAO = (smoothstep(0.15, 0.24, _pDist) * (1.0 - smoothstep(0.24, 0.36, _pDist))) * step(0.56, _pOff.y) * _near;
+    vec2 _shape = _tHash22(_pCell + vec2(21.6, -53.1));
+    vec2 _pDelta = _pFrac - (0.26 + 0.48 * _pOff);
+    vec2 _cut = vec2(_pDelta.x + (_shape.x-.5)*_pDelta.y, _pDelta.y*(1.+_shape.y));
+    float _pDist = length(_cut) + (_microGrit-.5)*.08;
+    float _radius = .075+.115*_shape.x;
+    float _scatter = step(.58+.23*_earthSwirl,_tHash12(_pCell+4.5))*_near;
+    float _pebble = (1.0-smoothstep(_radius*.55,_radius+.035,_pDist))*_scatter;
+    float _pebbleAO = (1.0-smoothstep(_radius,_radius+.09,length(_cut-vec2(.026,.043))))*_scatter;
 
     // Warm packed ochre earth with footpath compaction sheen & wheel/boot wear
     vec3 _dirtCol = _vc * mix(0.82, 1.13, _earthSwirl * 0.52 + _siltGrain * 0.30 + _microGrit * 0.18);
     _dirtCol *= mix(vec3(0.94, 0.89, 0.82), vec3(1.06, 1.01, 0.94), _earthSwirl);
     // Light quartz & dark river-slate fine gravel pebbles
     vec3 _pebTone = _pOff.x > 0.52 ? vec3(0.68, 0.63, 0.54) : vec3(0.32, 0.28, 0.24);
-    _dirtCol = mix(_dirtCol, _pebTone, _pebble * 0.55);
-    _dirtCol *= (1.0 - _pebbleAO * 0.22);
+    _dirtCol *= 1.0 - _pebbleAO * 0.20;
+    _dirtCol = mix(_dirtCol, _pebTone, _pebble * 0.49);
 
     _col = mix(_col, _dirtCol, _dirtW);
     _bGrad += vec2(_siltGrain - 0.5, _microGrit - 0.5) * (0.48 * _dirtW * _near);
-    _bGrad += (_pFrac - (0.22 + 0.56 * _pOff)) * (_pebble * 0.85 * _dirtW);
+    _bGrad += _pDelta * (_pebble * 0.85 * _dirtW);
   }
 
   // ---- D. Surface 3: Sandy Shoreline & Glossy Wet-Sand Band (WATER_Y to WATER_Y + 0.85m) ----

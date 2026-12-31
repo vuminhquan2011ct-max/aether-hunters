@@ -40,6 +40,21 @@ assert.equal(quality.outputRatio(hd,1280,720,1),1);
 hd.dyn = false;
 assert.equal(quality.outputRatio(hd,1280,720,1),1);
 
+const ultra = {preset:4, res:1.5, aa:4, dyn:true};
+quality.reset();
+assert.equal(quality.pixelRatio(ultra,1280,720,1),1.5);
+assert.equal(quality.pixelRatio(ultra,1920,1080,2),2);
+assert.equal(quality.pixelRatio(ultra,3840,2160,1),1);
+for(let i=0;i<32;i++)quality.sample(1/10,true,true);
+assert.ok(quality.underLoad());
+assert.equal(quality.pixelRatio(ultra,1280,720,1),1);
+assert.equal(quality.outputRatio(ultra,1280,720,1.5),1.5);
+assert.equal(quality.pixelRatio({...ultra,dyn:false},1280,720,1),1.5);
+assert.equal(quality.pixelRatio({...ultra,dyn:false},3840,2160,2),1);
+assert.equal(createResolutionController(4096).pixelRatio(ultra,8192,512,2),.5);
+for(let i=0;i<60*12;i++)quality.sample(1/60,true,true);
+assert.ok(!quality.underLoad() && quality.pixelRatio(ultra,1280,720,1)>1);
+
 const scene = new THREE.Scene();
 const hero = new THREE.PointLight(0xffffff, 1);
 const lamp = new THREE.PointLight(0xff8800, 2, 7, 1.5);

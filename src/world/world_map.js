@@ -766,6 +766,7 @@ const _tcAcc = new THREE.Color();
 // Painted Genshin Mondstadt / Narukami footpaths radiating organically from Sakura Village
 const MEADOW_FOOTPATHS = [
   // North Shrine Avenue -> Watchtower -> Shadow Forest Outpost
+  [0, 2, 0, -15, 1.55],
   [0, -15, -0.6, -38, 3.0],
   [-0.6, -38, -2.5, -96, 2.7],
   [-2.5, -96, 0.0, -152, 2.5],
@@ -799,7 +800,7 @@ export function sampleMeadowPathWeight(x, z) {
   if (r2 < 18 * 18) {
     const plazaD = Math.hypot(x, z + 3.0);
     const ring = 1 - smoothstep(4.5, 13.5, plazaD);
-    best = Math.max(best, ring * 0.52);
+    best = Math.max(best, ring * 0.19);
   }
 
   for (let i = 0; i < MEADOW_FOOTPATHS.length; i++) {
@@ -864,8 +865,8 @@ function sampleSakuraColor(x, z, h, ny, target) {
   if (h > WATER_Y + 0.55 && ny > 0.76) {
     const pathW = sampleMeadowPathWeight(x, z);
     if (pathW > 0.01) {
-      _tcTmp.setHex(0xcbb488);
-      _tc3.setHex(0xdcc9a0);
+      _tcTmp.setHex(0xc69f79);
+      _tc3.setHex(0xe1c395);
       _tcTmp.lerp(_tc3, clamp(0.35 + microN * 0.55 + pathW * 0.25, 0, 1));
       target.lerp(_tcTmp, clamp(pathW * 0.86, 0, 0.88));
     }
