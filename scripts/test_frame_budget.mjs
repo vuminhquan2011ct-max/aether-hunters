@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../src/vendor/three/build/three.module.min.js';
-import { createLightBudget, createResolutionController } from '../src/render/frame_budget.js';
+import { createLightBudget, createResolutionController, createDragonCulling } from '../src/render/frame_budget.js';
+import { createGrassCulling } from '../src/render/grass_culling.js';
+import { createSunCache, createContactShadow } from '../src/render/sun_shadows.js';
 import { avatarBatches } from '../src/render/avatar_batches.js';
 
 const quality = createResolutionController();
@@ -25,6 +27,18 @@ assert.equal(ratio(), 1);
 settings.dyn = true;
 quality.reset();
 assert.equal(quality.pixelRatio(settings, 3840, 2160, 2), 0.5);
+const hd = {preset:1, res:1, dyn:true, aa:4};
+for (let i=0;i<40;i++) quality.sample(1/40, true);
+assert.equal(quality.pixelRatio(hd,1280,720,1),.9);
+assert.equal(quality.outputRatio(hd,1280,720,1),1);
+assert.equal(quality.outputRatio(hd,3840,2160,2),.5);
+for (let i=0;i<80;i++) quality.sample(1/22,true);
+assert.equal(quality.pixelRatio(hd,1280,720,1),.6);
+for (let i=0;i<44*13;i++) quality.sample(1/44,true);
+assert.equal(quality.pixelRatio(hd,1280,720,1),.75);
+assert.equal(quality.outputRatio(hd,1280,720,1),1);
+hd.dyn = false;
+assert.equal(quality.outputRatio(hd,1280,720,1),1);
 
 const scene = new THREE.Scene();
 const hero = new THREE.PointLight(0xffffff, 1);
@@ -53,6 +67,83 @@ budget(hero.position, () => {
 });
 assert.throws(() => budget(hero.position, () => { throw Error('interrupted'); }));
 assert.ok(lamp.visible && !skill.visible);
+
+const camera = new THREE.PerspectiveCamera(55, 1.5, .1, 500);
+const cull = createDragonCulling(THREE);
+const dragon = {root: new THREE.Group()};
+dragon.root.position.z = -260;
+cull([dragon],camera,155,()=>assert.ok(!dragon.root.visible));
+assert.ok(dragon.root.visible);
+dragon.root.position.z = -120;
+cull([dragon],camera,155,()=>assert.ok(dragon.root.visible));
+dragon.root.position.z = 90;
+cull([dragon],camera,155,()=>assert.ok(!dragon.root.visible));
+dragon.engaged = true;
+cull([dragon],camera,155,()=>assert.ok(dragon.root.visible));
+
+const grass = createGrassCulling(THREE);
+const chunk = new THREE.Group();
+const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial(),3);
+const tuft = {im,grass:true,n:3};
+const stem = new THREE.InstancedMesh(im.geometry,im.material,3);
+const head = new THREE.InstancedMesh(im.geometry,im.material,3);
+head.instanceMatrix=stem.instanceMatrix;
+chunk.userData = {dec:[tuft,{im:stem,n:3},{im:head,n:3}],lodNear:true};
+for(const [i,z] of [20,-80,-19].entries()){
+  im.setMatrixAt(i,new THREE.Matrix4().makeTranslation(0,0,z));
+  im.setColorAt(i,new THREE.Color(i/2,0,0));
+  stem.setMatrixAt(i,new THREE.Matrix4().makeTranslation(0,0,z));
+  head.setColorAt(i,new THREE.Color(i/2,0,0));
+}
+grass([chunk],camera,1);
+assert.equal(im.count,1);
+assert.equal(im.instanceMatrix.array[14],-19);
+assert.equal(im.instanceColor.array[0],1);
+camera.rotation.y = Math.PI;
+camera.updateMatrixWorld();
+grass([chunk],camera,1);
+assert.equal(im.count,1);
+assert.equal(im.instanceMatrix.array[14],20);
+assert.equal(im.instanceColor.array[0],0);
+assert.equal(stem.count,1);
+assert.equal(head.count,1);
+assert.equal(head.instanceColor.array[0],0);
+tuft.filtered=false;
+grass([chunk],camera,0);
+assert.equal(im.count,0);
+assert.ok(!im.visible);
+
+const sun = new THREE.DirectionalLight();
+sun.castShadow = true;
+const actor = new THREE.Mesh(), building = new THREE.Mesh();
+actor.castShadow = building.castShadow = true;
+building.name = 'sakuraAnimeVillage';
+scene.add(sun,actor,building);
+const shadow = createSunCache(THREE,scene,sun);
+const pos = new THREE.Vector3(), off = new THREE.Vector3(30,60,40);
+shadow.configure(true);
+function refresh() {
+  assert.ok(!actor.castShadow && building.castShadow && sun.shadow.needsUpdate);
+  sun.shadow.map = {};
+  sun.shadow.needsUpdate = false;
+}
+shadow.render(pos,off,refresh);
+assert.ok(actor.castShadow);
+shadow.render(pos,off,()=>assert.ok(!sun.shadow.needsUpdate && actor.castShadow));
+pos.x = 12;
+shadow.render(pos,off,refresh);
+shadow.invalidate();
+assert.throws(()=>shadow.render(pos,off,()=>{ throw Error('cancel'); }));
+assert.ok(actor.castShadow);
+shadow.configure(false);
+assert.ok(sun.shadow.autoUpdate && sun.shadow.camera.right===46);
+const footprint = createContactShadow(THREE,scene);
+const patch = scene.getObjectByName('HeroContactShadow');
+footprint(pos,()=>0,off,0,true);
+assert.ok(patch.visible);
+footprint(pos,()=>-5,off,0,true);
+assert.ok(!patch.visible);
+console.log('PASS: adaptive output, grass and dragon culling, shadow refresh and restoration');
 group.visible = false;
 budget(hero.position, () => assert.equal(lights().intensity, 0));
 

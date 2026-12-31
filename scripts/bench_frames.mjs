@@ -19,7 +19,8 @@ try {
   const t0 = Date.now();
   await page.evaluate(() => document.querySelector('#startBtn').click());
   await page.keyboard.press('Tab');
-  await page.waitForFunction(() => window.__aw.renderer.info.render.calls > 100, null, {timeout:60000});
+  await page.waitForFunction(() => document.querySelector('#worldWarmup')?.hidden !== false &&
+    window.__aw.getRealismStats().sceneCalls > 0, null, {timeout:60000});
   console.log('First world frame (ms)', Date.now()-t0);
   await page.waitForFunction(() => window.__aw.treePool && window.__aw.isGrassUpgraded(), null, {timeout:90000});
   await page.waitForTimeout(5000);
@@ -44,7 +45,8 @@ try {
           p95ms:+percentile(times, 0.95).toFixed(1),
           longestMs:+times.at(-1).toFixed(1),
           calls:percentile(calls, 0.5), triangles:percentile(triangles, 0.5),
-          width:renderer.domElement.width, distance:+P.pos.distanceTo(startPos).toFixed(2),
+          sceneWidth:window.__aw.getRealismStats().sceneWidth, outputWidth:renderer.domElement.width,
+          distance:+P.pos.distanceTo(startPos).toFixed(2),
         });
       }
       requestAnimationFrame(tick);

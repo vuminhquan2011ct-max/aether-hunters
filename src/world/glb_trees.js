@@ -1067,8 +1067,8 @@ export function createGLBTreeLibrary(ctx = {}) {
       const shadowRange = economy ? Math.min(nearDist, 22) : nearDist;
       const visibleRange = economy ? Math.min(farDist, 145) : farDist;
       const proxyRange = economy ? Math.min(farProxyDist, 68) : farProxyDist;
-      const realisticRange = economy ? Math.min(realisticLodDist, 38) : realisticLodDist;
-      const ancientRange = economy ? Math.min(ancientLodDist, 50) : ancientLodDist;
+      const realisticRange = economy ? Math.min(realisticLodDist, 28) : realisticLodDist;
+      const ancientRange = economy ? Math.min(ancientLodDist, 38) : ancientLodDist;
       const bananaRange = economy ? Math.min(bananaLodDist, 35) : bananaLodDist;
       if (camera) {
         camera.updateMatrixWorld();

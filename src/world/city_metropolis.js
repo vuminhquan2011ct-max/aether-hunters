@@ -3335,9 +3335,9 @@ export function buildMetropolis(ctx) {
   const toon = ctx.toon || ((c, o) => new T.MeshToonMaterial(Object.assign({ color: c }, o || {})));
   const quality = ctx.quality == null ? 3 : ctx.quality;
   const env = {
-    day: quality >= 1 ? makeSkyEnv(T, ctx.renderer, 'day') : null,
-    dusk: quality >= 1 ? makeSkyEnv(T, ctx.renderer, 'dusk') : null,
-    night: quality >= 1 ? makeSkyEnv(T, ctx.renderer, 'night') : null,
+    day: quality > 1 ? makeSkyEnv(T, ctx.renderer, 'day') : null,
+    dusk: quality > 1 ? makeSkyEnv(T, ctx.renderer, 'dusk') : null,
+    night: quality > 1 ? makeSkyEnv(T, ctx.renderer, 'night') : null,
   };
   const basic = (color) => new T.MeshBasicMaterial({ color });
   // Reserve land before creating materials so windows, roads and shadows

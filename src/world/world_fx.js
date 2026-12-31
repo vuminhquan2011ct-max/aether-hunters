@@ -1054,7 +1054,7 @@ float _tPuddleRing = 0.0;
 
   // Forest / dark-moss humus detector (Shadow Forest teal-jade & shaded woodland hollows)
   float _forestCue = clamp(
-    smoothstep(0.30, 0.12, _vcLum) * 0.70 + smoothstep(-0.02, 0.08, _vc.b - _vc.r) * 0.72,
+    (1.0 - smoothstep(0.12, 0.30, _vcLum)) * 0.70 + smoothstep(-0.02, 0.08, _vc.b - _vc.r) * 0.72,
     0.0,
     1.0
   );
@@ -1083,21 +1083,25 @@ float _tPuddleRing = 0.0;
     float _soilGap = (1.0 - smoothstep(0.20, 0.42, _tuftMacro * 0.55 + _bladeFine * 0.45)) * _near;
     _meadowCol = mix(_meadowCol, _meadowCol * vec3(0.74, 0.64, 0.50), _soilGap * 0.36);
 
-    // Rich forest floor: mossy velvet cushions, dark humus earth & fine fallen pine-needles
-    float _mossCush = smoothstep(0.36, 0.74, _tFbm2(_wp * 0.85 + vec2(-6.3, 4.9)));
-    float _needleA = _tNoise(vec2(_wp.x * 16.0 + _wp.y * 4.5, _wp.y * 4.2 - _wp.x * 11.0));
-    float _needleB = _tNoise(vec2(_wp.x * 5.0 - _wp.y * 15.5, _wp.y * 12.5 + _wp.x * 5.5));
-    float _needles = smoothstep(0.64, 0.88, max(_needleA, _needleB)) * _near;
-    float _leafLitter = smoothstep(0.76, 0.92, _tNoise(_wp * 5.4 + vec2(9.2, -3.8))) * _near;
+    // Keep bright meadows green even under the warm directional light.
+    vec3 _grassFinal = _meadowCol * mix(vec3(.81,1.01,.93),vec3(1.0,1.04,.92),_tuftMacro);
+    // Skip woodland noise layers on open grass, the most common foreground.
+    if (_forestCue > .005) {
+      float _mossCush = smoothstep(0.36, 0.74, _tFbm2(_wp * 0.85 + vec2(-6.3, 4.9)));
+      float _needleA = _tNoise(vec2(_wp.x * 16.0 + _wp.y * 4.5, _wp.y * 4.2 - _wp.x * 11.0));
+      float _needleB = _tNoise(vec2(_wp.x * 5.0 - _wp.y * 15.5, _wp.y * 12.5 + _wp.x * 5.5));
+      float _needles = smoothstep(0.64, 0.88, max(_needleA, _needleB)) * _near;
+      float _leafLitter = smoothstep(0.76, 0.92, _tNoise(_wp * 5.4 + vec2(9.2, -3.8))) * _near;
 
-    vec3 _forestCol = _vc * mix(0.76, 1.14, _mossCush * 0.68 + _bladeFine * 0.32);
-    // Rich dark woodland soil humus in recessed pockets
-    _forestCol = mix(_forestCol, _forestCol * vec3(0.68, 0.58, 0.48), (1.0 - _mossCush) * 0.45 * _mid);
-    // Warm amber-brown fallen pine needles & occasional dry forest leaf specks
-    _forestCol = mix(_forestCol, vec3(0.24, 0.16, 0.09), _needles * 0.44);
-    _forestCol = mix(_forestCol, vec3(0.34, 0.22, 0.11), _leafLitter * 0.38);
+      vec3 _forestCol = _vc * mix(0.76, 1.14, _mossCush * 0.68 + _bladeFine * 0.32);
+      // Rich dark woodland soil humus in recessed pockets
+      _forestCol = mix(_forestCol, _forestCol * vec3(0.68, 0.58, 0.48), (1.0 - _mossCush) * 0.45 * _mid);
+      // Warm amber-brown fallen pine needles & occasional dry forest leaf specks
+      _forestCol = mix(_forestCol, vec3(0.24, 0.16, 0.09), _needles * 0.44);
+      _forestCol = mix(_forestCol, vec3(0.34, 0.22, 0.11), _leafLitter * 0.38);
 
-    vec3 _grassFinal = mix(_meadowCol, _forestCol, _forestCue);
+      _grassFinal = mix(_grassFinal, _forestCol, _forestCue);
+    }
 
     // Animated rolling Genshin meadow wind-wave sheen (responds smoothly to uWind)
     float _isLush = smoothstep(0.75, 0.91, _wn.y) * (1.0 - _forestCue * 0.65);

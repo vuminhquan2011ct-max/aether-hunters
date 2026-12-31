@@ -642,7 +642,10 @@ import { createNPCVRMManager } from './src/world/npc_vrm.js';
 import { createGenshinUniforms, createGenshinRamp, patchGenshinToon, patchGenshinFace, calibrateMToonGenshin, genshinOutline, updateGenshinFrame, createHeadAxes, updateHeadAxes } from './src/render/genshin_toon.js';
 import { createGenshinAtmosphere } from './src/render/genshin_atmosphere.js';
 import { createRealisticSky } from './src/render/sky_realism.js';
-import { createLightBudget, createResolutionController } from './src/render/frame_budget.js';
+import { createLightBudget, createResolutionController, createDragonCulling } from './src/render/frame_budget.js';
+import { createSunCache, createContactShadow } from './src/render/sun_shadows.js';
+import { createSoftGlow, finishShader } from './src/render/scene_finish.js';
+import { createGrassCulling } from './src/render/grass_culling.js';
 import { createWeatherWildlife } from './src/world/weather_wildlife.js';
 import { createWorldAudio } from './src/audio/world_audio.js';
 import { createGenshinGameplay, ELEMENTS } from './src/world/genshin_gameplay.js';
@@ -757,20 +760,42 @@ const isBuiltInCharId=id=>typeof id==='string'&&CHARACTER_ROSTER.some(c=>c.id===
 const WEATHER_MODES=['auto','clear','golden_mist','overcast','light_rain','rain_shower'];
 const PRE=[
   {res:0.85,aa:0,shadow:0,view:2,dens:0.35,bloom:0},
-  {res:0.8,aa:0,shadow:1,view:2,dens:0.45,bloom:0.08},
+  {res:1,aa:4,shadow:4,view:2,dens:0.65,bloom:0.16},
   {res:1,aa:1,shadow:2,view:3,dens:0.75,bloom:0.12},
   {res:1,aa:1,shadow:2,view:3,dens:1,bloom:0.14},
   {res:1.15,aa:2,shadow:3,view:4,dens:1,bloom:0.18}
 ];
-const S={preset:0,...PRE[0],steps:2,outline:1,rim:1,sharp:0.46,sat:1.08,con:1.08,vig:0.20,time:10,auto:false,weather:0,audioOn:true,audioVol:0.65,fov:50,sens:1,invY:false,cs:1,shoulder:0,fovKick:true,shake:1,dyn:true,showFps:false,charId:'kaito-vrm',charMode:0,charHair:0,charEye:0,charOutfit:0,charScarf:1,charCel:1,_v:16};
+const S={preset:1,...PRE[1],steps:2,outline:1,rim:1,sharp:0.46,sat:1.08,con:1.08,vig:0.20,time:10,auto:false,weather:0,audioOn:true,audioVol:0.65,fov:50,sens:1,invY:false,cs:1,shoulder:0,fovKick:true,shake:1,dyn:true,showFps:false,charId:'kaito-vrm',charMode:0,charHair:0,charEye:0,charOutfit:0,charScarf:1,charCel:1,_v:17};
 const S0=Object.assign({},S);
-try{const saved=JSON.parse(localStorage.getItem('aw_settings')||'{}');if(saved&&typeof saved==='object'){Object.assign(S,saved);if(!Number.isFinite(S.preset)||S.preset<0||S.preset>5)S.preset=3;if(!Number.isFinite(S.sharp)||S.sharp<0||S.sharp>1.2)S.sharp=0.46;if(typeof S.showFps!=='boolean')S.showFps=false;if(!Number.isFinite(S.weather)||S.weather<0||S.weather>=WEATHER_MODES.length)S.weather=0;if(typeof S.audioOn!=='boolean')S.audioOn=true;if(!Number.isFinite(S.audioVol)||S.audioVol<0||S.audioVol>1)S.audioVol=0.65;if(!isBuiltInCharId(S.charId))S.charId=(saved.charMode===1&&!saved.charId)?'kaito-proc':'kaito-vrm';if((saved._v|0)<15){S.bloom=[0,0.08,0.12,0.14,0.18][S.preset]??0.14;if(Math.abs(S.sat-1.12)<1e-3)S.sat=1.08;if(Math.abs(S.con-1.04)<1e-3)S.con=1.08;if(Math.abs(S.vig-0.18)<1e-3)S.vig=0.20;S._v=15;try{localStorage.setItem('aw_settings',JSON.stringify(S));}catch(e2){}}}}catch(e){}
-// Earlier builds saved the default High profile automatically on avatar load.
-// Only migrate that exact profile once. Keep custom settings and manual scaling.
-if(S._v<16&&S.preset===3&&S.dyn&&Object.keys(PRE[3]).every(k=>S[k]===PRE[3][k])){
-  Object.assign(S,PRE[0],{preset:0});
+try{
+  const saved=JSON.parse(localStorage.getItem('aw_settings'));
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+    Object.assign(S,saved);
+    if(!Number.isInteger(S.preset)||S.preset<0||S.preset>5)S.preset=S0.preset;
+    if(!Number.isFinite(S.sharp)||S.sharp<0||S.sharp>1.2)S.sharp=S0.sharp;
+    if(typeof S.showFps!=='boolean')S.showFps=false;
+    if(!Number.isFinite(S.weather)||S.weather<0||S.weather>=WEATHER_MODES.length)S.weather=0;
+    if(typeof S.audioOn!=='boolean')S.audioOn=true;
+    if(!Number.isFinite(S.audioVol)||S.audioVol<0||S.audioVol>1)S.audioVol=S0.audioVol;
+    if(!isBuiltInCharId(S.charId))S.charId=(saved.charMode===1&&!saved.charId)?'kaito-proc':'kaito-vrm';
+    if((saved._v|0)<15&&saved.preset!=null){
+      S.bloom=[0,0.08,0.12,0.14,0.18][S.preset]??0.14;
+      if(Math.abs(S.sat-1.12)<1e-3)S.sat=1.08;
+      if(Math.abs(S.con-1.04)<1e-3)S.con=1.08;
+      if(Math.abs(S.vig-0.18)<1e-3)S.vig=0.20;
+      S._v=15;
+    }
+  }
+}catch(e){}
+// Earlier builds saved their defaults automatically on avatar load. Upgrade
+// only exact matches once, retaining manual scaling and custom settings.
+const previousDefault=S._v<16?3:0;
+if(S._v<17&&S.preset===previousDefault&&S.dyn&&Object.keys(PRE[previousDefault]).every(k=>S[k]===PRE[previousDefault][k])){
+  Object.assign(S,PRE[1],{preset:1});
+}else if(S._v<17&&S.preset===1){
+  S.preset=5; // Preserve the former Low profile as custom.
 }
-S._v=16;
+S._v=17;
 if(!Number.isInteger(S.view)||S.view<0||S.view>5)S.view=S0.view;
 if(!Number.isFinite(S.res)||S.res<0.5||S.res>1.5)S.res=S0.res;
 const save=()=>{try{const payload=Object.assign({},S,{charId:isBuiltInCharId(S.charId)?S.charId:'kaito-vrm'});localStorage.setItem('aw_settings',JSON.stringify(payload));}catch(e){}};
@@ -782,7 +807,7 @@ const canvas=$('game');
 // The canvas only receives a full-screen quad. MSAA belongs on the 3D pass.
 const DYN=createResolutionController();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(DYN.pixelRatio(S,innerWidth,innerHeight,devicePixelRatio));
+renderer.setPixelRatio(DYN.outputRatio(S,innerWidth,innerHeight,devicePixelRatio));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -801,6 +826,8 @@ let treePool=null,treePoolDirty=false;
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,700);
 camera.position.set(0,8,14);
 const composer=new EffectComposer(renderer);
+let sceneRatio=DYN.pixelRatio(S,innerWidth,innerHeight,devicePixelRatio);
+composer.setPixelRatio(sceneRatio);
 const renderPass=new RenderPass(scene,camera);
 const perfTrack={fps:60,frames:0,acc:0,sceneCalls:0,lastBadge:''};
 const _origRenderPass=renderPass.render.bind(renderPass);
@@ -808,24 +835,28 @@ renderPass.render=(r,wb,rb,dt,ma)=>{_origRenderPass(r,wb,rb,dt,ma);perfTrack.sce
 composer.addPass(renderPass);
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.14,0.34,1.32);
 composer.addPass(bloom);
+const glowPass=createSoftGlow(THREE,ShaderPass);
+composer.addPass(glowPass);
 composer.addPass(new OutputPass());
 const grade=new ShaderPass({
-  uniforms:{tDiffuse:{value:null},sat:{value:1.08},con:{value:1.08},vig:{value:0.20},sharp:{value:0.46},texel:{value:new THREE.Vector2(1/innerWidth,1/innerHeight)}},
+  uniforms:{tDiffuse:{value:null},sat:{value:1.08},con:{value:1.08},vig:{value:0.20},sharp:{value:0.46},texel:{value:new THREE.Vector2()},edgeAA:{value:0},glowMap:{value:null},glow:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform sampler2D tDiffuse;uniform float sat,con,vig,sharp;uniform vec2 texel;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);if(sharp>0.001){vec3 n=texture2D(tDiffuse,vUv+vec2(0.,texel.y)).rgb;vec3 s=texture2D(tDiffuse,vUv-vec2(0.,texel.y)).rgb;vec3 e=texture2D(tDiffuse,vUv+vec2(texel.x,0.)).rgb;vec3 w=texture2D(tDiffuse,vUv-vec2(texel.x,0.)).rgb;vec3 avg=(n+s+e+w)*0.25;vec3 mn=min(c.rgb,min(min(n,s),min(e,w)));vec3 mx=max(c.rgb,max(max(n,s),max(e,w)));float lc=max(max(mx.r-mn.r,mx.g-mn.g),mx.b-mn.b);float adapt=1.0-smoothstep(0.42,0.94,lc)*0.44;c.rgb=clamp(c.rgb+clamp((c.rgb-avg)*(sharp*adapt),-0.13,0.13),0.0,1.0);}float l0=dot(c.rgb,vec3(.299,.587,.114));float shM=1.0-smoothstep(0.08,0.48,l0);float hiM=smoothstep(0.55,0.96,l0);c.rgb+=vec3(-0.007,0.003,0.017)*shM+vec3(0.014,0.009,-0.008)*hiM;float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,sat);c.rgb=(c.rgb-.5)*con+.5;c.rgb*=1.-smoothstep(.44,.98,distance(vUv,vec2(.5)))*vig;c.rgb=clamp(c.rgb,0.0,1.0);gl_FragColor=c;}'
+  fragmentShader:finishShader
 });
+grade.uniforms.glowMap.value=glowPass.texture;
 composer.addPass(grade);
 bloom.radius=0.34;
-const _bufSz=new THREE.Vector2();
 function updateGradeTexel(){
-  renderer.getDrawingBufferSize(_bufSz);
-  grade.uniforms.texel.value.set(1/Math.max(1,_bufSz.x),1/Math.max(1,_bufSz.y));
+  const rt=composer.readBuffer;
+  grade.uniforms.texel.value.set(1/Math.max(1,Math.floor(rt.width)),1/Math.max(1,Math.floor(rt.height)));
 }
 updateGradeTexel();
 function syncResolution(resize=false){
   const ratio=DYN.pixelRatio(S,innerWidth,innerHeight,devicePixelRatio);
-  if(ratio!==renderer.getPixelRatio()){
-    renderer.setPixelRatio(ratio);
+  const output=DYN.outputRatio(S,innerWidth,innerHeight,devicePixelRatio);
+  if(output!==renderer.getPixelRatio())renderer.setPixelRatio(output);
+  if(ratio!==sceneRatio){
+    sceneRatio=ratio;
     composer.setPixelRatio(ratio);
   }
   if(resize){
@@ -941,6 +972,10 @@ sun.shadow.camera.near=1;sun.shadow.camera.far=170;
 sun.shadow.bias=-0.00042;sun.shadow.normalBias=0.052;sun.shadow.radius=2.0;
 scene.add(sun);scene.add(sun.target);
 const SUN_OFF=new THREE.Vector3(40,60,28);
+const sunCache=createSunCache(THREE,scene,sun);
+const updateContact=createContactShadow(THREE,scene);
+const drawVisibleDragons=createDragonCulling(THREE);
+const filterGrass=createGrassCulling(THREE);
 // Dedicated zero-GC Hero Anime Fill & Rim Light Helper (0 extra draw calls; prevents harsh grey face banding!)
 const heroFillLight=new THREE.PointLight(0xfff5ec,0.54,5.2,2.0);
 heroFillLight.castShadow=false;scene.add(heroFillLight);
@@ -1556,7 +1591,13 @@ const shroomCapMat=toon(0xb874ff,{vertexColors:true,emissive:0x6d32e8,emissiveIn
 
 function inst(g,m,n,cast){const im=new THREE.InstancedMesh(g,m,n);im.castShadow=cast;im.receiveShadow=cast;return im;}
 function putI(im,i,x,y,z,sx,sy,sz,ry){_e.set(0,ry,0);_q.setFromEuler(_e);_s.set(sx,sy,sz);_p.set(x,y,z);_m.compose(_p,_q,_s);im.setMatrixAt(i,_m);}
-function applyDens(ch){const dd=ch.userData.dec;if(dd)for(const d of dd)d.im.count=Math.floor(d.n*S.dens);}
+function applyDens(ch){
+  const dd=ch.userData.dec;
+  if(dd)for(const d of dd){
+    d.filtered=false;
+    d.im.count=Math.floor(d.n*S.dens);
+  }
+}
 const STATIC_COLS=[];
 const TREE_FOOT_R={lowpoly_a:0.43,lowpoly_b:0.33,realistic_tree:0.50,ancient_tree:0.57,pine_tree:0.37,banana_tree:0.48};
 const TREE_TRUNK_UNIT={lowpoly_a:0.0245,lowpoly_b:0.0249,realistic_tree:0.0502,ancient_tree:0.0518,pine_tree:0.0274,banana_tree:0.0187};
@@ -1815,8 +1856,12 @@ function populateChunkTrees(ch,useProceduralFallback=false){
   }
   ch.userData.treeMeshes=addedMeshes;
   registerChunkTrees(ch,treeEntries);
-  ch.userData.lodNear=null;
-  applyChunkLOD(ch,lastChunkX,lastChunkZ);
+  // During initial decoration, the flowers and grass are added after the
+  // trees. Let the caller set the LOD once all the batches are present.
+  if(ch.userData.decorated){
+    ch.userData.lodNear=null;
+    applyChunkLOD(ch,lastChunkX,lastChunkZ);
+  }
 }
 
 function canGrowGrass(x,z,y){
@@ -2267,6 +2312,7 @@ treeLib.ready.then(async()=>{
   }
   if(pool){
     treePool=pool;
+    sunCache.invalidate();
     const refPos=(typeof P!=='undefined'&&P&&P.pos)?P.pos:{x:0,z:0};
     treePool.sync(chunks,refPos,true,camera,S.preset<=1);
     treePool?.setWeather?.(weatherState.wetness||0,weatherState.rain||0,weatherState.wind||0.22);
@@ -2445,7 +2491,7 @@ function deformTerrainChunks(wx,wz,radius){
         for(let d=0;d<dd.length;d++){
           const entry=dd[d];
           if(!entry||(!entry.baseY&&!entry.grass)||!entry.im?.instanceMatrix)continue;
-          const arr=entry.im.instanceMatrix.array,by=entry.baseY,cnt=entry.n;
+          const arr=entry.transforms||entry.im.instanceMatrix.array,by=entry.baseY,cnt=entry.n;
           let touched=false;
           for(let i=0;i<cnt;i++){
             const mo=i*16;
@@ -2459,6 +2505,10 @@ function deformTerrainChunks(wx,wz,radius){
             if(Math.abs(arr[mo+13]-nyDec)>1e-4){arr[mo+13]=nyDec;touched=true;}
           }
           if(touched){
+            if(entry.transforms){
+              entry.im.instanceMatrix.array.set(arr);
+              entry.filtered=false;
+            }
             entry.im.instanceMatrix.needsUpdate=true;
             const count=entry.im.count;
             entry.im.count=cnt;
@@ -2509,7 +2559,10 @@ function applyChunkLOD(ch,ccx,ccz){
   ch.userData.lodNear=near;
   const cs=ch.userData.casters;if(cs)for(let i=0;i<cs.length;i++)cs[i].castShadow=near;
   const os=ch.userData.outlines;if(os)for(let i=0;i<os.length;i++)os[i].visible=near;
-  const dd=ch.userData.dec;if(dd)for(let i=0;i<dd.length;i++)dd[i].im.visible=near;
+  const dd=ch.userData.dec;if(dd)for(const d of dd){
+    d.im.visible=near;
+    d.filtered=false;
+  }
 }
 function buildChunk(cx,cz){const m=buildChunkMesh(cx,cz);decorate(m,cx,cz);m.userData.decorated=true;applyChunkLOD(m,lastChunkX,lastChunkZ);return m;}
 function updateTerrain(px,pz,force){
@@ -2540,7 +2593,7 @@ function updateTerrain(px,pz,force){
   if(force){
     while(chunkQueue.length){const q=chunkQueue.shift();if(!chunks.has(q[3]))chunks.set(q[3],buildChunk(q[1],q[2]));}
     while(decorQueue.length){const k=decorQueue.shift(),m=chunks.get(k);if(m&&!m.userData.decorated){decorate(m,m.userData.cx,m.userData.cz);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);}}
-    if(treePool){treePool.sync(chunks,{x:px,z:pz},true);treePoolDirty=false;}
+    if(treePool){treePool.sync(chunks,{x:px,z:pz},true,camera,S.preset<=1);treePoolDirty=false;}
     return;
   }
   // Strict time-sliced chunk streaming (<= 2.5ms budget, max 1 chunk step per frame during play)
@@ -4837,7 +4890,7 @@ function updateDrops(dt){
 const treeChopper=createTreeChopper({
   THREE,scene,chunks,CH,groundY,heightAt,treeLib,
   burst,addShake,addHitStop,spawnDmg,logMsg,
-  onWoodGain:n=>{G.wood+=n;addXp(4*n);logMsg('Nhặt Gỗ x'+n+' (Tổng: '+G.wood+')');if(storySys)storySys.onWoodChopped(n,G.wood);updateQuest();},
+  onWoodGain:n=>{sunCache.invalidate();G.wood+=n;addXp(4*n);logMsg('Nhặt Gỗ x'+n+' (Tổng: '+G.wood+')');if(storySys)storySys.onWoodChopped(n,G.wood);updateQuest();},
   sakuraTrunkGeo,sakuraCanopyGeo,pineTrunkGeo,pineCanopyGeo,
   sakuraTrunkMat,pineTrunkMat,sakuraLeafMat,pineLeafMat,
   OUT_THIN,OUT_CANOPY,OUT_PINE,
@@ -8299,12 +8352,13 @@ const clouds=[];
 function updateClouds(){}
 function updateTime(real){if(S.auto&&real>0){S.time=(S.time+real*0.1)%24;vrmTimeSyncT+=real;const syncV=vrmTimeSyncT>=0.5;if(syncV)vrmTimeSyncT=0;applyTime(S.time,!syncV);if(UI.open)refs.time();}}
 /* ===== SETTINGS: LOGIC ===== */
-const AAV=[0,2,4,8],SHV=[0,1024,2048,4096],STP=[[0,0,3,3],[0,1,3,3],[0,1,2,3]],TCOL=['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'];
+const AAV=[0,2,4,8,0],SHV=[0,1024,2048,4096,1024],STP=[[0,0,3,3],[0,1,3,3],[0,1,2,3]],TCOL=['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'];
 const PK=['res','aa','shadow','view','dens'];
 const hhmm=v=>{const h=Math.floor(v),m=Math.floor((v-h)*60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');};
 function applyS(k){const all=!k;
 document.body.classList.toggle('aw-fast',S.preset<=1);
-if(all||k==='res'||k==='preset'||k==='dyn'){DYN.reset();syncResolution();}
+if(all||k==='res'||k==='preset'||k==='dyn'||k==='aa'){DYN.reset();syncResolution();}
+if(all||k==='shadow')sunCache.configure(S.shadow===4);
 if(all||k==='aa'){const sm=Math.min(AAV[S.aa],renderer.capabilities.maxSamples);for(const rt of [composer.renderTarget1,composer.renderTarget2])if(rt.samples!==sm){rt.samples=sm;rt.dispose();}}
 if(all||k==='shadow'){const sz=SHV[S.shadow];sun.castShadow=sz>0;if(sz){sun.shadow.normalBias=sz<=1024?0.072:(sz>=4096?0.038:0.052);if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}
 if(all||k==='view'){VIEW=S.view;scene.fog.far=(VIEW+0.55)*CH*0.95;scene.fog.near=scene.fog.far*0.34;lastChunkView=-1;updateTerrain(P.pos.x,P.pos.z,false);}
@@ -8313,7 +8367,10 @@ if(all||k==='steps'){const c=toonGrad.image.getContext('2d');STP[S.steps].forEac
 if(all||k==='showFps'){$('fpsBadge').classList.toggle('show',!!S.showFps);if(S.showFps)updateFpsBadge();}
 if(all||k==='weather'){const wm=WEATHER_MODES[S.weather]||'auto';weatherSys?.setWeather?.(wm);const ws=weatherSys?.getState?.();if(ws)weatherState=ws;}
 if(all||k==='audioOn'||k==='audioVol'){worldAudio?.setMuted?.(!S.audioOn);worldAudio?.setVolume?.(S.audioVol);}
-bloom.strength=S.bloom;bloom.enabled=S.bloom>0.01;OUTK.value=S.outline;RIMK.value=S.rim;grade.uniforms.sat.value=S.sat;grade.uniforms.con.value=S.con;grade.uniforms.vig.value=S.vig;grade.uniforms.sharp.value=S.sharp;
+glowPass.enabled=S.aa===4&&S.bloom>0.01;
+grade.uniforms.edgeAA.value=S.aa===4?1:0;
+grade.uniforms.glow.value=glowPass.enabled?S.bloom:0;
+bloom.strength=S.bloom;bloom.enabled=!glowPass.enabled&&S.bloom>0.01;OUTK.value=S.outline;RIMK.value=S.rim;grade.uniforms.sat.value=S.sat;grade.uniforms.con.value=S.con;grade.uniforms.vig.value=S.vig;grade.uniforms.sharp.value=S.sharp;
 if(all||k==='charMode'){
   if(k==='charMode'&&S.charMode===0&&!VRMK&&!activeAvatar){
     const fallbackChar=CHARACTER_ROSTER.find(c=>c.id===S.charId&&c.format!=='proc')||CHARACTER_ROSTER[0];
@@ -8334,10 +8391,10 @@ const DEF=[
 {k:'charScarf',t:'Khăn choàng anime',o:CHAR_SCARF.map(x=>x.n)},
 {k:'charCel',t:'Độ sắc cel nhân vật',a:[0.3,1.5,0.05]},
 {s:'ĐỒ HỌA'},
-{k:'preset',t:'Chất lượng',o:['Siêu Mượt (Ultra FPS)','Thấp','Vừa','Cao','Cực cao','Tùy chỉnh']},
+{k:'preset',t:'Chất lượng',o:['Siêu Mượt (Ultra FPS)','Đẹp & mượt (Tự động)','Vừa','Cao','Cực cao','Tùy chỉnh']},
 {k:'res',t:'Độ phân giải',a:[0.5,1.5,0.05],f:v=>Math.round(v*100)+'%'},
-{k:'aa',t:'Khử răng cưa',o:['Tắt','MSAA x2','MSAA x4','MSAA x8']},
-{k:'shadow',t:'Chất lượng bóng',o:['Tắt','Thấp','Vừa','Cao']},
+{k:'aa',t:'Khử răng cưa',o:['Tắt','MSAA x2','MSAA x4','MSAA x8','Làm mịn theo viền']},
+{k:'shadow',t:'Chất lượng bóng',o:['Tắt','Thấp','Vừa','Cao','Bóng tiết kiệm']},
 {k:'view',t:'Tầm nhìn thế giới',a:[2,5,1],f:v=>(v*64)+'m'},
 {k:'dens',t:'Mật độ cỏ và hoa',a:[0,1,0.05],f:v=>Math.round(v*100)+'%'},
 {k:'dyn',t:'Tự giảm độ phân giải khi tụt FPS',c:1},
@@ -8404,7 +8461,7 @@ function frame(frameMs=performance.now()){
   if(perfTrack.acc>=0.25){perfTrack.fps=Math.round(perfTrack.frames/perfTrack.acc);perfTrack.frames=0;perfTrack.acc=0;updateFpsBadge();}
   const paused=UI.open;
   const photoFrozen=!!photoMode?.isActive?.();
-  if(S.dyn&&!paused&&!photoFrozen&&DYN.sample(raw))syncResolution();
+  if(S.dyn&&!paused&&!photoFrozen&&DYN.sample(raw,S.aa===4))syncResolution();
   if(!paused&&!photoFrozen)G.time+=real;
   const t=G.time;let dt=real;if(G.hitStop>0){G.hitStop-=real;dt=0;}if(paused||photoFrozen)dt=0;
   const storyBusy=isStoryBusy();
@@ -8593,6 +8650,8 @@ function frame(frameMs=performance.now()){
   if(photoFrozen){photoMode.update(real,keys);}
   else if(!cutsceneActive&&!drivingCar){loco.updateCamera(real);}
   updateHeroAnimeLights(animDt,heroRenderPos,sky.material.uniforms.night.value);
+  updateContact(heroRenderPos,locoGroundY,SUN_OFF,sky.material.uniforms.night.value,
+    S.shadow===4&&hero.root.visible&&!P.swimming&&!drivingCar&&!sea.sailing&&!P.flying&&!P.gliding);
   const wings=!(P.dead||cutsceneActive||drivingCar||sea.sailing)&&starweave.wingColor();
   if(wings&&!updateStarwing)updateStarwing=createStarwing(THREE,scene);
   updateStarwing?.(worldAnimDt,heroRenderPos,P.face,wings);
@@ -8614,17 +8673,22 @@ function frame(frameMs=performance.now()){
     if(realisticSky.group)realisticSky.group.visible=!inSubZone;
     if(!inSubZone)realisticSky.update?.(worldAnimDt,worldClockT,sky.material.uniforms.sunDir.value,sky.material.uniforms.night.value,weatherState,camera.position);
   }
-  withWorldLights(heroRenderPos,renderGameWorld);
+  drawVisibleDragons(creatureSys.dragons,camera,scene.fog?.far||camera.far,renderLitWorld);
   if(warmingWorld)return;
   if(!_firstGameplayFrameDone){
     _firstGameplayFrameDone=true;
     setTimeout(triggerPostStartUpgrades,60);
   }
 }
+function renderLitWorld(){
+  filterGrass(chunks,camera,S.dens);
+  withWorldLights(P.pos,renderGameWorld);
+}
+function renderComposer(){animeHeroSkills.renderWorld(composer);}
 function renderGameWorld(){
   for(const node of scene.children)if(node.visible)node.updateMatrixWorld();
   if(!warmupStarted){warmWorld();return;}
-  animeHeroSkills.renderWorld(composer);
+  sunCache.render(P.pos,SUN_OFF,renderComposer);
 }
 CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
 /* ===== SETTINGS: UI ===== */
@@ -8920,7 +8984,7 @@ window.__aw=Object.assign(window.__aw||{},{
     realmPortals?.syncExternalTeleport?.(P.pos);
     treePoolDirty=true;
     updateTerrain(x,z,true);
-    if(treePool){treePool.sync(chunks,P.pos,true);treePoolDirty=false;}
+    if(treePool){treePool.sync(chunks,P.pos,true,camera,S.preset<=1);treePoolDirty=false;}
     CAM.look.set(x,P.pos.y+1.22,z);
     if(typeof loco!=='undefined'&&loco&&loco.reset)loco.reset();
   },
@@ -9114,6 +9178,8 @@ window.__aw=Object.assign(window.__aw||{},{
   },
   getWeather:()=>Object.assign({},weatherSys?.getState?.()||weatherState),
   getRealismStats:()=>({
+    sceneWidth:Math.floor(composer.readBuffer.width),
+    outputWidth:renderer.domElement.width,
     weather:Object.assign({},weatherSys?.getState?.()||weatherState),
     sky:{ready:!!realisticSky,visible:!!(realisticSky?.group?.visible),legacyClouds:clouds.length},
     audio:worldAudio?.getStats?.()||null,
