@@ -3271,6 +3271,19 @@ export function createGLBDragonManager(ctx = {}) {
       origDispose();
     };
 
+    if (ctx.prepareModel) {
+      controller.setVisible(false);
+      ctx.prepareModel(modelRoot).then(() => {
+        if (disposed || !activeControllers.has(controller)) return;
+        if (d.glbRig) { controller.dispose(); return; }
+        mountController(d, controller, cfg, opts);
+      });
+      return null;
+    }
+    return mountController(d, controller, cfg, opts);
+  }
+
+  function mountController(d, controller, cfg, opts) {
     // Hide legacy procedural body while leaving d.root & breath hooks intact
     if (d.rig && d.rig.body) {
       d.rig.body.visible = false;

@@ -50,6 +50,8 @@ const game = createCreatureSystem({
 const { keyBones } = JSON.parse(await readFile(new URL('../models/dragons/manifest.json', import.meta.url)))
   .dragons.velkhana;
 game.initDragons();
+// The browser streams these on approach. Trigger that step in the headless scene.
+await game.dragonMgr.ensureLoaded();
 await game.dragonMgr.ready;
 let time = 12345;
 for (const fps of [30, 60, 120]) {

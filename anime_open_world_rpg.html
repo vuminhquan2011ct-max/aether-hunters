@@ -28,6 +28,11 @@
 html,body{width:100%;height:100%;overflow:hidden;background:#0d1428;font-family:'Segoe UI',system-ui,-apple-system,Tahoma,sans-serif;color:var(--gi-ivory);user-select:none;-webkit-font-smoothing:antialiased}
 #game{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
 #game.drag{cursor:grabbing}
+#worldWarmup{position:fixed;inset:0;z-index:1000;place-items:center;background:#101a30;color:#f5dfaa;font-size:16px;letter-spacing:.03em;pointer-events:none}
+#worldWarmup:not([hidden]){display:grid;align-content:center;gap:18px}
+#worldWarmup::before{content:"";width:28px;height:28px;border-radius:50%;border:2px solid #e8d4a233;border-top-color:#e8d4a2;animation:world-spin .9s linear infinite}
+@keyframes world-spin{to{transform:rotate(360deg)}}
+body.aw-fast :is(#hud *,#gear,#awStoryTracker,#fpsBadge,#awExpLauncher,#journeyHud,#swordToggleBtn,#formToggleBtn){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
 
 /* Bottom-Center Genshin Vitality Cluster (HP, Stamina, XP) */
@@ -321,6 +326,7 @@ body.at-helm #doorPrompt{bottom:89px}
 </head>
 <body class="at-title">
 <canvas id='game'></canvas>
+<div id="worldWarmup" role="status" hidden>Đang chuẩn bị cảnh 3D…</div>
 <div id='hud'>
 <div id="seaHud">
   <div class="sea-place"><small>BIỂN NGÀN BUỒM <b>Rương <em data-sea="loot"></em></b></small><strong data-sea="place"></strong><i id="seaBearing">▲</i><span data-sea="range"></span></div>
@@ -636,6 +642,7 @@ import { createNPCVRMManager } from './src/world/npc_vrm.js';
 import { createGenshinUniforms, createGenshinRamp, patchGenshinToon, patchGenshinFace, calibrateMToonGenshin, genshinOutline, updateGenshinFrame, createHeadAxes, updateHeadAxes } from './src/render/genshin_toon.js';
 import { createGenshinAtmosphere } from './src/render/genshin_atmosphere.js';
 import { createRealisticSky } from './src/render/sky_realism.js';
+import { createLightBudget, createResolutionController } from './src/render/frame_budget.js';
 import { createWeatherWildlife } from './src/world/weather_wildlife.js';
 import { createWorldAudio } from './src/audio/world_audio.js';
 import { createGenshinGameplay, ELEMENTS } from './src/world/genshin_gameplay.js';
@@ -748,18 +755,34 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 
 const isBuiltInCharId=id=>typeof id==='string'&&CHARACTER_ROSTER.some(c=>c.id===id);
 const WEATHER_MODES=['auto','clear','golden_mist','overcast','light_rain','rain_shower'];
-const S={preset:3,res:1,aa:1,shadow:2,view:3,dens:1,steps:2,outline:1,rim:1,bloom:0.14,sharp:0.46,sat:1.08,con:1.08,vig:0.20,time:10,auto:false,weather:0,audioOn:true,audioVol:0.65,fov:50,sens:1,invY:false,cs:1,shoulder:0,fovKick:true,shake:1,dyn:true,showFps:false,charId:'kaito-vrm',charMode:0,charHair:0,charEye:0,charOutfit:0,charScarf:1,charCel:1,_v:15};
+const PRE=[
+  {res:0.85,aa:0,shadow:0,view:2,dens:0.35,bloom:0},
+  {res:0.8,aa:0,shadow:1,view:2,dens:0.45,bloom:0.08},
+  {res:1,aa:1,shadow:2,view:3,dens:0.75,bloom:0.12},
+  {res:1,aa:1,shadow:2,view:3,dens:1,bloom:0.14},
+  {res:1.15,aa:2,shadow:3,view:4,dens:1,bloom:0.18}
+];
+const S={preset:0,...PRE[0],steps:2,outline:1,rim:1,sharp:0.46,sat:1.08,con:1.08,vig:0.20,time:10,auto:false,weather:0,audioOn:true,audioVol:0.65,fov:50,sens:1,invY:false,cs:1,shoulder:0,fovKick:true,shake:1,dyn:true,showFps:false,charId:'kaito-vrm',charMode:0,charHair:0,charEye:0,charOutfit:0,charScarf:1,charCel:1,_v:16};
 const S0=Object.assign({},S);
 try{const saved=JSON.parse(localStorage.getItem('aw_settings')||'{}');if(saved&&typeof saved==='object'){Object.assign(S,saved);if(!Number.isFinite(S.preset)||S.preset<0||S.preset>5)S.preset=3;if(!Number.isFinite(S.sharp)||S.sharp<0||S.sharp>1.2)S.sharp=0.46;if(typeof S.showFps!=='boolean')S.showFps=false;if(!Number.isFinite(S.weather)||S.weather<0||S.weather>=WEATHER_MODES.length)S.weather=0;if(typeof S.audioOn!=='boolean')S.audioOn=true;if(!Number.isFinite(S.audioVol)||S.audioVol<0||S.audioVol>1)S.audioVol=0.65;if(!isBuiltInCharId(S.charId))S.charId=(saved.charMode===1&&!saved.charId)?'kaito-proc':'kaito-vrm';if((saved._v|0)<15){S.bloom=[0,0.08,0.12,0.14,0.18][S.preset]??0.14;if(Math.abs(S.sat-1.12)<1e-3)S.sat=1.08;if(Math.abs(S.con-1.04)<1e-3)S.con=1.08;if(Math.abs(S.vig-0.18)<1e-3)S.vig=0.20;S._v=15;try{localStorage.setItem('aw_settings',JSON.stringify(S));}catch(e2){}}}}catch(e){}
-S._v=15;
+// Earlier builds saved the default High profile automatically on avatar load.
+// Only migrate that exact profile once. Keep custom settings and manual scaling.
+if(S._v<16&&S.preset===3&&S.dyn&&Object.keys(PRE[3]).every(k=>S[k]===PRE[3][k])){
+  Object.assign(S,PRE[0],{preset:0});
+}
+S._v=16;
+if(!Number.isInteger(S.view)||S.view<0||S.view>5)S.view=S0.view;
+if(!Number.isFinite(S.res)||S.res<0.5||S.res>1.5)S.res=S0.res;
 const save=()=>{try{const payload=Object.assign({},S,{charId:isBuiltInCharId(S.charId)?S.charId:'kaito-vrm'});localStorage.setItem('aw_settings',JSON.stringify(payload));}catch(e){}};
 const OUTK={value:1},RIMK={value:1},RIMCOL={value:new THREE.Color(0xfff0cc)},WORLD_TIME={value:0};let worldClockT=0;
 const GRASS_PLAYER_POS={value:new THREE.Vector3(0,-999,0)},GRASS_WIND={value:0.22};
 const GU=createGenshinUniforms(THREE);GU.gOutK=OUTK;GU.gRimK=RIMK;GU.gRimCol=RIMCOL;
 const GRAMP=createGenshinRamp(THREE,2);
 const canvas=$('game');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+// The canvas only receives a full-screen quad. MSAA belongs on the 3D pass.
+const DYN=createResolutionController();
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(DYN.pixelRatio(S,innerWidth,innerHeight,devicePixelRatio));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -768,6 +791,9 @@ renderer.toneMappingExposure=0.94;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.info.autoReset=false;
 const scene=new THREE.Scene();
+// The scene itself stays at identity. Update visible branches before drawing
+// instead of walking all hidden VFX, inactive monsters and unloaded realms.
+scene.matrixWorldAutoUpdate=false;
 scene.background=new THREE.Color(0xd8efff);
 scene.fog=new THREE.Fog(0xd8efff,78,260);
 const treeLib=createGLBTreeLibrary({THREE,GLTFLoader:BgQueuedGLTFLoader,renderer,basePath:'./models/trees',autoLoad:false,maxConcurrency:2});
@@ -796,7 +822,19 @@ function updateGradeTexel(){
   grade.uniforms.texel.value.set(1/Math.max(1,_bufSz.x),1/Math.max(1,_bufSz.y));
 }
 updateGradeTexel();
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);updateGradeTexel();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+function syncResolution(resize=false){
+  const ratio=DYN.pixelRatio(S,innerWidth,innerHeight,devicePixelRatio);
+  if(ratio!==renderer.getPixelRatio()){
+    renderer.setPixelRatio(ratio);
+    composer.setPixelRatio(ratio);
+  }
+  if(resize){
+    renderer.setSize(innerWidth,innerHeight);
+    composer.setSize(innerWidth,innerHeight);
+  }
+  updateGradeTexel();
+}
+addEventListener('resize',()=>{syncResolution(true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 
 const toonGrad=(()=>{const c=document.createElement('canvas');c.width=4;c.height=1;const g=c.getContext('2d');['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'].forEach((col,i)=>{g.fillStyle=col;g.fillRect(i,0,1,1);});const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t;})();
 const worldTex=createWorldTextures(renderer,THREE);
@@ -908,6 +946,7 @@ const heroFillLight=new THREE.PointLight(0xfff5ec,0.54,5.2,2.0);
 heroFillLight.castShadow=false;scene.add(heroFillLight);
 const heroRimLight=new THREE.PointLight(0x68eaff,0.72,4.4,2.0);
 heroRimLight.castShadow=false;scene.add(heroRimLight);
+const withWorldLights=createLightBudget(THREE,scene,[heroFillLight,heroRimLight]);
 const _heroRimTarget=new THREE.Color(0x68eaff);
 const _heroFillTarget=new THREE.Color(0xfff5ec);
 function updateHeroAnimeLights(dt,heroPos,nightVal){
@@ -984,7 +1023,7 @@ const terrainColor=expandedTerrainColor;
 const zoneAt=expandedZoneAt;
 const ZN=BIOMES.map(b=>b.name);
 const _c=new THREE.Color(),_c2=new THREE.Color();
-const CH=64,SEG=32,chunks=new Map();let VIEW=3;
+const CH=64,SEG=32,chunks=new Map();let VIEW=S.view;
 const terrainMat=createEnhancedTerrainMaterial(toonGrad,worldTex,THREE);
 const OUT_CANOPY=outlineMaterial(0.032,0x3d1e3e),OUT_PINE=outlineMaterial(0.030,0x14242b),OUT_ROCK=outlineMaterial(0.024,0x221d33);
 
@@ -2199,7 +2238,11 @@ cyberCity=loadCyberpunkCity({
   },
   onLoadError:()=>{if(G.run&&typeof toast==='function')toast('⚠ Không tải được khu phố Cyberpunk (sẽ thử lại khi đến gần)');}
 });
-treeLib.ready.then(()=>{
+treeLib.ready.then(async()=>{
+  const pool=treeLib.createWorldTreePool?.(scene,{nearDist:50,farDist:185,realisticLodDist:120,bananaMaxDist:85});
+  const sy=baseGroundY(-9.8,-13.2);
+  const built=sanctuarySacredHolder&&treeLib.buildSanctuaryTree(-9.8,sy,-13.2,20.0,{tintHex:0xffa6cf});
+  await prepareModel(pool?.group,built?.group);
   for(const ch of chunks.values()){
     if(!ch||!ch.userData||!ch.userData.decorated)continue;
     const prevFelled=new Set();
@@ -2222,10 +2265,10 @@ treeLib.ready.then(()=>{
       }
     }
   }
-  if(treeLib.createWorldTreePool){
-    treePool=treeLib.createWorldTreePool(scene,{nearDist:50,farDist:185,realisticLodDist:120,bananaMaxDist:85});
+  if(pool){
+    treePool=pool;
     const refPos=(typeof P!=='undefined'&&P&&P.pos)?P.pos:{x:0,z:0};
-    treePool.sync(chunks,refPos,true);
+    treePool.sync(chunks,refPos,true,camera,S.preset<=1);
     treePool?.setWeather?.(weatherState.wetness||0,weatherState.rain||0,weatherState.wind||0.22);
     treePoolDirty=false;
     if(window.__aw)window.__aw.treePool=treePool;
@@ -2236,8 +2279,6 @@ treeLib.ready.then(()=>{
       sanctuarySacredHolder.remove(old);
       if(old.userData&&typeof old.userData._dispose==='function')old.userData._dispose();
     }
-    const sy=baseGroundY(-9.8,-13.2);
-    const built=treeLib.buildSanctuaryTree(-9.8,sy,-13.2,20.0,{tintHex:0xffa6cf});
     if(built&&built.group){
       sanctuarySacredHolder.add(built.group);
       built.group.traverse(o=>{
@@ -3701,14 +3742,14 @@ function enhanceVRMTextures(vrmScene){
   });
 }
 
-function applyVRMStyle(){
-  if(!VRMK)return;
+function applyVRMStyle(model=VRMK){
+  if(!model)return;
   const cel=S.charCel,outK=S.outline,rimAmt=S.rim*cel*1.15;
   const hCfg=CHAR_HAIR[S.charHair]||CHAR_HAIR[0];
   const eCfg=CHAR_EYE[S.charEye]||CHAR_EYE[0];
   const oCfg=CHAR_OUTFIT[S.charOutfit]||CHAR_OUTFIT[0];
   const stepToony=S.steps===0?0.95:S.steps===1?0.87:0.79;
-  VRMK.vrm.scene.traverse(obj=>{
+  model.vrm.scene.traverse(obj=>{
     if(!obj.isMesh)return;
     const mats=Array.isArray(obj.material)?obj.material:[obj.material];
     mats.forEach(m=>{
@@ -4026,6 +4067,11 @@ async function applyPlayerCharacter(entry,opts={}){
       vrmEyeTarget
     },target);
 
+    const avatarRoot=avatar.root||(avatar.vrm&&avatar.vrm.scene);
+    if(seq===_avatarApplySeq&&G.run&&avatarRoot){
+      if(avatar.kind==='vrm')applyVRMStyle(avatar);
+      await prepareModel(avatarRoot);
+    }
     if(seq!==_avatarApplySeq){
       try{disposeAvatarHandle(avatar,VRM_MOD&&VRM_MOD.VRMUtils);}catch{}
       return {ok:false,stale:true};
@@ -4033,7 +4079,6 @@ async function applyPlayerCharacter(entry,opts={}){
 
     activeAvatar?.setWeaponHiddenForProp?.(false);
     disposeCurrentAvatar();
-    const avatarRoot=avatar.root||(avatar.vrm&&avatar.vrm.scene);
     if(avatarRoot){
       if(avatar.kind==='glb'&&target.skillProfile){
         // Keep crisp castShadow onto terrain while disabling coarse 5-9cm world shadow-map self-acne on anime faces/outfits
@@ -4826,7 +4871,7 @@ const creatureSys=createCreatureSystem({
   hurtPlayer,burst,spawnDmg,addShake,addHitStop,addXp,spawnDrop,
   toon,toonGrad,mesh,joint,
   OUT_FINE,OUT_THIN,OUT_MID,OUT_THICK,
-  renderer,logMsg,toast,
+  renderer,logMsg,toast,prepareModel,
   onDragonKill:d=>{P.joyT=3.0;economy?.addCoins?.(180,'dragon_kill');bountyContracts?.reportEvent?.('slay_boss',{count:1});if(storySys)storySys.onDragonPurified(d&&d.variant?d.variant:d);updateQuest();}
 });
 creatureSys.initDragons();
@@ -4932,8 +4977,8 @@ function updateMons(dt,t){if(dt<=0||bossPortals?.isInArena()||realmPortals?.isIn
 if(dist>85){m.active=false;m.root.visible=false;if(tgt.M===m)tgt.M=null;continue;}
 alive++;
 if(m.rig){
-  const sh=dist<36;if(m._shOn!==sh){m._shOn=sh;const sm=m.rig._shMeshes;if(sm)for(let i=0;i<sm.length;i++)sm[i].castShadow=sh;}
-  const outOn=dist<42;if(m._outOn!==outOn){m._outOn=outOn;const om=m.rig._outMeshes;if(om)for(let i=0;i<om.length;i++)om[i].visible=outOn;}
+  const sh=dist<24;if(m._shOn!==sh){m._shOn=sh;const sm=m.rig._shMeshes;if(sm)for(let i=0;i<sm.length;i++)sm[i].castShadow=sh;}
+  const outOn=dist<(S.preset<=1?16:32);if(m._outOn!==outOn){m._outOn=outOn;const om=m.rig._outMeshes;if(om)for(let i=0;i<om.length;i++)om[i].visible=outOn;}
 }
 if(m.dying>0){m.dying-=dt;const f=Math.max(0,m.dying/0.5);m.root.scale.setScalar(m.sc*(0.15+0.85*f));m.root.position.y=m.pos.y+(1-f)*0.6;m.root.rotation.y+=dt*7;if(m.dying<=0){m.active=false;m.root.visible=false;if(tgt.M===m)tgt.M=null;}continue;}
 if(voidFreeze&&Math.hypot(m.pos.x-activeDom.center.x,m.pos.z-activeDom.center.z)<=voidR+0.5*m.sc){
@@ -8032,6 +8077,44 @@ let _postStartUpgradesTriggered=false;
 let _postStartBgReady=false;
 let _startRenderSkipFrames=0;
 let _firstGameplayFrameDone=false;
+let warmingWorld=false,warmupStarted=false;
+async function prepareShaders(visitObjects){
+  // Submit the same material variants as the composer. Let the GPU link them
+  // concurrently while the current avatar, trees or enemy are still visible.
+  const drawList=new THREE.Group();
+  drawList.traverse=visitObjects;
+  const prevTarget=renderer.getRenderTarget();
+  let timer;
+  try{
+    let ready;
+    try{
+      renderer.setRenderTarget(composer.readBuffer);
+      ready=renderer.compileAsync(drawList,camera,scene);
+    }finally{renderer.setRenderTarget(prevTarget);}
+    await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,8000);})]);
+  }catch(error){
+    console.warn('Không thể chuẩn bị trước hiệu ứng 3D.',error);
+  }finally{clearTimeout(timer);}
+}
+function prepareModel(...roots){
+  return withWorldLights(P.pos,()=>prepareShaders(visit=>{
+    for(const root of roots)root?.traverse(visit);
+  }));
+}
+async function warmWorld(){
+  warmingWorld=true;
+  warmupStarted=true;
+  $('worldWarmup').hidden=false;
+  try{
+    // Include nearby creatures behind the camera, skip hidden effect pools.
+    await prepareShaders(visit=>scene.traverseVisible(visit));
+  }finally{
+    warmingWorld=false;
+    $('worldWarmup').hidden=true;
+    lastFrameMs=null;
+    resetFrameDt();
+  }
+}
 function triggerPostStartUpgrades(){
   if(_postStartUpgradesTriggered)return;
   _postStartUpgradesTriggered=true;
@@ -8216,21 +8299,12 @@ const clouds=[];
 function updateClouds(){}
 function updateTime(real){if(S.auto&&real>0){S.time=(S.time+real*0.1)%24;vrmTimeSyncT+=real;const syncV=vrmTimeSyncT>=0.5;if(syncV)vrmTimeSyncT=0;applyTime(S.time,!syncV);if(UI.open)refs.time();}}
 /* ===== SETTINGS: LOGIC ===== */
-const DYN={k:1,n:0,acc:0};const AAV=[0,2,4,8],SHV=[0,1024,2048,4096],STP=[[0,0,3,3],[0,1,3,3],[0,1,2,3]],TCOL=['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'];
-const PRE=[
-  {res:0.85,aa:0,shadow:0,view:2,dens:0.35,bloom:0},
-  {res:0.8,aa:0,shadow:1,view:2,dens:0.45,bloom:0.08},
-  {res:1,aa:1,shadow:2,view:3,dens:0.75,bloom:0.12},
-  {res:1,aa:1,shadow:2,view:3,dens:1,bloom:0.14},
-  {res:1.15,aa:2,shadow:3,view:4,dens:1,bloom:0.18}
-],PK=['res','aa','shadow','view','dens'];
+const AAV=[0,2,4,8],SHV=[0,1024,2048,4096],STP=[[0,0,3,3],[0,1,3,3],[0,1,2,3]],TCOL=['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'];
+const PK=['res','aa','shadow','view','dens'];
 const hhmm=v=>{const h=Math.floor(v),m=Math.floor((v-h)*60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');};
 function applyS(k){const all=!k;
-if(all||k==='res'||k==='preset'){
-  const dprCap=S.preset===0?1.0:S.preset===4?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.5);
-  const pr=Math.max(0.5,dprCap*S.res*DYN.k);
-  renderer.setPixelRatio(pr);composer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);updateGradeTexel();
-}
+document.body.classList.toggle('aw-fast',S.preset<=1);
+if(all||k==='res'||k==='preset'||k==='dyn'){DYN.reset();syncResolution();}
 if(all||k==='aa'){const sm=Math.min(AAV[S.aa],renderer.capabilities.maxSamples);for(const rt of [composer.renderTarget1,composer.renderTarget2])if(rt.samples!==sm){rt.samples=sm;rt.dispose();}}
 if(all||k==='shadow'){const sz=SHV[S.shadow];sun.castShadow=sz>0;if(sz){sun.shadow.normalBias=sz<=1024?0.072:(sz>=4096?0.038:0.052);if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}
 if(all||k==='view'){VIEW=S.view;scene.fog.far=(VIEW+0.55)*CH*0.95;scene.fog.near=scene.fog.far*0.34;lastChunkView=-1;updateTerrain(P.pos.x,P.pos.z,false);}
@@ -8315,6 +8389,7 @@ function frame(frameMs=performance.now()){
     if(commerceUI?.isOpen())commerceUI.update(raw);
     resetFrameDt();return;
   }
+  if(warmingWorld){resetFrameDt();return;}
   if(_startRenderSkipFrames>0){
     _startRenderSkipFrames--;
     resetFrameDt();return;
@@ -8329,7 +8404,7 @@ function frame(frameMs=performance.now()){
   if(perfTrack.acc>=0.25){perfTrack.fps=Math.round(perfTrack.frames/perfTrack.acc);perfTrack.frames=0;perfTrack.acc=0;updateFpsBadge();}
   const paused=UI.open;
   const photoFrozen=!!photoMode?.isActive?.();
-  if(S.dyn&&!paused&&!photoFrozen&&G.run){DYN.acc+=raw;DYN.n++;if(DYN.acc>=1.5){const fps=DYN.n/DYN.acc;DYN.acc=0;DYN.n=0;if(fps<42&&DYN.k>0.6){DYN.k=Math.max(0.6,DYN.k-0.1);applyS('res');}else if(fps>58&&DYN.k<1){DYN.k=Math.min(1,DYN.k+0.05);applyS('res');}}}
+  if(S.dyn&&!paused&&!photoFrozen&&DYN.sample(raw))syncResolution();
   if(!paused&&!photoFrozen)G.time+=real;
   const t=G.time;let dt=real;if(G.hitStop>0){G.hitStop-=real;dt=0;}if(paused||photoFrozen)dt=0;
   const storyBusy=isStoryBusy();
@@ -8420,7 +8495,6 @@ function frame(frameMs=performance.now()){
     }
   }
   if(handGripSys){
-    hero.root.updateMatrixWorld(true);
     const gripAvatar=hero.vrmWrap&&hero.vrmWrap.visible?activeAvatar:null;
     const gripCombatBusy=Boolean(P.dead||P.atk>0||P.spin>0||P.wave>0||P.ult>0||P.skyUlt>0||P.exSkillT>0||P.heroSkillT>0||P.flying||P.swimming||P.gliding||P.plunging||drivingCar||sea.sailing||(P.posture&&P.posture!=='stand'&&P.posture!=='sit'));
     const gripHidden=Boolean(!hero.root.visible||drivingCar||sea.sailing||cutsceneActive);
@@ -8525,7 +8599,7 @@ function frame(frameMs=performance.now()){
   const destination=journey.target();
   if(destination?.route&&!guideBeacon)guideBeacon=createGuideBeacon(THREE,scene,groundY);
   guideBeacon?.(destination,heroRenderPos,worldClockT);
-  if(treePool){treePool.sync(chunks,P.pos,treePoolDirty,camera);treePoolDirty=false;}
+  if(treePool){treePool.sync(chunks,P.pos,treePoolDirty,camera,S.preset<=1);treePoolDirty=false;}
   expandedLandmarks.update(worldAnimDt,worldClockT,P.pos,camera.position);
   if(villageSys)villageSys.update(worldAnimDt,worldClockT,sky.material.uniforms.night.value,P.pos,camera.position);
   // 5. Render 3D scene with honest per-frame WebGL draw-call reset
@@ -8540,11 +8614,17 @@ function frame(frameMs=performance.now()){
     if(realisticSky.group)realisticSky.group.visible=!inSubZone;
     if(!inSubZone)realisticSky.update?.(worldAnimDt,worldClockT,sky.material.uniforms.sunDir.value,sky.material.uniforms.night.value,weatherState,camera.position);
   }
-  animeHeroSkills.renderWorld(composer);
+  withWorldLights(heroRenderPos,renderGameWorld);
+  if(warmingWorld)return;
   if(!_firstGameplayFrameDone){
     _firstGameplayFrameDone=true;
     setTimeout(triggerPostStartUpgrades,60);
   }
+}
+function renderGameWorld(){
+  for(const node of scene.children)if(node.visible)node.updateMatrixWorld();
+  if(!warmupStarted){warmWorld();return;}
+  animeHeroSkills.renderWorld(composer);
 }
 CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
 /* ===== SETTINGS: UI ===== */
@@ -8561,7 +8641,7 @@ if(d.btn){const bt=el('button','filebtn studio-btn',d.btn,r);bt.id=fid;bt.type='
 else if(d.file){const fi=el('input',null,null,r);fi.type='file';fi.id=fid;fi.name=k;fi.accept='.vrm,.glb';fi.style.display='none';const bt=el('button','filebtn','CHỌN FILE .VRM / .GLB...',r);bt.onclick=()=>fi.click();fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;S.charMode=0;if(refs.charMode)refs.charMode();save();loadKaitoVRM(URL.createObjectURL(f),f.name);fi.value='';};}
 else if(d.a){const i=el('input',null,null,r),v=el('span','val',null,r),fm=d.f||(x=>(+x).toFixed(2));i.id=fid;i.name=k;i.type='range';i.min=d.a[0];i.max=d.a[1];i.step=d.a[2];refs[k]=()=>{i.value=S[k];v.textContent=fm(S[k]);};i.oninput=()=>{S[k]=+i.value;v.textContent=fm(S[k]);if(k==='time'){applyTime(S.time);save();}else commit(k);};}
 else if(d.o){const s=el('select',null,null,r);s.id=fid;s.name=k;s.style.gridColumn='2/4';d.o.forEach((o,j)=>{el('option',null,o,s).value=j;});refs[k]=()=>{s.value=S[k];};s.onchange=()=>{S[k]=+s.value;if(k==='preset'){if(S.preset<5)Object.assign(S,PRE[S.preset]);refreshAll();save();applyS();}else commit(k);s.blur();};}
-else{const b=el('button','tg',null,r);b.id=fid;b.style.gridColumn='2/4';refs[k]=()=>{b.textContent=S[k]?'BẬT':'TẮT';b.classList.toggle('on',!!S[k]);};b.onclick=()=>{S[k]=!S[k];refs[k]();save();if(k==='dyn'&&!S[k]&&DYN.k!==1){DYN.k=1;applyS('res');}if(k==='showFps')applyS('showFps');if(k==='audioOn'){if(S.audioOn)unlockSwordAudio();applyS('audioOn');}};}}
+else{const b=el('button','tg',null,r);b.id=fid;b.style.gridColumn='2/4';refs[k]=()=>{b.textContent=S[k]?'BẬT':'TẮT';b.classList.toggle('on',!!S[k]);};b.onclick=()=>{S[k]=!S[k];refs[k]();save();if(k==='dyn'||k==='showFps')applyS(k);if(k==='audioOn'){if(S.audioOn)unlockSwordAudio();applyS('audioOn');}};}}
 const tog=f=>{
   UI.open=f===undefined?!UI.open:f;
   clearActions();
@@ -8611,7 +8691,7 @@ const npcCombatBridge={
     if(trainingArena?.isActive?.())trainingArena.damageActiveEnemy(pos,face,range+1.2,full?Math.PI:arc,dmg,{source:'npc'});
   }
 };
-const _rawNpcVRM=createNPCVRMManager({THREE,GLTFLoader:BgQueuedGLTFLoader,importVRM:async()=>{if(!VRM_MOD)VRM_MOD=await import('@pixiv/three-vrm');return VRM_MOD;},calibrate:(m,cat)=>calibrateMToonGenshin(m,cat,GU,{cel:S.charCel,rim:S.rim,outline:S.outline})});
+const _rawNpcVRM=createNPCVRMManager({THREE,prepareModel,GLTFLoader:BgQueuedGLTFLoader,importVRM:async()=>{if(!VRM_MOD)VRM_MOD=await import('@pixiv/three-vrm');return VRM_MOD;},calibrate:(m,cat)=>calibrateMToonGenshin(m,cat,GU,{cel:S.charCel,rim:S.rim,outline:S.outline})});
 const _lazyNpcVRM=Object.assign({},_rawNpcVRM,{
   attach(npc,url,sc,targetH){
     if(!G.run||!_postStartBgReady||!treeLib.isReady())return;
@@ -8620,7 +8700,7 @@ const _lazyNpcVRM=Object.assign({},_rawNpcVRM,{
 });
 npcSys=createNPCSystem({
   THREE,scene,camera,
-  P,G,
+  P,G,S,
   heightAt:baseHeightAt,groundY:baseGroundY,WATER_Y,
   toon,toonGrad,OUT_FINE,OUT_HAIR,RIMK,RIMCOL,OUTK,
   genshinFaceHook:(mat)=>{const ax=createHeadAxes(THREE);patchGenshinFace(mat,GU,{centerU:0.5,headFwd:ax.headFwd,headRight:ax.headRight});return ax;},

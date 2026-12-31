@@ -1,4 +1,5 @@
 import { prepareHeroDeformation, heroSurface, alignHeroPanels, kimonoSleeveMask } from './hero_deformation.js';
+import { avatarBatches } from '../render/avatar_batches.js';
 import { ANIME_HERO_SKILL_MAP } from './anime_hero_skills.js';
 
 const purpleTiming = ANIME_HERO_SKILL_MAP.gojo_purple;
@@ -13331,6 +13332,7 @@ export async function loadAvatarModel(ctx, entry) {
 
   if (vm && vm.VRMLoaderPlugin) {
     const vrmLoader = new GLTFLoader();
+    if (entry.id === 'kaito-vrm' && entry.url === './models/kaito.vrm') vrmLoader.register(avatarBatches);
     vrmLoader.register((parser) => new vm.VRMLoaderPlugin(parser));
     try {
       gltf = await vrmLoader.loadAsync(entry.url);

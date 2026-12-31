@@ -983,7 +983,7 @@ export function createGLBTreeLibrary(ctx = {}) {
     const lastEye = new THREE.Vector3();
     const lastRotation = new THREE.Quaternion();
     const crown = new THREE.Vector3();
-    let lastLensX = 0, lastLensY = 0, usedCamera = false;
+    let lastLensX = 0, lastLensY = 0, usedCamera = false, lastEconomy = false;
 
     const lastStats = {
       drawCalls: 0,
@@ -1045,14 +1045,14 @@ export function createGLBTreeLibrary(ctx = {}) {
       return null;
     }
 
-    function sync(chunks, playerPos, force = false, camera = null) {
+    function sync(chunks, playerPos, force = false, camera = null, economy = false) {
       if (poolDisposed || disposed || !isReady() || !chunks || !playerPos) return false;
       const px = playerPos.x;
       const pz = playerPos.z;
       if (!Number.isFinite(px) || !Number.isFinite(pz)) return false;
 
       const lens = camera?.projectionMatrix.elements;
-      if (!force && hasSynced && usedCamera === !!camera) {
+      if (!force && hasSynced && usedCamera === !!camera && economy === lastEconomy) {
         const dx = px - lastSyncX;
         const dz = pz - lastSyncZ;
         const sameView = !camera || (
@@ -1063,6 +1063,13 @@ export function createGLBTreeLibrary(ctx = {}) {
         if (sameView && dx * dx + dz * dz < 36) return false;
       }
       usedCamera = !!camera;
+      lastEconomy = economy;
+      const shadowRange = economy ? Math.min(nearDist, 22) : nearDist;
+      const visibleRange = economy ? Math.min(farDist, 145) : farDist;
+      const proxyRange = economy ? Math.min(farProxyDist, 68) : farProxyDist;
+      const realisticRange = economy ? Math.min(realisticLodDist, 38) : realisticLodDist;
+      const ancientRange = economy ? Math.min(ancientLodDist, 50) : ancientLodDist;
+      const bananaRange = economy ? Math.min(bananaLodDist, 35) : bananaLodDist;
       if (camera) {
         camera.updateMatrixWorld();
         view.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -1105,10 +1112,9 @@ export function createGLBTreeLibrary(ctx = {}) {
           }
 
           const d = Math.hypot(entry.wx - px, entry.wz - pz);
-          // Near trees (<=50m) cast shadows within the ±46m frustum and stay ready for chopping.
-          // Beyond nearDist, frustum-cull conservatively using crown radius + inter-sync view travel.
+          // Keep nearby casters and choppable trees even when behind the camera.
           let outside = false;
-          if (camera && d > nearDist) {
+          if (camera && d > shadowRange) {
             const height = entry.s || 10;
             crown.set(entry.wx, entry.wy + height * 0.5, entry.wz);
             const padding = height * 0.65 * Math.max(1, entry.wScale || 1) + 4.0 + 0.095 * lastEye.distanceTo(crown);
@@ -1116,7 +1122,7 @@ export function createGLBTreeLibrary(ctx = {}) {
               if (plane.distanceToPoint(crown) < -padding) { outside = true; break; }
             }
           }
-          if (outside || d > farDist || (entry.kind === 'banana_tree' && d > bananaMaxDist)) {
+          if (outside || d > visibleRange || (entry.kind === 'banana_tree' && d > bananaMaxDist)) {
             entry.parts = null;
             entry.trunkMesh = null;
             entry.canopyMesh = null;
@@ -1135,7 +1141,7 @@ export function createGLBTreeLibrary(ctx = {}) {
           let nextLod = 0;
 
           if (entry.kind === 'ancient_tree' && (hasFarProxyLod || hasLowpolyLod)) {
-            const swap = prevLod >= 2 ? d > ancientLodDist - lodHysteresis : d > ancientLodDist;
+            const swap = prevLod >= 2 ? d > ancientRange - lodHysteresis : d > ancientRange;
             if (swap) {
               nextLod = hasFarProxyLod ? 2 : 1;
               renderKind = hasFarProxyLod ? 'lowpoly_b' : 'lowpoly_a';
@@ -1143,7 +1149,7 @@ export function createGLBTreeLibrary(ctx = {}) {
               lodHScaleMul = 0.96;
             }
           } else if (entry.kind === 'banana_tree' && (hasLowpolyLod || hasFarProxyLod)) {
-            const swap = prevLod >= 1 ? d > bananaLodDist - lodHysteresis : d > bananaLodDist;
+            const swap = prevLod >= 1 ? d > bananaRange - lodHysteresis : d > bananaRange;
             if (swap) {
               nextLod = hasLowpolyLod ? 1 : 2;
               renderKind = hasLowpolyLod ? 'lowpoly_a' : 'lowpoly_b';
@@ -1151,8 +1157,8 @@ export function createGLBTreeLibrary(ctx = {}) {
               lodHScaleMul = 0.94;
             }
           } else if (entry.kind === 'realistic_tree' && (hasLowpolyLod || hasFarProxyLod)) {
-            const farSwap = hasFarProxyLod && (prevLod >= 2 ? d > farProxyDist - lodHysteresis : d > farProxyDist);
-            const midSwap = !farSwap && hasLowpolyLod && (prevLod >= 1 ? d > realisticLodDist - lodHysteresis : d > realisticLodDist);
+            const farSwap = hasFarProxyLod && (prevLod >= 2 ? d > proxyRange - lodHysteresis : d > proxyRange);
+            const midSwap = !farSwap && hasLowpolyLod && (prevLod >= 1 ? d > realisticRange - lodHysteresis : d > realisticRange);
             if (farSwap) {
               nextLod = 2;
               renderKind = 'lowpoly_b';
@@ -1165,7 +1171,7 @@ export function createGLBTreeLibrary(ctx = {}) {
               lodHScaleMul = 0.98;
             }
           } else if (entry.kind === 'pine_tree' && hasFarProxyLod) {
-            const farSwap = prevLod >= 2 ? d > farProxyDist - lodHysteresis : d > farProxyDist;
+            const farSwap = prevLod >= 2 ? d > proxyRange - lodHysteresis : d > proxyRange;
             if (farSwap) {
               nextLod = 2;
               renderKind = 'lowpoly_b';
@@ -1173,7 +1179,7 @@ export function createGLBTreeLibrary(ctx = {}) {
               lodHScaleMul = 1.0;
             }
           } else if (entry.kind === 'lowpoly_a' && hasFarProxyLod) {
-            const farSwap = prevLod >= 2 ? d > farProxyDist + 5 - lodHysteresis : d > farProxyDist + 5;
+            const farSwap = prevLod >= 2 ? d > proxyRange + 5 - lodHysteresis : d > proxyRange + 5;
             if (farSwap) {
               nextLod = 2;
               renderKind = 'lowpoly_b';
@@ -1194,7 +1200,7 @@ export function createGLBTreeLibrary(ctx = {}) {
             continue;
           }
 
-          let tier = d <= nearDist ? spBucket.near : spBucket.far;
+          let tier = d <= shadowRange ? spBucket.near : spBucket.far;
           if (tier.count >= tier.max) {
             if (tier === spBucket.near && spBucket.far.count < spBucket.far.max) {
               tier = spBucket.far;
@@ -1265,8 +1271,14 @@ export function createGLBTreeLibrary(ctx = {}) {
             im.count = used;
             im.visible = vis;
             if (vis) {
+              im.instanceMatrix.clearUpdateRanges();
+              im.instanceMatrix.addUpdateRange(0, used * 16);
               im.instanceMatrix.needsUpdate = true;
-              if (im.instanceColor) im.instanceColor.needsUpdate = true;
+              if (im.instanceColor) {
+                im.instanceColor.clearUpdateRanges();
+                im.instanceColor.addUpdateRange(0, used * 3);
+                im.instanceColor.needsUpdate = true;
+              }
               drawCalls++;
             }
           }

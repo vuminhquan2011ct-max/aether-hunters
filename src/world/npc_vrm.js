@@ -558,6 +558,7 @@ export function createNPCVRMManager(ctx = {}) {
         }
       } catch (e) { /* keep version-based fallbacks */ }
 
+      if (ctx.prepareModel) await ctx.prepareModel(wrap);
       if (parent) parent.add(wrap);
 
       const seed = finite(npc.idlePh, 0);

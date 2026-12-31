@@ -6940,6 +6940,7 @@ export function createNPCSystem(ctx = {}) {
   }
 
   function update(dt = 1 / 60, t = 0, playerPosArg, monsArg, damageMonFnArg) {
+    const fast = ctx.S?.preset <= 1;
     const safeDt = clamp(Number.isFinite(dt) ? dt : 1 / 60, 0, 0.1);
     const time = Number.isFinite(t) ? t : 0;
     const pPos = playerPosArg || (ctx.P && ctx.P.pos) || null;
@@ -7000,15 +7001,15 @@ export function createNPCSystem(ctx = {}) {
       // 2. Shadow Culling (only enable castShadow on main body parts within 16m!)
       setNPCShadows(npc, !pPos || distSq <= SHADOW_DIST_SQ || isTalking);
 
-      // 3. Outline LOD (full close-up outlines <=14m, main silhouette <=22m, 0 outlines >22m!)
+      // Skip subpixel outlines earlier at the lower render resolutions.
       setNPCOutlines(
         npc,
-        !pPos || distSq <= OUTLINE_DIST_SQ || isTalking,
-        !pPos || distSq <= DETAIL_OUTLINE_DIST_SQ || isTalking
+        !pPos || distSq <= (fast ? 10 * 10 : OUTLINE_DIST_SQ) || isTalking,
+        !pPos || distSq <= (fast ? 6 * 6 : DETAIL_OUTLINE_DIST_SQ) || isTalking
       );
 
       // Walkers need a new position and stride on every frame. Only batch distant idle poses.
-      const fullRate = distSq <= FULL_ANIM_DIST_SQ || npc.patrolPath || npc.speed > 0.01 ||
+      const fullRate = distSq <= (fast ? 14 * 14 : FULL_ANIM_DIST_SQ) || npc.patrolPath || npc.speed > 0.01 ||
         isTalking || isActiveComp || isForced || npc.wasCulled;
       const animDt = safeDt + npc.lodDt;
       if (!fullRate && animDt < 1 / 30) {

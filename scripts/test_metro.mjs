@@ -13,7 +13,9 @@ const { buildMetropolis } = await import('../src/world/city_metropolis.js');
 const { METROPOLIS: city } = await import('../src/world/world_map.js');
 hooks.deregister();
 
-const metro = buildMetropolis({ THREE, city, quality: 0, groundY: () => city.y,
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xffffff, 54, 155);
+const metro = buildMetropolis({ THREE, scene, city, quality: 0, groundY: () => city.y,
   extraKeeps: [{ x: city.x - 460, z: city.z - 460, r: 345 }] });
 assert.equal(metro.entrances.length, metro.stats.towers * 2);
 assert.equal(new Set(metro.entrances.map(d => d.name)).size, metro.stats.towers);
@@ -65,6 +67,27 @@ for (const t of metro.towers) {
 let disposed = 0;
 blockMap.addEventListener('dispose', () => disposed++);
 console.log('PASS: exterior window rows, setbacks and roof elevations');
+const facades = metro.root.children.filter(m => m.geometry?.getAttribute('aFacadeMeta'));
+const facadeCount = () => facades.reduce((n,m) => n + m.count, 0);
+const totalFacades = facadeCount();
+tick();
+assert.ok(facadeCount() < totalFacades * 0.1, 'distant city culled from spawn');
+const nearSpawn = facadeCount();
+scene.fog.far = 2600;
+tick();
+assert.equal(facadeCount(), totalFacades, 'wide skyline restored after changing fog distance');
+scene.fog.far = 155;
+tick();
+assert.equal(facadeCount(), nearSpawn);
+for (const mesh of facades) {
+  const meta = mesh.geometry.getAttribute('aFacadeMeta');
+  for (let i = 0; i < mesh.count; i++) {
+    const m = mesh.instanceMatrix.array, at = i * 16;
+    const tower = metro.getBuildingAt(city.x + m[at + 12], city.z + m[at + 14]);
+    assert.equal(meta.getX(i), m[at + 13] === 0 ? Math.min(2, tower.floors) : tower.upperFloors);
+  }
+}
+console.log('PASS: tower batches shrink and restore with matching facade data');
 for (const door of metro.entrances) {
   const { x, z, side } = door;
   p.set(x, city.y, z + 2 * side);

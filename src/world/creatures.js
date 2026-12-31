@@ -964,6 +964,7 @@ export function createCreatureSystem(ctx = {}) {
     THREE,
     GLTFLoader: ctx.GLTFLoader || null,
     renderer: ctx.renderer || null,
+    prepareModel: ctx.prepareModel,
     scene,
     basePath: ctx.dragonBasePath || './models/dragons',
     autoLoad: false

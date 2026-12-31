@@ -2056,6 +2056,56 @@ function alignTerraces(T, meshes, towers, arch) {
   }
 }
 
+// A single tower batch spans the whole city, so Three's mesh-level frustum
+// check cannot drop individual buildings. Keep the original slots for doors
+// and storefront swaps and stream only nearby instances into the draw buffers.
+function createTowerStream(meshes, detailMeshes) {
+  const batches = new Map();
+  for (const mesh of meshes) {
+    const attrs = [mesh.instanceMatrix, mesh.instanceColor,
+      ...Object.values(mesh.geometry.attributes).filter(a => a.isInstancedBufferAttribute)];
+    const buffers = attrs.filter(Boolean).map(attr => ({ attr, source: attr.array.slice() }));
+    batches.set(mesh, { buffers, count: mesh.count, detail: detailMeshes.has(mesh) });
+  }
+  let lastX = Infinity, lastZ = Infinity, lastRange = 0, dirty = true;
+  function setHeight(mesh, index, y) {
+    batches.get(mesh).buffers[0].source[index * 16 + 13] = y;
+    dirty = true;
+  }
+  function stream(x, z, range) {
+    if (!dirty && Math.abs(range - lastRange) < 24 &&
+        (x - lastX) ** 2 + (z - lastZ) ** 2 < 16 ** 2) return;
+    lastX = x;
+    lastZ = z;
+    lastRange = range;
+    dirty = false;
+    for (const [mesh, batch] of batches) {
+      // Preserve the skyline beyond the range where railings, slabs and
+      // rooftop equipment are discernible. Include a margin for camera travel.
+      const radius = batch.detail ? Math.min(range, 300) : range;
+      const matrices = batch.buffers[0].source;
+      let write = 0;
+      for (let i = 0; i < batch.count; i++) {
+        const dx = matrices[i * 16 + 12] - x, dz = matrices[i * 16 + 14] - z;
+        if (dx * dx + dz * dz > radius * radius || matrices[i * 16 + 13] === -5000) continue;
+        for (const { attr, source } of batch.buffers) {
+          const n = attr.itemSize;
+          for (let j = 0; j < n; j++) attr.array[write * n + j] = source[i * n + j];
+        }
+        write++;
+      }
+      mesh.count = write;
+      mesh.visible = write > 0;
+      if (write) for (const { attr } of batch.buffers) {
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0, write * attr.itemSize);
+        attr.needsUpdate = true;
+      }
+    }
+  }
+  return { setHeight, stream };
+}
+
 function createTowers(T, city, facadeMat, brandSigns, beaconPack, M, quality = 2) {
   const towers = city.towers;
   const bridges = city.bridges;
@@ -2615,23 +2665,24 @@ function createTowers(T, city, facadeMat, brandSigns, beaconPack, M, quality = 2
     if (meshes[i].instanceColor) meshes[i].instanceColor.needsUpdate = true;
   }
 
+  const stream = createTowerStream(meshes, new Set([
+    floorSlabs, balconyDecks, balconyGlass, roofHvac, roofSkylights, roofPenthouses, towerFins,
+  ]));
   // Swap distant podium shell, storefront glass & horizontal podium signs when metro_storeys streams in;
   // keep vertical neon blade signs, mid-tower billboards & physical floor slabs visible!
   function setDetailed(t, detailed) {
     for (const m of [podiumShell, podiumGlass]) {
-      m.instanceMatrix.array[t.index * 16 + 13] = detailed ? -5000 : 0;
-      m.instanceMatrix.needsUpdate = true;
+      stream.setHeight(m, t.index, detailed ? -5000 : 0);
     }
     if (t.hSignIndices && t.hSignAtlas != null) {
       const sm = signH[t.hSignAtlas];
       const y = detailed ? -5000 : t.hSignY;
       for (let k = 0; k < t.hSignIndices.length; k++) {
-        sm.instanceMatrix.array[t.hSignIndices[k] * 16 + 13] = y;
+        stream.setHeight(sm, t.hSignIndices[k], y);
       }
-      sm.instanceMatrix.needsUpdate = true;
     }
   }
-  return { meshes, setDetailed, setEnvironment(env) {
+  return { meshes, setDetailed, stream: stream.stream, setEnvironment(env) {
     for (const m of [archAFacade, archAFrame, archCFacade]) m.material.envMap = env;
   } };
 }
@@ -3556,6 +3607,13 @@ export function buildMetropolis(ctx) {
       return;
     }
     const inside = d < C.r + 2;
+    const range = (ctx.scene?.fog?.far || 2600) * 1.5 + 80;
+    towers.stream(x, z, range);
+    const showCenter = d < range + PLAZA_R;
+    for (const mesh of spire.meshes) mesh.visible = showCenter;
+    for (const mesh of plazaAccents.meshes) mesh.visible = showCenter;
+    const showTraffic = quality > 1 && d < C.r + 80;
+    traffic.setVisible(showTraffic);
     // Keep the skyline and causeway in view. From the village the tiny shop
     // props alone cost more than a million triangles, even behind the camera.
     if (storefronts?.group) {
@@ -3570,9 +3628,9 @@ export function buildMetropolis(ctx) {
       seconds < 24 ? 3 : seconds < 26 ? 4 : 2;
     trafficState.phase = phase;
     props.changeLights(phase);
-    if (quality > 1 && dt > 0) traffic.update(dt, phase);
+    if (showTraffic && dt > 0) traffic.update(dt, phase);
     pedestrians.update(dt, t, playerPos, trafficState, weatherState);
-    spire.update(t);
+    if (showCenter) spire.update(t);
     if (storefronts?.group?.visible) storefronts.update(t, night, x, z);
     weatherUniforms.uTime.value = t;
     facade.uniforms.uTime.value = t;
