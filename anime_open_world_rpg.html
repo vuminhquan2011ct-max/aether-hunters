@@ -761,16 +761,18 @@ const isBuiltInCharId=id=>typeof id==='string'&&CHARACTER_ROSTER.some(c=>c.id===
 const WEATHER_MODES=['auto','clear','golden_mist','overcast','light_rain','rain_shower'];
 const PRE=[
   {res:0.85,aa:0,shadow:0,view:2,dens:0.35,bloom:0,ao:false},
-  {res:1,aa:4,shadow:4,view:2,dens:0.65,bloom:0.16,ao:false},
-  {res:1,aa:1,shadow:2,view:3,dens:0.75,bloom:0.12,ao:false},
-  {res:1,aa:1,shadow:2,view:3,dens:1,bloom:0.14,ao:true},
-  {res:1.5,aa:4,shadow:3,view:5,dens:1,bloom:0.12,ao:true}
+  {res:1.0,aa:1,shadow:4,view:3,dens:0.65,bloom:0.10,ao:false},
+  {res:1.0,aa:2,shadow:4,view:3,dens:0.80,bloom:0.10,ao:false},
+  {res:1.0,aa:2,shadow:4,view:4,dens:1,bloom:0.10,ao:false},
+  {res:1.25,aa:2,shadow:3,view:5,dens:1,bloom:0.12,ao:true}
 ];
-const S={preset:4,...PRE[4],steps:2,outline:1,rim:1,sharp:0.56,sat:1.04,con:1.04,vig:0.20,time:10,auto:false,weather:0,audioOn:true,audioVol:0.65,fov:50,sens:1,invY:false,cs:1,shoulder:0,fovKick:true,shake:1,dyn:true,showFps:false,charId:'kaito-vrm',charMode:0,charHair:0,charEye:0,charOutfit:0,charScarf:1,charCel:1,_v:18};
+const S={preset:3,...PRE[3],steps:2,outline:1,rim:1,sharp:0.62,sat:1.06,con:1.05,vig:0.08,time:10,auto:false,weather:0,audioOn:true,audioVol:0.65,fov:50,sens:1,invY:false,cs:1,shoulder:0,fovKick:true,shake:1,dyn:true,showFps:false,charId:'kaito-vrm',charMode:0,charHair:0,charEye:0,charOutfit:0,charScarf:1,charCel:1,_v:19};
 const S0=Object.assign({},S);
+let _savedSchemaV=S0._v;
 try{
   const saved=JSON.parse(localStorage.getItem('aw_settings'));
   if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+    _savedSchemaV=saved._v|0;
     Object.assign(S,PRE[saved.preset]||{},saved);
     if(!Number.isInteger(S.preset)||S.preset<0||S.preset>5)S.preset=S0.preset;
     if(typeof saved.ao!=='boolean')S.ao=PRE[S.preset]?.ao??false;
@@ -780,34 +782,34 @@ try{
     if(typeof S.audioOn!=='boolean')S.audioOn=true;
     if(!Number.isFinite(S.audioVol)||S.audioVol<0||S.audioVol>1)S.audioVol=S0.audioVol;
     if(!isBuiltInCharId(S.charId))S.charId=(saved.charMode===1&&!saved.charId)?'kaito-proc':'kaito-vrm';
-    if((saved._v|0)<15&&saved.preset!=null){
+    if(_savedSchemaV<15&&saved.preset!=null){
       S.bloom=[0,0.08,0.12,0.14,0.18][S.preset]??0.14;
       if(Math.abs(S.sat-1.12)<1e-3)S.sat=1.08;
       if(Math.abs(S.con-1.04)<1e-3)S.con=1.08;
       if(Math.abs(S.vig-0.18)<1e-3)S.vig=0.20;
-      S._v=15;
     }
   }
 }catch(e){}
-// Earlier builds saved their defaults automatically on avatar load. Upgrade
-// only exact matches once, retaining manual scaling and custom settings.
-const previousDefault=S._v<16?3:0;
+// Automatically upgrade returning live web users from legacy blurry/laggy presets
+// (v15-v18: preset 4 w/ res:1.5 + aa:4 edgeAA smear + 4096 live shadow + SSAO + vig:0.20)
+// into crisp 60FPS WebGL2 4x MSAA defaults (v19 preset 3), preserving custom (preset 5) tweaks.
 const matchesProfile=profile=>Object.keys(profile).every(k=>k==='ao'||S[k]===profile[k]);
-if(S._v<17&&S.preset===previousDefault&&S.dyn&&matchesProfile(PRE[previousDefault])){
-  Object.assign(S,PRE[1],{preset:1});
-}else if(S._v<17&&S.preset===1){
-  S.preset=5; // Preserve the former Low profile as custom.
-}
-if(S._v<18){
-  const oldUltra={res:1.15,aa:2,shadow:3,view:4,dens:1,bloom:0.18};
-  if((S.preset===1&&S.dyn&&matchesProfile(PRE[1]))||(S.preset===4&&matchesProfile(oldUltra))){
-    Object.assign(S,PRE[4],{preset:4});
-    if(S.sharp===0.46)S.sharp=S0.sharp;
-    if(S.sat===1.08)S.sat=S0.sat;
-    if(S.con===1.08)S.con=S0.con;
+if(_savedSchemaV<19){
+  const oldV18Ultra={res:1.5,aa:4,shadow:3,view:5,dens:1,bloom:0.12};
+  const oldV17Balanced={res:1,aa:4,shadow:4,view:2,dens:0.65,bloom:0.16};
+  const oldV16High={res:1,aa:1,shadow:2,view:3,dens:1,bloom:0.14};
+  const oldPre18Ultra={res:1.15,aa:2,shadow:3,view:4,dens:1,bloom:0.18};
+  if(S.preset!==5&&(S.preset===4||S.preset===3||S.aa===4||matchesProfile(oldV18Ultra)||matchesProfile(oldV17Balanced)||matchesProfile(oldV16High)||matchesProfile(oldPre18Ultra))){
+    Object.assign(S,PRE[3],{preset:3});
+  }else if(S.preset<5&&PRE[S.preset]){
+    Object.assign(S,PRE[S.preset]);
   }
+  if(Math.abs(S.sharp-0.56)<1e-3||Math.abs(S.sharp-0.46)<1e-3)S.sharp=S0.sharp;
+  if(Math.abs(S.sat-1.04)<1e-3||Math.abs(S.sat-1.08)<1e-3)S.sat=S0.sat;
+  if(Math.abs(S.con-1.04)<1e-3||Math.abs(S.con-1.08)<1e-3)S.con=S0.con;
+  if(Math.abs(S.vig-0.20)<1e-3||Math.abs(S.vig-0.18)<1e-3)S.vig=S0.vig;
 }
-S._v=18;
+S._v=19;
 if(!Number.isInteger(S.aa)||S.aa<0||S.aa>4)S.aa=S0.aa;
 if(!Number.isInteger(S.shadow)||S.shadow<0||S.shadow>4)S.shadow=S0.shadow;
 if(!Number.isInteger(S.view)||S.view<2||S.view>5)S.view=S0.view;
@@ -1463,13 +1465,15 @@ function upgradeChunkGrass(ch){
   }
   addGrass(ch,grassModels,ch.userData.grassAnchors,rng(ch.userData.grassSeed),canGrowGrass,earthShatter);
   applyDens(ch);
-  const near=ch.userData.lodNear!==false;
+  const near=ch.userData.decVis!==undefined?ch.userData.decVis:(ch.userData.lodNear!==false);
   if(ch.userData.dec){
     for(let i=0;i<ch.userData.dec.length;i++){
       if(ch.userData.dec[i].grass)ch.userData.dec[i].im.visible=near;
     }
   }
+  _grassPoolVersion++;
 }
+let _grassPoolVersion=0;
 function startGrassUpgrade(){
   if(_grassUpgradePromise)return _grassUpgradePromise;
   _grassUpgradePromise=loadGrassModels(makeGrassMaterial,{GLTFLoader:BgQueuedGLTFLoader,timeoutMs:30000,retries:2}).then(loaded=>{
@@ -1624,6 +1628,7 @@ function applyDens(ch){
     d.filtered=false;
     d.im.count=Math.floor(d.n*S.dens);
   }
+  _grassPoolVersion++;
 }
 const STATIC_COLS=[];
 const TREE_FOOT_R={lowpoly_a:0.43,lowpoly_b:0.33,realistic_tree:0.50,ancient_tree:0.57,pine_tree:0.37,banana_tree:0.48};
@@ -1945,7 +1950,7 @@ function decorate(ch,cx,cz){
       GR.push([x,h,z,0.7+r()*0.85,r()*6.28,zn]);
     }
   }
-  ch.userData.trees=[];ch.userData.dec=[];ch.userData.casters=[];ch.userData.outlines=[];ch.userData.lodNear=null;ch.userData.treeMeshes=[];
+  ch.userData.trees=[];ch.userData.dec=[];ch.userData.casters=[];ch.userData.rocks=[];ch.userData.outlines=[];ch.userData.lodNear=null;ch.userData.rocksVis=null;ch.userData.rocksSh=null;ch.userData.outVis=null;ch.userData.decVis=null;ch.userData.treeMeshes=[];
   if(RK.length){
     const n=RK.length,rm=inst(rockGeo,rockMat,n,true),ro=inst(rockGeo,OUT_ROCK,n,false);
     const rkCols=[0xd8e0d8,0x8c92b0,0xe8e2d2,0xcbd4e8,0x36262e,0x54427a];
@@ -1955,7 +1960,7 @@ function decorate(ch,cx,cz){
       ch.userData.trees.push(ox+t[0],oz+t[2],0.92*s);
     });
     ro.instanceMatrix=rm.instanceMatrix;ch.add(rm,ro);
-    ch.userData.casters.push(rm);ch.userData.outlines.push(ro);
+    ch.userData.casters.push(rm);ch.userData.rocks.push(rm);ch.userData.outlines.push(ro);
   }
   if(CR.length){
     const n=CR.length,cm=inst(crystalGeo,crystalMat,n,true),co=inst(crystalGeo,OUT_THIN,n,false);
@@ -1966,7 +1971,7 @@ function decorate(ch,cx,cz){
       ch.userData.trees.push(ox+t[0],oz+t[2],0.68*s);
     });
     co.instanceMatrix=cm.instanceMatrix;ch.add(cm,co);
-    ch.userData.casters.push(cm);ch.userData.outlines.push(co);
+    ch.userData.casters.push(cm);ch.userData.rocks.push(cm);ch.userData.outlines.push(co);
   }
   ch.userData.treeColsBase=ch.userData.trees.slice();
   ch.userData.treePlacements=planChunkTreePlacements(cx,cz,ox,oz);
@@ -2412,12 +2417,21 @@ const isStoryBusy=()=>!!(storySys&&(storySys.isDialogueOpen()||storySys.isCutsce
 
 function updateWorldProps(dt,t){
   const su=sky.material.uniforms;
+  const inSubZone=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
   hdWater.update(t,su.sunDir.value,su.mid.value,su.top.value,su.night.value,P.pos,P.speed,P.swimming);
   if(portCity)portCity.update(dt,t,P.pos,su.night.value);
-  if(metroCity)metroCity.update(dt,t,P.pos,su.night.value);
+  if(metroCity){
+    const mdx=P.pos.x-METROPOLIS.x,mdz=P.pos.z-330;
+    const metroInRange=!inSubZone&&(mdx*mdx+mdz*mdz<680*680);
+    if(metroInRange){
+      metroCity.update(dt,t,P.pos,su.night.value);
+    }else if(metroCity.root&&metroCity.root.visible){
+      metroCity.root.visible=false;
+    }
+  }
   if(cyberCity)cyberCity.update(P.pos);
   const sanctDist=Math.hypot(P.pos.x,P.pos.z);
-  const sanctVis=sanctDist<180;
+  const sanctVis=!inSubZone&&sanctDist<180;
   if(sanctuaryRoot.visible!==sanctVis)sanctuaryRoot.visible=sanctVis;
   if(sanctVis){
     const sanctSh=sanctDist<55;
@@ -2591,15 +2605,131 @@ function buildChunkMesh(cx,cz){
   scene.add(m);
   return m;
 }
+function applyChunkDistanceLOD(ch,px,pz,inSubZone,playerInMetro){
+  if(inSubZone){
+    if(ch.visible)ch.visible=false;
+    return;
+  }
+  const ox=ch.position.x,oz=ch.position.z;
+  let chVis=true;
+  if(playerInMetro){
+    // Hide TerrainMesh chunks completely buried under Aether Metropolis solid concrete paving (r=996m, closest keep at 618m).
+    const mdx=ox-METROPOLIS.x,mdz=oz-METROPOLIS.z;
+    if(mdx*mdx+mdz*mdz<520*520)chVis=false;
+  }
+  if(ch.visible!==chVis)ch.visible=chVis;
+  if(!chVis||!ch.userData.decorated)return;
+  const dx=ox-px,dz=oz-pz,d2=dx*dx+dz*dz;
+  const rocksVis=d2<=125*125;
+  const rocksSh=rocksVis&&d2<=45*45;
+  const outVis=rocksVis&&d2<=65*65;
+  const decVis=d2<=85*85;
+  if(ch.userData.rocksVis!==rocksVis){
+    ch.userData.rocksVis=rocksVis;
+    const rk=ch.userData.rocks;if(rk)for(let i=0;i<rk.length;i++)rk[i].visible=rocksVis;
+  }
+  if(ch.userData.rocksSh!==rocksSh){
+    ch.userData.rocksSh=rocksSh;
+    const cs=ch.userData.casters;if(cs)for(let i=0;i<cs.length;i++)cs[i].castShadow=rocksSh;
+  }
+  if(ch.userData.outVis!==outVis){
+    ch.userData.outVis=outVis;
+    const os=ch.userData.outlines;if(os)for(let i=0;i<os.length;i++)os[i].visible=outVis;
+  }
+  if(ch.userData.decVis!==decVis){
+    ch.userData.decVis=decVis;
+    ch.userData.lodNear=decVis;
+    const dd=ch.userData.dec;if(dd)for(let i=0;i<dd.length;i++){dd[i].im.visible=decVis;dd[i].filtered=false;}
+    _grassPoolVersion++;
+  }
+}
 function applyChunkLOD(ch,ccx,ccz){
-  const near=Math.abs(ch.userData.cx-ccx)<=1&&Math.abs(ch.userData.cz-ccz)<=1;
-  if(ch.userData.lodNear===near)return;
-  ch.userData.lodNear=near;
-  const cs=ch.userData.casters;if(cs)for(let i=0;i<cs.length;i++)cs[i].castShadow=near;
-  const os=ch.userData.outlines;if(os)for(let i=0;i<os.length;i++)os[i].visible=near;
-  const dd=ch.userData.dec;if(dd)for(const d of dd){
-    d.im.visible=near;
-    d.filtered=false;
+  const px=(typeof P!=='undefined'&&P&&P.pos)?P.pos.x:(ccx*CH+CH*0.5);
+  const pz=(typeof P!=='undefined'&&P&&P.pos)?P.pos.z:(ccz*CH+CH*0.5);
+  const inSubZone=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
+  const mdx=px-METROPOLIS.x,mdz=pz-METROPOLIS.z;
+  const playerInMetro=!inSubZone&&(mdx*mdx+mdz*mdz<480*480);
+  applyChunkDistanceLOD(ch,px,pz,inSubZone,playerInMetro);
+}
+let _worldCullAt=-1e9,_genshinWorldRef=null,_gauntletPortalRef=null,_trainingPortalRef=null;
+function updateWorldCulling(px,pz,force=false){
+  const now=performance.now();
+  if(!force&&now-_worldCullAt<180)return;
+  _worldCullAt=now;
+  const inSubZone=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
+  const mdxC=px-METROPOLIS.x,mdzC=pz-METROPOLIS.z;
+  const playerInMetro=!inSubZone&&(mdxC*mdxC+mdzC*mdzC<480*480);
+  for(const ch of chunks.values())applyChunkDistanceLOD(ch,px,pz,inSubZone,playerInMetro);
+  // 1. Far-Hub visibility culling
+  if(metroCity?.root){
+    const mdx=px-METROPOLIS.x,mdz=pz-330;
+    const metroVis=!inSubZone&&(mdx*mdx+mdz*mdz<680*680);
+    if(metroCity.root.visible!==metroVis)metroCity.root.visible=metroVis;
+  }
+  if(supercar?.root){
+    const driving=!!supercar.isDriving?.();
+    let carVis=!inSubZone;
+    if(carVis&&!driving&&typeof supercar.getCarPos==='function'){
+      const cp=supercar.getCarPos();
+      const cdx=px-cp.x,cdz=pz-cp.z;
+      carVis=(cdx*cdx+cdz*cdz<280*280);
+    }
+    if(supercar.root.visible!==carVis)supercar.root.visible=carVis;
+  }
+  const origD2=px*px+pz*pz;
+  const nearOrigin420=!inSubZone&&(origD2<420*420);
+  if(villageSys?.group&&villageSys.group.visible!==nearOrigin420)villageSys.group.visible=nearOrigin420;
+  if(worldDetails?.root&&worldDetails.root.visible!==nearOrigin420)worldDetails.root.visible=nearOrigin420;
+  if(sanctuaryRoot){
+    const sanctVis=!inSubZone&&(origD2<180*180);
+    if(sanctuaryRoot.visible!==sanctVis)sanctuaryRoot.visible=sanctVis;
+  }
+  if(npcSys?.group){
+    const npcVis=!inSubZone&&(nearOrigin420||!!npcSys.isCompanionActive?.());
+    if(npcSys.group.visible!==npcVis)npcSys.group.visible=npcVis;
+  }
+  // 2. Distant Overworld Portals, Genshin World & Gauntlet/Training Gates (<320m)
+  const nearOrigin320=!inSubZone&&(origD2<320*320);
+  if(!_genshinWorldRef&&genshinGameplay)_genshinWorldRef=scene.getObjectByName('genshinGameplayWorld')||null;
+  if(_genshinWorldRef&&_genshinWorldRef.visible!==nearOrigin320)_genshinWorldRef.visible=nearOrigin320;
+  const PORTAL_D2=320*320;
+  if(realmPortals?.realms){
+    const rs=realmPortals.realms;
+    for(let i=0;i<rs.length;i++){
+      const r=rs[i];
+      if(!r||!r.portalGroup)continue;
+      let vis=false;
+      if(!inSubZone&&r.overworldPos){
+        const rdx=px-r.overworldPos.x,rdz=pz-r.overworldPos.z;
+        vis=(rdx*rdx+rdz*rdz<PORTAL_D2);
+      }
+      if(r.portalGroup.visible!==vis)r.portalGroup.visible=vis;
+    }
+  }
+  if(bossPortals?.portals){
+    const bps=bossPortals.portals;
+    for(let i=0;i<bps.length;i++){
+      const bp=bps[i];
+      if(!bp||!bp.gateGroup)continue;
+      let vis=false;
+      if(!inSubZone){
+        const bdx=px-bp.overworldX,bdz=pz-bp.overworldZ;
+        vis=(bdx*bdx+bdz*bdz<PORTAL_D2);
+      }
+      if(bp.gateGroup.visible!==vis)bp.gateGroup.visible=vis;
+    }
+  }
+  if(!_gauntletPortalRef&&shadowGauntlet)_gauntletPortalRef=scene.getObjectByName('ShadowGauntletOverworldPortal')||null;
+  if(_gauntletPortalRef){
+    const gp=_gauntletPortalRef.position;
+    const gVis=!inSubZone&&((px-gp.x)*(px-gp.x)+(pz-gp.z)*(pz-gp.z)<PORTAL_D2);
+    if(_gauntletPortalRef.visible!==gVis)_gauntletPortalRef.visible=gVis;
+  }
+  if(!_trainingPortalRef&&trainingArena)_trainingPortalRef=scene.getObjectByName('TrainingArenaOverworldPortal')||null;
+  if(_trainingPortalRef){
+    const tp=_trainingPortalRef.position;
+    const tVis=!inSubZone&&((px-tp.x)*(px-tp.x)+(pz-tp.z)*(pz-tp.z)<PORTAL_D2);
+    if(_trainingPortalRef.visible!==tVis)_trainingPortalRef.visible=tVis;
   }
 }
 function buildChunk(cx,cz){const m=buildChunkMesh(cx,cz);decorate(m,cx,cz);m.userData.decorated=true;applyChunkLOD(m,lastChunkX,lastChunkZ);return m;}
@@ -2623,14 +2753,16 @@ function updateTerrain(px,pz,force){
         m.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
         chunks.delete(k);
         treePoolDirty=true;
+        _grassPoolVersion++;
       }else if(m.userData.decorated){
         applyChunkLOD(m,ccx,ccz);
       }
     }
   }
   if(force){
-    while(chunkQueue.length){const q=chunkQueue.shift();if(!chunks.has(q[3]))chunks.set(q[3],buildChunk(q[1],q[2]));}
-    while(decorQueue.length){const k=decorQueue.shift(),m=chunks.get(k);if(m&&!m.userData.decorated){decorate(m,m.userData.cx,m.userData.cz);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);}}
+    while(chunkQueue.length){const q=chunkQueue.shift();if(!chunks.has(q[3])){chunks.set(q[3],buildChunk(q[1],q[2]));_grassPoolVersion++;}}
+    while(decorQueue.length){const k=decorQueue.shift(),m=chunks.get(k);if(m&&!m.userData.decorated){decorate(m,m.userData.cx,m.userData.cz);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);_grassPoolVersion++;}}
+    updateWorldCulling(px,pz,true);
     syncWorldTrees({x:px,z:pz},true);
     return;
   }
@@ -2640,7 +2772,7 @@ function updateTerrain(px,pz,force){
   while(decorQueue.length){
     const k=decorQueue.shift(),m=chunks.get(k);
     if(m&&!m.userData.decorated){
-      decorate(m,m.userData.cx,m.userData.cz);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);
+      decorate(m,m.userData.cx,m.userData.cz);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);_grassPoolVersion++;
       return;
     }
     if(performance.now()-t0>=CHUNK_BUDGET_MS)return;
@@ -2650,7 +2782,7 @@ function updateTerrain(px,pz,force){
     if(!chunks.has(q[3])){
       const m=buildChunkMesh(q[1],q[2]);
       chunks.set(q[3],m);
-      if(q[0]<=1&&performance.now()-t0<CHUNK_BUDGET_MS*0.48){decorate(m,q[1],q[2]);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);}
+      if(q[0]<=1&&performance.now()-t0<CHUNK_BUDGET_MS*0.48){decorate(m,q[1],q[2]);m.userData.decorated=true;applyChunkLOD(m,ccx,ccz);_grassPoolVersion++;}
       else decorQueue.push(q[3]);
       return;
     }
@@ -3809,7 +3941,7 @@ function classifyVRMMaterial(name){
   return 'cloth';
 }
 
-const VRM_TEX_SLOTS=['map','shadeMultiplyTexture','normalMap','emissiveMap','matcapTexture','rimMultiplyTexture','outlineWidthMultiplyTexture','uvAnimationMaskTexture'];
+const VRM_TEX_SLOTS=['map','shadeMultiplyTexture','normalMap','emissiveMap','bumpMap','roughnessMap','metalnessMap','aoMap','matcapTexture','rimMultiplyTexture','outlineWidthMultiplyTexture','uvAnimationMaskTexture'];
 function enhanceVRMTextures(vrmScene){
   const maxAniso=Math.min(8,(renderer.capabilities&&renderer.capabilities.getMaxAnisotropy)?renderer.capabilities.getMaxAnisotropy():1);
   const seen=new Set();
@@ -4159,6 +4291,7 @@ async function applyPlayerCharacter(entry,opts={}){
     },target);
 
     const avatarRoot=avatar.root||(avatar.vrm&&avatar.vrm.scene);
+    if(avatarRoot)enhanceVRMTextures(avatarRoot);
     if(seq===_avatarApplySeq&&G.run&&avatarRoot){
       if(avatar.kind==='vrm')applyVRMStyle(avatar);
       await prepareModel(avatarRoot);
@@ -4965,7 +5098,167 @@ const creatureSys=createCreatureSystem({
   renderer,logMsg,toast,prepareModel,
   onDragonKill:d=>{P.joyT=3.0;economy?.addCoins?.(180,'dragon_kill');bountyContracts?.reportEvent?.('slay_boss',{count:1});if(storySys)storySys.onDragonPurified(d&&d.variant?d.variant:d);updateQuest();}
 });
+const _rbInv=new THREE.Matrix4(),_rbRel=new THREE.Matrix4(),_rbNorm=new THREE.Matrix3(),_rbV=new THREE.Vector3(),_rbN=new THREE.Vector3();
+function batchRigidBones(root,boundarySet,opts={}){
+  if(!root)return;
+  const allowShadowFn=opts.allowShadow||null;
+  const unifyOutlineMat=opts.unifyOutlineMat||null;
+  const skipRoots=opts.skipRoots||null;
+  const bones=[];
+  const collectBones=(node)=>{
+    if(!node||(skipRoots&&skipRoots.has(node)))return;
+    if(!node.isMesh&&boundarySet.has(node))bones.push(node);
+    const ch=node.children;
+    for(let i=0;i<ch.length;i++)collectBones(ch[i]);
+  };
+  collectBones(root);
+  root.updateMatrixWorld(true);
+  for(let bi=0;bi<bones.length;bi++){
+    const bone=bones[bi];
+    const items=[];
+    const walk=(node)=>{
+      if(skipRoots&&skipRoots.has(node))return;
+      if(node!==bone&&boundarySet.has(node))return;
+      if(node.isMesh&&!node.isInstancedMesh&&!node.isSkinnedMesh&&node.geometry&&node.material&&!Array.isArray(node.material)){
+        items.push(node);
+      }
+      const ch=node.children;
+      for(let i=0;i<ch.length;i++)walk(ch[i]);
+    };
+    walk(bone);
+    if(!items.length)continue;
+    _rbInv.copy(bone.matrixWorld).invert();
+    const buckets=new Map();
+    for(let i=0;i<items.length;i++){
+      const m=items[i];
+      const isOut=m.material.side===THREE.BackSide;
+      const mat=(isOut&&unifyOutlineMat)?unifyOutlineMat:m.material;
+      const effCast=isOut?false:(allowShadowFn?!!allowShadowFn(bone,m,mat):!!m.castShadow);
+      const effRecv=isOut?false:!!m.receiveShadow;
+      const hasCol=!!m.geometry.attributes.color;
+      const hasUV=!!(mat.map||mat.bumpMap||mat.normalMap||mat.emissiveMap||m.geometry.attributes.uv);
+      const key=mat.uuid+'|'+(effCast?1:0)+'|'+(effRecv?1:0)+'|'+(hasCol?1:0)+'|'+(hasUV?1:0);
+      let bk=buckets.get(key);
+      if(!bk){bk={mat,cast:effCast,recv:effRecv,hasCol,hasUV,meshes:[]};buckets.set(key,bk);}
+      bk.meshes.push(m);
+    }
+    const mergedAway=[];
+    for(const bk of buckets.values()){
+      if(bk.meshes.length===1&&bk.meshes[0].parent===bone&&bk.meshes[0].material===bk.mat){
+        bk.meshes[0].castShadow=bk.cast;
+        bk.meshes[0].receiveShadow=bk.recv;
+        continue;
+      }
+      let totalVerts=0;
+      const prepped=[];
+      for(let i=0;i<bk.meshes.length;i++){
+        const m=bk.meshes[i];
+        const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry;
+        const gp=g.attributes&&g.attributes.position;
+        if(!gp||!gp.count){if(g!==m.geometry)g.dispose();continue;}
+        if(!g.attributes.normal)g.computeVertexNormals();
+        totalVerts+=gp.count;
+        prepped.push({m,g,owned:g!==m.geometry});
+      }
+      if(!totalVerts)continue;
+      const pos=new Float32Array(totalVerts*3),nor=new Float32Array(totalVerts*3);
+      const uv=bk.hasUV?new Float32Array(totalVerts*2):null;
+      const col=bk.hasCol?new Float32Array(totalVerts*3):null;
+      let off=0;
+      for(let i=0;i<prepped.length;i++){
+        const {m,g,owned}=prepped[i];
+        const gp=g.attributes.position,gn=g.attributes.normal,gu=g.attributes.uv,gc=g.attributes.color;
+        _rbRel.multiplyMatrices(_rbInv,m.matrixWorld);
+        _rbNorm.getNormalMatrix(_rbRel);
+        const flip=_rbRel.determinant()<0;
+        const count=gp.count;
+        for(let k=0;k<count;k+=3){
+          const triLen=Math.min(3,count-k);
+          for(let j=0;j<triLen;j++){
+            const si=(flip&&triLen===3)?(j===1?k+2:j===2?k+1:k):(k+j);
+            const di=off+k+j,d3=di*3;
+            _rbV.fromBufferAttribute(gp,si).applyMatrix4(_rbRel);
+            pos[d3]=Number.isFinite(_rbV.x)?_rbV.x:0;
+            pos[d3+1]=Number.isFinite(_rbV.y)?_rbV.y:0;
+            pos[d3+2]=Number.isFinite(_rbV.z)?_rbV.z:0;
+            if(gn)_rbN.fromBufferAttribute(gn,si).applyMatrix3(_rbNorm);else _rbN.set(0,1,0);
+            const nl=_rbN.length();
+            if(!Number.isFinite(nl)||nl<1e-4){nor[d3]=0;nor[d3+1]=1;nor[d3+2]=0;}
+            else{nor[d3]=_rbN.x/nl;nor[d3+1]=_rbN.y/nl;nor[d3+2]=_rbN.z/nl;}
+            if(uv){
+              const d2=di*2;
+              const u0=gu?gu.getX(si):0,v0=gu?gu.getY(si):0;
+              uv[d2]=Number.isFinite(u0)?u0:0;uv[d2+1]=Number.isFinite(v0)?v0:0;
+            }
+            if(col){
+              if(gc){col[d3]=gc.getX(si);col[d3+1]=gc.getY(si);col[d3+2]=gc.getZ(si);}
+              else{col[d3]=col[d3+1]=col[d3+2]=1;}
+            }
+          }
+        }
+        off+=count;
+        if(owned)g.dispose();
+        mergedAway.push(m);
+      }
+      const mg=new THREE.BufferGeometry();
+      mg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      mg.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+      if(uv)mg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+      if(col)mg.setAttribute('color',new THREE.BufferAttribute(col,3));
+      mg.computeBoundingBox();mg.computeBoundingSphere();
+      const mm=new THREE.Mesh(mg,bk.mat);
+      mm.castShadow=bk.cast;mm.receiveShadow=bk.recv;
+      bone.add(mm);
+    }
+    for(let i=0;i<mergedAway.length;i++){
+      const m=mergedAway[i];
+      if(m.parent)m.parent.remove(m);
+    }
+  }
+}
+function batchProceduralDragonRig(dr){
+  const r=dr&&dr.rig;
+  if(!r||!r.body||dr._batched)return;
+  dr._batched=true;
+  if(dr.root&&!dr.root.name)dr.root.name='dragon_'+(dr.id||'wyrm');
+  const bSet=new Set([r.body,r.head,r.jaw].filter(Boolean));
+  if(r.neckSegs)for(const n of r.neckSegs)if(n)bSet.add(n);
+  if(r.wings)for(const w of r.wings){if(w.sh)bSet.add(w.sh);if(w.el)bSet.add(w.el);if(w.wr)bSet.add(w.wr);}
+  if(r.limbs)for(const l of r.limbs){if(l.hip)bSet.add(l.hip);if(l.knee)bSet.add(l.knee);if(l.foot)bSet.add(l.foot);}
+  if(r.tailSegs)for(const ts of r.tailSegs)if(ts)bSet.add(ts);
+  const skipRoots=new Set([r.fxWorldGroup,r.throatGlow,r.breathGroup,r.windRing].filter(Boolean));
+  // Keep crisp shadows ONLY on primary silhouette bones (torso, wings, head), eliminating ~108 tiny spine/claw/tooth shadow casters!
+  const shadowBones=new Set([r.body,r.head]);
+  if(r.wings)for(const w of r.wings){if(w.sh)shadowBones.add(w.sh);if(w.el)shadowBones.add(w.el);if(w.wr)shadowBones.add(w.wr);}
+  const scaleMat=r.flashMats&&r.flashMats[0];
+  const wingMat=r.flashMats&&r.flashMats[3];
+  batchRigidBones(r.body,bSet,{
+    skipRoots,
+    unifyOutlineMat:OUT_THIN,
+    allowShadow:(bone,m,mat)=>shadowBones.has(bone)&&(mat===scaleMat||mat===wingMat)
+  });
+  dr._shMeshes=null;dr._outMeshes=null;dr._shOn=null;dr._outOn=null;
+}
+function batchProceduralMobRig(r){
+  if(!r||!r.root||r._batched)return;
+  r._batched=true;
+  const bSet=new Set([r.root,r.body,r.core,r.coreRing,r.crown,r.ripple,r.neck,r.head,r.jaw,r.halo,r.haloInner,r.orbit].filter(Boolean));
+  if(r.ears)for(const e of r.ears)if(e)bSet.add(e);
+  if(r.brows)for(const b of r.brows)if(b)bSet.add(b);
+  if(r.shoulders)for(const s of r.shoulders)if(s)bSet.add(s);
+  if(r.legs)for(const l of r.legs){if(l.hip)bSet.add(l.hip);if(l.knee)bSet.add(l.knee);}
+  if(r.arms)for(const a of r.arms){if(a.sh)bSet.add(a.sh);if(a.el)bSet.add(a.el);}
+  if(r.wings)for(const w of r.wings){if(w.sh)bSet.add(w.sh);if(w.el)bSet.add(w.el);}
+  if(r.tail)for(const t of r.tail)if(t)bSet.add(t);
+  if(r.armorPlates)for(const ap of r.armorPlates)if(ap&&ap.g)bSet.add(ap.g);
+  batchRigidBones(r.root,bSet,{
+    unifyOutlineMat:OUT_FINE,
+    allowShadow:(bone,m)=>bone===r.body&&!!m.castShadow
+  });
+}
+
 creatureSys.initDragons();
+for(let i=0;i<creatureSys.dragons.length;i++)batchProceduralDragonRig(creatureSys.dragons[i]);
 
 function cullDragonsAndShadows(){
   const inBossArena=!!bossPortals?.isInArena()||!!realmPortals?.isInRealm()||!!shadowGauntlet?.isActive?.()||!!trainingArena?.isActive?.();
@@ -4978,7 +5271,7 @@ function cullDragonsAndShadows(){
       continue;
     }
     const dist=Math.hypot(dr.pos.x-P.pos.x,dr.pos.z-P.pos.z);
-    const vis=dist<420;
+    const vis=dist<220||!!dr.engaged||dr.bossEngagedT>0;
     if(dr.root.visible!==vis)dr.root.visible=vis;
     if(dr.glbRig&&dr.glbRig.setVisible)dr.glbRig.setVisible(vis);
     if(vis){
@@ -4990,12 +5283,12 @@ function cullDragonsAndShadows(){
           else if(o.castShadow)dr._shMeshes.push(o);
         });
       }
-      const sh=dist<110;
+      const sh=dist<75;
       if(dr._shOn!==sh){
         dr._shOn=sh;
         for(let j=0;j<dr._shMeshes.length;j++)dr._shMeshes[j].castShadow=sh;
       }
-      const outOn=dist<120;
+      const outOn=dist<55;
       if(dr._outOn!==outOn){
         dr._outOn=outOn;
         for(let j=0;j<dr._outMeshes.length;j++)dr._outMeshes[j].visible=outOn;
@@ -5008,6 +5301,7 @@ const MN=24,MAX_ACTIVE_MONS=10,mons=[];
 function ensureMonRig(m,ki){
   if(!m.rigs[ki]){
     const r=creatureSys.buildHDMonsterRig(ki);
+    batchProceduralMobRig(r);
     r._shMeshes=[];r._outMeshes=[];
     r.root.traverse(o=>{
       if(!o.isMesh)return;
@@ -5065,11 +5359,14 @@ function spawnMon(near,forceKind,guardian=null){
 }
 
 function updateMons(dt,t){if(dt<=0||bossPortals?.isInArena()||realmPortals?.isInRealm()||trainingArena?.isActive?.())return;const busy=isStoryBusy();const activeDom=animeHeroSkills?.getActiveDomain?.();const voidFreeze=!!(activeDom&&activeDom.active&&activeDom.freezeEnemies&&activeDom.center);const voidR=voidFreeze?(activeDom.radius||18):0;let alive=0;for(const m of mons){if(!m.active)continue;const k=MK[m.k],dx=P.pos.x-m.pos.x,dz=P.pos.z-m.pos.z,dist=Math.hypot(dx,dz)||0.001;
-if(dist>85){m.active=false;m.root.visible=false;if(tgt.M===m)tgt.M=null;continue;}
+if(dist>95){m.active=false;m.root.visible=false;if(tgt.M===m)tgt.M=null;continue;}
 alive++;
+const mobVis=dist<=95;
+if(m.root.visible!==mobVis)m.root.visible=mobVis;
+if(!mobVis)continue;
 if(m.rig){
-  const sh=dist<24;if(m._shOn!==sh){m._shOn=sh;const sm=m.rig._shMeshes;if(sm)for(let i=0;i<sm.length;i++)sm[i].castShadow=sh;}
-  const outOn=dist<(S.preset<=1?16:32);if(m._outOn!==outOn){m._outOn=outOn;const om=m.rig._outMeshes;if(om)for(let i=0;i<om.length;i++)om[i].visible=outOn;}
+  const sh=dist<18;if(m._shOn!==sh){m._shOn=sh;const sm=m.rig._shMeshes;if(sm)for(let i=0;i<sm.length;i++)sm[i].castShadow=sh;}
+  const outOn=dist<(S.preset<=1?14:22);if(m._outOn!==outOn){m._outOn=outOn;const om=m.rig._outMeshes;if(om)for(let i=0;i<om.length;i++)om[i].visible=outOn;}
 }
 if(m.dying>0){m.dying-=dt;const f=Math.max(0,m.dying/0.5);m.root.scale.setScalar(m.sc*(0.15+0.85*f));m.root.position.y=m.pos.y+(1-f)*0.6;m.root.rotation.y+=dt*7;if(m.dying<=0){m.active=false;m.root.visible=false;if(tgt.M===m)tgt.M=null;}continue;}
 if(voidFreeze&&Math.hypot(m.pos.x-activeDom.center.x,m.pos.z-activeDom.center.z)<=voidR+0.5*m.sc){
@@ -5092,7 +5389,13 @@ if(moving){
   m.ph+=travel*2.3;
   moving=travel>1e-6;
 }
-creatureSys.animateHDMonster(m,moving,dt,t);
+if(dist>45){
+  m._lodDt=(m._lodDt||0)+dt;
+  if(m._lodDt>=1/15){creatureSys.animateHDMonster(m,moving,m._lodDt,t);m._lodDt=0;}
+}else{
+  m._lodDt=0;
+  creatureSys.animateHDMonster(m,moving,dt,t);
+}
 m.root.position.copy(m.pos);}
 G.spT-=dt;if(G.spT<=0){G.spT=0.65;if(alive<MAX_ACTIVE_MONS)spawnMon();}}
 
@@ -6790,6 +7093,7 @@ bossPortals=createBossPortalSystem({
     for(const ch of chunks.values())ch.visible=false;
     worldDetails.petalsMesh.visible=false;
     cullDragonsAndShadows();
+    updateWorldCulling(P.pos.x,P.pos.z,true);
     bossSys?.onArenaEntered?.(bossId);
   },
   onExitArena(bossId,opts){
@@ -6801,6 +7105,7 @@ bossPortals=createBossPortalSystem({
     bossSys?.onArenaExited?.(bossId,opts);
     cullDragonsAndShadows();
     if(!stayInRealm&&(!opts||!opts.keepPosition))updateTerrain(P.pos.x,P.pos.z,true);
+    else updateWorldCulling(P.pos.x,P.pos.z,true);
   }
 });
 
@@ -6827,6 +7132,7 @@ realmPortals=createRealmPortalSystem({
     worldDetails.petalsMesh.visible=false;
     P.swimming=false;P.wading=false;P.swimFast=false;P.waterDepth=0;
     cullDragonsAndShadows();
+    updateWorldCulling(P.pos.x,P.pos.z,true);
   },
   onExitRealm(id,opts){
     if(id==='pirate')clearActions();
@@ -6838,6 +7144,9 @@ realmPortals=createRealmPortalSystem({
     if(!stayInBoss){
       applyTime(S.time,true);
       if(!opts||!opts.keepPosition)updateTerrain(P.pos.x,P.pos.z,true);
+      else updateWorldCulling(P.pos.x,P.pos.z,true);
+    }else{
+      updateWorldCulling(P.pos.x,P.pos.z,true);
     }
     cullDragonsAndShadows();
   }
@@ -7148,6 +7457,7 @@ function syncGauntletSubZone(){
     if(metroCity?.root)metroCity.root.visible=false;
     worldDetails.petalsMesh.visible=false;
     cullDragonsAndShadows();
+    updateWorldCulling(P.pos.x,P.pos.z,true);
     CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
     if(loco?.reset)loco.reset();
   }else{
@@ -7158,6 +7468,8 @@ function syncGauntletSubZone(){
     if(!staySub){
       applyTime(S.time,true);
       updateTerrain(P.pos.x,P.pos.z,true);
+    }else{
+      updateWorldCulling(P.pos.x,P.pos.z,true);
     }
     cullDragonsAndShadows();
     CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
@@ -7253,6 +7565,7 @@ function syncTrainingSubZone(){
     worldDetails.petalsMesh.visible=false;
     P.swimming=false;P.wading=false;P.swimFast=false;P.waterDepth=0;
     cullDragonsAndShadows();
+    updateWorldCulling(P.pos.x,P.pos.z,true);
     faceTrainingOpponent();
     if(loco?.reset)loco.reset();
     doorPromptCache.t=0;
@@ -7265,6 +7578,8 @@ function syncTrainingSubZone(){
     if(!staySub){
       applyTime(S.time,true);
       updateTerrain(P.pos.x,P.pos.z,true);
+    }else{
+      updateWorldCulling(P.pos.x,P.pos.z,true);
     }
     cullDragonsAndShadows();
     CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
@@ -8207,15 +8522,9 @@ async function warmWorld(){
   }
 }
 async function preloadWorldEncounters(){
-  // Use the existing two-slot loader. Direct travel can still request any model
-  // immediately and shares the same in-flight promise as this background pass.
-  await Promise.all([forestMonsters.ensureLoaded(),shadowGauntlet.ensureLoaded()]);
-  const distance=b=>Math.hypot(b.portalX-P.pos.x,b.portalZ-P.pos.z);
-  const bosses=[...bossSys.bosses].sort((a,b)=>distance(a)-distance(b));
-  const loadBosses=async()=>{
-    for(const boss of bosses)await bossSys.ensureBossModel(boss);
-  };
-  await Promise.all([creatureSys.dragonMgr.ensureLoaded(),loadBosses()]);
+  // Wave 54: Encounters (forest monsters, shadow gauntlet, dragons, bosses) load strictly
+  // lazily on-demand when approached, teleported to, or summoned — eliminating 1s post-start
+  // GLB texture upload & shader compile stutter spikes.
 }
 function triggerPostStartUpgrades(){
   if(_postStartUpgradesTriggered)return;
@@ -8224,12 +8533,11 @@ function triggerPostStartUpgrades(){
     if(_postStartBgReady)return;
     _postStartBgReady=true;
     startGrassUpgrade();
-    preloadWorldEncounters().catch(err=>console.warn('Không thể tải trước quái và boss.',err));
   };
   const pending=_deferredInitialAvatar;
   _deferredInitialAvatar=null;
   if(pending&&!activeAvatar&&!VRMK&&S.charMode!==1){
-    // Give the hero priority over background creatures and grass.
+    // Give the hero priority over background grass upgrades.
     const fallbackBgTimer=setTimeout(startBackgroundAssets,2200);
     setTimeout(()=>{
       applyPlayerCharacter(pending,{silent:true}).finally(()=>{
@@ -8403,19 +8711,18 @@ const clouds=[];
 function updateClouds(){}
 function updateTime(real){if(S.auto&&real>0){S.time=(S.time+real*0.1)%24;vrmTimeSyncT+=real;const syncV=vrmTimeSyncT>=0.5;if(syncV)vrmTimeSyncT=0;applyTime(S.time,!syncV);if(UI.open)refs.time();}}
 /* ===== SETTINGS: LOGIC ===== */
-const AAV=[0,2,4,8,0],SHV=[0,1024,2048,4096,1024],STP=[[0,0,3,3],[0,1,3,3],[0,1,2,3]],TCOL=['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'];
+const AAV=[0,2,4,8,0],SHV=[0,1024,2048,4096,2048],STP=[[0,0,3,3],[0,1,3,3],[0,1,2,3]],TCOL=['#6e82b4','#a4b4dc','#e4ebf8','#ffffff'];
 const PK=['res','aa','shadow','view','dens','ao'];
 const hhmm=v=>{const h=Math.floor(v),m=Math.floor((v-h)*60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');};
 function syncShadows(){
-  // Keep live character shadows. At the native resolution floor, concentrate
-  // the available texels around the player instead of blurring the scene.
-  const focused=S.dyn&&S.preset===4&&DYN.underLoad();
-  document.body.classList.toggle('aw-fast',S.preset<=1||focused);
-  const sz=Math.min(SHV[S.shadow],maxTargetSide,focused?2048:4096);
-  sunCache.configure(S.shadow===4,focused);
+  // Wave 54: Never reallocate sun.shadow.map or shrink shadow frustum mid-play via DYN.underLoad()!
+  // shadow===4 uses crisp 2048px hybrid smooth-throttled shadows (full hero/NPC casters, r=42m).
+  document.body.classList.toggle('aw-fast',S.preset<=1);
+  const sz=Math.min(SHV[S.shadow],maxTargetSide);
+  sunCache.configure(S.shadow===4,false,S.shadow===4?{mode:'smooth',radius:42,moveInterval:2,idleInterval:6,moveThreshold:0.35}:undefined);
   sun.castShadow=sz>0;
-  sun.shadow.normalBias=sz<=1024?0.072:(sz>=4096||focused?0.022:0.042);
-  sun.shadow.bias=sz>=4096||focused?-0.000105:-0.00032;
+  sun.shadow.normalBias=sz<=1024?0.072:(sz>=4096?0.022:0.036);
+  sun.shadow.bias=sz>=4096?-0.000105:-0.00024;
   if(sun.shadow.mapSize.x!==sz){
     sun.shadow.mapSize.set(sz,sz);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -8432,10 +8739,10 @@ if(all||k==='steps'){const c=toonGrad.image.getContext('2d');STP[S.steps].forEac
 if(all||k==='showFps'){$('fpsBadge').classList.toggle('show',!!S.showFps);if(S.showFps)updateFpsBadge();}
 if(all||k==='weather'){const wm=WEATHER_MODES[S.weather]||'auto';weatherSys?.setWeather?.(wm);const ws=weatherSys?.getState?.();if(ws)weatherState=ws;}
 if(all||k==='audioOn'||k==='audioVol'){worldAudio?.setMuted?.(!S.audioOn);worldAudio?.setVolume?.(S.audioVol);}
-glowPass.enabled=S.aa===4&&S.bloom>0.01;
+glowPass.enabled=S.bloom>0.01;
 grade.uniforms.edgeAA.value=S.aa===4?1:0;
 grade.uniforms.glow.value=glowPass.enabled?S.bloom:0;
-bloom.strength=S.bloom;bloom.enabled=!glowPass.enabled&&S.bloom>0.01;OUTK.value=S.outline;RIMK.value=S.rim;grade.uniforms.sat.value=S.sat;grade.uniforms.con.value=S.con;grade.uniforms.vig.value=S.vig;grade.uniforms.sharp.value=S.sharp;
+bloom.strength=S.bloom;bloom.enabled=false;OUTK.value=S.outline;RIMK.value=S.rim;grade.uniforms.sat.value=S.sat;grade.uniforms.con.value=S.con;grade.uniforms.vig.value=S.vig;grade.uniforms.sharp.value=S.sharp;
 if(all||k==='charMode'){
   if(k==='charMode'&&S.charMode===0&&!VRMK&&!activeAvatar){
     const fallbackChar=CHARACTER_ROSTER.find(c=>c.id===S.charId&&c.format!=='proc')||CHARACTER_ROSTER[0];
@@ -8456,10 +8763,10 @@ const DEF=[
 {k:'charScarf',t:'Khăn choàng anime',o:CHAR_SCARF.map(x=>x.n)},
 {k:'charCel',t:'Độ sắc cel nhân vật',a:[0.3,1.5,0.05]},
 {s:'ĐỒ HỌA'},
-{k:'preset',t:'Chất lượng',o:['Siêu Mượt (Ultra FPS)','Đẹp & mượt (Tự động)','Vừa','Cao','Cực cao · 150%','Tùy chỉnh']},
+{k:'preset',t:'Chất lượng',o:['Siêu Mượt (Ultra FPS)','Đẹp & mượt','Vừa','Cao · Sắc Nét 60FPS','Siêu Nét (Ultra)','Tùy chỉnh']},
 {k:'res',t:'Độ phân giải',a:[0.5,1.5,0.05],f:v=>Math.round(v*100)+'%'},
 {k:'aa',t:'Khử răng cưa',o:['Tắt','MSAA x2','MSAA x4','MSAA x8','Làm mịn theo viền']},
-{k:'shadow',t:'Chất lượng bóng',o:['Tắt','Thấp','Vừa','Cao','Bóng tiết kiệm']},
+{k:'shadow',t:'Chất lượng bóng',o:['Tắt','Thấp (1024)','Vừa (2048)','Cao (4096)','Sắc Nét 60FPS (2048)']},
 {k:'ao',t:'Bóng tiếp xúc (SSAO)',c:1},
 {k:'view',t:'Tầm nhìn thế giới',a:[2,5,1],f:v=>(v*64)+'m'},
 {k:'dens',t:'Mật độ cỏ và hoa',a:[0,1,0.05],f:v=>Math.round(v*100)+'%'},
@@ -8494,7 +8801,8 @@ let deadT=0,wasCutsceneActive=false,animeRunFxT=0;
 let lastFrameMs=null,previousDt=0,olderDt=0;
 function resetFrameDt(){previousDt=olderDt=0;}
 function smoothFrameDt(raw){
-  const step=clamp(Number.isFinite(raw)?raw:1/60,0.001,0.05);
+  const maxStep=previousDt?Math.min(0.04,Math.max(0.0333,previousDt*1.65)):0.0333;
+  const step=clamp(Number.isFinite(raw)?raw:1/60,0.001,maxStep);
   if(!previousDt)previousDt=olderDt=step;
   const filtered=(step+2*previousDt+olderDt)*0.25;
   olderDt=previousDt;
@@ -8527,9 +8835,8 @@ function frame(frameMs=performance.now()){
   if(perfTrack.acc>=0.25){perfTrack.fps=Math.round(perfTrack.frames/perfTrack.acc);perfTrack.frames=0;perfTrack.acc=0;updateFpsBadge();}
   const paused=UI.open;
   const photoFrozen=!!photoMode?.isActive?.();
-  if(S.dyn&&!paused&&!photoFrozen&&DYN.sample(raw,S.aa===4,S.preset===4)){
+  if(S.dyn&&!paused&&!photoFrozen&&DYN.sample(raw,S.preset<=3,S.preset===4)){
     syncResolution();
-    if(S.preset===4)syncShadows();
   }
   if(!paused&&!photoFrozen)G.time+=real;
   const t=G.time;let dt=real;if(G.hitStop>0){G.hitStop-=real;dt=0;}if(paused||photoFrozen)dt=0;
@@ -8600,7 +8907,14 @@ function frame(frameMs=performance.now()){
   cullDragonsAndShadows();
   treeChopper.updateFallingTrees(worldDt,worldClockT,P.pos);
   if(npcSys)npcSys.update(worldDt,worldClockT,P.pos,mons,damageMon);
-  if(storySys)storySys.update(worldDt,photoFrozen?0:real,t);
+  if(storySys){
+    storySys.update(worldDt,photoFrozen?0:real,t);
+    if(storySys.beaconGroup&&storySys.beaconGroup.visible){
+      const bp=storySys.beaconGroup.position;
+      const bdx=bp.x-P.pos.x,bdz=bp.z-P.pos.z;
+      if(bdx*bdx+bdz*bdz>320*320)storySys.beaconGroup.visible=false;
+    }
+  }
   shrines.update(worldDt,P.pos,adventure.claimed,adventure.tracked);
   journey.update(photoFrozen?0:real);
   if(worldDt>0&&!isStoryBusy())journeySave.update(worldDt);
@@ -8655,7 +8969,7 @@ function frame(frameMs=performance.now()){
   }
   // 3. World, weather, biome atmosphere, sky, interactive grass & soundscape
   const inSubZone=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
-  if(supercar?.root)supercar.root.visible=!inSubZone;
+  updateWorldCulling(P.pos.x,P.pos.z,false);
   if(streetRacing?.root)streetRacing.root.visible=!inSubZone;
   const indoorsNow=!!playerIndoors();
   if(weatherSys){
@@ -8675,7 +8989,7 @@ function frame(frameMs=performance.now()){
   else GRASS_PLAYER_POS.value.copy(heroRenderPos);
   GRASS_WIND.value=wWind;
   if(treeLib)treeLib.update(worldAnimDt,worldClockT,sky.material.uniforms.night.value);
-  updateWorldProps(worldAnimDt,worldClockT);worldDetails.update(worldAnimDt,worldClockT,P.pos,sky.material.uniforms.night.value,zoneAt(P.pos.x,P.pos.z));if(genshinAtmo)genshinAtmo.update(worldAnimDt,worldClockT,P.pos,camera,sky.material.uniforms.sunDir.value,sky.material.uniforms.night.value,indoorsNow);updateDrops(worldAnimDt);
+  updateWorldProps(worldAnimDt,worldClockT);if(worldDetails?.root?.visible)worldDetails.update(worldAnimDt,worldClockT,P.pos,sky.material.uniforms.night.value,zoneAt(P.pos.x,P.pos.z));if(genshinAtmo)genshinAtmo.update(worldAnimDt,worldClockT,P.pos,camera,sky.material.uniforms.sunDir.value,sky.material.uniforms.night.value,indoorsNow);updateDrops(worldAnimDt);
   worldDetails.petalsMesh.visible=!metroCity?.isIndoor(P.pos)&&!inSubZone;
   updateSparks(animDt);updateSwordGlints(animDt);updateDmg(animDt);updateTime(worldAnimDt);updateBiomeAtmosphere(worldAnimDt);
   if(worldAudio){
@@ -8720,7 +9034,8 @@ function frame(frameMs=performance.now()){
   else if(!cutsceneActive&&!drivingCar){loco.updateCamera(real);}
   updateHeroAnimeLights(animDt,heroRenderPos,sky.material.uniforms.night.value);
   updateContact(heroRenderPos,locoGroundY,SUN_OFF,sky.material.uniforms.night.value,
-    S.shadow>0&&hero.root.visible&&!P.swimming&&!drivingCar&&!sea.sailing&&!P.flying&&!P.gliding,S.shadow===4);
+    S.shadow>0&&hero.root.visible&&!P.swimming&&!drivingCar&&!sea.sailing&&!P.flying&&!P.gliding,
+    S.shadow===4&&sunCache.getMode?.()==='cached');
   const wings=!(P.dead||cutsceneActive||drivingCar||sea.sailing)&&starweave.wingColor();
   if(wings&&!updateStarwing)updateStarwing=createStarwing(THREE,scene);
   updateStarwing?.(worldAnimDt,heroRenderPos,P.face,wings);
@@ -8730,7 +9045,7 @@ function frame(frameMs=performance.now()){
   syncWorldTrees(P.pos,treePoolDirty);
   updateCover(camera.position,!inSubZone&&!sea.sailing&&S.preset>=3&&S.view>=3?S.dens:0);
   expandedLandmarks.update(worldAnimDt,worldClockT,P.pos,camera.position);
-  if(villageSys)villageSys.update(worldAnimDt,worldClockT,sky.material.uniforms.night.value,P.pos,camera.position);
+  if(villageSys&&villageSys.group?.visible)villageSys.update(worldAnimDt,worldClockT,sky.material.uniforms.night.value,P.pos,camera.position);
   // 5. Render 3D scene with honest per-frame WebGL draw-call reset
   {const su=sky.material.uniforms;const vrmOn=VRMK&&hero.vrmWrap&&hero.vrmWrap.visible;
    const glbHead=activeAvatar&&activeAvatar.kind==='glb'&&hero.vrmWrap&&hero.vrmWrap.visible?(activeAvatar.hb&&activeAvatar.hb.head||activeAvatar.root||null):null;
@@ -8750,15 +9065,20 @@ function frame(frameMs=performance.now()){
     setTimeout(triggerPostStartUpgrades,60);
   }
 }
+const _sunRenderState={moving:false,jumping:false,attacking:false,yaw:0,force:false};
 function renderLitWorld(){
-  filterGrass(chunks,camera,S.dens);
+  filterGrass(chunks,camera,S.dens,_grassPoolVersion);
   withWorldLights(P.pos,renderGameWorld);
 }
 function renderComposer(){animeHeroSkills.renderWorld(composer);}
 function renderGameWorld(){
   for(const node of scene.children)if(node.visible)node.updateMatrixWorld();
   if(!warmupStarted){warmWorld();return;}
-  sunCache.render(P.pos,SUN_OFF,renderComposer);
+  _sunRenderState.moving=P.speed>0.15||!!supercar?.isDriving?.()||!!sea.sailing;
+  _sunRenderState.jumping=!P.grounded||Math.abs(P.vy)>0.2||!!P.flying||!!P.gliding;
+  _sunRenderState.attacking=P.atk>0||P.spin>0||P.wave>0||P.ult>0||P.skyUlt>0||P.exSkillT>0||P.heroSkillT>0;
+  _sunRenderState.yaw=P.face;
+  sunCache.render(P.pos,SUN_OFF,renderComposer,_sunRenderState);
 }
 CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
 /* ===== SETTINGS: UI ===== */

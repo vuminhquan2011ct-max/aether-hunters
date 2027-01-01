@@ -1,31 +1,122 @@
-// Reuse the directional shadow map while travelling a short distance.
-// Keep animated characters out of it to avoid leaving shadows behind.
+// Reuse the directional shadow map while travelling a short distance, or
+// throttle live shadows cleanly in hybrid 'smooth' mode without omitting hero casters.
 export function createSunCache(T, scene, sun) {
   const shadow = sun.shadow;
   const center = new T.Vector3(), direction = new T.Vector3();
+  const lastPos = new T.Vector3();
+  const lightRight = new T.Vector3(), lightUp = new T.Vector3();
   const scenery = new Set(['sakuraSanctuary', 'sakuraAnimeVillage', 'richWorldDetails',
     'glb_world_tree_pool', 'aether_metro']);
   const skipped = [];
-  let cached = false, dirty = true;
-  function configure(active, focused = false) {
-    cached = active;
+  let mode = 'live', dirty = true;
+  let frameCount = 0, hasLastPos = false, lastYaw = NaN;
+  let moveInterval = 2, idleInterval = 6, moveThresholdSq = 0.35 * 0.35, turnThreshold = 0.12;
+
+  function configure(active, focused = false, opts = null) {
+    const explicitMode = opts && typeof opts === 'object' ? opts.mode : null;
+    if (explicitMode === 'smooth' || explicitMode === 'cached' || explicitMode === 'live') {
+      mode = explicitMode;
+    } else if (active === 'smooth') {
+      mode = 'smooth';
+    } else if (active) {
+      mode = 'cached';
+    } else {
+      mode = 'live';
+    }
+    moveInterval = Math.max(1, Math.floor((opts && opts.moveInterval) || 2));
+    idleInterval = Math.max(1, Math.floor((opts && opts.idleInterval) || 6));
+    const moveThr = opts && opts.moveThreshold > 0 ? opts.moveThreshold : 0.35;
+    moveThresholdSq = moveThr * moveThr;
+    turnThreshold = opts && opts.turnThreshold > 0 ? opts.turnThreshold : 0.12;
+
     dirty = true;
-    shadow.autoUpdate = !cached;
-    shadow.intensity = cached ? .78 : .90;
-    const r = cached ? 26 : focused ? 28 : 46;
+    frameCount = 0;
+    hasLastPos = false;
+    lastYaw = NaN;
+    shadow.autoUpdate = mode === 'live';
+    shadow.intensity = mode === 'cached' ? .78 : .90;
+    // Keep shadow frustum generous (±42m in smooth/focused, ±34m in static cached, ±46m in live)
+    // so open city plazas never show a harsh ±28m shadow cutoff seam on screen.
+    const r = (opts && opts.radius > 0)
+      ? opts.radius
+      : mode === 'smooth' ? 42 : mode === 'cached' ? 34 : focused ? 42 : 46;
     const camera = shadow.camera;
     camera.left = camera.bottom = -r;
     camera.right = camera.top = r;
     camera.updateProjectionMatrix();
   }
+
   function omit(obj) {
     if (obj.castShadow && obj.isMesh) {
       skipped.push(obj);
       obj.castShadow = false;
     }
   }
-  function render(player, sunOffset, draw) {
-    if (!cached || !sun.castShadow) return draw();
+
+  function snapSunTo(targetPos, sunOffset) {
+    sun.target.position.copy(targetPos);
+    if (shadow.mapSize && shadow.mapSize.x > 0) {
+      const step = (shadow.camera.right - shadow.camera.left) / shadow.mapSize.x;
+      lightRight.set(sunOffset.z, 0, -sunOffset.x);
+      const rLen = lightRight.length();
+      if (rLen > 1e-4 && step > 1e-6) {
+        lightRight.divideScalar(rLen);
+        lightUp.crossVectors(sunOffset, lightRight).normalize();
+        const sx = sun.target.position.dot(lightRight);
+        const sy = sun.target.position.dot(lightUp);
+        sun.target.position.addScaledVector(lightRight, Math.round(sx / step) * step - sx);
+        sun.target.position.addScaledVector(lightUp, Math.round(sy / step) * step - sy);
+      }
+    }
+    sun.position.copy(sun.target.position).add(sunOffset);
+    sun.target.updateMatrixWorld();
+    sun.updateMatrixWorld();
+  }
+
+  function render(player, sunOffset, draw, state = null) {
+    if (mode === 'live' || !sun.castShadow) return draw();
+
+    if (mode === 'smooth') {
+      frameCount++;
+      const distFromCenterSq = hasLastPos ? center.distanceToSquared(player) : Infinity;
+      const frameDeltaSq = hasLastPos ? lastPos.distanceToSquared(player) : Infinity;
+      const dy = hasLastPos ? Math.abs(player.y - lastPos.y) : 0;
+      const sunMoved = !hasLastPos || direction.distanceToSquared(sunOffset) > 0.25;
+      const immediateAction = !!(state && (state.force || state.jumping || state.attacking));
+      let turned = false;
+      const hasYaw = state && typeof state.yaw === 'number' && Number.isFinite(state.yaw);
+      if (hasYaw) {
+        if (!Number.isFinite(lastYaw)) {
+          turned = true;
+        } else {
+          let da = Math.abs(state.yaw - lastYaw);
+          if (da > Math.PI) da = Math.abs(da - Math.PI * 2);
+          if (da > turnThreshold) turned = true;
+        }
+      }
+      const jumped = dy > 0.06;
+      const movingNow = !!(state && state.moving) || frameDeltaSq > 0.0004;
+      const movedFar = distFromCenterSq > moveThresholdSq;
+      const interval = movingNow ? moveInterval : idleInterval;
+      const shouldUpdate = dirty || !shadow.map || sunMoved || immediateAction ||
+        jumped || turned || movedFar || frameCount >= interval;
+
+      lastPos.copy(player);
+      hasLastPos = true;
+      if (!shouldUpdate) return draw();
+
+      center.copy(player);
+      direction.copy(sunOffset);
+      if (hasYaw) lastYaw = state.yaw;
+      snapSunTo(center, sunOffset);
+      shadow.needsUpdate = true;
+      frameCount = 0;
+      const out = draw();
+      dirty = false;
+      return out;
+    }
+
+    // Classic static 'cached' mode (omits dynamic characters to avoid stale shadows)
     if (!dirty && shadow.map && center.distanceToSquared(player) < 49 &&
         direction.distanceToSquared(sunOffset) < 1) return draw();
     center.copy(player);
@@ -46,7 +137,8 @@ export function createSunCache(T, scene, sun) {
       skipped.length = 0;
     }
   }
-  return { configure, render, invalidate() { dirty = true; } };
+
+  return { configure, render, invalidate() { dirty = true; }, getMode: () => mode };
 }
 
 // A soft, ground-aligned footprint follows the hero between shadow updates.

@@ -28,7 +28,7 @@ export function createSoftGlow(T, ShaderPass) {
     vec3 c=(texture2D(tDiffuse,vUv+dx+dy).rgb + texture2D(tDiffuse,vUv+dx-dy).rgb +
             texture2D(tDiffuse,vUv-dx+dy).rgb + texture2D(tDiffuse,vUv-dx-dy).rgb)*.25;
     float lum=dot(c,vec3(.2126,.7152,.0722));
-    c=c*smoothstep(.68,1.75,lum)/(1.+lum*.46);
+    c=c*smoothstep(.84,1.85,lum)/(1.+lum*.46);
   `);
   const blur = filter(`
     vec3 c=texture2D(tDiffuse,vUv).rgb*.2;
@@ -67,7 +67,7 @@ export function createOcclusion(T, ShaderPass, camera, target) {
   const depth = new T.DepthTexture(1, 1, T.UnsignedIntType);
   const buffer = new T.WebGLRenderTarget(1, 1, {
     format: T.RGFormat, type: T.HalfFloatType, depthBuffer: false,
-    minFilter: T.NearestFilter, magFilter: T.NearestFilter,
+    minFilter: T.LinearFilter, magFilter: T.LinearFilter,
   });
   const pass = new ShaderPass({
     uniforms: {
@@ -95,25 +95,32 @@ export function createOcclusion(T, ShaderPass, camera, target) {
       void main(){
         vec3 p=positionAt(vUv);
         float z=-p.z;
-        if(z>65.){gl_FragColor=vec4(0.,z,0.,1.);return;}
+        if(z>45.){gl_FragColor=vec4(0.,z,0.,1.);return;}
         vec3 dx=tangentAt(p,vec2(pixel.x,0.)),dy=tangentAt(p,vec2(0.,pixel.y));
         vec3 n=cross(dx,dy);
         n*=inversesqrt(max(1.e-18,dot(n,n)));
+        vec3 viewDir=-p*inversesqrt(max(1.e-6,dot(p,p)));
+        float ndv=max(dot(n,viewDir),0.);
+        float grazingFade=smoothstep(.06,.28,ndv);
+        if(grazingFade<.001){gl_FragColor=vec4(0.,z,0.,1.);return;}
         float angle=6.283185*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         vec2 ray=vec2(cos(angle),sin(angle));
-        float radius=clamp(.095+z*.024,.15,.78);
+        float radius=clamp(.085+z*.018,.14,.58);
+        float bias=mix(.22,.14,smoothstep(.10,.45,ndv));
         vec2 extent=.5*radius/(invLens*z);
         float occ=0.;
         for(int i=0;i<12;i++){
           float t=(float(i)+.65)/12.;
           vec2 uv=vUv+ray*extent*(.06+.94*t*t);
-          vec3 v=positionAt(uv)-p;
-          float d2=dot(v,v);
-          float a=dot(n,v)*inversesqrt(max(.0000001,d2));
-          occ+=max(a-.085,0.)*max(0.,1.-d2/(radius*radius));
+          if(uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.){
+            vec3 v=positionAt(uv)-p;
+            float d2=dot(v,v);
+            float a=dot(n,v)*inversesqrt(max(.0000001,d2));
+            occ+=max(a-bias,0.)*max(0.,1.-d2/(radius*radius));
+          }
           ray=mat2(-.73737,.67549,-.67549,-.73737)*ray;
         }
-        float shade=min(occ*.118,.46)*(1.-smoothstep(36.,65.,z));
+        float shade=min(occ*.105,.38)*grazingFade*(1.-smoothstep(26.,45.,z));
         gl_FragColor=vec4(shade,z,0.,1.);
       }
     `,
@@ -165,19 +172,19 @@ export const finishShader = `
   // Reject samples on the opposite side of a silhouette when upscaling.
   float contactShade(){
     float z=clipRange.x/mix(1.,clipRange.y,texture2D(sceneDepth,vUv).r);
-    if(z>65.)return 0.;
+    if(z>45.)return 0.;
     vec2 sum=vec2(0.,.035);
     vec2 size=vec2(textureSize(aoMap,0));
     vec2 base=floor(vUv*size-.5)+.5;
     for(int j=0;j<2;j++)for(int i=0;i<2;i++){
       vec2 p=base+vec2(float(i),float(j));
       vec2 tap=texture2D(aoMap,p/size).rg;
-      float dz=(tap.g-z)/(.04+.014*z);
+      float dz=(tap.g-z)/(.03+.010*z);
       vec2 weight=1.-abs(p-vUv*size);
       float w=weight.x*weight.y/(1.+dz*dz);
       sum+=vec2(tap.r,1.)*w;
     }
-    return sum.x/sum.y;
+    return clamp(sum.x/sum.y,0.,.38)*(1.-smoothstep(32.,45.,z));
   }
   void main(){
     vec4 c=texture2D(tDiffuse,vUv);
@@ -196,19 +203,26 @@ export const finishShader = `
           vec2 axis=vec2(luma(n-s),luma(w-e));
           vec2 off=axis*(.68/max(.08,max(abs(axis.x),abs(axis.y))))*texel;
           vec3 along=(texture2D(tDiffuse,vUv-off).rgb+texture2D(tDiffuse,vUv+off).rgb)*.5;
-          c.rgb=mix(c.rgb,clamp(along,lo,hi),edge*.66);
-          float thin=smoothstep(.22,.7,abs(luma(c.rgb-avg))/contrast);
-          c.rgb=mix(c.rgb,avg,thin*edge*.19);
+          c.rgb=mix(c.rgb,clamp(along,lo,hi),edge*.35);
+          float thin=smoothstep(.22,.7,abs(luma(c.rgb-avg))/max(contrast,1e-4));
+          c.rgb=mix(c.rgb,avg,thin*edge*.08);
         }
       }
-      // Boost local luminance rather than sharpening RGB independently.
-      // Limit overshoot at ink outlines and small, high-contrast leaves.
-      float detail=luma(c.rgb-avg);
-      float gain=sharp*1.45*(1.-.98*smoothstep(.12,.55,contrast));
-      float limit=min(.06,.18*contrast);
-      c.rgb=clamp(c.rgb+clamp(detail*gain,-limit,limit),lo-.012,hi+.012);
+      if(sharp>.001){
+        // Luma-preserving FidelityFX-style Contrast-Adaptive Sharpening (CAS).
+        // Keeps ground/stone/fabric/hair crisp while avoiding dark halos around ink outlines.
+        float lC=luma(c.rgb);
+        float lN=luma(n), lS=luma(s), lE=luma(e), lW=luma(w);
+        float lLo=min(lC,min(min(lN,lS),min(lE,lW)));
+        float lHi=max(lC,max(max(lN,lS),max(lE,lW)));
+        float amp=sqrt(max(clamp(min(lLo,1.-lHi)/max(lHi,1e-4),0.,1.),1e-4));
+        float casW=max(-.19,-min(sharp,1.2)*mix(.24,.06,smoothstep(.25,.72,contrast))*mix(.6,1.,amp));
+        float lSharp=(lC+casW*(lN+lS+lE+lW))/(1.+4.*casW);
+        float deltaL=clamp(lSharp-lC,-.11,.11);
+        c.rgb=clamp(c.rgb+deltaL,lo-.015,hi+.015);
+      }
     }
-    if(aoEnabled)c.rgb*=1.-contactShade()*vec3(.87,.79,.65);
+    if(aoEnabled)c.rgb*=1.-contactShade()*vec3(.72,.66,.56);
     if(glow>.001) c.rgb+=texture2D(glowMap,vUv).rgb*glow*(1.-c.rgb);
     float l0=luma(c.rgb);
     float shM=1.-smoothstep(.08,.48,l0), hiM=smoothstep(.55,.96,l0);
@@ -216,7 +230,7 @@ export const finishShader = `
     float l=luma(c.rgb);
     c.rgb=mix(vec3(l),c.rgb,sat);
     c.rgb=(c.rgb-.5)*con+.5;
-    c.rgb*=1.-smoothstep(.44,.98,distance(vUv,vec2(.5)))*vig;
+    c.rgb*=1.-smoothstep(.55,1.15,distance(vUv,vec2(.5)))*vig;
     gl_FragColor=clamp(c,0.,1.);
   }
 `;

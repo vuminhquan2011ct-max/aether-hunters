@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Aether Hunters — Single-Bundle Production Compiler (Wave 53)
+ * Aether Hunters — Single-Bundle Production Compiler (Wave 54)
  *
- * Reads `anime_open_world_rpg.html` (source of truth, untouched) and compiles `dist/`:
- *   - `dist/app.<hash>.js`          : single minified ES2022 bundle (three + addons + three-vrm + all src/ + inline game module)
- *   - `dist/app.<hash>.css`         : single minified CSS bundle with rewritten relative asset URLs
- *   - `dist/index.html`             : production HTML referencing the 2 content-hashed bundles
- *   - `dist/anime_open_world_rpg.html` : identical production HTML for direct-filename links
+ * Reads `anime_open_world_rpg.html` (source of truth, untouched) and compiles `build/`:
+ *   - `build/app.<hash>.js`          : single minified ES2022 bundle (three + addons + three-vrm + all src/ + inline game module)
+ *   - `build/app.<hash>.css`         : single minified CSS bundle with rewritten relative asset URLs
+ *   - `build/index.html`             : production HTML referencing the 2 content-hashed bundles
+ *   - `build/anime_open_world_rpg.html` : identical production HTML for direct-filename links
  *
  * Collapses 112 HTTP requests (~11.5 MB raw) into 3 HTTP requests (~800 KB–1.2 MB gzipped).
  */
@@ -21,7 +21,7 @@ import * as esbuild from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_HTML = path.join(ROOT, 'anime_open_world_rpg.html');
-const DIST_DIR = path.join(ROOT, 'dist');
+const BUILD_DIR = path.join(ROOT, 'build');
 const SRC_DIR = path.join(ROOT, 'src');
 
 function sha256Short(buf, len = 8) {
@@ -74,11 +74,11 @@ function createImportMapPlugin(importsMap) {
 
 /**
  * Preserves original per-file `import.meta.url` resolution when files from `src/**`
- * are bundled into `dist/app.<hash>.js`.
+ * are bundled into `build/app.<hash>.js`.
  *
  * Example: in `src/world/realm_snow.js`, `new URL('../../models/' + file, import.meta.url)`
  * expects `import.meta.url` to point to `<siteRoot>/src/world/realm_snow.js`.
- * When bundled into `<siteRoot>/dist/app.<hash>.js`, replacing `import.meta.url` with
+ * When bundled into `<siteRoot>/build/app.<hash>.js`, replacing `import.meta.url` with
  * `(new URL('../src/world/realm_snow.js', import.meta.url).href)` keeps every subpath
  * (GitHub Pages `/aether-hunters/`, localhost `/`, Render `/`) 100% identical!
  */
@@ -131,8 +131,8 @@ function rewriteCssUrls(cssText, cssAbsPath, verifiedAssets) {
         throw new Error(`CSS url(${raw}) in ${path.relative(ROOT, cssAbsPath)} points to missing file: ${repoRel}`);
       }
 
-      const distRel = path.posix.relative('dist', repoRel);
-      const encoded = distRel.split('/').map(encodeURIComponent).join('/');
+      const buildRel = path.posix.relative('build', repoRel);
+      const encoded = buildRel.split('/').map(encodeURIComponent).join('/');
       verifiedAssets.add(repoRel);
       return `url('${encoded}${suffix}')`;
     }
@@ -264,7 +264,7 @@ async function buildProduction() {
     if (!replacedFirstCss) {
       prodHtml = prodHtml.replace(
         link.tag,
-        () => `<link rel="stylesheet" href="./dist/${cssFileName}">`
+        () => `<link rel="stylesheet" href="./build/${cssFileName}">`
       );
       replacedFirstCss = true;
     } else {
@@ -276,7 +276,7 @@ async function buildProduction() {
   // Replace inline module script with bundled ESM script
   prodHtml = prodHtml.replace(
     inlineModuleTag,
-    () => `<script type="module" src="./dist/${jsFileName}"></script>`
+    () => `<script type="module" src="./build/${jsFileName}"></script>`
   );
 
   // Safety net: ensure production HTML never references dead 2.78 MB starfall.png or blocks on image preload
@@ -291,14 +291,16 @@ async function buildProduction() {
 
   const htmlBytes = Buffer.from(prodHtml, 'utf8');
 
-  // 7. Write clean dist/ output
-  fs.rmSync(DIST_DIR, { recursive: true, force: true });
-  fs.mkdirSync(DIST_DIR, { recursive: true });
+  // 7. Write clean build/ output
+  if (fs.existsSync(BUILD_DIR)) {
+    fs.rmSync(BUILD_DIR, { recursive: true, force: true });
+  }
+  fs.mkdirSync(BUILD_DIR, { recursive: true });
 
-  const jsOutPath = path.join(DIST_DIR, jsFileName);
-  const cssOutPath = path.join(DIST_DIR, cssFileName);
-  const idxOutPath = path.join(DIST_DIR, 'index.html');
-  const gameOutPath = path.join(DIST_DIR, 'anime_open_world_rpg.html');
+  const jsOutPath = path.join(BUILD_DIR, jsFileName);
+  const cssOutPath = path.join(BUILD_DIR, cssFileName);
+  const idxOutPath = path.join(BUILD_DIR, 'index.html');
+  const gameOutPath = path.join(BUILD_DIR, 'anime_open_world_rpg.html');
 
   fs.writeFileSync(jsOutPath, jsBytes);
   fs.writeFileSync(cssOutPath, cssBytes);
@@ -308,17 +310,24 @@ async function buildProduction() {
   // 8. Post-build integrity & syntax validation
   execFileSync(process.execPath, ['--check', jsOutPath], { stdio: 'pipe' });
 
+  for (const relPosix of rewrittenImportMetaFiles) {
+    const resolvedUrl = new URL(`../${relPosix}`, `https://example.invalid/aether/build/${jsFileName}`);
+    if (resolvedUrl.pathname !== `/aether/${relPosix}`) {
+      throw new Error(`Post-build check failed: import.meta.url shim for ${relPosix} resolved to ${resolvedUrl.pathname}`);
+    }
+  }
+
   if (/<script\s+type=(['"])importmap\1/i.test(prodHtml)) {
-    throw new Error('Post-build check failed: dist/index.html still contains importmap');
+    throw new Error('Post-build check failed: build/index.html still contains importmap');
   }
   if (/<link\b[^>]*href=(['"])\.\/src\/[^'"]+\.css\1/i.test(prodHtml)) {
-    throw new Error('Post-build check failed: dist/index.html still links unbundled ./src/*.css');
+    throw new Error('Post-build check failed: build/index.html still links unbundled ./src/*.css');
   }
   if (/<script\b[^>]*src=(['"])\.\/src\/[^'"]+\.js\1/i.test(prodHtml)) {
-    throw new Error('Post-build check failed: dist/index.html still links unbundled ./src/*.js');
+    throw new Error('Post-build check failed: build/index.html still links unbundled ./src/*.js');
   }
-  if (!prodHtml.includes(`./dist/${jsFileName}`) || !prodHtml.includes(`./dist/${cssFileName}`)) {
-    throw new Error('Post-build check failed: dist/index.html missing bundled JS/CSS references');
+  if (!prodHtml.includes(`./build/${jsFileName}`) || !prodHtml.includes(`./build/${cssFileName}`)) {
+    throw new Error('Post-build check failed: build/index.html missing bundled JS/CSS references');
   }
 
   // 9. Report build metrics
@@ -329,17 +338,17 @@ async function buildProduction() {
   const totalGz = htmlGz + jsGz + cssGz;
 
   console.log(`\n=== AETHER HUNTERS PRODUCTION BUILD (${Date.now() - t0}ms) ===`);
-  console.log(`  Bundled JS modules : ${bundledModuleCount} -> 1 file (dist/${jsFileName})`);
-  console.log(`  Bundled CSS files  : ${cssLinks.length} -> 1 file (dist/${cssFileName})`);
+  console.log(`  Bundled JS modules : ${bundledModuleCount} -> 1 file (build/${jsFileName})`);
+  console.log(`  Bundled CSS files  : ${cssLinks.length} -> 1 file (build/${cssFileName})`);
   if (rewrittenImportMetaFiles.length) {
     console.log(`  import.meta.url    : shimmed in ${rewrittenImportMetaFiles.length} module(s): ${rewrittenImportMetaFiles.join(', ')}`);
   }
   if (verifiedCssAssets.size) {
     console.log(`  Verified CSS assets: ${[...verifiedCssAssets].join(', ')}`);
   }
-  console.log(`  dist/index.html    : ${fmtBytes(htmlBytes.length)} raw | ${fmtBytes(htmlGz)} gzip`);
-  console.log(`  dist/${jsFileName} : ${fmtBytes(jsBytes.length)} raw | ${fmtBytes(jsGz)} gzip`);
-  console.log(`  dist/${cssFileName}: ${fmtBytes(cssBytes.length)} raw | ${fmtBytes(cssGz)} gzip`);
+  console.log(`  build/index.html   : ${fmtBytes(htmlBytes.length)} raw | ${fmtBytes(htmlGz)} gzip`);
+  console.log(`  build/${jsFileName}: ${fmtBytes(jsBytes.length)} raw | ${fmtBytes(jsGz)} gzip`);
+  console.log(`  build/${cssFileName}: ${fmtBytes(cssBytes.length)} raw | ${fmtBytes(cssGz)} gzip`);
   console.log(`  3-Request Total    : ${fmtBytes(totalRaw)} raw | ${fmtBytes(totalGz)} gzip`);
   if (hasStarfallWebp) {
     const webpSize = fs.statSync(path.join(ROOT, 'src', 'art', 'starfall.webp')).size;

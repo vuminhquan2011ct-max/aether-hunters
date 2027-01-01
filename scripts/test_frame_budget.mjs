@@ -9,51 +9,107 @@ import { avatarBatches } from '../src/render/avatar_batches.js';
 const quality = createResolutionController();
 const settings = {preset: 3, res: 1, dyn: true};
 const ratio = () => quality.pixelRatio(settings, 1280, 720, 1);
-function simulate(fps, seconds) {
-  for (let i = 0; i < fps * seconds; i++) quality.sample(1 / fps);
+function simulateWindow(fps, balanced = false, ultra = false) {
+  const dt = 1 / fps;
+  let elapsed = 0;
+  let changed = false;
+  while (elapsed < 1.8) {
+    elapsed += dt;
+    if (quality.sample(dt, balanced, ultra)) changed = true;
+  }
+  return changed;
 }
-quality.sample(2);
+function simulateWindows(n, fps, balanced = false, ultra = false) {
+  let changed = false;
+  for (let i = 0; i < n; i++) {
+    if (simulateWindow(fps, balanced, ultra)) changed = true;
+  }
+  return changed;
+}
+
+// Single large frame spike (> 0.25s) must be ignored
+assert.equal(quality.sample(2), false);
 assert.equal(ratio(), 1);
-simulate(25, 1);
-assert.equal(ratio(), 0.8);
-simulate(25, 3);
-assert.equal(ratio(), 0.6);
-simulate(60, 2);
-assert.equal(ratio(), 0.6);
-simulate(60, 3);
-assert.ok(ratio() > 0.6);
+
+// Wave 54: 1.8s sample window — 1.0s of slow frames does not complete a window
+for (let i = 0; i < 25; i++) assert.equal(quality.sample(1 / 25), false);
+assert.equal(ratio(), 1);
+
+// Completing 1st slow 1.8s window must NOT drop scale yet (requires 2 consecutive slow windows)
+quality.reset();
+assert.equal(simulateWindow(25), false);
+assert.equal(ratio(), 1);
+
+// 2nd consecutive slow 1.8s window steps down by -0.10 to 0.90
+assert.equal(simulateWindow(25), true);
+assert.equal(ratio(), 0.9);
+
+// Further sustained slow windows clamp at crisp safe floor 0.85 (never drops to 0.6/0.55)
+simulateWindows(6, 25);
+assert.equal(ratio(), 0.85);
+
+// Recovery requires 3 consecutive healthy 1.8s windows for +0.05
+assert.equal(simulateWindows(2, 60), false);
+assert.equal(ratio(), 0.85);
+assert.equal(simulateWindow(60), true);
+assert.equal(ratio(), 0.9);
+simulateWindows(6, 60);
+assert.equal(ratio(), 1);
+
+// Disabling dynamic scaling returns requested ratio immediately
+simulateWindows(4, 25);
+assert.equal(ratio(), 0.85);
 settings.dyn = false;
 assert.equal(ratio(), 1);
 settings.dyn = true;
 quality.reset();
 assert.equal(quality.pixelRatio(settings, 3840, 2160, 2), 0.5);
-const hd = {preset:1, res:1, dyn:true, aa:4};
-for (let i=0;i<40;i++) quality.sample(1/40, true);
-assert.equal(quality.pixelRatio(hd,1280,720,1),.9);
-assert.equal(quality.outputRatio(hd,1280,720,1),1);
-assert.equal(quality.outputRatio(hd,3840,2160,2),.5);
-for (let i=0;i<80;i++) quality.sample(1/22,true);
-assert.equal(quality.pixelRatio(hd,1280,720,1),.6);
-for (let i=0;i<44*13;i++) quality.sample(1/44,true);
-assert.equal(quality.pixelRatio(hd,1280,720,1),.75);
-assert.equal(quality.outputRatio(hd,1280,720,1),1);
-hd.dyn = false;
-assert.equal(quality.outputRatio(hd,1280,720,1),1);
 
-const ultra = {preset:4, res:1.5, aa:4, dyn:true};
+// Low preset (0) enforces 0.75 floor
+const lowPreset = {preset: 0, res: 0.85, dyn: true};
+simulateWindows(6, 25);
+assert.equal(quality.pixelRatio(lowPreset, 1280, 720, 1), 0.75);
+
+// Balanced preset (1, balanced=true): 2 consecutive slow windows (<46fps) -> -0.10, floor 0.85
 quality.reset();
-assert.equal(quality.pixelRatio(ultra,1280,720,1),1.5);
-assert.equal(quality.pixelRatio(ultra,1920,1080,2),2);
-assert.equal(quality.pixelRatio(ultra,3840,2160,1),1);
-for(let i=0;i<32;i++)quality.sample(1/10,true,true);
+const hd = {preset: 1, res: 1, dyn: true, aa: 4};
+assert.equal(simulateWindow(40, true), false);
+assert.equal(quality.pixelRatio(hd, 1280, 720, 1), 1);
+assert.equal(simulateWindow(40, true), true);
+assert.equal(quality.pixelRatio(hd, 1280, 720, 1), 0.9);
+assert.equal(quality.outputRatio(hd, 1280, 720, 1), 1);
+assert.equal(quality.outputRatio(hd, 3840, 2160, 2), 0.5);
+simulateWindows(6, 22, true);
+assert.equal(quality.pixelRatio(hd, 1280, 720, 1), 0.85);
+// Neutral band (50 fps in [46, 54)) neither degrades nor recovers
+assert.equal(simulateWindows(4, 50, true), false);
+assert.equal(quality.pixelRatio(hd, 1280, 720, 1), 0.85);
+// 3 healthy windows (>=54 fps) recover +0.05 -> 0.90
+assert.equal(simulateWindows(3, 56, true), true);
+assert.equal(quality.pixelRatio(hd, 1280, 720, 1), 0.9);
+assert.equal(quality.outputRatio(hd, 1280, 720, 1), 1);
+hd.dyn = false;
+assert.equal(quality.outputRatio(hd, 1280, 720, 1), 1);
+
+// Ultra preset (4, ultra=true): keeps >= 1.0x at dpr >= 1 even under sustained heavy load
+const ultra = {preset: 4, res: 1.5, aa: 4, dyn: true};
+const ultra125 = {preset: 4, res: 1.25, aa: 2, dyn: true};
+quality.reset();
+assert.equal(quality.pixelRatio(ultra, 1280, 720, 1), 1.5);
+assert.equal(quality.pixelRatio(ultra125, 1280, 720, 1), 1.25);
+assert.equal(quality.pixelRatio(ultra, 1920, 1080, 2), 2);
+assert.equal(quality.pixelRatio(ultra, 3840, 2160, 1), 1);
+simulateWindows(8, 10, true, true);
 assert.ok(quality.underLoad());
-assert.equal(quality.pixelRatio(ultra,1280,720,1),1);
-assert.equal(quality.outputRatio(ultra,1280,720,1.5),1.5);
-assert.equal(quality.pixelRatio({...ultra,dyn:false},1280,720,1),1.5);
-assert.equal(quality.pixelRatio({...ultra,dyn:false},3840,2160,2),1);
-assert.equal(createResolutionController(4096).pixelRatio(ultra,8192,512,2),.5);
-for(let i=0;i<60*12;i++)quality.sample(1/60,true,true);
-assert.ok(!quality.underLoad() && quality.pixelRatio(ultra,1280,720,1)>1);
+assert.ok(quality.pixelRatio(ultra, 1280, 720, 1) >= 1);
+assert.equal(quality.pixelRatio(ultra125, 1280, 720, 1), 1);
+assert.equal(quality.pixelRatio(ultra125, 1280, 720, 1.5), 1.5);
+assert.ok(quality.outputRatio(ultra, 1280, 720, 1.5) >= 1.5);
+assert.equal(quality.pixelRatio({...ultra, dyn: false}, 1280, 720, 1), 1.5);
+assert.equal(quality.pixelRatio({...ultra, dyn: false}, 3840, 2160, 2), 1);
+assert.equal(createResolutionController(4096).pixelRatio(ultra, 8192, 512, 2), 0.5);
+simulateWindows(9, 60, true, true);
+assert.ok(!quality.underLoad() && quality.pixelRatio(ultra125, 1280, 720, 1) > 1);
 
 const scene = new THREE.Scene();
 const hero = new THREE.PointLight(0xffffff, 1);
@@ -64,6 +120,12 @@ group.position.x = 5;
 group.add(lamp);
 scene.add(hero, group, skill);
 const budget = createLightBudget(THREE, scene, [hero], 1);
+let traverseCount = 0;
+const origTraverse = scene.traverse.bind(scene);
+scene.traverse = (cb) => {
+  traverseCount++;
+  return origTraverse(cb);
+};
 const lights = () => {
   const visible = [];
   scene.traverseVisible(o => { if (o.isPointLight) visible.push(o); });
@@ -72,6 +134,7 @@ const lights = () => {
   return visible.find(o => o !== hero);
 };
 budget(hero.position, () => assert.equal(lights().intensity, 3));
+assert.equal(traverseCount, 1);
 skill.visible = false;
 budget(hero.position, () => {
   const light = lights();
@@ -82,6 +145,29 @@ budget(hero.position, () => {
 });
 assert.throws(() => budget(hero.position, () => { throw Error('interrupted'); }));
 assert.ok(lamp.visible && !skill.visible);
+// Wave 54: 45-frame cached scan — 42 more frames (45 total since scan #1) must stay at 1 traversal
+for (let i = 0; i < 42; i++) budget(hero.position, () => {});
+assert.equal(traverseCount, 1);
+// Frame 46 triggers the next scheduled rescan
+budget(hero.position, () => {});
+assert.equal(traverseCount, 2);
+// Explicit invalidate() forces an immediate rescan on the next call
+const nestedTorch = new THREE.PointLight(0x44ff88, 9);
+group.add(nestedTorch);
+budget.invalidate();
+budget(hero.position, () => assert.equal(lights().intensity, 9));
+assert.equal(traverseCount, 3);
+group.remove(nestedTorch);
+budget.invalidate();
+budget(hero.position, () => assert.equal(lights().intensity, 2));
+assert.equal(traverseCount, 4);
+// Root scene.children.length change also triggers an immediate rescan (without invalidate)
+const tempRootLight = new THREE.PointLight(0xff44ff, 6);
+scene.add(tempRootLight);
+budget(hero.position, () => assert.equal(lights().intensity, 6));
+assert.equal(traverseCount, 5);
+scene.remove(tempRootLight);
+scene.traverse = origTraverse;
 
 const camera = new THREE.PerspectiveCamera(55, 1.5, .1, 500);
 const cull = createDragonCulling(THREE);

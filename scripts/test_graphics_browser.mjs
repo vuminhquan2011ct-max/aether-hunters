@@ -43,21 +43,29 @@ try {
     return result;
   }
   await boot();
-  assert.deepEqual(await settings(),[4,4,1.5,3,5,1,.35]);
+  assert.deepEqual(await settings(),[3,2,1,4,4,1,.35]);
+  assert.deepEqual(await page.evaluate(()=>({
+    ao:document.querySelector('#opt_ao').classList.contains('on'),
+    sharp:Number(document.getElementById('opt_sharp').value),
+    vig:Number(document.getElementById('opt_vig').value),
+  })),{ao:false,sharp:.62,vig:.08});
   await page.evaluate(()=>document.getElementById('startBtn').click());
   await page.keyboard.press('Tab');
   await page.waitForFunction(()=>__aw.treePool && __aw.isGrassUpgraded() &&
     __aw.scene.getObjectByName('FallenBlossoms')?.count>0 && __aw.getRealismStats().sceneCalls>0);
   const fixed=await change('dyn');
-  assert.equal(fixed.width,1440);
-  assert.ok(fixed.ao && fixed.shadow>0);
+  assert.equal(fixed.width,960);
+  assert.ok(!fixed.ao && fixed.shadow>0);
   await page.setViewportSize({width:997,height:561});
   const resized=await change('ao');
-  assert.equal(resized.width,1495);
-  assert.ok(!resized.ao);
-  assert.ok((await change('ao')).ao);
+  assert.equal(resized.width,997);
+  assert.ok(resized.ao);
+  assert.ok(!(await change('ao')).ao);
+  const ultra=await change('preset',4);
+  assert.equal(ultra.width,Math.floor(997*1.25));
+  assert.ok(ultra.ao && ultra.samples>0 && ultra.shadow>0);
   const high=await change('preset',3);
-  assert.ok(high.ao && high.samples<=2);
+  assert.ok(!high.ao && high.samples>0 && high.samples<=4 && high.shadow>0);
   const low=await change('preset',0);
   assert.ok(!low.ao && !low.samples && !low.shadow);
   assert.deepEqual(await settings(),[0,0,.85,0,2,.35,.35]);
@@ -73,7 +81,7 @@ try {
   assert.deepEqual(await settings(),custom);
   assert.equal(await page.evaluate(()=>document.querySelector('#opt_ao').classList.contains('on')),false);
   assert.deepEqual(errors,[]);
-  console.log('PASS graphics migration, native/150%, foreground, resizing, SSAO, MSAA and saved custom settings');
+  console.log('PASS graphics migration, native/125%, foreground, resizing, SSAO, MSAA and saved custom settings');
 } finally {
   await browser.close();
 }

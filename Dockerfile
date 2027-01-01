@@ -10,7 +10,7 @@ COPY models/ ./models/
 COPY src/ ./src/
 COPY play.mjs index.html anime_open_world_rpg.html ./
 
-RUN npm run build && rm -rf node_modules && chown -R node:node /app/dist
+RUN npm run build && rm -rf node_modules && chown -R node:node /app/build
 
 ENV NODE_ENV=production PORT=8080
 

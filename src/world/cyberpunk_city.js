@@ -26,7 +26,7 @@ export const CYBERPUNK_CITY = {
 };
 
 const DRACO_PATH = './src/vendor/three/examples/jsm/libs/draco/gltf/';
-const LOAD_DIST = 950;  // Only fetch 69.56 MB GLB when player approaches Cyberpunk district or teleports
+const LOAD_DIST = 420;  // Only fetch 69.56 MB GLB when player approaches Cyberpunk district border (keepR=345m) or teleports
 const CELL = 0.5;      // walk-grid cell (m)
 const STEP = 0.5;      // floors within ±STEP of the street are walkable
 const BODY_HI = 1.8;   // geometry between STEP and BODY_HI above the street blocks

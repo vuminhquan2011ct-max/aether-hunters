@@ -78,41 +78,51 @@ function resolveAnisotropy(anisoOrRenderer) {
 }
 
 /* ============================================================================
- * 1. HIGH-RES PROCEDURAL WORLD TEXTURES (512x512 CanvasTextures)
+ * 1. HIGH-RES PROCEDURAL WORLD TEXTURES (1024x1024 Terrain + 512x512 World)
  * ============================================================================ */
 
 export function createWorldTextures(anisoOrRenderer, THREE_ARG) {
   const T = THREE_ARG || THREE;
   const aniso = resolveAnisotropy(anisoOrRenderer);
+  const TS = 1024;
   const S = 512;
 
-  // --- 1A. Genshin Hand-Painted Gouache Terrain Micro-Detail (albedo + bump, seamlessly tiled) ---
-  // Kept high-key & balanced so vertex colors (meadows, paths, cliffs, sand, snow) shine cleanly!
-  const terrC = makeCanvas(S, S);
-  const terrB = makeCanvas(S, S);
+  // --- 1A. Genshin Hand-Painted 1024x1024 Crisp Gouache Terrain Detail (albedo + bump, seamlessly tiled) ---
+  // Luminance-centered around high-key neutral (#e2e7dc) with crisp blade clusters, clover,
+  // wildflower flecks, fine gravel pebbles, layered soil variation, and crisp heightmap relief.
+  const terrC = makeCanvas(TS, TS);
+  const terrB = makeCanvas(TS, TS);
   const tg = get2d(terrC);
   const tb = get2d(terrB);
   if (tg && tb) {
     const r = makeRng(4109);
-    tg.fillStyle = '#eef1ea';
-    tg.fillRect(0, 0, S, S);
+    tg.fillStyle = '#e2e7dc';
+    tg.fillRect(0, 0, TS, TS);
     tb.fillStyle = '#808080';
-    tb.fillRect(0, 0, S, S);
+    tb.fillRect(0, 0, TS, TS);
 
-    // Layer 1: Broad directional watercolor/gouache tonal brush washes (wrapped seamlessly)
-    for (let i = 0; i < 190; i++) {
-      const x = r() * S, y = r() * S;
-      const rx = 20 + r() * 48;
-      const ry = rx * (0.42 + r() * 0.45);
-      const rot = (r() - 0.5) * 0.9;
-      const warm = r() > 0.46;
-      const tone = Math.floor(224 + r() * 28);
-      const col = warm
-        ? `rgba(${Math.min(255, tone + 8)},${Math.min(255, tone + 5)},${tone - 6},0.17)`
-        : `rgba(${tone - 8},${Math.min(255, tone + 4)},${tone - 1},0.16)`;
-      const bVal = Math.floor(108 + r() * 42);
-      const bCol = `rgba(${bVal},${bVal},${bVal},0.16)`;
-      const { xs, ys } = wrapOffsets(x, y, rx + 4, S);
+    // Layer 1: Layered painterly soil/turf tonal brush patches (wrapped seamlessly)
+    for (let i = 0; i < 280; i++) {
+      const x = r() * TS, y = r() * TS;
+      const rx = 24 + r() * 68;
+      const ry = rx * (0.40 + r() * 0.48);
+      const rot = (r() - 0.5) * 1.1;
+      const roll = r();
+      const tone = Math.floor(204 + r() * 44);
+      let col;
+      if (roll < 0.36) {
+        // Warm sunlit meadow turf wash
+        col = `rgba(${Math.min(255, tone + 12)},${Math.min(255, tone + 9)},${tone - 12},0.28)`;
+      } else if (roll < 0.72) {
+        // Cool lush clover/jade mid-patch
+        col = `rgba(${tone - 16},${Math.min(255, tone + 6)},${tone - 6},0.26)`;
+      } else {
+        // Subtle earthy soil-humus underlayer
+        col = `rgba(${tone - 12},${tone - 18},${tone - 28},0.24)`;
+      }
+      const bVal = Math.floor(92 + r() * 72);
+      const bCol = `rgba(${bVal},${bVal},${bVal},0.24)`;
+      const { xs, ys } = wrapOffsets(x, y, rx + 6, TS);
       for (const ox of xs) {
         for (const oy of ys) {
           tg.save();
@@ -127,35 +137,83 @@ export function createWorldTextures(anisoOrRenderer, THREE_ARG) {
 
           tb.fillStyle = bCol;
           tb.beginPath();
-          tb.arc(x + ox, y + oy, rx * 0.68, 0, Math.PI * 2);
+          tb.arc(x + ox, y + oy, rx * 0.66, 0, Math.PI * 2);
           tb.fill();
         }
       }
     }
 
-    // Layer 2: Stylized Genshin hand-painted grass-tuft fan clusters & gouache strokes
-    for (let i = 0; i < 460; i++) {
-      const bx = r() * S, by = r() * S;
+    // Layer 2: Crisp fine gravel pebbles & tactile soil crevices with directional rim highlights
+    for (let i = 0; i < 640; i++) {
+      const x = r() * TS, y = r() * TS;
+      const rad = 1.8 + r() * 4.4;
+      const isDark = r() < 0.44;
+      const { xs, ys } = wrapOffsets(x, y, rad * 2.5 + 4, TS);
+      for (const ox of xs) {
+        for (const oy of ys) {
+          // Crisp contact shadow rim beneath pebble
+          tg.fillStyle = 'rgba(116,126,112,0.44)';
+          tg.beginPath();
+          tg.arc(x + ox + rad * 0.28, y + oy + rad * 0.34, rad * 1.06, 0, Math.PI * 2);
+          tg.fill();
+          // Pebble body
+          tg.fillStyle = isDark
+            ? `rgba(154,158,146,${(0.46 + r() * 0.22).toFixed(2)})`
+            : `rgba(248,246,236,${(0.54 + r() * 0.24).toFixed(2)})`;
+          tg.beginPath();
+          tg.arc(x + ox, y + oy, rad, 0, Math.PI * 2);
+          tg.fill();
+          // Crisp bump height + recessed groove
+          tb.fillStyle = 'rgba(42,42,42,0.48)';
+          tb.beginPath();
+          tb.arc(x + ox + rad * 0.28, y + oy + rad * 0.34, rad * 1.08, 0, Math.PI * 2);
+          tb.fill();
+          tb.fillStyle = isDark ? 'rgba(182,182,182,0.52)' : 'rgba(238,238,238,0.62)';
+          tb.beginPath();
+          tb.arc(x + ox, y + oy, rad * 0.92, 0, Math.PI * 2);
+          tb.fill();
+        }
+      }
+    }
+
+    // Layer 3: Razor-sharp hand-painted Genshin grass-blade fan clusters & sunlit tip strokes
+    for (let i = 0; i < 1450; i++) {
+      const bx = r() * TS, by = r() * TS;
       const blades = 3 + Math.floor(r() * 3);
-      const baseLen = 9 + r() * 13;
-      const { xs, ys } = wrapOffsets(bx, by, baseLen + 10, S);
+      const baseLen = 14 + r() * 20;
+      const { xs, ys } = wrapOffsets(bx, by, baseLen + 14, TS);
+
+      // Grounding tuft root shadow dot
+      for (const ox of xs) {
+        for (const oy of ys) {
+          tg.fillStyle = 'rgba(118,140,114,0.34)';
+          tg.beginPath();
+          tg.arc(bx + ox, by + oy + 1.5, 4.2 + r() * 2.5, 0, Math.PI * 2);
+          tg.fill();
+          tb.fillStyle = 'rgba(54,54,54,0.36)';
+          tb.beginPath();
+          tb.arc(bx + ox, by + oy + 1.5, 4.4, 0, Math.PI * 2);
+          tb.fill();
+        }
+      }
+
       for (let b = 0; b < blades; b++) {
-        const fan = (b - (blades - 1) * 0.5) * 0.34 + (r() - 0.5) * 0.16;
-        const len = baseLen * (0.72 + r() * 0.45);
+        const fan = (b - (blades - 1) * 0.5) * 0.36 + (r() - 0.5) * 0.16;
+        const len = baseLen * (0.68 + r() * 0.48);
         const ang = -Math.PI * 0.5 + fan;
-        const curve = fan * 9.5 + (r() - 0.5) * 4.5;
-        const light = r() > 0.38;
-        const w = 1.15 + r() * 1.45;
+        const curve = fan * 13.5 + (r() - 0.5) * 6.0;
+        const light = r() > 0.34;
+        const w = 1.45 + r() * 1.65;
         const ex = bx + Math.cos(ang) * len;
         const ey = by + Math.sin(ang) * len;
         const cx = (bx + ex) * 0.5 + curve;
-        const cy = (by + ey) * 0.5 - 2.2;
+        const cy = (by + ey) * 0.5 - 3.2;
         const col = light
-          ? `rgba(255,254,244,${(0.24 + r() * 0.24).toFixed(2)})`
-          : `rgba(176,192,174,${(0.19 + r() * 0.20).toFixed(2)})`;
+          ? `rgba(255,254,242,${(0.50 + r() * 0.32).toFixed(2)})`
+          : `rgba(128,150,124,${(0.42 + r() * 0.28).toFixed(2)})`;
         const bCol = light
-          ? `rgba(218,218,218,${(0.24 + r() * 0.24).toFixed(2)})`
-          : `rgba(82,82,82,${(0.20 + r() * 0.22).toFixed(2)})`;
+          ? `rgba(240,240,240,${(0.52 + r() * 0.30).toFixed(2)})`
+          : `rgba(48,48,48,${(0.44 + r() * 0.28).toFixed(2)})`;
         for (const ox of xs) {
           for (const oy of ys) {
             tg.strokeStyle = col;
@@ -171,7 +229,7 @@ export function createWorldTextures(anisoOrRenderer, THREE_ARG) {
             tg.stroke();
 
             tb.strokeStyle = bCol;
-            tb.lineWidth = w;
+            tb.lineWidth = w * 1.05;
             tb.lineCap = 'round';
             tb.beginPath();
             tb.moveTo(bx + ox, by + oy);
@@ -186,42 +244,43 @@ export function createWorldTextures(anisoOrRenderer, THREE_ARG) {
       }
     }
 
-    // Layer 3: Delicate watercolor clover rosettes, tiny wildflower cream flecks & crisp micro-pebbles
-    for (let i = 0; i < 360; i++) {
-      const x = r() * S, y = r() * S;
+    // Layer 4: Crisp clover rosettes & tiny sunlit cream/buttercup wildflower flecks
+    for (let i = 0; i < 520; i++) {
+      const x = r() * TS, y = r() * TS;
       const roll = r();
-      const rad = 1.6 + r() * 2.7;
-      const { xs, ys } = wrapOffsets(x, y, rad * 3 + 3, S);
+      const rad = 2.4 + r() * 3.4;
+      const { xs, ys } = wrapOffsets(x, y, rad * 3.2 + 4, TS);
       for (const ox of xs) {
         for (const oy of ys) {
-          if (roll < 0.42) {
-            // Clover rosette
-            tg.fillStyle = r() > 0.45 ? 'rgba(224,240,218,0.44)' : 'rgba(252,255,244,0.48)';
+          if (roll < 0.62) {
+            // Crisp 3-leaf clover rosette with subtle shadow backing
+            tg.fillStyle = 'rgba(122,144,116,0.34)';
+            tg.beginPath();
+            tg.arc(x + ox + 1.0, y + oy + 1.2, rad * 1.35, 0, Math.PI * 2);
+            tg.fill();
+            tg.fillStyle = r() > 0.42 ? 'rgba(218,242,208,0.68)' : 'rgba(248,255,238,0.74)';
             for (let p = 0; p < 3; p++) {
               const pa = p * 2.094 + i;
               tg.beginPath();
-              tg.arc(x + ox + Math.cos(pa) * rad * 0.92, y + oy + Math.sin(pa) * rad * 0.92, rad * 0.65, 0, Math.PI * 2);
+              tg.arc(x + ox + Math.cos(pa) * rad * 0.92, y + oy + Math.sin(pa) * rad * 0.92, rad * 0.68, 0, Math.PI * 2);
               tg.fill();
             }
-            tb.fillStyle = 'rgba(186,186,186,0.34)';
+            tb.fillStyle = 'rgba(216,216,216,0.52)';
             tb.beginPath();
-            tb.arc(x + ox, y + oy, rad * 1.08, 0, Math.PI * 2);
+            tb.arc(x + ox, y + oy, rad * 1.12, 0, Math.PI * 2);
             tb.fill();
-          } else if (roll < 0.58) {
-            // Subtle sunlit wildflower cream-ivory pinpoint
-            tg.fillStyle = 'rgba(255,252,232,0.52)';
+          } else {
+            // Tiny crisp wildflower ivory / buttercup / soft-blossom pinpoint fleck
+            const petalCol = roll < 0.82
+              ? 'rgba(255,253,234,0.82)'
+              : (roll < 0.92 ? 'rgba(255,246,196,0.78)' : 'rgba(255,236,244,0.76)');
+            tg.fillStyle = petalCol;
             tg.beginPath();
             tg.arc(x + ox, y + oy, rad * 0.72, 0, Math.PI * 2);
             tg.fill();
-          } else {
-            // Organic soil/pebble grain
-            tg.fillStyle = r() > 0.45 ? 'rgba(196,192,180,0.32)' : 'rgba(255,252,244,0.40)';
-            tg.beginPath();
-            tg.arc(x + ox, y + oy, rad, 0, Math.PI * 2);
-            tg.fill();
-            tb.fillStyle = r() > 0.5 ? 'rgba(208,208,208,0.36)' : 'rgba(72,72,72,0.34)';
+            tb.fillStyle = 'rgba(232,232,232,0.54)';
             tb.beginPath();
-            tb.arc(x + ox, y + oy, rad, 0, Math.PI * 2);
+            tb.arc(x + ox, y + oy, rad * 0.78, 0, Math.PI * 2);
             tb.fill();
           }
         }
@@ -825,9 +884,9 @@ export function createWorldTextures(anisoOrRenderer, THREE_ARG) {
     softGlowSprite: configureTexture(T, glowC, { repeat: false, srgb: true, anisotropy: 4 }),
   };
 
-  // Tune repeats for crisp world scale
-  textures.terrainMap.repeat.set(10, 10);
-  textures.terrainBump.repeat.set(10, 10);
+  // Tune repeats for crisp world scale (1024x1024 terrain -> 5.33m/tile = 192 texels/m!)
+  textures.terrainMap.repeat.set(12, 12);
+  textures.terrainBump.repeat.set(12, 12);
   textures.barkMap.repeat.set(2, 3);
   textures.barkBump.repeat.set(2, 3);
   textures.canopyMap.repeat.set(2, 2);
@@ -866,13 +925,13 @@ export function createEnhancedTerrainMaterial(toonGrad, tex, THREE_ARG) {
     gradientMap: toonGrad || null,
   };
   if (tex && tex.terrainMap) {
-    tex.terrainMap.repeat.set(10, 10);
+    tex.terrainMap.repeat.set(12, 12);
     opts.map = tex.terrainMap;
   }
   if (tex && tex.terrainBump) {
-    tex.terrainBump.repeat.set(10, 10);
+    tex.terrainBump.repeat.set(12, 12);
     opts.bumpMap = tex.terrainBump;
-    opts.bumpScale = 0.11;
+    opts.bumpScale = 0.24;
   }
 
   const uTime = { value: 0 };
@@ -1021,6 +1080,21 @@ float _tPuddleRing = 0.0;
   float _camD = length(vTerrWPos - cameraPosition);
   float _near = 1.0 - smoothstep(14.0, 58.0, _camD);
   float _mid = 1.0 - smoothstep(42.0, 160.0, _camD);
+  // Derivative-guarded near-camera micro-detail envelope (fades cleanly past 45m -> zero moire!)
+  float _pixAA = 1.0 - smoothstep(0.055, 0.22, length(fwidth(_wp)));
+  float _nearMicro = (1.0 - smoothstep(12.0, 45.0, _camD)) * _pixAA;
+
+  // Luminance-centered high-res 1024x1024 painterly detail modulation (preserves vivid biome hue!)
+  vec3 _tMapDet = vec3(1.0);
+  #ifdef USE_MAP
+    _tMapDet = clamp((_tMapSample.rgb - 0.74) * 1.38 + 1.0, 0.56, 1.34);
+  #endif
+
+  // Dual-scale near-camera world-space micro-detail (~1.4m tuft clumps + ~0.4m blade/pebble grain)
+  float _micro14 = _tNoise(_wp * 0.72 + vec2(3.1, -2.4)) * 0.58 + _tNoise(_wp * 1.48 - vec2(1.9, 4.7)) * 0.42;
+  float _micro04A = _tNoise(vec2(_wp.x * 2.55 + _wp.y * 0.95, _wp.y * 3.85 - _wp.x * 0.80));
+  float _micro04B = _tNoise(_wp * 5.20 + vec2(-6.3, 2.9));
+  float _microDual = (_micro14 - 0.5) * 0.55 + (_micro04A * 0.58 + _micro04B * 0.42 - 0.5) * 0.75;
 
   // ---- A. Multi-Surface Classification from World Slope, Height & Pure Vertex Color ----
   float _vcLum = dot(_vc, vec3(0.299, 0.587, 0.114));
@@ -1072,19 +1146,21 @@ float _tPuddleRing = 0.0;
     float _bladeUltra = _tNoise(_wp * 34.0 + vec2(-5.1, 7.3));
     float _bladeFine = _blade1 * 0.46 + _blade2 * 0.36 + _bladeUltra * 0.18;
 
-    // Meadow grass modulation: sunlit warm-olive tips, rich clover midtones, fertile root micro-AO
-    vec3 _meadowCol = _vc * mix(vec3(1.0), _tMapSample.rgb, 0.28);
-    float _rootAO = smoothstep(0.14, 0.76, _bladeFine);
-    _meadowCol *= mix(0.80, 1.13, _rootAO * 0.74 + _tuftMacro * 0.26);
+    // Meadow grass modulation: crisp 62% luminance-centered painterly albedo + dual-scale near micro-detail!
+    vec3 _meadowCol = _vc * mix(vec3(1.0), _tMapDet, 0.62);
+    float _rootAO = smoothstep(0.14, 0.78, _bladeFine);
+    _meadowCol *= mix(0.82, 1.15, _rootAO * 0.72 + _tuftMacro * 0.28);
+    // Crisp dual-scale near-camera blade/tuft relief (0.4m & 1.4m, fades out smoothly past 45m!)
+    _meadowCol *= 1.0 + _microDual * (0.28 * _nearMicro);
     // Organic clover / warm straw / soil-peep tonal variety
-    vec3 _cloverTint = mix(vec3(0.85, 1.07, 0.83), vec3(1.08, 1.02, 0.84), _cloverPatch);
-    _meadowCol *= mix(vec3(1.0), _cloverTint, 0.40 * _mid);
+    vec3 _cloverTint = mix(vec3(0.86, 1.08, 0.84), vec3(1.08, 1.03, 0.85), _cloverPatch);
+    _meadowCol *= mix(vec3(1.0), _cloverTint, 0.36 * _mid);
     // Tiny warm humus peeks between tufts
     float _soilGap = (1.0 - smoothstep(0.20, 0.42, _tuftMacro * 0.55 + _bladeFine * 0.45)) * _near;
-    _meadowCol = mix(_meadowCol, _meadowCol * vec3(0.74, 0.64, 0.50), _soilGap * 0.36);
+    _meadowCol = mix(_meadowCol, _meadowCol * vec3(0.75, 0.65, 0.51), _soilGap * 0.34);
 
     // Keep bright meadows green even under the warm directional light.
-    vec3 _grassFinal = _meadowCol * mix(vec3(.81,1.01,.93),vec3(1.0,1.04,.92),_tuftMacro);
+    vec3 _grassFinal = _meadowCol * mix(vec3(.84,1.02,.94),vec3(1.02,1.05,.93),_tuftMacro);
     // Skip woodland noise layers on open grass, the most common foreground.
     if (_forestCue > .005) {
       float _mossCush = smoothstep(0.36, 0.74, _tFbm2(_wp * 0.85 + vec2(-6.3, 4.9)));
@@ -1093,7 +1169,7 @@ float _tPuddleRing = 0.0;
       float _needles = smoothstep(0.64, 0.88, max(_needleA, _needleB)) * _near;
       float _leafLitter = smoothstep(0.76, 0.92, _tNoise(_wp * 5.4 + vec2(9.2, -3.8))) * _near;
 
-      vec3 _forestCol = _vc * mix(0.76, 1.14, _mossCush * 0.68 + _bladeFine * 0.32);
+      vec3 _forestCol = _vc * mix(vec3(1.0), _tMapDet, 0.48) * mix(0.78, 1.15, _mossCush * 0.68 + _bladeFine * 0.32);
       // Rich dark woodland soil humus in recessed pockets
       _forestCol = mix(_forestCol, _forestCol * vec3(0.68, 0.58, 0.48), (1.0 - _mossCush) * 0.45 * _mid);
       // Warm amber-brown fallen pine needles & occasional dry forest leaf specks
@@ -1113,7 +1189,7 @@ float _tPuddleRing = 0.0;
     _grassFinal += vec3(0.082, 0.112, 0.016) * (_wWave * _isLush * _mid * (0.78 + uWind * 0.38));
 
     _col = mix(_col, _grassFinal, _grassW);
-    _bGrad += vec2(_blade1 - 0.5, _blade2 - 0.5) * (0.34 * _grassW * _near);
+    _bGrad += (vec2(_blade1 - 0.5, _blade2 - 0.5) * 0.44 + vec2(_micro04A - 0.5, _micro04B - 0.5) * (0.42 * _nearMicro)) * (_grassW * _near);
   }
 
   // ---- C. Surface 2: Dirt & Ochre Footpaths (Packed Earth Grain + Scattered Gravel/Pebbles) ----
@@ -1134,8 +1210,9 @@ float _tPuddleRing = 0.0;
     float _pebble = (1.0-smoothstep(_radius*.55,_radius+.035,_pDist))*_scatter;
     float _pebbleAO = (1.0-smoothstep(_radius,_radius+.09,length(_cut-vec2(.026,.043))))*_scatter;
 
-    // Warm packed ochre earth with footpath compaction sheen & wheel/boot wear
-    vec3 _dirtCol = _vc * mix(0.82, 1.13, _earthSwirl * 0.52 + _siltGrain * 0.30 + _microGrit * 0.18);
+    // Warm packed ochre earth with crisp 1024px stone/pebble texture + dual-scale near grit
+    vec3 _dirtCol = _vc * mix(vec3(1.0), _tMapDet, 0.36) * mix(0.82, 1.13, _earthSwirl * 0.52 + _siltGrain * 0.30 + _microGrit * 0.18);
+    _dirtCol *= 1.0 + _microDual * (0.22 * _nearMicro);
     _dirtCol *= mix(vec3(0.94, 0.89, 0.82), vec3(1.06, 1.01, 0.94), _earthSwirl);
     // Light quartz & dark river-slate fine gravel pebbles
     vec3 _pebTone = _pOff.x > 0.52 ? vec3(0.68, 0.63, 0.54) : vec3(0.32, 0.28, 0.24);
@@ -1143,7 +1220,7 @@ float _tPuddleRing = 0.0;
     _dirtCol = mix(_dirtCol, _pebTone, _pebble * 0.49);
 
     _col = mix(_col, _dirtCol, _dirtW);
-    _bGrad += vec2(_siltGrain - 0.5, _microGrit - 0.5) * (0.48 * _dirtW * _near);
+    _bGrad += (vec2(_siltGrain - 0.5, _microGrit - 0.5) * 0.52 + vec2(_micro04A - 0.5, _micro04B - 0.5) * (0.34 * _nearMicro)) * (_dirtW * _near);
     _bGrad += _pDelta * (_pebble * 0.85 * _dirtW);
   }
 
@@ -1401,7 +1478,7 @@ float _tPuddleRing = 0.0;
 #include <opaque_fragment>`
       );
   };
-  mat.customProgramCacheKey = () => 'enhanced_terrain_photoreal_v3';
+  mat.customProgramCacheKey = () => 'enhanced_terrain_photoreal_v4';
   return mat;
 }
 
@@ -3945,6 +4022,8 @@ void main() {
   ];
   const LANDMARK_CULL_SQ = 220 * 220;
   let lastZone = -1;
+  let ambientFxAccum = 1; // force frame-0 initial update
+  let wasVillageNear = true;
 
   function update(dt, t, playerPos, nightFactor, zoneIdx) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
@@ -4040,18 +4119,45 @@ void main() {
       }
     }
 
-    // 4. Adaptive 6-Biome 3D Ambient Particles (InstancedMesh, ZERO per-frame allocations!)
+    // Skip petal, bird & dandelion-mote matrix rebuilds completely when >220m away from Sakura Village
+    // (0 CPU matrix work & 0 GPU buffer uploads in Aether Metropolis or outer boss arenas!).
+    if (!sanctNear) {
+      if (wasVillageNear || petalsMesh.count !== 0 || birdsGroup.visible || anemoMotes.visible) {
+        petalsMesh.count = 0;
+        petalsMesh.visible = false;
+        birdsGroup.visible = false;
+        anemoMotes.visible = false;
+        wasVillageNear = false;
+      }
+      return;
+    }
+
     const zoneChanged = zIdx !== lastZone;
     lastZone = zIdx;
+    const enteredVillage = !wasVillageNear;
+    wasVillageNear = true;
+    petalsMesh.count = PETAL_N;
+    anemoMotes.visible = true;
+
+    // Throttle village ambient petal/bird/mote GPU buffer uploads to ~30 Hz for smooth motion at half CPU/GPU cost
+    ambientFxAccum += safeDt;
+    if (!enteredVillage && !zoneChanged && ambientFxAccum < 0.033) {
+      birdsGroup.visible = zIdx < 4;
+      return;
+    }
+    const stepDt = Math.min(ambientFxAccum, 0.08);
+    ambientFxAccum = 0;
+
+    // 4. Adaptive 6-Biome 3D Ambient Particles (InstancedMesh, ZERO per-frame allocations!)
     const pal = BIOME_MOTE_PALETTES[zIdx];
 
     for (let i = 0; i < PETAL_N; i++) {
       const p = petals[i];
       if (zIdx === 0) {
         // Biome 0: Sakura Meadows — fluttering pink sakura petals drifting down
-        p.oy -= safeDt * (0.75 + p.sp * 0.42);
-        p.ox += (0.55 + Math.sin(safeT * 1.3 + p.ph) * 0.95) * safeDt;
-        p.oz += Math.cos(safeT * 1.05 + p.ph) * 0.72 * safeDt;
+        p.oy -= stepDt * (0.75 + p.sp * 0.42);
+        p.ox += (0.55 + Math.sin(safeT * 1.3 + p.ph) * 0.95) * stepDt;
+        p.oz += Math.cos(safeT * 1.05 + p.ph) * 0.72 * stepDt;
         if (p.oy < 0.25) {
           p.oy = 11.5 + (i % 6) * 0.9;
           p.ox = ((i * 7.13 + safeT * 3.1) % 52) - 26;
@@ -4059,27 +4165,27 @@ void main() {
         }
       } else if (zIdx === 1) {
         // Biome 1: Shadow Forest — ethereal violet-cyan forest spores drifting upward
-        p.oy += (0.28 + Math.sin(safeT * 1.7 + p.ph) * 0.55) * safeDt;
-        p.ox += Math.cos(safeT * 0.85 + p.ph) * 0.68 * safeDt;
-        p.oz += Math.sin(safeT * 0.75 - p.ph) * 0.55 * safeDt;
+        p.oy += (0.28 + Math.sin(safeT * 1.7 + p.ph) * 0.55) * stepDt;
+        p.ox += Math.cos(safeT * 0.85 + p.ph) * 0.68 * stepDt;
+        p.oz += Math.sin(safeT * 0.75 - p.ph) * 0.55 * stepDt;
         if (p.oy > 12.0 || p.oy < 0.6) p.oy = 0.8 + (i % 9) * 0.6;
       } else if (zIdx === 2) {
         // Biome 2: Azure Lagoon — sparkling cyan sea-mist motes & coastal spray glints
-        p.oy += Math.sin(safeT * 1.45 + p.ph) * 0.48 * safeDt;
-        p.ox += (0.85 + Math.cos(safeT * 1.15 + p.ph) * 0.65) * safeDt;
-        p.oz += (0.35 + Math.sin(safeT * 0.95 + p.ph) * 0.58) * safeDt;
+        p.oy += Math.sin(safeT * 1.45 + p.ph) * 0.48 * stepDt;
+        p.ox += (0.85 + Math.cos(safeT * 1.15 + p.ph) * 0.65) * stepDt;
+        p.oz += (0.35 + Math.sin(safeT * 0.95 + p.ph) * 0.58) * stepDt;
         if (p.oy < 0.45 || p.oy > 9.5) p.oy = 0.7 + (i % 8) * 0.85;
       } else if (zIdx === 3) {
         // Biome 3: Starstone Peaks — golden starlight & alpine snow flakes sweeping in wind
-        p.oy -= safeDt * (0.62 + p.sp * 0.38);
-        p.ox += (0.95 + Math.sin(safeT * 1.6 + p.ph) * 1.25) * safeDt;
-        p.oz += Math.cos(safeT * 1.25 + p.ph) * 0.95 * safeDt;
+        p.oy -= stepDt * (0.62 + p.sp * 0.38);
+        p.ox += (0.95 + Math.sin(safeT * 1.6 + p.ph) * 1.25) * stepDt;
+        p.oz += Math.cos(safeT * 1.25 + p.ph) * 0.95 * stepDt;
         if (p.oy < 0.3) p.oy = 12.2 + (i % 5) * 0.9;
       } else if (zIdx === 4) {
         // Biome 4: Obsidian Volcanic Caldera — brisk rising glowing embers & ash sparks!
-        p.oy += safeDt * (1.85 + p.sp * 1.45);
-        p.ox += Math.sin(safeT * 2.6 + p.ph) * 1.35 * safeDt;
-        p.oz += Math.cos(safeT * 2.2 - p.ph) * 1.15 * safeDt;
+        p.oy += stepDt * (1.85 + p.sp * 1.45);
+        p.ox += Math.sin(safeT * 2.6 + p.ph) * 1.35 * stepDt;
+        p.oz += Math.cos(safeT * 2.2 - p.ph) * 1.15 * stepDt;
         if (p.oy > 14.5) {
           p.oy = 0.35 + (i % 4) * 0.45;
           p.ox = ((i * 9.31 + safeT * 4.7) % 52) - 26;
@@ -4087,9 +4193,9 @@ void main() {
         }
       } else {
         // Biome 5: Abyssal Celestial Citadel — slow spiraling crimson-violet arcane motes
-        p.oy += safeDt * (0.65 + p.sp * 0.55);
-        p.ox += Math.cos(safeT * 1.35 + p.ph * 1.7) * 1.15 * safeDt;
-        p.oz += Math.sin(safeT * 1.35 + p.ph * 1.7) * 1.15 * safeDt;
+        p.oy += stepDt * (0.65 + p.sp * 0.55);
+        p.ox += Math.cos(safeT * 1.35 + p.ph * 1.7) * 1.15 * stepDt;
+        p.oz += Math.sin(safeT * 1.35 + p.ph * 1.7) * 1.15 * stepDt;
         if (p.oy > 14.0) p.oy = 0.6 + (i % 6) * 0.55;
       }
 
@@ -4144,7 +4250,7 @@ void main() {
 
       for (let i = 0; i < BIRD_N; i++) {
         const b = birds[i];
-        b.ang += b.angSpd * safeDt;
+        b.ang += b.angSpd * stepDt;
         const bx = px * 0.35 + b.cx + Math.cos(b.ang) * b.radX;
         const bz = pz * 0.35 + b.cz + Math.sin(b.ang) * b.radZ;
         const by = b.alt + Math.sin(safeT * 0.65 + b.glidePh) * 3.2;
@@ -4185,9 +4291,9 @@ void main() {
     for (let i = 0; i < MOTE_N; i++) {
       const m = moteData[i];
       // Gentle Mondstadt Anemo breeze sweeping diagonally across village & meadows
-      m.ox += (0.52 * m.driftSpd + Math.sin(safeT * 0.65 + m.ph) * 0.42) * safeDt;
-      m.oz += (0.28 * m.driftSpd + Math.cos(safeT * 0.55 - m.ph) * 0.36) * safeDt;
-      m.oy += (0.14 * m.driftSpd + Math.sin(safeT * m.bobFreq + m.ph) * 0.24) * safeDt;
+      m.ox += (0.52 * m.driftSpd + Math.sin(safeT * 0.65 + m.ph) * 0.42) * stepDt;
+      m.oz += (0.28 * m.driftSpd + Math.cos(safeT * 0.55 - m.ph) * 0.36) * stepDt;
+      m.oy += (0.14 * m.driftSpd + Math.sin(safeT * m.bobFreq + m.ph) * 0.24) * stepDt;
 
       if (m.ox > 34) m.ox -= 68;
       else if (m.ox < -34) m.ox += 68;

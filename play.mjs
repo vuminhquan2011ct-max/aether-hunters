@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 const VERSION = '1.0.0';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(dir, 'anime_open_world_rpg.html');
-const distRoot = path.resolve(dir, 'dist');
-const prodHtmlFile = path.join(distRoot, 'index.html');
+const buildRoot = path.resolve(dir, 'build');
+const prodHtmlFile = path.join(buildRoot, 'index.html');
 const srcRoot = path.resolve(dir, 'src');
 const modelsRoot = path.resolve(dir, 'models');
 
@@ -293,7 +293,7 @@ async function serveHtml(req, res, isHead) {
 
 async function serveStaticFile(req, res, rootDir, rel, kind, isHead, urlPath) {
   const isModels = kind === 'models';
-  const isDist = kind === 'dist';
+  const isBuild = kind === 'build';
   if (!rel || rel.split('/').some((seg) => seg === '' || seg === '.' || seg === '..' || seg.startsWith('.'))) {
     res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     res.end('Forbidden');
@@ -333,8 +333,8 @@ async function serveStaticFile(req, res, rootDir, rel, kind, isHead, urlPath) {
   const etag = makeWeakEtag(stat);
   let cacheControl;
   if (isProd) {
-    if (isDist) {
-      const isHashedBundle = /^\/dist\/app\.[a-f0-9]{8,}\.(?:js|css)$/i.test(urlPath);
+    if (isBuild) {
+      const isHashedBundle = /^\/build\/app\.[a-f0-9]{8,}\.(?:js|css)$/i.test(urlPath);
       cacheControl = isHashedBundle
         ? 'public, max-age=31536000, immutable'
         : (ext === '.html' ? 'no-cache' : 'public, max-age=3600');
@@ -481,8 +481,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (p.startsWith('/dist/')) {
-      await serveStaticFile(req, res, distRoot, p.slice(6), 'dist', isHead, p);
+    if (p.startsWith('/build/')) {
+      await serveStaticFile(req, res, buildRoot, p.slice(7), 'build', isHead, p);
       return;
     }
 
@@ -546,8 +546,8 @@ server.on('listening', () => {
 
   if (isProd) {
     const displayHost = listenHost || '0.0.0.0';
-    const hasDistBundle = fs.existsSync(prodHtmlFile);
-    console.log(`[aether-hunters] Production server v${VERSION} listening on http://${displayHost}:${boundPort} (${hasDistBundle ? 'bundled dist/' : 'source fallback'})`);
+    const hasBuildBundle = fs.existsSync(prodHtmlFile);
+    console.log(`[aether-hunters] Production server v${VERSION} listening on http://${displayHost}:${boundPort} (${hasBuildBundle ? 'bundled build/' : 'source fallback'})`);
     console.log(`[aether-hunters] Health endpoint: http://${displayHost}:${boundPort}/healthz`);
     return;
   }

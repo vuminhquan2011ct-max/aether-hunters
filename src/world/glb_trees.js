@@ -98,7 +98,7 @@ const DEFAULT_MANIFEST = {
 const DARK_BARK_LIFT_KEYS = new Set(['ancient_tree', 'realistic_tree', 'pine_tree']);
 const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
 
-const FOLIAGE_CACHE_KEY = 'glb-tree-foliage-v2';
+const FOLIAGE_CACHE_KEY = 'glb-tree-foliage-v3';
 const BARK_CACHE_KEY = 'glb-tree-bark-v2';
 
 const CHUNK_TRUNK_SINK_Y = 0.16;
@@ -123,12 +123,18 @@ function isNearIdentityMatrix(m) {
   );
 }
 
-function configureTextureAnisotropy(mat, aniso) {
+function configureTextureAnisotropy(mat, aniso, THREE) {
   if (!mat) return;
   for (let i = 0; i < TEXTURE_SLOTS.length; i++) {
     const tex = mat[TEXTURE_SLOTS[i]];
     if (tex && tex.isTexture) {
       tex.anisotropy = aniso;
+      if (THREE) {
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+      }
+      tex.needsUpdate = true;
     }
   }
 }
@@ -217,7 +223,8 @@ function patchFoliageShader(mat, uTime, uNight, uWetness, uRain, uWind, alphaBoo
       if (shader.fragmentShader.includes('#include <alphatest_fragment>')) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <alphatest_fragment>',
-          `diffuseColor.a = clamp(diffuseColor.a * uAlphaBoost, 0.0, 1.0);
+          `// Crisp foliage edge contrast so mipmapped leaf clusters stay sharp instead of muddy
+diffuseColor.a = clamp((diffuseColor.a - 0.14) * (uAlphaBoost * 1.18) + 0.14, 0.0, 1.0);
 #include <alphatest_fragment>`
         );
       }
@@ -387,7 +394,8 @@ export function createGLBTreeLibrary(ctx = {}) {
   } = ctx;
 
   const cleanBase = String(basePath || './models/trees').replace(/\/+$/, '');
-  const maxAniso = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
+  const hwMaxAniso = renderer?.capabilities?.getMaxAnisotropy?.() || 8;
+  const maxAniso = Math.max(1, Math.min(8, hwMaxAniso));
 
   const uTime = { value: 0 };
   const uNight = { value: 0 };
@@ -420,7 +428,7 @@ export function createGLBTreeLibrary(ctx = {}) {
     const mat = rawMat;
     if (!mat) return mat;
 
-    configureTextureAnisotropy(mat, maxAniso);
+    configureTextureAnisotropy(mat, maxAniso, THREE);
     mat.transparent = false;
     mat.depthWrite = true;
 
@@ -429,15 +437,15 @@ export function createGLBTreeLibrary(ctx = {}) {
       if (key === 'banana_tree') {
         mat.alphaTest = 0;
       } else if (key === 'ancient_tree') {
-        mat.alphaTest = 0.18;
+        mat.alphaTest = 0.28;
       } else if (key === 'pine_tree') {
-        mat.alphaTest = 0.35;
-      } else {
         mat.alphaTest = 0.42;
+      } else {
+        mat.alphaTest = 0.46;
       }
       mat.roughness = 0.72;
       mat.metalness = 0.0;
-      const alphaBoost = key === 'ancient_tree' ? 1.42 : 1.0;
+      const alphaBoost = key === 'ancient_tree' ? 1.52 : (key === 'pine_tree' ? 1.15 : 1.10);
       patchFoliageShader(mat, uTime, uNight, uWetness, uRain, uWind, alphaBoost);
     } else if (isBark) {
       const isCortex = partName.toLowerCase().includes('cortex');
@@ -770,7 +778,7 @@ export function createGLBTreeLibrary(ctx = {}) {
       if (part.isFoliage && mat) {
         mat = clonePatchedMaterial(mat, tintHex, tmpColor);
         if (species.key === 'ancient_tree') {
-          mat.alphaTest = 0.15;
+          mat.alphaTest = 0.24;
         }
         ownedClonedMaterials.add(mat);
       }
@@ -959,14 +967,15 @@ export function createGLBTreeLibrary(ctx = {}) {
   }
 
   function createWorldTreePool(scene, opts = {}) {
-    // Tighten near shadow-casting ring to <=50m to match the ±46m directional sun shadow frustum.
-    const nearDist = Math.min(50, Number.isFinite(opts.nearDist) ? opts.nearDist : 50);
-    const farDist = Number.isFinite(opts.farDist) ? opts.farDist : 185;
-    const realisticLodDist = Math.min(95, Number.isFinite(opts.realisticLodDist) ? opts.realisticLodDist : 95);
-    const ancientLodDist = Math.min(130, Number.isFinite(opts.ancientLodDist) ? opts.ancientLodDist : 130);
-    const bananaLodDist = Math.min(85, Number.isFinite(opts.bananaLodDist) ? opts.bananaLodDist : 85);
-    const farProxyDist = Number.isFinite(opts.farProxyDist) ? opts.farProxyDist : 135;
-    const bananaMaxDist = Math.max(bananaLodDist + 30, Number.isFinite(opts.bananaMaxDist) ? opts.bananaMaxDist : 115);
+    // Tighten near shadow-casting ring (<60m, aligned to ±46m directional sun shadow frustum)
+    // and step distant heavy trees smoothly to lowpoly_b while culling smoothly inside fog (<=210m).
+    const nearDist = Math.min(48, Number.isFinite(opts.nearDist) ? opts.nearDist : 48);
+    const farDist = Math.min(172, Math.min(210, Number.isFinite(opts.farDist) ? opts.farDist : 172));
+    const realisticLodDist = Math.min(46, Number.isFinite(opts.realisticLodDist) ? opts.realisticLodDist : 46);
+    const ancientLodDist = Math.min(62, Number.isFinite(opts.ancientLodDist) ? opts.ancientLodDist : 62);
+    const bananaLodDist = Math.min(44, Number.isFinite(opts.bananaLodDist) ? opts.bananaLodDist : 44);
+    const farProxyDist = Math.min(72, Number.isFinite(opts.farProxyDist) ? opts.farProxyDist : 72);
+    const bananaMaxDist = Math.max(bananaLodDist + 24, Math.min(100, Number.isFinite(opts.bananaMaxDist) ? opts.bananaMaxDist : 85));
     const lodHysteresis = 6;
     const maxNear = Math.max(1, Math.floor(Number.isFinite(opts.maxNear) ? opts.maxNear : 180));
     const maxFar = Math.max(1, Math.floor(Number.isFinite(opts.maxFar) ? opts.maxFar : 640));
@@ -983,6 +992,7 @@ export function createGLBTreeLibrary(ctx = {}) {
     let hasSynced = false;
     let lastSyncX = 1e9;
     let lastSyncZ = 1e9;
+    let lastChunkCount = -1;
     const view = new THREE.Frustum();
     const viewProjection = new THREE.Matrix4();
     const lastEye = new THREE.Vector3();
@@ -1056,25 +1066,30 @@ export function createGLBTreeLibrary(ctx = {}) {
       const pz = playerPos.z;
       if (!Number.isFinite(px) || !Number.isFinite(pz)) return false;
 
+      const chunkCount = typeof chunks.size === 'number'
+        ? chunks.size
+        : (Array.isArray(chunks) ? chunks.length : -1);
       const lens = camera?.projectionMatrix.elements;
-      if (!force && hasSynced && usedCamera === !!camera && economy === lastEconomy) {
+      if (!force && hasSynced && usedCamera === !!camera && economy === lastEconomy && chunkCount === lastChunkCount) {
         const dx = px - lastSyncX;
         const dz = pz - lastSyncZ;
+        // Skip per-frame 121-chunk scan if player moved <5m, chunk count unchanged, and view turned <14.5 deg
         const sameView = !camera || (
-          lastEye.distanceToSquared(camera.position) < 16 &&
-          Math.abs(lastRotation.dot(camera.quaternion)) > 0.999 &&
+          lastEye.distanceToSquared(camera.position) < 25 &&
+          Math.abs(lastRotation.dot(camera.quaternion)) > 0.992 &&
           Math.abs(lastLensX - lens[0]) < 0.04 && Math.abs(lastLensY - lens[5]) < 0.04
         );
-        if (sameView && dx * dx + dz * dz < 36) return false;
+        if (sameView && dx * dx + dz * dz < 25) return false;
       }
       usedCamera = !!camera;
       lastEconomy = economy;
+      lastChunkCount = chunkCount;
       const shadowRange = economy ? Math.min(nearDist, 22) : nearDist;
-      const visibleRange = economy ? Math.min(farDist, 145) : farDist;
-      const proxyRange = economy ? Math.min(farProxyDist, 68) : farProxyDist;
+      const visibleRange = economy ? Math.min(farDist, 135) : farDist;
+      const proxyRange = economy ? Math.min(farProxyDist, 56) : farProxyDist;
       const realisticRange = economy ? Math.min(realisticLodDist, 28) : realisticLodDist;
       const ancientRange = economy ? Math.min(ancientLodDist, 38) : ancientLodDist;
-      const bananaRange = economy ? Math.min(bananaLodDist, 35) : bananaLodDist;
+      const bananaRange = economy ? Math.min(bananaLodDist, 34) : bananaLodDist;
       if (camera) {
         camera.updateMatrixWorld();
         view.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -1096,11 +1111,18 @@ export function createGLBTreeLibrary(ctx = {}) {
       const hasLowpolyLod = poolSpecies.has('lowpoly_a');
       const hasFarProxyLod = poolSpecies.has('lowpoly_b');
       const whiteHex = 0xffffff;
+      const chunkSkipR = visibleRange + 92;
       const iter = typeof chunks.values === 'function' ? chunks.values() : chunks;
 
       for (const ch of iter) {
         const list = ch && ch.userData && ch.userData.treeList;
         if (!Array.isArray(list) || list.length === 0) continue;
+
+        // O(1) chunk-level rejection: 64x64 chunk max span is 90.5m from any tree inside it
+        const first = list[0];
+        if (first && (Math.abs(first.wx - px) > chunkSkipR || Math.abs(first.wz - pz) > chunkSkipR)) {
+          continue;
+        }
 
         for (let i = 0; i < list.length; i++) {
           const entry = list[i];
@@ -1122,7 +1144,7 @@ export function createGLBTreeLibrary(ctx = {}) {
           if (camera && d > shadowRange) {
             const height = entry.s || 10;
             crown.set(entry.wx, entry.wy + height * 0.5, entry.wz);
-            const padding = height * 0.65 * Math.max(1, entry.wScale || 1) + 4.0 + 0.095 * lastEye.distanceTo(crown);
+            const padding = height * 0.70 * Math.max(1, entry.wScale || 1) + 5.5 + 0.22 * lastEye.distanceTo(crown);
             for (const plane of view.planes) {
               if (plane.distanceToPoint(crown) < -padding) { outside = true; break; }
             }

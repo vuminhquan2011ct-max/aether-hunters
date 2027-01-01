@@ -148,8 +148,8 @@ stCrack = tarCrack;
 diffuseColor.rgb *= 1.0 - (0.38 * uWetness + 0.26 * stPuddle) * (1.0 - white * 0.42);
 `;
 
-// Estimate the soft silhouette of the podium and the narrower tower using
-// the scene's sun direction. Works at street level even with shadow maps off.
+// Estimate the crisp architectural shadow of the podium and upper tower using
+// the scene's sun direction. Keeps avenues sharp while leaving the open Hero Plaza clean.
 const shadeGLSL = `
 float blockShade(vec2 p, vec2 sun) {
   vec2 cell = floor(p / uBlockPitch);
@@ -163,7 +163,7 @@ float blockShade(vec2 p, vec2 sun) {
     vec4 lot = lotData(cell,0);
     if (lot.z > 0.) {
       vec2 delta = lot.xy - p;
-      if (i == 0) contact = 1. - smoothstep(.0,2.3,length(max(abs(delta)-lot.zw,vec2(0.))));
+      if (i == 0) contact = 1. - smoothstep(.0,1.65,length(max(abs(delta)-lot.zw,vec2(0.))));
       float h = lotData(cell,1).w;
       for (int j=0; j<2; j++) {
         vec2 halfSize = j == 0 ? lot.zw : lot.zw * .78;
@@ -172,7 +172,8 @@ float blockShade(vec2 p, vec2 sun) {
         vec2 b = (delta + dir * halfSize) * inv;
         float start = max(max(a.x,a.y),0.);
         float gap = min(min(b.x,b.y),height) - start;
-        float penumbra = .24 + start * .048;
+        // Tight sun angular penumbra capped at 1.35m so tall tower shadows stay razor-crisp!
+        float penumbra = clamp(.10 + start * .014, .10, 1.35);
         shadow = max(shadow, smoothstep(-penumbra,penumbra,gap));
       }
     }
@@ -180,7 +181,10 @@ float blockShade(vec2 p, vec2 sun) {
     cell += advance * dir;
     edge += advance * abs(inv) * uBlockPitch;
   }
-  return (1. - contact * .49) * (1. - shadow * .54 * (1. - uNight));
+  // Keep open central Hero Plaza & boulevard entrances free of muddy grey analytical rings
+  float plazaClear = smoothstep(82.0, 102.0, length(p));
+  shadow *= plazaClear;
+  return (1. - contact * .42) * (1. - shadow * .46 * (1. - uNight));
 }
 
 // Enhanced warm storefront window + doorway bounce glow spilling across sidewalks & adjacent curb asphalt.
@@ -240,7 +244,7 @@ export function streetMaterial(T, asphalt, pitch, roadHW, mainHW, blocks, weathe
     metalness: asphalt ? 0.06 : 0.03,
   });
   material.userData.weatherUniforms = weatherUniforms;
-  material.customProgramCacheKey = () => 'aether-street-v4-' + Number(asphalt);
+  material.customProgramCacheKey = () => 'aether-street-v5-' + Number(asphalt);
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, blocks, weatherUniforms);
     shader.vertexShader = 'varying vec2 streetXZ;\nvarying vec3 vStreetWorld;\n' + shader.vertexShader.replace(
@@ -265,7 +269,7 @@ export function streetMaterial(T, asphalt, pitch, roadHW, mainHW, blocks, weathe
         #if NUM_DIR_LIGHTS > 0
           vec3 sun = inverseTransformDirection(directionalLights[0].direction,viewMatrix);
           float light = blockShade(streetXZ, sun.xz / max(.25,sun.y));
-          diffuseColor.rgb *= mix(vec3(.83,.91,1.),vec3(1.),light) * light;
+          diffuseColor.rgb *= mix(vec3(.82,.90,1.02),vec3(1.),light) * mix(.62,1.,light);
         #endif
       }
     `)
@@ -356,15 +360,14 @@ function makeWedgeBox(T, lenBot, lenTop, h, widBot, widTop, shiftTopX = 0) {
 }
 
 function addSculptedWheels(part, wheelGeo, xs, halfTrack, wheelR, rubber, alloy, hub) {
+  void hub;
   for (const s of [-1, 1]) {
     for (const x of xs) {
       // Recessed dark wheel well shadow arch
       part('trim', [x, wheelR + 0.06, s * (halfTrack - 0.07)], [wheelR * 2.26, wheelR * 1.48, 0.16], 0x0b0e13);
-      // Rubber tire
+      // Rubber tire + bright alloy rim face (2 clean cylinders per wheel instead of 3 -> 33% fewer wheel tris)
       part('trim', [x, wheelR, s * halfTrack], [wheelR, 0.25, wheelR], rubber, [0, 0, 0], wheelGeo);
-      // Bright multi-spoke alloy rim face + dark brake rotor center + chrome hubcap
-      part('trim', [x, wheelR, s * (halfTrack + 0.12)], [wheelR * 0.66, 0.03, wheelR * 0.66], alloy, [0, 0, 0], wheelGeo);
-      part('trim', [x, wheelR, s * (halfTrack + 0.132)], [wheelR * 0.30, 0.035, wheelR * 0.30], hub, [0, 0, 0], wheelGeo);
+      part('trim', [x, wheelR, s * (halfTrack + 0.122)], [wheelR * 0.64, 0.032, wheelR * 0.64], alloy, [0, 0, 0], wheelGeo);
     }
   }
 }
@@ -372,7 +375,7 @@ function addSculptedWheels(part, wheelGeo, xs, halfTrack, wheelR, rubber, alloy,
 // 1. Sleek Modern Sports Sedan (backwards-compatible return [paint, trim, headLamps, brakeLamps])
 export function carGeometry(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const wheel = new T.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
+  const wheel = new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
   const lowerHull = makeWedgeBox(T, 4.46, 4.62, 0.44, 1.84, 1.92, 0.02);
   const upperHood = makeWedgeBox(T, 1.54, 1.32, 0.24, 1.90, 1.78, -0.10);
   const rearDeck = makeWedgeBox(T, 1.06, 0.90, 0.22, 1.88, 1.76, 0.06);
@@ -443,7 +446,7 @@ export function carGeometry(T) {
 // 2. Tokyo-Style Modern City Taxi (sleek sedan + glowing roof TAXI sign + side checker stripe + chrome trim)
 export function taxiGeometry(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const wheel = new T.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
+  const wheel = new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
   const lowerHull = makeWedgeBox(T, 4.44, 4.58, 0.46, 1.84, 1.90, 0.0);
   const hood = makeWedgeBox(T, 1.48, 1.28, 0.22, 1.88, 1.78, -0.08);
   const trunk = makeWedgeBox(T, 1.04, 0.92, 0.22, 1.86, 1.76, 0.06);
@@ -501,7 +504,7 @@ export function taxiGeometry(T) {
 // 3. Sleek City Shuttle / Modern Minivan (longer tall silhouette, panoramic windows, roof AC pod, LED destination strip)
 export function vanGeometry(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const wheel = new T.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
+  const wheel = new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
   const lowerBody = makeWedgeBox(T, 5.25, 5.38, 0.64, 1.98, 2.04, 0.0);
   const upperCabin = makeWedgeBox(T, 5.18, 4.68, 0.82, 1.98, 1.82, -0.18);
   const roofPod = makeWedgeBox(T, 2.40, 2.05, 0.16, 1.38, 1.24, 0);
@@ -632,8 +635,8 @@ export function createHeadlightPoolResources(T) {
 
 export function streetFurnitureGeometries(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const cyl = new T.CylinderGeometry(0.5, 0.5, 1, 10);
-  const sph = new T.IcosahedronGeometry(0.5, 0);
+  const cyl = new T.CylinderGeometry(0.5, 0.5, 1, 6);
+  const sph = new T.OctahedronGeometry(0.5, 0);
 
   const push = (list, pos, scale, color, geo = box, rot = [0, 0, 0]) =>
     list.push({ geo, pos, scale, color, rot });
@@ -748,7 +751,7 @@ export function streetFurnitureGeometries(T) {
 }
 
 export function crossingGeometry(T) {
-  const box = new T.BoxGeometry(), tube = new T.CylinderGeometry(.5, .5, 1, 10);
+  const box = new T.BoxGeometry(), tube = new T.CylinderGeometry(.5, .5, 1, 6);
   const parts = [], bench = [];
   const steel = 0x344452, trim = 0x94a6ae, enamel = 0x17232b;
   const add = (pos, scale, color, geo = box, rot) => parts.push({ geo, pos, scale, color, rot });
@@ -780,7 +783,7 @@ export function crossingGeometry(T) {
   }
   const pole = mergeStaticParts(T, parts);
   const seat = mergeStaticParts(T, bench);
-  const lens = new T.CylinderGeometry(.155, .155, .025, 12).rotateZ(Math.PI / 2).translate(-.235, 0, -4.22);
+  const lens = new T.CylinderGeometry(.155, .155, .025, 8).rotateZ(Math.PI / 2).translate(-.235, 0, -4.22);
   box.dispose();
   tube.dispose();
   return { pole, seat, lens };

@@ -4727,6 +4727,8 @@ export function createNPCSystem(ctx = {}) {
 
     function resolveBatchMat(origMat) {
       if (origMat === rig.mats.face) return { mat: origMat, color: null, forceRecv: null, uvRegion: null };
+      if (origMat === OUT_FINE) return { mat: OUT_CLOTH, color: null, forceRecv: false, uvRegion: null };
+      if (origMat === OUT_HAIR) return { mat: OUT_HAIR_CINEMA, color: null, forceRecv: false, uvRegion: null };
       if (origMat === rig.mats.hair || origMat === rig.mats.hairSub) {
         return { mat: hairVertexToon, color: origMat.color, forceRecv: false, uvRegion: null };
       }
@@ -4750,12 +4752,8 @@ export function createNPCSystem(ctx = {}) {
       return { mat: origMat, color: null, forceRecv: null, uvRegion: null };
     }
 
-    // Core bones eligible for shadow casting (hips+spine+chest+head+upper arms+thighs)
-    const shadowBones = new Set([
-      rig.hips, rig.spine, rig.chest, rig.head,
-      rig.arm[0].sh, rig.arm[1].sh,
-      rig.leg[0].hip, rig.leg[1].hip
-    ]);
+    // Only body/torso bones cast shadows (hips+spine+chest), cutting ~40 NPC shadow casters down to ~8-12!
+    const shadowBones = new Set([rig.hips, rig.spine, rig.chest]);
 
     for (let bi = 0; bi < batchRoots.length; bi++) {
       const bone = batchRoots[bi];
@@ -4947,10 +4945,14 @@ export function createNPCSystem(ctx = {}) {
     }
     pruneHelperGroups(rig.root);
 
-    // Tiny sway accessories (ribbons, cheek locks, ahoge, paper shide, pinwheel) skip shadow casting
-    const noShadowRoots = [sj.ahoge, rig.pinwheel];
-    for (let i = 0; i < sj.sideLocks.length; i++) noShadowRoots.push(sj.sideLocks[i].j);
-    for (let i = 0; i < sj.ribbons.length; i++) noShadowRoots.push(sj.ribbons[i]);
+    // Tiny sway accessories (ribbons, cheek locks, ahoge, paper shide, pinwheel) & head face skip shadow casting
+    if (rig.headMesh) rig.headMesh.castShadow = false;
+    const microDetailNodes = [];
+    if (sj.ahoge) microDetailNodes.push(sj.ahoge);
+    for (let i = 0; i < sj.sideLocks.length; i++) if (sj.sideLocks[i]?.j) microDetailNodes.push(sj.sideLocks[i].j);
+    for (let i = 0; i < sj.ribbons.length; i++) if (sj.ribbons[i]) microDetailNodes.push(sj.ribbons[i]);
+
+    const noShadowRoots = [rig.pinwheel, ...microDetailNodes];
     for (let i = 0; i < rig.shideStreamers.length; i++) noShadowRoots.push(rig.shideStreamers[i].j);
     for (let i = 0; i < noShadowRoots.length; i++) {
       const r = noShadowRoots[i];
@@ -4958,7 +4960,7 @@ export function createNPCSystem(ctx = {}) {
       r.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     }
 
-    // Collect shadow-eligible meshes (<= 16m shadow LOD) & outline meshes (<= 22m main / <= 14m detail outline LOD)
+    // Collect shadow-eligible torso meshes (<= 18m shadow LOD) & outline meshes (<= 22m main / <= 12m detail outline LOD)
     const primaryOutlineParents = new Set([rig.hips, rig.spine, rig.chest, rig.head]);
     const shadowCasters = [];
     const outlineMeshes = [];
@@ -4974,6 +4976,7 @@ export function createNPCSystem(ctx = {}) {
     rig.shadowCasters = shadowCasters;
     rig.outlineMeshes = outlineMeshes;
     rig.detailOutlineMeshes = detailOutlineMeshes;
+    rig.microDetailNodes = microDetailNodes;
   }
 
   const builderCtx = {
@@ -5323,11 +5326,14 @@ export function createNPCSystem(ctx = {}) {
       _forcedAtkPh: 0,
       // Distance LOD, shadow culling, outline LOD & animation throttle state
       shadowCasters: rig.shadowCasters || [],
+      vrmShadowCasters: null,
       shadowsEnabled: true,
       outlineMeshes: rig.outlineMeshes || [],
       detailOutlineMeshes: rig.detailOutlineMeshes || [],
+      microDetailNodes: rig.microDetailNodes || [],
       outlinesEnabled: true,
       detailOutlinesEnabled: true,
+      microDetailsEnabled: true,
       lodDt: 0,
       wasCulled: true,
       setExpression(e) {
@@ -6901,12 +6907,54 @@ export function createNPCSystem(ctx = {}) {
     }
   }
 
-  /* ===== MAIN FRAME UPDATE (DISTANCE CULLING <=65m, OUTLINE LOD <=22m/14m, SHADOW LOD <=16m, 15HZ THROTTLE, ZERO ALLOC!) ===== */
-  const SHADOW_DIST_SQ = 16 * 16;
-  const DETAIL_OUTLINE_DIST_SQ = 14 * 14;
+  /* ===== MAIN FRAME UPDATE (DISTANCE CULLING <=65m, OUTLINE LOD <=22m/12m, SHADOW LOD <=18m, 15HZ THROTTLE >45m, ZERO ALLOC!) ===== */
+  const SHADOW_DIST_SQ = 18 * 18;
+  const DETAIL_OUTLINE_DIST_SQ = 12 * 12;
   const OUTLINE_DIST_SQ = 22 * 22;
-  const FULL_ANIM_DIST_SQ = 44 * 44;
+  const MICRO_DETAIL_DIST_SQ = 24 * 24;
+  const FULL_ANIM_DIST_SQ = 45 * 45;
   const CULL_DIST_SQ = 65 * 65;
+  const VRM_TEX_KEYS = ['map', 'shadeMultiplyTexture', 'normalMap', 'emissiveMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'matcapTexture'];
+
+  function prepareNPCVRMPerf(npc) {
+    const s = npc.vrmState;
+    if (!s || !s.ok || s._perfPrepped || !s.wrap) return;
+    s._perfPrepped = true;
+    const vrmCasters = [];
+    const seenTex = new Set();
+    s.wrap.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      let hasOutlineOnly = mats.length > 0;
+      for (let mIdx = 0; mIdx < mats.length; mIdx++) {
+        const m = mats[mIdx];
+        if (!m) continue;
+        if (!m.isOutline) hasOutlineOnly = false;
+        for (let tIdx = 0; tIdx < VRM_TEX_KEYS.length; tIdx++) {
+          const tex = m[VRM_TEX_KEYS[tIdx]];
+          if (!tex || !tex.isTexture || seenTex.has(tex)) continue;
+          seenTex.add(tex);
+          tex.anisotropy = maxAniso;
+          tex.magFilter = THREE.LinearFilter;
+          if (!tex.isCompressedTexture && tex.generateMipmaps !== false) {
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+          }
+          tex.needsUpdate = true;
+        }
+      }
+      const nm = (o.name || '').toLowerCase();
+      const skipSh = hasOutlineOnly || nm.includes('hair') || nm.includes('eye') || nm.includes('face') || nm.includes('ribbon') || nm.includes('accessory');
+      if (skipSh) {
+        o.castShadow = false;
+      } else if (o.castShadow) {
+        vrmCasters.push(o);
+      }
+    });
+    npc.vrmShadowCasters = vrmCasters;
+    for (let k = 0; k < vrmCasters.length; k++) {
+      vrmCasters[k].castShadow = npc.shadowsEnabled;
+    }
+  }
 
   function setNPCShadows(npc, enabled) {
     if (npc.shadowsEnabled === enabled) return;
@@ -6914,6 +6962,21 @@ export function createNPCSystem(ctx = {}) {
     const sc = npc.shadowCasters;
     for (let k = 0; k < sc.length; k++) {
       sc[k].castShadow = enabled;
+    }
+    const vsc = npc.vrmShadowCasters;
+    if (vsc) {
+      for (let k = 0; k < vsc.length; k++) {
+        vsc[k].castShadow = enabled;
+      }
+    }
+  }
+
+  function setNPCMicroDetails(npc, enabled) {
+    if (npc.microDetailsEnabled === enabled) return;
+    npc.microDetailsEnabled = enabled;
+    const md = npc.microDetailNodes;
+    for (let k = 0; k < md.length; k++) {
+      md[k].visible = enabled;
     }
   }
 
@@ -6978,6 +7041,7 @@ export function createNPCSystem(ctx = {}) {
         if (npc.vrmState && npc.vrmState.wrap) npc.vrmState.wrap.visible = false;
         setNPCShadows(npc, false);
         setNPCOutlines(npc, false, false);
+        setNPCMicroDetails(npc, false);
         npc.wasCulled = true;
         npc.lodDt = 0;
         continue;
@@ -6996,25 +7060,29 @@ export function createNPCSystem(ctx = {}) {
           const vdef = NPC_CAST_DEFS.find((d) => d.id === npc.id) || {};
           ctx.npcVRM.attach(npc, npc._vrmPath, scene, (vdef.height || 1.68) * (vdef.vrmScale || 1));
         }
+        if (npc.vrmState && npc.vrmState.ok && !npc.vrmState._perfPrepped) {
+          prepareNPCVRMPerf(npc);
+        }
       }
 
-      // 2. Shadow Culling (only enable castShadow on main body parts within 16m!)
+      // 2. Shadow Culling (torso-only shadows within 18m!)
       setNPCShadows(npc, !pPos || distSq <= SHADOW_DIST_SQ || isTalking);
 
-      // Skip subpixel outlines earlier at the lower render resolutions.
+      // 3. Outline & tiny hair/ribbon LOD (hide detail outlines >12m, all outlines >22m, tiny wisps/ribbons >24m)
       setNPCOutlines(
         npc,
         !pPos || distSq <= (fast ? 10 * 10 : OUTLINE_DIST_SQ) || isTalking,
         !pPos || distSq <= (fast ? 6 * 6 : DETAIL_OUTLINE_DIST_SQ) || isTalking
       );
+      setNPCMicroDetails(npc, !pPos || distSq <= (fast ? 12 * 12 : MICRO_DETAIL_DIST_SQ) || isTalking);
 
-      // Walkers need a new position and stride on every frame. Only batch distant idle poses.
-      const fullRate = distSq <= (fast ? 14 * 14 : FULL_ANIM_DIST_SQ) || npc.patrolPath || npc.speed > 0.01 ||
-        isTalking || isActiveComp || isForced || npc.wasCulled;
+      // 4. Throttle distant NPC bone animation (>45m at 15Hz, accumulating animDt so patrol speed stays exact!)
+      const farThrottle = !!(pPos && distSq > FULL_ANIM_DIST_SQ && !isTalking && !isActiveComp && !isForced && !npc.wasCulled);
+      const midIdleThrottle = !farThrottle && !!(pPos && fast && distSq > 14 * 14 && !npc.patrolPath && npc.speed <= 0.01 && !isTalking && !isActiveComp && !isForced && !npc.wasCulled);
       const animDt = safeDt + npc.lodDt;
-      if (!fullRate && animDt < 1 / 30) {
+      if ((farThrottle && animDt < 1 / 15) || (midIdleThrottle && animDt < 1 / 30)) {
         npc.lodDt = animDt;
-        if (ctx.npcVRM && npc.vrmState && npc.vrmState.ok) {
+        if (ctx.npcVRM && npc.vrmState && npc.vrmState.ok && !farThrottle) {
           ctx.npcVRM.update(npc, safeDt, time, distSq, npc.root);
         }
         continue;
@@ -7022,13 +7090,13 @@ export function createNPCSystem(ctx = {}) {
       npc.lodDt = 0;
       npc.wasCulled = false;
 
-      if (safeDt > 0 && !isForced) {
+      if (animDt > 0 && !isForced) {
         if (isActiveComp && pPos && !isTalking) {
-          updateCompanionHaku(npc, safeDt, time, pPos, mons, damageMonFn);
+          updateCompanionHaku(npc, animDt, time, pPos, mons, damageMonFn);
         } else if (npc.patrolPath) {
-          updatePatrollingVillager(npc, safeDt, time, distP, isTalking);
+          updatePatrollingVillager(npc, animDt, time, distP, isTalking);
         } else {
-          npc.speed = damp(npc.speed, 0, 10, safeDt);
+          npc.speed = damp(npc.speed, 0, 10, animDt);
           const hdx = npc.pos.x - npc.homePos.x;
           const hdz = npc.pos.z - npc.homePos.z;
           if (hdx * hdx + hdz * hdz < 1.44) {
@@ -7042,7 +7110,7 @@ export function createNPCSystem(ctx = {}) {
 
       // Sync optional VRM AFTER locomotion + motion telemetry + procedural animator (0-frame lag!)
       if (ctx.npcVRM && npc.vrmState && npc.vrmState.ok) {
-        ctx.npcVRM.update(npc, safeDt, time, pPos ? distSq : 0, npc.root);
+        ctx.npcVRM.update(npc, animDt, time, pPos ? distSq : 0, npc.root);
       }
     }
 

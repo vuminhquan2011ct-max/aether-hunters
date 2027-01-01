@@ -7,8 +7,8 @@
  *      git-included, referenced in `src/world/adventure.css` with zero `starfall.png` CSS refs).
  *   2. Production single-bundle compiler (`npm run build` / `scripts/build-prod.mjs`):
  *      - Builds cleanly with exit code 0
- *      - Emits `dist/index.html`, `dist/anime_open_world_rpg.html`, `dist/app.<hash>.js`, `dist/app.<hash>.css`
- *      - `dist/index.html` references bundled `dist/app.*.js` + `dist/app.*.css` and has ZERO
+ *      - Emits `build/index.html`, `build/anime_open_world_rpg.html`, `build/app.<hash>.js`, `build/app.<hash>.css`
+ *      - `build/index.html` references bundled `build/app.*.js` + `build/app.*.css` and has ZERO
  *        importmap and ZERO unbundled `./src/*.js` / `./src/*.css` tags
  *      - Bundled JS passes `node --check`; bundled CSS rewrites relative URLs to valid files
  *   3. All 24/7 deploy configs parse cleanly and use the production bundle:
@@ -19,11 +19,11 @@
  *      - GET /healthz (200 JSON, mode=prod, bundled=true)
  *      - GET /, /index.html, /anime_open_world_rpg.html (200 gzipped bundled HTML, ETag,
  *        Cache-Control, ZERO /__reload or ?god injection)
- *      - GET /dist/app.<hash>.js & /dist/app.<hash>.css (200 gzip, immutable max-age=31536000,
+ *      - GET /build/app.<hash>.js & /build/app.<hash>.css (200 gzip, immutable max-age=31536000,
  *        ETag -> 304 Not Modified)
  *      - GET /src/art/starfall.webp (200 image/webp, valid WEBP header)
  *      - HEAD /models/npcs/haru.vrm & GET snowy/space-named models (200 + glTF magic)
- *      - Path traversal attacks (/../package.json, /dist/../play.mjs, /src/../play.mjs,
+ *      - Path traversal attacks (/../package.json, /build/../play.mjs, /src/../play.mjs,
  *        /models/%2e%2e/play.mjs -> 403)
  *      - Clean graceful shutdown on SIGTERM
  *   5. Exact case-sensitive static asset scan (Linux-safe) + git ls-files coverage.
@@ -354,7 +354,7 @@ await test('src/art/starfall.webp exists, is valid WebP < 400 KB, and CSS switch
 let bundleJsRel = '';
 let bundleCssRel = '';
 
-await test('Production single-bundle compiler (`node scripts/build-prod.mjs`) succeeds and emits clean dist/', () => {
+await test('Production single-bundle compiler (`node scripts/build-prod.mjs`) succeeds and emits clean build/', () => {
   const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-prod.mjs')], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -362,27 +362,27 @@ await test('Production single-bundle compiler (`node scripts/build-prod.mjs`) su
   });
   assert.match(out, /AETHER HUNTERS PRODUCTION BUILD/, 'Expected build summary banner');
 
-  const distIdxPath = path.join(ROOT, 'dist', 'index.html');
-  const distGamePath = path.join(ROOT, 'dist', 'anime_open_world_rpg.html');
-  assert.ok(fs.existsSync(distIdxPath), 'dist/index.html missing');
-  assert.ok(fs.existsSync(distGamePath), 'dist/anime_open_world_rpg.html missing');
+  const buildIdxPath = path.join(ROOT, 'build', 'index.html');
+  const buildGamePath = path.join(ROOT, 'build', 'anime_open_world_rpg.html');
+  assert.ok(fs.existsSync(buildIdxPath), 'build/index.html missing');
+  assert.ok(fs.existsSync(buildGamePath), 'build/anime_open_world_rpg.html missing');
 
-  const distHtml = fs.readFileSync(distIdxPath, 'utf8');
-  const distGameHtml = fs.readFileSync(distGamePath, 'utf8');
-  assert.equal(distHtml, distGameHtml, 'dist/index.html and dist/anime_open_world_rpg.html must match');
+  const buildHtml = fs.readFileSync(buildIdxPath, 'utf8');
+  const buildGameHtml = fs.readFileSync(buildGamePath, 'utf8');
+  assert.equal(buildHtml, buildGameHtml, 'build/index.html and build/anime_open_world_rpg.html must match');
 
-  const jsMatches = [...distHtml.matchAll(/<script\s+type="module"\s+src="(\.\/dist\/app\.[a-f0-9]{8,}\.js)"><\/script>/g)];
-  assert.equal(jsMatches.length, 1, `Expected exactly 1 bundled module script tag in dist/index.html, found ${jsMatches.length}`);
+  const jsMatches = [...buildHtml.matchAll(/<script\s+type="module"\s+src="(\.\/build\/app\.[a-f0-9]{8,}\.js)"><\/script>/g)];
+  assert.equal(jsMatches.length, 1, `Expected exactly 1 bundled module script tag in build/index.html, found ${jsMatches.length}`);
   bundleJsRel = jsMatches[0][1].replace(/^\.\//, '');
 
-  const cssMatches = [...distHtml.matchAll(/<link\s+rel="stylesheet"\s+href="(\.\/dist\/app\.[a-f0-9]{8,}\.css)">/g)];
-  assert.equal(cssMatches.length, 1, `Expected exactly 1 bundled CSS link tag in dist/index.html, found ${cssMatches.length}`);
+  const cssMatches = [...buildHtml.matchAll(/<link\s+rel="stylesheet"\s+href="(\.\/build\/app\.[a-f0-9]{8,}\.css)">/g)];
+  assert.equal(cssMatches.length, 1, `Expected exactly 1 bundled CSS link tag in build/index.html, found ${cssMatches.length}`);
   bundleCssRel = cssMatches[0][1].replace(/^\.\//, '');
 
-  assert.ok(!/<script\s+type=['"]importmap['"]/i.test(distHtml), 'dist/index.html must NOT contain importmap');
-  assert.ok(!/<script\b[^>]*src=['"]\.\/src\/[^'"]+\.js['"]/i.test(distHtml), 'dist/index.html must have ZERO unbundled ./src/*.js module tags');
-  assert.ok(!/<link\b[^>]*href=['"]\.\/src\/[^'"]+\.css['"]/i.test(distHtml), 'dist/index.html must have ZERO unbundled ./src/*.css stylesheet tags');
-  assert.ok(!distHtml.includes('starfall.png'), 'dist/index.html must NOT reference starfall.png');
+  assert.ok(!/<script\s+type=['"]importmap['"]/i.test(buildHtml), 'build/index.html must NOT contain importmap');
+  assert.ok(!/<script\b[^>]*src=['"]\.\/src\/[^'"]+\.js['"]/i.test(buildHtml), 'build/index.html must have ZERO unbundled ./src/*.js module tags');
+  assert.ok(!/<link\b[^>]*href=['"]\.\/src\/[^'"]+\.css['"]/i.test(buildHtml), 'build/index.html must have ZERO unbundled ./src/*.css stylesheet tags');
+  assert.ok(!buildHtml.includes('starfall.png'), 'build/index.html must NOT reference starfall.png');
 
   const jsAbs = path.join(ROOT, bundleJsRel);
   const cssAbs = path.join(ROOT, bundleCssRel);
@@ -396,7 +396,7 @@ await test('Production single-bundle compiler (`node scripts/build-prod.mjs`) su
 
   // Verify CSS urls point to ../src/art/... and exist on disk
   const cssText = cssBuf.toString('utf8');
-  assert.ok(cssText.includes('../src/art/starfall.webp'), 'Bundled CSS must rewrite starfall.webp relative to dist/');
+  assert.ok(cssText.includes('../src/art/starfall.webp'), 'Bundled CSS must rewrite starfall.webp relative to build/');
   assert.ok(!cssText.includes('starfall.png'), 'Bundled CSS must NOT contain starfall.png');
   for (const m of cssText.matchAll(/url\((?:'([^']+)'|"([^"]+)"|([^)'"\s]+))\)/g)) {
     const u = m[1] || m[2] || m[3] || '';
@@ -434,10 +434,11 @@ await test('package.json defines build script, lean esbuild devDependency, zero 
   assert.ok(!pkg.devDependencies.playwright && !pkg.devDependencies['playwright-core'], 'package.json must NOT pull Playwright/Chromium in CI');
 
   const gi = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
-  assert.match(gi, /^dist\/$/m, '.gitignore must ignore dist/');
+  assert.match(gi, /^dist\/\r?$/m, '.gitignore must ignore dist/');
+  assert.match(gi, /^build\/\r?$/m, '.gitignore must ignore build/');
 });
 
-await test('.github/workflows/deploy-pages.yml builds single bundle & stages _site/dist/ without dead starfall.png', () => {
+await test('.github/workflows/deploy-pages.yml builds single bundle & stages _site/build/ without dead starfall.png', () => {
   const wfPath = path.join(ROOT, '.github', 'workflows', 'deploy-pages.yml');
   assert.ok(fs.existsSync(wfPath), '.github/workflows/deploy-pages.yml missing');
   const wf = fs.readFileSync(wfPath, 'utf8');
@@ -451,9 +452,9 @@ await test('.github/workflows/deploy-pages.yml builds single bundle & stages _si
   assert.match(wf, /cancel-in-progress:\s*true/);
   assert.match(wf, /actions\/setup-node@v4/);
   assert.match(wf, /npm run build|node scripts\/build-prod\.mjs/);
-  assert.match(wf, /cp dist\/index\.html _site\/index\.html/);
-  assert.match(wf, /cp dist\/anime_open_world_rpg\.html _site\/anime_open_world_rpg\.html/);
-  assert.match(wf, /_site\/dist\//);
+  assert.match(wf, /cp build\/index\.html _site\/index\.html/);
+  assert.match(wf, /cp build\/anime_open_world_rpg\.html _site\/anime_open_world_rpg\.html/);
+  assert.match(wf, /_site\/build\//);
   assert.match(wf, /_site\/src\/art/);
   assert.match(wf, /starfall\.webp/);
   assert.match(wf, /rm -f _site\/src\/art\/starfall\.png/);
@@ -485,6 +486,7 @@ await test('Dockerfile builds production bundle, uses node:22-alpine, exposes 80
     assert.ok(txt.includes(required), `Dockerfile must copy ${required}`);
   }
   assert.match(txt, /npm run build/);
+  assert.match(txt, /\/app\/build/);
   assert.match(txt, /NODE_ENV=production/);
   assert.match(txt, /PORT=8080/);
   assert.match(txt, /EXPOSE 8080/);
@@ -667,11 +669,11 @@ try {
       assert.equal(res.status, 404);
     });
 
-    await test('Path traversal attacks (including /dist/) and root server files are strictly blocked (403 / 404)', async () => {
+    await test('Path traversal attacks (including /build/) and root server files are strictly blocked (403 / 404)', async () => {
       for (const attack of [
         '/../package.json',
-        '/dist/../play.mjs',
-        '/dist/%2e%2e/package.json',
+        '/build/../play.mjs',
+        '/build/%2e%2e/package.json',
         '/src/../play.mjs',
         '/models/%2e%2e/play.mjs',
         '/src/%2e%2e/package.json'
@@ -752,10 +754,10 @@ await test('100% of referenced ./src/... & ./models/... assets exist with exact 
     }
   }
 
-  // Ensure dist/ outputs are NOT git-included
+  // Ensure build/ and dist/ outputs are NOT git-included
   for (const f of gitFiles) {
-    if (f.startsWith('dist/')) {
-      assert.fail(`dist/ build artifact should be gitignored, but found in git files: ${f}`);
+    if (f.startsWith('build/') || f.startsWith('dist/')) {
+      assert.fail(`Build artifact should be gitignored, but found in git files: ${f}`);
     }
   }
 

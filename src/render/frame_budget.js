@@ -5,72 +5,123 @@ export function createLightBudget(THREE, scene, reserved, count = 2) {
   const slots = Array.from({length: count}, () => new THREE.PointLight(0xffffff, 0));
   scene.add(...slots);
   const permanent = new Set([...reserved, ...slots]);
+  const candidates = [];
   const hidden = [];
   const scores = new Float64Array(count);
   const position = new THREE.Vector3();
-  let focus;
+  const RESCAN_INTERVAL = 45;
+  let rescanCountdown = 0;
+  let lastRootCount = -1;
 
-  function collect(light) {
-    if (!light.isPointLight || permanent.has(light) || light.castShadow) return;
-    hidden.push(light);
-    light.visible = false;
-    if (light.intensity <= 0) return;
-    light.getWorldPosition(position);
-    const score = light.intensity / (16 + position.distanceToSquared(focus));
-    let index = 0;
-    for (let i = 1; i < count; i++) if (scores[i] < scores[index]) index = i;
-    if (score <= scores[index]) return;
-    scores[index] = score;
-    const slot = slots[index];
-    slot.position.copy(position);
-    slot.color.copy(light.color);
-    slot.intensity = light.intensity;
-    slot.distance = light.distance;
-    slot.decay = light.decay;
+  function scan(obj) {
+    if (obj.isPointLight && !permanent.has(obj) && !obj.castShadow) {
+      candidates.push(obj);
+    }
   }
 
-  return function withLights(target, render) {
-    focus = target;
+  function isEffectivelyVisible(light) {
+    if (!light.visible) return false;
+    let p = light.parent;
+    while (p && p !== scene) {
+      if (!p.visible) return false;
+      p = p.parent;
+    }
+    return p === scene;
+  }
+
+  function withLights(target, render) {
+    if (rescanCountdown <= 0 || scene.children.length !== lastRootCount) {
+      candidates.length = 0;
+      scene.traverse(scan);
+      lastRootCount = scene.children.length;
+      rescanCountdown = RESCAN_INTERVAL;
+    }
+    rescanCountdown--;
+
     scores.fill(0);
-    for (const light of slots) light.intensity = 0;
+    for (let i = 0; i < count; i++) slots[i].intensity = 0;
     try {
-      scene.traverseVisible(collect);
+      if (scene.visible) {
+        for (let k = 0; k < candidates.length; k++) {
+          const light = candidates[k];
+          if (light.castShadow || !isEffectivelyVisible(light)) continue;
+          hidden.push(light);
+          light.visible = false;
+          if (light.intensity <= 0 || count <= 0) continue;
+          light.getWorldPosition(position);
+          const score = light.intensity / (16 + position.distanceToSquared(target));
+          let index = 0;
+          for (let i = 1; i < count; i++) if (scores[i] < scores[index]) index = i;
+          if (score <= scores[index]) continue;
+          scores[index] = score;
+          const slot = slots[index];
+          slot.position.copy(position);
+          slot.color.copy(light.color);
+          slot.intensity = light.intensity;
+          slot.distance = light.distance;
+          slot.decay = light.decay;
+        }
+      }
       return render();
     } finally {
-      for (const light of hidden) light.visible = true;
+      for (let i = 0; i < hidden.length; i++) hidden[i].visible = true;
       hidden.length = 0;
     }
-  };
+  }
+
+  withLights.invalidate = () => { rescanCountdown = 0; };
+  return withLights;
 }
 
 // Evaluate sustained frame times only. A single asset upload or tab switch
-// should not resize every framebuffer. Recover more slowly than we back off.
+// should not resize every framebuffer. Require sustained slow windows before
+// scaling down and never drop below crisp visual floors.
 export function createResolutionController(maxSide = 8192) {
-  let scale = 1, elapsed = 0, frames = 0, stable = 0;
+  let scale = 1, elapsed = 0, frames = 0, stable = 0, slow = 0, stallStreak = 0;
   function reset() {
     scale = 1;
-    elapsed = frames = stable = 0;
+    elapsed = frames = stable = slow = stallStreak = 0;
   }
   function sample(dt, balanced = false, ultra = false) {
-    if (!(dt > 0) || dt > (ultra ? .65 : .25)) return false;
+    if (!(dt > 0) || dt > 0.5) {
+      stallStreak = 0;
+      return false;
+    }
+    // Ignore isolated single/two-frame asset-upload or teleport stalls (> 140ms)
+    // so one-time lazy-load hitches never trigger a resolution backoff.
+    if (dt > 0.14) {
+      stallStreak++;
+      if (stallStreak < 3) return false;
+    } else {
+      stallStreak = 0;
+    }
     elapsed += dt;
     frames++;
-    if (elapsed < 0.9) return false;
+    if (elapsed < 1.8) return false;
     const fps = frames / elapsed;
     elapsed = frames = 0;
-    // Loading several models may briefly push us into the lowest tier.
-    // Recover some detail on a steady 40–50 FPS device after loading.
-    const recovering = balanced && scale < .75;
-    stable = fps >= (ultra ? 43 : recovering ? 42 : balanced ? 55 : 58) ? stable + 1 : 0;
+    const lowFps = ultra ? 32 : balanced ? 46 : 48;
+    const highFps = ultra ? 43 : balanced ? 54 : 56;
+    if (fps >= highFps) {
+      stable++;
+      slow = 0;
+    } else if (fps < lowFps) {
+      slow++;
+      stable = 0;
+    } else {
+      stable = 0;
+      slow = 0;
+    }
     const old = scale;
-    if (stable >= 4) {
+    if (stable >= 3) {
       scale = Math.min(1, scale + 0.05);
       stable = 0;
-    } else if (fps < (ultra ? 32 : balanced ? 46 : 48)) {
-      const floor = balanced && fps > 34 ? Math.min(scale, 0.75) : 0.6;
-      scale = Math.max(floor, scale - (fps < 32 ? 0.2 : 0.1));
+    } else if (slow >= 2) {
+      const floor = ultra ? 0.67 : 0.85;
+      scale = Math.max(floor, scale - 0.10);
+      slow = 0;
     }
-    scale = Math.round(scale*100)/100;
+    scale = Math.round(scale * 100) / 100;
     return scale !== old;
   }
   function pixelRatio(settings, width, height, dpr) {
@@ -84,12 +135,13 @@ export function createResolutionController(maxSide = 8192) {
     if (!settings.dyn) return Math.min(limit, Math.max(0.5, requested));
     if (ultra) {
       // Spend spare GPU time on supersampling. Even under load keep one
-      // physical sample per display pixel unless the user requested less.
+      // physical sample per display pixel (>= 1.0 when dpr >= 1).
       const base = Math.min(requested, limit);
       return Math.max(Math.min(base, dpr), base * scale);
     }
     const base = Math.min(requested, limit, Math.sqrt(1920 * 1080 / pixels));
-    return Math.max(Math.min(0.55, base), base * scale);
+    const floor = settings.preset === 0 ? 0.75 : 0.85;
+    return Math.max(Math.min(floor, base), base * scale);
   }
   function outputRatio(settings, width, height, dpr) {
     const ratio = pixelRatio(settings, width, height, dpr);
