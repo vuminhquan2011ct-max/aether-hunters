@@ -60,13 +60,13 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
       <section class="seal-detail" style="--tint:${hex(s)}">
         <div class="seal-banner"><span>${icon(s.id)}</span></div>
         <div class="seal-copy">
-          <small>${taken?'ĐÃ THỨC TỈNH':locked?'CẦN 5 ẤN':s.region.toUpperCase()} · ${Math.round(dist(s))} m</small>
+          <small>${taken?'AWAKENED':locked?'5 SEALS REQUIRED':s.region.toUpperCase()} · ${Math.round(dist(s))} m</small>
           <h3>${s.name}</h3>
           <p>${taken?s.lore:s.task}</p>
-          <div class="seal-loot">${taken?'Đã nhận':'Phần thưởng'} · ${s.xp} XP　${s.crystals} Aether　${s.id==='zenith'?'+6 ATK · ':''}${a.points+a.ranks.reduce((v,n)=>v+n,0)<12?'1 điểm thiên phú':'Thiên phú đã đủ điểm'}</div>
+          <div class="seal-loot">${taken?'Claimed':'Rewards'} · ${s.xp} XP　${s.crystals} Aether　${s.id==='zenith'?'+6 ATK · ':''}${a.points+a.ranks.reduce((v,n)=>v+n,0)<12?'1 Talent Point':'Talents Maxed'}</div>
           <div class="atlas-actions">
-            ${taken?'':action('track',following(s.id)?'Bỏ theo dõi':'Dẫn đường',!!active())}
-            <button data-act="map">Bản đồ <kbd>M</kbd></button>
+            ${taken?'':action('track',following(s.id)?'Untrack':'Track',!!active())}
+            <button data-act="map">Map <kbd>M</kbd></button>
           </div>
         </div>
       </section></div>
@@ -74,54 +74,54 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   }
 
   function talentsView() {
-    return `<div class="atlas-intro"><h3>${a.points} điểm khả dụng</h3><p>Mỗi ấn tinh tú và mỗi hai lần lên cấp cho bạn một điểm. Tối đa 12 điểm.</p></div>
+    return `<div class="atlas-intro"><h3>${a.points} points available</h3><p>Each Star Seal and every two level-ups grant one point. Up to 12 points max.</p></div>
       <div class="path-grid">${PATHS.map((p,i)=>`<section>
         <div class="path-icon">${icon(p.glyph)}</div><h3>${p.name}</h3><strong>${p.effect}</strong>
         <p>${p.detail}</p><div class="pips">${[0,1,2,3].map(j=>`<i class="${j<a.ranks[i]?'earned':''}"></i>`).join('')}</div>
-        ${action('rank-'+i,a.ranks[i]===4?'Đã tối đa':'Nâng bậc · 1 điểm',a.ranks[i]===4||!a.points)}
+        ${action('rank-'+i,a.ranks[i]===4?'Max Rank':'Upgrade · 1 pt',a.ranks[i]===4||!a.points)}
       </section>`).join('')}</div>`;
   }
 
   function bagView() {
     const full = a.potions >= 5;
-    return `<div class="atlas-intro"><h3><span data-hero></span> · Cấp ${P.lvl}</h3><p>${P.xp} / ${P.xpNext} XP　·　${Math.ceil(P.hp)} / ${P.maxHp} HP　·　+${P.atkBonus+a.damageBonus} ATK</p></div>
-      <div class="bag-grid"><section><div class="path-icon">${icon('flask')}</div><h3>Bình hồi phục · ${a.potions}/5</h3>
-        <p>Nhấn <kbd>H</kbd> khi chiến đấu để hồi 45% HP. Sau 12 giây có thể dùng tiếp.</p>
-        <strong>Nguyên liệu: 2 gỗ + 1 tinh thể Aether</strong>
-        ${action('craft',full?'Túi đã đầy':G.wood<2||!G.crystals?'Thiếu nguyên liệu':'Pha một bình',full||G.wood<2||!G.crystals)}
-      </section><section><h3>Chiến tích</h3>
-      ${[['Gỗ',G.wood],['Tinh thể Aether',G.crystals],['Quái đã hạ',G.kills],['Rồng đã hạ',G.dragonKills],['Boss đã hạ',G.bossKills]].map(([k,v])=>`<div class="stat-line">${k}<strong>${v}</strong></div>`).join('')}
-      <p>Chặt cây bằng kiếm để lấy gỗ. Săn quái và giải ấn để tìm tinh thể.</p></section></div>`;
+    return `<div class="atlas-intro"><h3><span data-hero></span> · Lv. ${P.lvl}</h3><p>${P.xp} / ${P.xpNext} XP　·　${Math.ceil(P.hp)} / ${P.maxHp} HP　·　+${P.atkBonus+a.damageBonus} ATK</p></div>
+      <div class="bag-grid"><section><div class="path-icon">${icon('flask')}</div><h3>Healing Potions · ${a.potions}/5</h3>
+        <p>Press <kbd>H</kbd> in combat to restore 45% HP. 12-second cooldown.</p>
+        <strong>Materials: 2 Wood + 1 Aether Crystal</strong>
+        ${action('craft',full?'Bag Full':G.wood<2||!G.crystals?'Not Enough Materials':'Brew Potion',full||G.wood<2||!G.crystals)}
+      </section><section><h3>Records</h3>
+      ${[['Wood',G.wood],['Aether Crystals',G.crystals],['Monsters Slain',G.kills],['Dragons Slain',G.dragonKills],['Bosses Defeated',G.bossKills]].map(([k,v])=>`<div class="stat-line">${k}<strong>${v}</strong></div>`).join('')}
+      <p>Chop trees with your sword for wood. Hunt monsters and awaken seals for crystals.</p></section></div>`;
   }
 
-  const tabs = {seals:'Dấu ấn',talents:'Thiên phú',bag:'Hành trang',keys:'Điều khiển'};
+  const tabs = {seals:'Seals',talents:'Talents',bag:'Inventory',keys:'Controls'};
   function render(focusId) {
     const confirm = page==='restart';
     atlas.classList.toggle('compact',!G.run);
     let content;
     if (confirm) {
-      content = `<p>Bản lưu hiện tại sẽ được thay thế khi bạn đến điểm lưu đầu tiên của hành trình mới.</p>
-        <div class="atlas-actions"><button data-act="close">Quay lại</button>${action('new','Bắt đầu lại')}</div>`;
+      content = `<p>Your current save will be overwritten when you reach the first checkpoint of your new journey.</p>
+        <div class="atlas-actions"><button data-act="close">Back</button>${action('new','Start Fresh')}</div>`;
     } else if (page==='keys') {
       content = $('controlsTemplate').innerHTML;
     } else content = page==='seals'?sealsView():page==='talents'?talentsView():bagView();
     const nav = Object.entries(tabs).map(([id,name])=>`<button data-act="${id}" aria-pressed="${page===id}">${name}${id==='talents'&&a.points?' · '+a.points:''}</button>`).join('');
     atlas.innerHTML = `<div class="atlas-shell">
-      <header><div><small>${G.run?(a.claimed.size===6?'NGƯỜI DẪN SAO':'<span data-hero></span> · CẤP '+P.lvl):'AETHER HUNTERS'}</small>
-      <h2 id="atlasTitle">${G.run?'Nhật ký tinh tú':confirm?'Hành trình mới?':'Điều khiển'}</h2></div>
-      ${G.run?`<span class="seal-total">${icon('star')} ${a.claimed.size} / 6 ấn</span>`:''}
-      <button aria-label="Đóng" class="close-atlas" data-act="close">×</button></header>
+      <header><div><small>${G.run?(a.claimed.size===6?'STARBEARER':'<span data-hero></span> · LV. '+P.lvl):'AETHER HUNTERS'}</small>
+      <h2 id="atlasTitle">${G.run?'Astral Journal':confirm?'New Journey?':'Controls'}</h2></div>
+      ${G.run?`<span class="seal-total">${icon('star')} ${a.claimed.size} / 6 Seals</span>`:''}
+      <button aria-label="Close" class="close-atlas" data-act="close">×</button></header>
       ${G.run?`<nav>${nav}</nav>`:''}
       <div class="atlas-main">${content}</div>
-      ${G.run?`<footer><span id="saveStatus" role="status"></span><button data-act="save">Lưu ngay</button>
-      ${active()?'<button data-act="cancel">Dừng thử thách</button>':''}<button data-act="close">Trở lại <kbd>Esc</kbd></button></footer>`:''}
+      ${G.run?`<footer><span id="saveStatus" role="status"></span><button data-act="save">Save Now</button>
+      ${active()?'<button data-act="cancel">Cancel Trial</button>':''}<button data-act="close">Resume <kbd>Esc</kbd></button></footer>`:''}
     </div>`;
     for(const node of atlas.querySelectorAll('[data-hero]'))node.textContent=heroName();
     if ($('saveStatus')) $('saveStatus').textContent=saves.status();
     const story=atlas.querySelector('.story-line');
     if(story) {
       const goal=storySys.getObjectiveMarker();
-      story.textContent=goal?'Chính tuyến · '+goal.chapterTitle+' — '+goal.label:'Đã hoàn thành chính tuyến';
+      story.textContent=goal?'Main Story · '+goal.chapterTitle+' — '+goal.label:'Main Story Complete';
     }
     if(focusId) atlas.querySelector('[data-act="'+focusId+'"]:not(:disabled)')?.focus({preventScroll:true});
   }
@@ -153,13 +153,13 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
       chime([493.88,659.26]);
       saves.save();
       refreshIn=0;
-    } else toast(!a.potions?'Hết thuốc · Nhấn N để pha thêm':a.cooldown>0?'Chờ '+Math.ceil(a.cooldown)+' giây':'HP đã đầy');
+    } else toast(!a.potions?'Out of potions · Press N to brew more':a.cooldown>0?'Wait '+Math.ceil(a.cooldown)+'s':'HP is already full');
   }
   function interact() {
     if (!allowed() || active()) return false;
     const site=nearby();
     if (!site) return false;
-    if (a.locked(site.id)) toast('Cần đánh thức năm ấn còn lại');
+    if (a.locked(site.id)) toast('Awaken the other five seals first');
     else {
       if(a.tracked!==site.id) a.track(site.id);
       trials.start(site);
@@ -182,7 +182,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     if(key==='map'){close();openMap();return;}
     if(key==='save'){
       const ok=saves.save();
-      $('saveStatus').textContent=ok?saves.status():'Chưa thể lưu · '+saves.status();
+      $('saveStatus').textContent=ok?saves.status():'Unable to save · '+saves.status();
       return;
     }
     if(key==='cancel'){trials.cancel();close();return;}
@@ -208,9 +208,9 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     }
   },true);
   if(preview) {
-    $('startBtn').textContent='Tiếp tục hành trình';
+    $('startBtn').textContent='Continue Journey';
     $('savePreview').hidden=$('freshStart').hidden=false;
-    $('savePreview').textContent='Cấp '+preview.level+'　·　Chương '+preview.chapter+'　·　'+preview.seals+'/6 ấn';
+    $('savePreview').textContent='Lv. '+preview.level+'　·　Chapter '+preview.chapter+'　·　'+preview.seals+'/6 Seals';
   }
   $('startBtn').onclick=()=>{if(!busy()&&!atlas.open)startGame(!!preview);};
   $('freshStart').onclick=()=>open('restart');
@@ -235,19 +235,19 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     const site=visible&&!active()?nearby():null;
     prompt.hidden=!site;
     if(!visible)return;
-    if(site) prompt.lastElementChild.textContent=a.locked(site.id)?'Cần 5 ấn tinh tú':'Khám phá · '+site.name;
+    if(site) prompt.lastElementChild.textContent=a.locked(site.id)?'5 Star Seals required':'Explore · '+site.name;
     $('pendingPoints').textContent=a.points?'+'+a.points:'';
-    $('flaskCount').textContent=a.cooldown>0?Math.ceil(a.cooldown)+'s':'Thuốc ×'+a.potions;
+    $('flaskCount').textContent=a.cooldown>0?Math.ceil(a.cooldown)+'s':'Potions ×'+a.potions;
     const trial=active();
     const t=target();
     guide.hidden=!t;
     if(!t)return;
     guide.classList.toggle('route',!!t.route);
     guide.classList.toggle('ready',!!t.ready);
-    guide.title=t.contractId?t.name+' · F2 để mở bảng săn thưởng':t.route?'Xem điểm ghim trên bản đồ':'Mở nhật ký tinh tú';
+    guide.title=t.contractId?t.name+' · Press F2 to open Bounty Board':t.route?'View waypoint on map':'Open Astral Journal';
     if(t.ready||t.away){
       guide.firstElementChild.style.transform='';
-      guide.lastElementChild.textContent=t.ready?'Nhận thưởng · F2':(t.progress?t.progress+' · ':'')+'Trở về đất liền';
+      guide.lastElementChild.textContent=t.ready?'Claim Reward · F2':(t.progress?t.progress+' · ':'')+'Return to Overworld';
       return;
     }
     const dx=t.x-P.pos.x,dz=t.z-P.pos.z;
@@ -256,8 +256,8 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     guide.firstElementChild.style.transform='rotate('+angle+'rad)';
     if(t.route){
       const m=Math.round(Math.hypot(dx,dz));
-      const label=t.contractId?'Săn thưởng '+t.progress:t.name;
-      guide.lastElementChild.textContent=label+' · '+(m<=5?'Đã tới':m+' m');
+      const label=t.contractId?'Bounty '+t.progress:t.name;
+      guide.lastElementChild.textContent=label+' · '+(m<=5?'Arrived':m+' m');
       return;
     }
     const diff=Math.round(t.y-P.pos.y);

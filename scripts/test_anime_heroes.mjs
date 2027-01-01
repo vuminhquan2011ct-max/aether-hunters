@@ -649,7 +649,7 @@ const glbSizesMB = {};
   );
   assert.match(htmlSrc, /\btriggerHeroDashFX\b/, 'HTML must wire animeHeroSkills.triggerHeroDashFX');
   assert.match(htmlSrc, /function\s+computeSafeTeleportDest\s*\(/, 'HTML must define computeSafeTeleportDest(...)');
-  assert.match(htmlSrc, /LIÊN HOÀN CƯỚC/, 'HTML must include LIÊN HOÀN CƯỚC Hit 5 Black Flash finisher kick callout');
+  assert.match(htmlSrc, /COMBO KICK/, 'HTML must include COMBO KICK Hit 5 Black Flash finisher kick callout');
   assert.match(
     htmlSrc,
     /if\s*\(\s*keys\.Digit6\s*\)\s*\{\s*const\s+s\s*=\s*getHeroSkillBySlot\s*\(\s*7\s*\)\s*;\s*if\s*\(\s*s\s*\)\s*castHeroSkill\s*\(\s*s\.id\s*\)\s*;\s*\}/,
@@ -672,7 +672,7 @@ const glbSizesMB = {};
       { label: 'HTML Wave 42 computeSafeTeleportDest', idx: htmlSrc.indexOf('function computeSafeTeleportDest'), len: 3600 },
       { label: 'HTML HERO_JJK_STD_DURS..startAttack', idx: htmlSrc.indexOf('HERO_JJK_STD_DURS'), len: 2200 },
       { label: 'HTML Wave 42 castHeroSkill/triggerHeroSkillHit teleport', idx: htmlSrc.indexOf("id==='gojo_teleport'"), len: 2400 },
-      { label: 'HTML Wave 42 Digit6 & LIÊN HOÀN CƯỚC', idx: htmlSrc.indexOf('if(keys.Digit6)'), len: 1800 },
+      { label: 'HTML Wave 42 Digit6 & COMBO KICK', idx: htmlSrc.indexOf('if(keys.Digit6)'), len: 1800 },
       { label: 'HTML onDash->triggerHeroDashFX', idx: htmlSrc.indexOf('triggerHeroDashFX'), len: 500 },
       { label: 'HTML window.__aw Wave 39-42 hooks', idx: awAssignIdx, len: htmlSrc.length - awAssignIdx },
     ];
@@ -685,7 +685,7 @@ const glbSizesMB = {};
 
   // Wave 38 HTML & Studio Brawler Wiring Static Checks
   assert.match(htmlSrc, /\bP\.combatStyle\b/, 'HTML must wire P.combatStyle');
-  assert.match(htmlSrc, /HẮC THIỂM/, 'HTML must include HẮC THIỂM Black Flash callout');
+  assert.match(htmlSrc, /BLACK FLASH/, 'HTML must include BLACK FLASH callout');
   assert.ok(
     /triggerHeroBasicFX[\s\S]{0,160}\{\s*combatStyle\b/.test(htmlSrc) ||
       (/const\s+_heroBasicFxOpts\s*=\s*\{\s*combatStyle\s*:/.test(htmlSrc) &&
@@ -694,7 +694,7 @@ const glbSizesMB = {};
     'HTML must pass combatStyle options into triggerHeroBasicFX'
   );
   assert.match(selectSrc, /cs-brawler-pill/, 'character_select.js must define/render .cs-brawler-pill');
-  assert.match(selectSrc, /QUYỀN THUẬT/, 'character_select.js must render QUYỀN THUẬT brawler label');
+  assert.match(selectSrc, /MARTIAL ARTS/, 'character_select.js must render MARTIAL ARTS brawler label');
   assert.match(selectSrc, /\bcombatStyle\b/, 'character_select.js must preserve combatStyle');
   assert.match(selectSrc, /\bbasicOrbIcon\b/, 'character_select.js must preserve basicOrbIcon');
   assert.match(selectSrc, /\bbasicOrbTitle\b/, 'character_select.js must preserve basicOrbTitle');

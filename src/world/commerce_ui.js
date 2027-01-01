@@ -1,4 +1,4 @@
-// Aether Hunters — Wave 47 Commerce HUD, 20-Category Vietnamese Storefront Drawer & [I] Backpack Modal.
+// Aether Hunters — Wave 47 Commerce HUD, 20-Category Storefront Drawer & [I] Backpack Modal.
 // Genshin Impact / Makoto Shinkai gold-glass aesthetic · 100% headless Node safe · zero overlap with existing HUD.
 
 import { CHARM_SLOTS, CATEGORY_META } from './economy_inventory.js';
@@ -9,24 +9,24 @@ const SHOP_ID = 'awShopModal';
 const BAG_ID = 'awBackpackModal';
 
 const TYPE_LABELS = {
-  food: 'Món ăn',
-  drink: 'Đồ uống',
-  potion: 'Dược phẩm',
-  charm: 'Bùa hộ mệnh',
-  service: 'Dịch vụ VIP',
+  food: 'Food',
+  drink: 'Drink',
+  potion: 'Potion',
+  charm: 'Relic Charm',
+  service: 'VIP Service',
 };
 
 const RARITY_LABELS = {
-  common: 'Phổ thông',
-  rare: 'Tinh anh',
-  epic: 'Sử thi',
-  legendary: 'Huyền thoại',
+  common: 'Common',
+  rare: 'Rare',
+  epic: 'Epic',
+  legendary: 'Legendary',
 };
 
 const FILTER_TABS = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'consumable', label: 'Ẩm thực & Thuốc' },
-  { id: 'charm', label: 'Bùa hộ mệnh' },
+  { id: 'all', label: 'All' },
+  { id: 'consumable', label: 'Food & Potions' },
+  { id: 'charm', label: 'Relic Charms' },
 ];
 
 function escHtml(str) {
@@ -54,28 +54,28 @@ function formatStatChips(item) {
   if (!item) return [];
   const chips = [];
   if (item.healPct > 0) {
-    chips.push({ label: `Hồi ${Math.round(item.healPct * 100)}% HP`, tone: 'heal' });
+    chips.push({ label: `Heal ${Math.round(item.healPct * 100)}% HP`, tone: 'heal' });
   }
   if (item.staminaPct > 0) {
-    chips.push({ label: `+${Math.round(item.staminaPct * 100)}% Thể lực`, tone: 'stam' });
+    chips.push({ label: `+${Math.round(item.staminaPct * 100)}% Stamina`, tone: 'stam' });
   }
   if (item.advanceTimeTo != null) {
     const hh = String(Math.floor(item.advanceTimeTo)).padStart(2, '0');
-    chips.push({ label: `Sáng ${hh}:00`, tone: 'service' });
+    chips.push({ label: `Morning ${hh}:00`, tone: 'service' });
   }
   if (item.potionsGrant > 0) {
-    chips.push({ label: `+${item.potionsGrant}× Thuốc HP`, tone: 'heal' });
+    chips.push({ label: `+${item.potionsGrant}× HP Potion`, tone: 'heal' });
   }
   if (item.cashbackCoins > 0) {
-    chips.push({ label: `Cổ tức +${item.cashbackCoins}🪙`, tone: 'gold' });
+    chips.push({ label: `Dividend +${item.cashbackCoins}🪙`, tone: 'gold' });
   }
   const st = item.stats || {};
   if (st.atkMult > 0) chips.push({ label: `+${Math.round(st.atkMult * 100)}% ATK`, tone: 'atk' });
-  if (st.speedMult > 0) chips.push({ label: `+${Math.round(st.speedMult * 100)}% Tốc`, tone: 'spd' });
-  if (st.critBonus > 0) chips.push({ label: `+${Math.round(st.critBonus * 100)}% Bạo kích`, tone: 'crit' });
-  if (st.defMult > 0) chips.push({ label: `+${Math.round(st.defMult * 100)}% Giáp`, tone: 'def' });
+  if (st.speedMult > 0) chips.push({ label: `+${Math.round(st.speedMult * 100)}% Spd`, tone: 'spd' });
+  if (st.critBonus > 0) chips.push({ label: `+${Math.round(st.critBonus * 100)}% Crit`, tone: 'crit' });
+  if (st.defMult > 0) chips.push({ label: `+${Math.round(st.defMult * 100)}% DEF`, tone: 'def' });
   if (st.maxHpBonus > 0) chips.push({ label: `+${Math.round(st.maxHpBonus)} Max HP`, tone: 'heal' });
-  if (st.staminaMult > 0) chips.push({ label: `+${Math.round(st.staminaMult * 100)}% Hồi TL`, tone: 'stam' });
+  if (st.staminaMult > 0) chips.push({ label: `+${Math.round(st.staminaMult * 100)}% Stam Reg`, tone: 'stam' });
   if (item.duration > 0) {
     chips.push({ label: `${Math.round(item.duration)}s`, tone: 'time' });
   }
@@ -86,11 +86,11 @@ function formatShortBuffTag(buff) {
   const st = buff?.stats || {};
   const parts = [];
   if (st.atkMult > 0) parts.push(`+${Math.round(st.atkMult * 100)}% ATK`);
-  if (st.speedMult > 0) parts.push(`+${Math.round(st.speedMult * 100)}% Tốc`);
+  if (st.speedMult > 0) parts.push(`+${Math.round(st.speedMult * 100)}% Spd`);
   if (st.critBonus > 0) parts.push(`+${Math.round(st.critBonus * 100)}% Crit`);
-  if (st.defMult > 0) parts.push(`+${Math.round(st.defMult * 100)}% Giáp`);
+  if (st.defMult > 0) parts.push(`+${Math.round(st.defMult * 100)}% DEF`);
   if (st.maxHpBonus > 0) parts.push(`+${Math.round(st.maxHpBonus)} HP`);
-  if (st.staminaMult > 0) parts.push(`+${Math.round(st.staminaMult * 100)}% TL`);
+  if (st.staminaMult > 0) parts.push(`+${Math.round(st.staminaMult * 100)}% Stam`);
   return parts.slice(0, 2).join(' · ') || buff?.name || 'Buff';
 }
 
@@ -971,25 +971,25 @@ export function createCommerceUI(opts = {}) {
 
       let ownedBadge = '';
       if (item.type === 'charm' && item.equippedSlot >= 0) {
-        ownedBadge = `<span class="aw-owned-tag">✦ Đang đeo (Ô ${item.equippedSlot + 1})</span>`;
+        ownedBadge = `<span class="aw-owned-tag">✦ Equipped (Slot ${item.equippedSlot + 1})</span>`;
       } else if (item.ownedQty > 0) {
-        ownedBadge = `<span class="aw-owned-tag">Đang có: ×${item.ownedQty}</span>`;
+        ownedBadge = `<span class="aw-owned-tag">Owned: ×${item.ownedQty}</span>`;
       }
 
       let actionButtons = '';
       if (item.type === 'service') {
-        actionButtons = `<button type="button" class="aw-btn aw-btn-gold" data-shop-act="buy" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'}>✨ Sử dụng · 🪙 ${formatCoins(item.price)}</button>`;
+        actionButtons = `<button type="button" class="aw-btn aw-btn-gold" data-shop-act="buy" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'}>✨ Use · 🪙 ${formatCoins(item.price)}</button>`;
       } else if (item.type === 'charm') {
         const equipBtn = item.ownedQty > 0 && item.equippedSlot < 0
-          ? `<button type="button" class="aw-btn aw-btn-cyan" data-shop-act="equip" data-item-id="${escHtml(item.id)}">Trang bị</button>`
+          ? `<button type="button" class="aw-btn aw-btn-cyan" data-shop-act="equip" data-item-id="${escHtml(item.id)}">Equip</button>`
           : '';
         actionButtons =
-          `<button type="button" class="aw-btn aw-btn-gold" data-shop-act="buy" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'}>Mua · 🪙 ${formatCoins(item.price)}</button>` +
+          `<button type="button" class="aw-btn aw-btn-gold" data-shop-act="buy" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'}>Buy · 🪙 ${formatCoins(item.price)}</button>` +
           equipBtn;
       } else {
         actionButtons =
-          `<button type="button" class="aw-btn aw-btn-gold" data-shop-act="buy" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'}>Mua · 🪙 ${formatCoins(item.price)}</button>` +
-          `<button type="button" class="aw-btn aw-btn-cyan" data-shop-act="buy-use" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'} title="Mua và dùng ngay">Dùng ngay</button>`;
+          `<button type="button" class="aw-btn aw-btn-gold" data-shop-act="buy" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'}>Buy · 🪙 ${formatCoins(item.price)}</button>` +
+          `<button type="button" class="aw-btn aw-btn-cyan" data-shop-act="buy-use" data-item-id="${escHtml(item.id)}" ${canAfford ? '' : 'disabled'} title="Buy and use immediately">Use Now</button>`;
       }
 
       return `<article class="aw-item-card rarity-${escHtml(item.rarity)}">` +
@@ -1025,18 +1025,18 @@ export function createCommerceUI(opts = {}) {
             `</div>` +
           `</div>` +
           `<div class="aw-com-head-right">` +
-            `<div class="aw-com-wallet" title="Xu Aether hiện có">🪙 ${formatCoins(coins)}</div>` +
-            `<button type="button" class="aw-com-close" data-shop-act="close" aria-label="Đóng cửa hàng">×</button>` +
+            `<div class="aw-com-wallet" title="Current Aether Coins">🪙 ${formatCoins(coins)}</div>` +
+            `<button type="button" class="aw-com-close" data-shop-act="close" aria-label="Close shop">×</button>` +
           `</div>` +
         `</header>` +
         `<div class="aw-com-body">` +
           `<div class="aw-shop-grid">${cardsHtml}</div>` +
         `</div>` +
         `<footer class="aw-com-footer">` +
-          `<span>✦ Kiếm thêm Xu Aether khi hạ quái, mở rương, săn Boss hoặc đua xe phố đêm.</span>` +
+          `<span>✦ Earn more Aether Coins by defeating monsters, opening chests, hunting Bosses, or street racing.</span>` +
           `<div style="display:flex;gap:8px;align-items:center">` +
-            `<button type="button" class="aw-btn aw-btn-cyan" data-shop-act="open-bag">🎒 Hành Trang [I]</button>` +
-            `<button type="button" class="aw-btn" data-shop-act="close">Đóng [Esc]</button>` +
+            `<button type="button" class="aw-btn aw-btn-cyan" data-shop-act="open-bag">🎒 Inventory [I]</button>` +
+            `<button type="button" class="aw-btn" data-shop-act="close">Close [Esc]</button>` +
           `</div>` +
         `</footer>` +
       `</div>`;
@@ -1066,35 +1066,35 @@ export function createCommerceUI(opts = {}) {
         return `<div class="aw-charm-slot filled ${isSelected ? 'selected' : ''}" data-bag-act="select-slot" data-slot="${idx}">` +
           `<div class="aw-slot-num">${escHtml(slot.item.icon)}</div>` +
           `<div class="aw-slot-info">` +
-            `<div class="aw-slot-name">Ô ${roman[idx] || idx + 1} · ${escHtml(slot.item.name)}</div>` +
+            `<div class="aw-slot-name">Slot ${roman[idx] || idx + 1} · ${escHtml(slot.item.name)}</div>` +
             `<div class="aw-slot-sub">${escHtml(statTxt)}</div>` +
           `</div>` +
-          `<button type="button" class="aw-btn aw-btn-danger" data-bag-act="unequip" data-slot="${idx}">Tháo</button>` +
+          `<button type="button" class="aw-btn aw-btn-danger" data-bag-act="unequip" data-slot="${idx}">Unequip</button>` +
         `</div>`;
       }
       return `<div class="aw-charm-slot ${isSelected ? 'selected' : ''}" data-bag-act="select-slot" data-slot="${idx}">` +
         `<div class="aw-slot-num">${roman[idx] || idx + 1}</div>` +
         `<div class="aw-slot-info">` +
-          `<div class="aw-slot-name" style="color:#a8bad4">Ô Bùa ${roman[idx] || idx + 1} · Trống</div>` +
-          `<div class="aw-slot-sub">Chọn Bùa Hộ Mệnh bên phải để trang bị</div>` +
+          `<div class="aw-slot-name" style="color:#a8bad4">Charm Slot ${roman[idx] || idx + 1} · Empty</div>` +
+          `<div class="aw-slot-sub">Select a Relic Charm on the right to equip</div>` +
         `</div>` +
       `</div>`;
     }).join('');
 
     const statRows = [
       { label: '⚔️ ATK', val: `×${mult.atkMult.toFixed(2)}`, boosted: mult.atkMult > 1 },
-      { label: '💨 Tốc độ', val: `×${mult.speedMult.toFixed(2)}`, boosted: mult.speedMult > 1 },
-      { label: '🎯 Bạo kích', val: `+${Math.round(mult.critBonus * 100)}%`, boosted: mult.critBonus > 0 },
-      { label: '🛡️ Giáp', val: `×${mult.defMult.toFixed(2)}`, boosted: mult.defMult > 1 },
-      { label: '❤️ HP tối đa', val: `+${mult.maxHpBonus}`, boosted: mult.maxHpBonus > 0 },
-      { label: '⚡ Thể lực', val: `×${mult.staminaMult.toFixed(2)}`, boosted: mult.staminaMult > 1 },
+      { label: '💨 Speed', val: `×${mult.speedMult.toFixed(2)}`, boosted: mult.speedMult > 1 },
+      { label: '🎯 Crit', val: `+${Math.round(mult.critBonus * 100)}%`, boosted: mult.critBonus > 0 },
+      { label: '🛡️ Defense', val: `×${mult.defMult.toFixed(2)}`, boosted: mult.defMult > 1 },
+      { label: '❤️ Max HP', val: `+${mult.maxHpBonus}`, boosted: mult.maxHpBonus > 0 },
+      { label: '⚡ Stamina', val: `×${mult.staminaMult.toFixed(2)}`, boosted: mult.staminaMult > 1 },
     ].map((r) =>
       `<div class="aw-stat-row ${r.boosted ? 'boosted' : ''}"><span>${r.label}</span><b>${r.val}</b></div>`
     ).join('');
 
     const activeBuffsHtml = buffs.length > 0
       ? `<div class="aw-section-box">` +
-          `<div class="aw-sec-head"><span>✦ Hiệu ứng đang kích hoạt</span><span>${buffs.length}</span></div>` +
+          `<div class="aw-sec-head"><span>✦ Active Buffs</span><span>${buffs.length}</span></div>` +
           `<div class="aw-active-buff-list">` +
             buffs.map((b) =>
               `<div class="aw-active-buff-row">` +
@@ -1120,12 +1120,12 @@ export function createCommerceUI(opts = {}) {
             let btnHtml = '';
             if (item.type === 'charm') {
               if (entry.equippedSlot >= 0) {
-                btnHtml = `<button type="button" class="aw-btn aw-btn-danger" data-bag-act="unequip" data-slot="${entry.equippedSlot}">Tháo (Ô ${entry.equippedSlot + 1})</button>`;
+                btnHtml = `<button type="button" class="aw-btn aw-btn-danger" data-bag-act="unequip" data-slot="${entry.equippedSlot}">Unequip (Slot ${entry.equippedSlot + 1})</button>`;
               } else {
-                btnHtml = `<button type="button" class="aw-btn aw-btn-gold" data-bag-act="equip" data-item-id="${escHtml(item.id)}">Trang bị</button>`;
+                btnHtml = `<button type="button" class="aw-btn aw-btn-gold" data-bag-act="equip" data-item-id="${escHtml(item.id)}">Equip</button>`;
               }
             } else {
-              btnHtml = `<button type="button" class="aw-btn aw-btn-cyan" data-bag-act="use" data-item-id="${escHtml(item.id)}">Dùng</button>`;
+              btnHtml = `<button type="button" class="aw-btn aw-btn-cyan" data-bag-act="use" data-item-id="${escHtml(item.id)}">Use</button>`;
             }
             return `<div class="aw-inv-row">` +
               `<div class="aw-card-ico">${escHtml(item.icon)}</div>` +
@@ -1143,8 +1143,8 @@ export function createCommerceUI(opts = {}) {
         `</div>`
       : `<div class="aw-empty-box">` +
           `<div style="font-size:24px;margin-bottom:6px">🛍️</div>` +
-          `<div>Chưa có vật phẩm nào trong mục này.</div>` +
-          `<div style="margin-top:4px;color:#8fa6c8">Ghé thăm các cửa hàng tại <b>Thành Phố Aether</b> để mua Ẩm thực tăng lực &amp; Bùa Hộ Mệnh!</div>` +
+          `<div>No items in this category yet.</div>` +
+          `<div style="margin-top:4px;color:#8fa6c8">Visit shops in <b>Aether Metropolis</b> to buy power-up cuisine &amp; Relic Charms!</div>` +
         `</div>`;
 
     bagOverlayEl.innerHTML =
@@ -1153,31 +1153,31 @@ export function createCommerceUI(opts = {}) {
           `<div class="aw-com-title-wrap">` +
             `<div class="aw-com-emblem">🎒</div>` +
             `<div>` +
-              `<div class="aw-com-kicker"><span>HÀNH TRANG &amp; TRANG BỊ</span><span class="aw-com-jptag">装備</span></div>` +
-              `<h2 class="aw-com-title">Túi Đồ &amp; Bùa Hộ Mệnh Aether</h2>` +
+              `<div class="aw-com-kicker"><span>INVENTORY &amp; EQUIPMENT</span><span class="aw-com-jptag">装備</span></div>` +
+              `<h2 class="aw-com-title">Aether Inventory &amp; Relic Charms</h2>` +
             `</div>` +
           `</div>` +
           `<div class="aw-com-head-right">` +
             `<div class="aw-com-wallet">🪙 ${formatCoins(coins)}</div>` +
-            `<button type="button" class="aw-com-close" data-bag-act="close" aria-label="Đóng hành trang">×</button>` +
+            `<button type="button" class="aw-com-close" data-bag-act="close" aria-label="Close inventory">×</button>` +
           `</div>` +
         `</header>` +
         `<div class="aw-com-body">` +
           `<div class="aw-bag-layout">` +
             `<div class="aw-bag-col">` +
               `<div class="aw-section-box">` +
-                `<div class="aw-sec-head"><span>✦ Bùa Hộ Mệnh (${equipped.filter(Boolean).length}/${CHARM_SLOTS})</span><span style="font-size:10px;color:#9edfff">Ô đang chọn: ${roman[selectedSlot] || selectedSlot + 1}</span></div>` +
+                `<div class="aw-sec-head"><span>✦ Relic Charms (${equipped.filter(Boolean).length}/${CHARM_SLOTS})</span><span style="font-size:10px;color:#9edfff">Selected Slot: ${roman[selectedSlot] || selectedSlot + 1}</span></div>` +
                 `<div class="aw-charm-slots">${slotsHtml}</div>` +
               `</div>` +
               `<div class="aw-section-box">` +
-                `<div class="aw-sec-head"><span>✦ Chỉ số cộng thêm</span></div>` +
+                `<div class="aw-sec-head"><span>✦ Bonus Stats</span></div>` +
                 `<div class="aw-stats-grid">${statRows}</div>` +
               `</div>` +
               activeBuffsHtml +
             `</div>` +
             `<div class="aw-bag-col">` +
               `<div class="aw-section-box" style="flex:1">` +
-                `<div class="aw-sec-head"><span>✦ Vật phẩm sở hữu (${inv.length})</span></div>` +
+                `<div class="aw-sec-head"><span>✦ Owned Items (${inv.length})</span></div>` +
                 `<div class="aw-filter-bar">${tabsHtml}</div>` +
                 invHtml +
               `</div>` +
@@ -1185,8 +1185,8 @@ export function createCommerceUI(opts = {}) {
           `</div>` +
         `</div>` +
         `<footer class="aw-com-footer">` +
-          `<span>Nhấn <b>[I]</b> bất cứ lúc nào để mở nhanh Hành Trang · Trang bị tối đa 3 Bùa Hộ Mệnh cộng dồn cùng Buff ẩm thực.</span>` +
-          `<button type="button" class="aw-btn" data-bag-act="close">Đóng [Esc]</button>` +
+          `<span>Press <b>[I]</b> anytime to open Inventory · Equip up to 3 Relic Charms stacked with food buffs.</span>` +
+          `<button type="button" class="aw-btn" data-bag-act="close">Close [Esc]</button>` +
         `</footer>` +
       `</div>`;
   }
@@ -1380,13 +1380,13 @@ export function createCommerceUI(opts = {}) {
     hudEl.id = HUD_ID;
     hudEl.innerHTML =
       `<div class="aw-com-bar">` +
-        `<button type="button" class="aw-coin-pill" id="awCoinPill" title="Xu Aether hiện có · Nhấn để mở Hành Trang (I)">` +
+        `<button type="button" class="aw-coin-pill" id="awCoinPill" title="Aether Coins · Click to open Inventory (I)">` +
           `<span class="aw-coin-ico">🪙</span>` +
           `<span class="aw-coin-val" id="awCoinVal">${formatCoins(lastCoinsShown)}</span>` +
           `<span class="aw-coin-delta" id="awCoinDelta"></span>` +
         `</button>` +
-        `<button type="button" class="aw-bag-btn" id="awBagBtn" title="Mở Hành Trang & Bùa Hộ Mệnh (I)">` +
-          `<span>🎒 Hành Trang</span>` +
+        `<button type="button" class="aw-bag-btn" id="awBagBtn" title="Open Inventory & Relic Charms (I)">` +
+          `<span>🎒 Inventory</span>` +
           `<kbd>I</kbd>` +
           `<span class="aw-bag-badge" id="awBagBadge"></span>` +
         `</button>` +

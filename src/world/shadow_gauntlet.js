@@ -3,8 +3,8 @@
 //  - Overworld Shadow Gauntlet Archway at PORTAL_POS = { x: -54, z: 42 } (obsidian-crimson rune gate)
 //  - Isolated Shadow Citadel Arena at ARENA_POS = { x: 6400, y: 120, z: -2400 } (r = 38m, 0 DC when inactive!)
 //  - Endless Boss Rush Waves alternating:
-//      * Odd waves  (1, 3, 5...): Huyết Ma Nữ Elaina (crimson_witch.glb)  — hovering glide, homing hex orbs, arcane rings, blinks
-//      * Even waves (2, 4, 6...): Ngưu Ma Vương Vực Thẳm (abyssal_minotaur.glb) — 20-bone stride, bull-rush charge, leaping axe slam
+//      * Odd waves  (1, 3, 5...): Blood Witch Elaina (crimson_witch.glb)  — hovering glide, homing hex orbs, arcane rings, blinks
+//      * Even waves (2, 4, 6...): Abyssal Minotaur King (abyssal_minotaur.glb) — 20-bone stride, bull-rush charge, leaping axe slam
 //  - Dedicated top-center Boss HP / Wave / Best-Wave HUD (auto-hidden outside arena, headless-safe)
 //  - Pure multiplication math/shaders (zero exponentiation), 0 NaN, zero edits to bosses.js / boss_portals.js, full dispose().
 
@@ -22,8 +22,8 @@ const BOSS_DEFS = Object.freeze({
   crimson_witch: {
     id: 'crimson_witch',
     url: './models/monsters/crimson_witch.glb',
-    name: 'Huyết Ma Nữ Elaina',
-    title: 'PHÙ THỦY HUYẾT NGUYỆT',
+    name: 'Blood Witch Elaina',
+    title: 'CRIMSON MOON WITCH',
     baseHp: 460,
     baseAtk: 18,
     baseSpeed: 6.4,
@@ -37,8 +37,8 @@ const BOSS_DEFS = Object.freeze({
   abyssal_minotaur: {
     id: 'abyssal_minotaur',
     url: './models/monsters/abyssal_minotaur.glb',
-    name: 'Ngưu Ma Vương Vực Thẳm',
-    title: 'CHIẾN THẦN BÒ TÓT VỰC THẲM',
+    name: 'Abyssal Minotaur King',
+    title: 'ABYSSAL BULL WARLORD',
     baseHp: 640,
     baseAtk: 24,
     baseSpeed: 5.5,
@@ -597,9 +597,9 @@ export function createShadowGauntlet({
   // Floating title banner
   const portalBannerTex = trackTex(createBannerTexture(
     THREE,
-    '⚔️ ĐẤU TRƯỜNG BÓNG TỐI · ENDLESS BOSS RUSH',
-    'HẦM NGỤC BÓNG TỐI',
-    '[E] Bước Vào · Huyết Ma Nữ & Ngưu Ma Vương',
+    '⚔️ SHADOW ARENA · ENDLESS BOSS RUSH',
+    'SHADOW GAUNTLET',
+    '[E] Enter · Blood Witch & Abyssal Minotaur',
     '#ff447a',
     '#ffd66b'
   ));
@@ -743,9 +743,9 @@ export function createShadowGauntlet({
 
   const returnBannerTex = trackTex(createBannerTexture(
     THREE,
-    'CỔNG HỒI QUY · RỜI ĐẤU TRƯỜNG',
-    'TRỞ VỀ THẾ GIỚI MỞ',
-    '[E] Thoát Hầm Ngục & Giữ Kỷ Lục',
+    'RETURN PORTAL · LEAVE ARENA',
+    'RETURN TO OVERWORLD',
+    '[E] Exit Gauntlet & Save Record',
     '#44ffd2',
     '#ffe082'
   ));
@@ -1186,7 +1186,7 @@ export function createShadowGauntlet({
       burst(activeBoss.pos.x, activeBoss.pos.y + 1.5, activeBoss.pos.z, 26, def.accentHex, 8, 3);
     }
     if (typeof onToast === 'function') {
-      onToast(`⚔️ Đợt ${waveNum} · ${def.name} xuất hiện!`);
+      onToast(`⚔️ Wave ${waveNum} · ${def.name} has appeared!`);
     }
     updateHudDom();
   }
@@ -1251,12 +1251,12 @@ export function createShadowGauntlet({
     hudEl.innerHTML = `
       <div class="sg-card">
         <div class="sg-top">
-          <span class="sg-wave">⚔️ HẦM NGỤC BÓNG TỐI · ĐỢT 1</span>
-          <span class="sg-best">KỶ LỤC: 0</span>
-          <button type="button" class="sg-exit">Rời Đấu Trường</button>
+          <span class="sg-wave">⚔️ SHADOW GAUNTLET · WAVE 1</span>
+          <span class="sg-best">BEST: 0</span>
+          <button type="button" class="sg-exit">Leave Arena</button>
         </div>
         <div class="sg-name">
-          <span class="sg-boss-title">Huyết Ma Nữ Elaina</span>
+          <span class="sg-boss-title">Blood Witch Elaina</span>
           <span class="sg-hp-txt">460 / 460</span>
         </div>
         <div class="sg-bar">
@@ -1286,12 +1286,12 @@ export function createShadowGauntlet({
     const fEl = el.querySelector('.sg-fill');
     const lEl = el.querySelector('.sg-fill-lag');
 
-    if (wEl) wEl.textContent = `⚔️ HẦM NGỤC BÓNG TỐI · ĐỢT ${wave} · ${Math.floor(waveElapsed)}s`;
-    if (bEl) bEl.textContent = `KỶ LỤC: ${bestWave}`;
+    if (wEl) wEl.textContent = `⚔️ SHADOW GAUNTLET · WAVE ${wave} · ${Math.floor(waveElapsed)}s`;
+    if (bEl) bEl.textContent = `BEST: ${bestWave}`;
     if (activeBoss) {
       const pct = clamp((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100, 0, 100);
       const lagPct = clamp((activeBoss.displayHp / Math.max(1, activeBoss.maxHp)) * 100, 0, 100);
-      if (nEl) nEl.textContent = activeBoss.alive ? activeBoss.name : `${activeBoss.name} — ĐÃ BỊ HẠ!`;
+      if (nEl) nEl.textContent = activeBoss.alive ? activeBoss.name : `${activeBoss.name} — DEFEATED!`;
       if (hEl) hEl.textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
       if (fEl) fEl.style.width = `${pct.toFixed(1)}%`;
       if (lEl) lEl.style.width = `${lagPct.toFixed(1)}%`;
@@ -1611,7 +1611,7 @@ export function createShadowGauntlet({
         b.lz += b.chargeDirZ * chargeSpeed * dt;
         if (!b.chargeHitDone && Math.hypot(plx - b.lx, plz - b.lz) < 3.4) {
           b.chargeHitDone = true;
-          dealPlayerDamage(Math.round(b.atk * 1.3), 'Ngưu Ma Vương · Húc Điên Cuồng');
+          dealPlayerDamage(Math.round(b.atk * 1.3), 'Abyssal Minotaur · Rampage Charge');
           if (typeof addShake === 'function') addShake(0.55);
         }
       } else {
@@ -1668,7 +1668,7 @@ export function createShadowGauntlet({
       if (!b.actionFired && b.aiT >= 0.52) {
         b.actionFired = true;
         if (dist < 4.9) {
-          dealPlayerDamage(b.atk, 'Ngưu Ma Vương · Trảm Rìu Vực Thẳm');
+          dealPlayerDamage(b.atk, 'Abyssal Minotaur · Abyssal Axe Cleave');
           if (typeof addShake === 'function') addShake(0.4);
         }
         if (typeof burst === 'function') {
@@ -1706,10 +1706,10 @@ export function createShadowGauntlet({
   function getInteractPrompt(pos) {
     if (!pos) return null;
     if (!active && isNearPortal(pos)) {
-      return '[E] Bước vào Hầm Ngục Bóng Tối · Đấu Trường Boss Vô Tận';
+      return '[E] Enter Shadow Gauntlet · Endless Boss Arena';
     }
     if (active && isNearReturnPortal(pos)) {
-      return '[E] Rời Hầm Ngục Bóng Tối · Trở Về Thế Giới Mở';
+      return '[E] Leave Shadow Gauntlet · Return to Overworld';
     }
     return null;
   }
@@ -1786,7 +1786,7 @@ export function createShadowGauntlet({
 
     updateHudDom();
     if (typeof onToast === 'function') {
-      onToast(`🚪 Đã rời Hầm Ngục Bóng Tối · Kỷ lục: Đợt ${bestWave}`);
+      onToast(`🚪 Left Shadow Gauntlet · Best Record: Wave ${bestWave}`);
     }
     return true;
   }
@@ -1862,7 +1862,7 @@ export function createShadowGauntlet({
       });
     }
     if (typeof onToast === 'function') {
-      onToast(`🏆 Hạ gục ${boss.name} (Đợt ${clearedWave})! +${coins}🪙 +${xp} XP`);
+      onToast(`🏆 Defeated ${boss.name} (Wave ${clearedWave})! +${coins}🪙 +${xp} XP`);
     }
 
     intermissionT = WAVE_INTERMISSION_SEC;
@@ -2030,7 +2030,7 @@ export function createShadowGauntlet({
       if (d < 1.35) {
         o.active = false;
         o.mesh.visible = false;
-        dealPlayerDamage(o.dmg, 'Huyết Ma Nữ · Cầu Lời Nguyền');
+        dealPlayerDamage(o.dmg, 'Blood Witch · Hex Orb');
         if (typeof burst === 'function') {
           burst(ARENA_POS.x + o.pos.x, ARENA_POS.y + o.pos.y, ARENA_POS.z + o.pos.z, 14, 0xff2b6a, 6, 2);
         }
@@ -2053,7 +2053,7 @@ export function createShadowGauntlet({
         tg.pillar.visible = true;
         tg.pMat.opacity = 0.78;
         if (Math.hypot(plx - tg.lx, plz - tg.lz) <= tg.radius + 0.5) {
-          dealPlayerDamage(tg.dmg, tg.kind === 'slam' ? 'Ngưu Ma Vương · Dậm Rìu Địa Chấn' : 'Huyết Ma Nữ · Vòng Ma Pháp Huyết');
+          dealPlayerDamage(tg.dmg, tg.kind === 'slam' ? 'Abyssal Minotaur · Seismic Axe Slam' : 'Blood Witch · Crimson Arcane Ring');
         }
         if (typeof addShake === 'function') addShake(0.32);
         if (typeof burst === 'function') {
@@ -2082,7 +2082,7 @@ export function createShadowGauntlet({
       const pd = Math.hypot(plx - shockwave.lx, plz - shockwave.lz);
       if (!shockwave.hitDone && Math.abs(pd - shockwave.r) < 1.35) {
         shockwave.hitDone = true;
-        dealPlayerDamage(shockwave.dmg, 'Ngưu Ma Vương · Sóng Địa Chấn');
+        dealPlayerDamage(shockwave.dmg, 'Abyssal Minotaur · Seismic Shockwave');
       }
       if (u >= 1) {
         shockwave.active = false;

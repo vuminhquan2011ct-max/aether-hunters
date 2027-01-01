@@ -6,6 +6,21 @@ Bạn vào vai kiếm sĩ Kaito, theo đuổi cốt truyện của Làng Anh Đ�
 
 Trong thư mục game, chạy `node play.mjs` để mở game (mặc định là [localhost:4400](http://localhost:4400/)). Để chơi không tự tải lại khi sửa mã, chạy `node play.mjs --no-watch`. Không mở trực tiếp tệp HTML bằng giao thức file: vì trình duyệt sẽ chặn mô-đun 3D.
 
+## Sky Parkour · Thành phố trên mây
+
+Chọn **Sky Parkour** trên màn hình chính hoặc **Expand → Sky Parkour** khi đang đi bộ. Thế giới RPG tạm dừng trong lúc bạn điều khiển cáo phi công. Mỗi đường leo có mốc và kỷ lục riêng trong trình duyệt.
+
+| Đường leo | Độ khó | Số lần nhảy | Mốc lưu |
+| --- | --- | ---: | --- |
+| Đồi Đón Gió | Vừa | 144 | Mỗi 8 bệ |
+| Dốc Hoàng Hôn | Khó | 216 | Mỗi 9 bệ |
+| Đỉnh Nguyệt Thực | Cực khó | 300 | Mỗi 10 bệ |
+
+- Dùng **WASD** hoặc phím mũi tên để di chuyển, **Space** để nhảy. Nhả phím di chuyển khi sắp đáp để hãm đà. Kéo chuột để nhìn quanh và nhấn **T** để nhìn thẳng. Trên màn hình cảm ứng, dùng cần bên trái và nút nhảy bên phải.
+- Căn thời điểm với bệ tím trượt ngang. Nhảy ngay trên bệ đỏ trước khi nó vỡ. Nhấn nhảy trên bệ xanh lá để bật cao. Tâm xanh của bệ có thanh quét là chỗ đứng an toàn.
+- Rơi hoặc nhấn **R** để quay lại mốc gần nhất. Nhấn **Esc** để tạm dừng và đổi đường. Sau khi về đích, bạn có thể đi dạo và tìm năm ngôi sao trong thành phố.
+- Chạy `node scripts/build_parkour.mjs` để tạo bản chơi riêng **dist/Sky-Parkour.html**. Tệp này có thể mở trực tiếp trên trình duyệt hỗ trợ WebGL 2. Bản chơi riêng và bản trong RPG lưu tiến độ riêng.
+
 ## Đấu Trường Huấn Luyện
 
 Chọn **Mở Rộng → Đấu Trường Huấn Luyện** hoặc nhấn **E** tại cổng ở tọa độ **(34, −48)**. Trong võ đài, đến gần cổng mang tên boss và nhấn **E**, hoặc bấm tên ở mục **Cổng boss** bên trái. Mỗi cổng khóa một đối thủ. Sau khi bị hạ, boss hồi sinh mạnh hơn sau 1,2 giây. Tắt **Khóa 1 Boss** để tiếp tục leo tầng.

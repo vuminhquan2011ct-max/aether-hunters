@@ -172,7 +172,7 @@ assert.equal(t1.stage, 1);
 assert.equal(t1.maxHp, 320);
 assert.equal(t1.hp, 320);
 assert.equal(t1.alive, true);
-assert.equal(t1.name, 'Dị Nhân Rừng Thẳm');
+assert.equal(t1.name, 'Deepwood Mutant');
 
 // Position player 4.5m away from Tier 1 (> hitRadius + 1.2 = 3.05m) for narrow cone test
 const attackPos = new THREE.Vector3(t1.pos.x, ARENA_POS.y, t1.pos.z + 4.5);
@@ -218,7 +218,7 @@ const t2 = arena.getActiveTarget();
 assert.ok(t2, 'Tier 2 enemy must auto-spawn after 1.2s countdown');
 assert.equal(t2.tier, 2);
 assert.equal(t2.stage, 2);
-assert.equal(t2.name, 'Lamia Độc Xà Miia');
+assert.equal(t2.name, 'Venomous Lamia Miia');
 assert.equal(t2.maxHp, 420);
 
 /* ===== 5. STAGE 14 -> NEW BOSSES -> PRESTIGE VÒNG II + IMMORTAL CHECK ===== */
@@ -227,7 +227,7 @@ const t14 = arena.getActiveTarget();
 assert.ok(t14);
 assert.equal(t14.tier, 14);
 assert.equal(t14.stage, 14);
-assert.equal(t14.name, 'Băng Thần Thiên Long Velkhana');
+assert.equal(t14.name, 'Frost Elder Dragon Velkhana');
 assert.equal(t14.maxHp, 9200);
 const st14 = arena.getState();
 assert.equal(st14.prestige, 1);
@@ -306,7 +306,7 @@ const finalBoss = arena.getActiveTarget();
 arena.damageActiveEnemy(finalBoss.pos, 0, 10, Math.PI, Math.ceil(finalBoss.maxHp / 2));
 stepArena(1.6);
 assert.equal(arena.getState().enemy.eclipse, true);
-assert.ok(playerHits.some(h => h.info.source === 'Nhật Thực'));
+assert.ok(playerHits.some(h => h.info.source === 'Eclipse'));
 arena.setImmortal(true);
 
 /* ===== 6. LOCK-TARGET CONTINUOUS ESCALATING RESPAWN (KUROGANE, INDEX 8) ===== */
@@ -315,7 +315,7 @@ const k0 = arena.getState();
 assert.equal(k0.lockMode, true);
 assert.equal(k0.lockedRosterIdx, 8);
 assert.equal(k0.enemy.id, 'shadowflame_samurai');
-assert.equal(k0.enemy.name, 'Thánh Kiếm Hắc Ám Kurogane');
+assert.equal(k0.enemy.name, 'Darkblade · Kurogane');
 assert.equal(k0.killStreakInLock, 0);
 const hp0 = k0.enemy.maxHp;
 const atk0 = k0.enemy.atk;

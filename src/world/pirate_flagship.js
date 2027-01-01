@@ -212,7 +212,7 @@ function brassWheel(Batch,boat,b){
   w.ring(amber,0,0,0,.268,.054);
   w.line(navy,[0,0,-.105],[0,0,.126],.236,14);
   w.box(amber,0,0,.14,.226,.226,.063,[0,0,.785]);
-  const wheel=w.mesh(boat,'Bánh lái bọc đồng');
+  const wheel=w.mesh(boat,'Brass-Bound Helm Wheel');
   wheel.position.set(0,7.56,WHEEL_Z);
   return wheel;
 }
@@ -272,7 +272,7 @@ function rig(b){
 
 export function buildFlagship(T,Batch,root){
   const boat=new T.Group();
-  boat.name='Hải Âu Đỏ · Chiến thuyền ba cột buồm';
+  boat.name='Crimson Gull · Three-Masted Warship';
   root.add(boat);
   const b=new Batch(),barriers=[];
   const block=(x,z,rx,rz,h)=>barriers.push({x,z,rx,rz,top:deckY(z)+h});
@@ -331,7 +331,7 @@ export function buildFlagship(T,Batch,root){
     b.post(amber,s*3.48,7.18,10.64,.31,.12);
     block(s*3.48,10.64,.46,.46,.89);
   }
-  b.mesh(boat,'Thân, boong, pháo và buồm');
+  b.mesh(boat,'Hull, Deck, Cannons & Sails');
   const flags=MASTS.map(({z,h},j)=>{
     const f=pennant(Batch,boat);
     f.position.set(0,h-.29,z);

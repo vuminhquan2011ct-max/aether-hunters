@@ -14,7 +14,7 @@ export function createFieldGuide({getContract, away}) {
   }
   function target() {
     if (!route) return null;
-    if (!route.contractId) return {...route, name:'Điểm ghim', route:true, away:away()};
+    if (!route.contractId) return {...route, name:'Waypoint', route:true, away:away()};
     const c = getContract(route.contractId);
     if (!c?.targetPos || c.status === 'available') { route = null; return null; }
     return {...c.targetPos, contractId:c.id, route:true, away:away(),

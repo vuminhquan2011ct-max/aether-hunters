@@ -9,12 +9,12 @@
  *     vertical slope tracking (zero triangle-edge micro-bounces)
  *   - Silky tangential collision sliding around trees, rocks, and village walls (zero snagging)
  *   - 0.13s Coyote Time + 0.14s Jump & Dash Input Buffering + Instant Dodge-Cancel
- *   - Perfect Dodge ("Né Hoàn Hảo") via triggerPerfectDodge(sourcePos) & ctx.checkPerfectDodge
+ *   - Perfect Dodge via triggerPerfectDodge(sourcePos) & ctx.checkPerfectDodge
  *   - Monotonic spike-protected VRM SpringBone stepping + zero per-frame GC allocations
  *   - Full realistic swimming & wading system with left-hip saya sheath & draw choreography
- *   - 3D Anime Free Flight ("Phi Thiên Aether"): 120Hz aerial flight physics, hover/cruise/boost
+ *   - 3D Anime Free Flight ("Aether Flight"): 120Hz aerial flight physics, hover/cruise/boost
  *     pose blending, mid-air combat support, altitude-aware collision, and dynamic sky camera
- *   - Anime Katana Sheath/Draw ("Rút / Cất Kiếm"): Iaijutsu draw slide, Chiburi + Noto sheath,
+ *   - Anime Katana Sheath/Draw: Iaijutsu draw slide, Chiburi + Noto sheath,
  *     seamless sayaMount <-> swordMount handoff, and relaxed unarmed upper-body/finger posing
  */
 
@@ -80,7 +80,7 @@ const SWIM_ENTER = 0.85;
 const SWIM_EXIT = 0.78;
 const SWIM_FLOAT_OFFSET = 1.15; // Float around WATER_Y - 1.15 so head & shoulders stay above water
 
-// 3D Anime Free Flight ("Phi Thiên Aether") & Wind Glider tuning constants
+// 3D Anime Free Flight ("Aether Flight") & Wind Glider tuning constants
 const DOUBLE_TAP_SPACE_WIN = 0.36;
 const MAX_FLIGHT_ALT = 135;
 const FLY_COLLIDE_ALT = 5.5;
@@ -96,7 +96,7 @@ const GLIDE_SPEED = 8.4;
 const GLIDE_SINK_VY = -2.15;
 const PLUNGE_DIVE_VY = -22.0;
 
-// Sword Sheath / Draw ("Rút / Cất Kiếm") choreography tuning constants
+// Sword Sheath / Draw choreography tuning constants
 const SWORD_DRAW_DUR = 0.44;
 const SWORD_SHEATH_DUR = 0.56;
 const SWORD_DRAW_SLIDE_START = 0.28;
@@ -859,7 +859,7 @@ export function createLocomotionController(ctx) {
   let lastUltP = 1;
   let lastSkyUltP = 1;
 
-  // Sky-Burst Ultimate ("Tinh Vân Thiên Giáng") 120Hz aerial trajectory state
+  // Sky-Burst Ultimate ("Nebula Skyfall") 120Hz aerial trajectory state
   let skyUltActivePrev = false;
   let skyUltStartedFlying = false;
   let skyUltStartY = 0;
@@ -1167,9 +1167,9 @@ export function createLocomotionController(ctx) {
   }
 
   /**
-   * Trigger Perfect Dodge ("Né Hoàn Hảo"):
+   * Trigger Perfect Dodge:
    * Grants 3.0s empowered Counter Ready (+2.2x crit counter slash), refills +35 stamina,
-   * 45ms crisp highlight hit-stop, golden-cyan Aether burst, and Vietnamese combat toast!
+   * 45ms crisp highlight hit-stop, golden-cyan Aether burst, and combat toast!
    */
   function triggerPerfectDodge(sourcePos) {
     P.perfectDodgeT = PERFECT_DODGE_DUR;
@@ -1215,7 +1215,7 @@ export function createLocomotionController(ctx) {
     }
 
     if (typeof toast === 'function') {
-      toast('⚡ NÉ HOÀN HẢO! (+2.2x Phản Công)');
+      toast('⚡ PERFECT DODGE! (+2.2x Counter)');
     }
     return true;
   }
@@ -1223,7 +1223,7 @@ export function createLocomotionController(ctx) {
   /**
    * Initiate athletic Blitz Dash with Instant Dodge-Cancel & Perfect Dodge detection.
    * Cleanly cancels attack/spin/wave recovery with zero freeze and carries smooth forward burst momentum!
-   * Ultimate ("Thiên Long Trảm") dash-cancel policy:
+   * Ultimate ("Celestial Dragon Slash") dash-cancel policy:
    *   - Locked during windup/leap/hit-frame (ultP < 0.60) to prevent accidental cancel before impact.
    *   - Allowed during post-hit-frame landing recovery (ultP >= 0.60) for snappy action-RPG flow.
    */
@@ -1321,7 +1321,7 @@ export function createLocomotionController(ctx) {
     // Smooth turn target — NEVER hard-snap P.face!
     P.faceT = Math.atan2(P.dashDir.x, P.dashDir.z);
 
-    // Check Perfect Dodge ("Né Hoàn Hảo") against incoming Raid Boss attacks or wild monster windups!
+    // Check Perfect Dodge against incoming Raid Boss attacks or wild monster windups!
     if (perfectDodgeCd <= 0) {
       let pdHit = false;
       let pdSrc = null;
@@ -1354,7 +1354,7 @@ export function createLocomotionController(ctx) {
   }
 
   /**
-   * Toggle 3D Anime Free Flight ("Phi Thiên Aether") cleanly from ground, mid-air, or swimming.
+   * Toggle 3D Anime Free Flight ("Aether Flight") cleanly from ground, mid-air, or swimming.
    * Respects optional ctx.isIndoor() check when taking off.
    */
   function toggleFlight(forceState) {
@@ -1364,7 +1364,7 @@ export function createLocomotionController(ctx) {
 
     if (wantFly) {
       if (typeof isIndoor === 'function' && isIndoor()) {
-        if (typeof toast === 'function') toast('Ra ngoài trời để bay!');
+        if (typeof toast === 'function') toast('Go outdoors to fly!');
         return false;
       }
 
@@ -1778,7 +1778,7 @@ export function createLocomotionController(ctx) {
   }
 
   /* ============================================================================
-   * 0.5. SWORD SHEATH / DRAW ("RÚT / CẤT KIẾM") STATE MACHINE & SOCKET SYNC
+   * 0.5. SWORD SHEATH / DRAW STATE MACHINE & SOCKET SYNC
    * ============================================================================ */
   function isPlayerSwimming() {
     return !!(P.swimming || P.swim);
@@ -2588,7 +2588,7 @@ export function createLocomotionController(ctx) {
     }
 
     if (P.skyUlt > 0) {
-      /* ---------- SKY-BURST ULTIMATE ("TINH VÂN THIÊN GIÁNG") 120Hz AERIAL PHYSICS ---------- */
+      /* ---------- SKY-BURST ULTIMATE ("NEBULA SKYFALL") 120Hz AERIAL PHYSICS ---------- */
       const skyDur = Math.max(0.01, P.skyUltDur || SKY_ULT_DEFAULT_DUR);
       const skyU = clamp(1 - P.skyUlt / skyDur, 0, 1);
 
@@ -2789,7 +2789,7 @@ export function createLocomotionController(ctx) {
         }
       }
     } else if (P.flying) {
-      /* ---------- 3D ANIME FREE FLIGHT ("PHI THIÊN AETHER") MODE ---------- */
+      /* ---------- 3D ANIME FREE FLIGHT ("AETHER FLIGHT") MODE ---------- */
       P.swimming = false;
       P.swimFast = false;
       P.wading = false;
@@ -3508,7 +3508,7 @@ export function createLocomotionController(ctx) {
             P.pos.z += P.vel.z * dt;
           }
         } else if (P.ult > 0) {
-          // Ultimate "Thiên Long Trảm": planted crouch charge -> forward aerial plunge surge -> landing settle
+          // Ultimate "Celestial Dragon Slash": planted crouch charge -> forward aerial plunge surge -> landing settle
           const ultP = clamp(1 - P.ult / Math.max(0.01, P.ultDur || ULT_DEFAULT_DUR), 0, 1);
           const lunge = ultP >= 0.42 && ultP <= 0.62 ? Math.sin(((ultP - 0.42) / 0.20) * Math.PI) : 0;
           const fxU = Math.sin(P.face);
@@ -6116,7 +6116,7 @@ export function createLocomotionController(ctx) {
       }
     }
 
-    // Layer 5B: Spin Skill ("Vòng Xoáy Kiếm" — crouch anticipation -> wide centrifugal vortex -> flourish!)
+    // Layer 5B: Spin Skill ("Whirlwind Slash" — crouch anticipation -> wide centrifugal vortex -> flourish!)
     if (P.spin > 0) lastSpinP = clamp(1 - P.spin / 0.5, 0, 1);
     if (W.wSpin > 0.001) {
       const sk = W.wSpin;
@@ -6144,7 +6144,7 @@ export function createLocomotionController(ctx) {
       tLKnee = lerp(tLKnee, -0.36, sk);
     }
 
-    // Layer 5C: Wave Skill ("Lôi Quang Chấn Địa" — deep crouch -> explosive hop raise -> lightning slam snap -> grounded weight recoil!)
+    // Layer 5C: Wave Skill ("Earthshatter Wave" — deep crouch -> explosive hop raise -> lightning slam snap -> grounded weight recoil!)
     if (P.wave > 0) lastWaveP = clamp(1 - P.wave / 0.6, 0, 1);
     if (W.wWave > 0.001) {
       const wk = W.wWave;
@@ -6178,15 +6178,15 @@ export function createLocomotionController(ctx) {
       tLKnee = lerp(tLKnee, (lerp(-0.66 * crouch - 0.54 * raise, -0.76, slam) - recoilWave * 0.14) * (1 - recover * 0.68), wk);
     }
 
-    // Layer 5D: Ultimate Skill ("Thiên Long Phá Địa Trảm" — 1.45s: poised upright iaido hilt-grip & chest-height flash-draw -> soaring sky surge -> dragon cleave -> heroic 3-point kneel!)
+    // Layer 5D: Ultimate Skill ("Celestial Dragon Slash" — 1.45s: poised upright iaido hilt-grip & chest-height flash-draw -> soaring sky surge -> dragon cleave -> heroic 3-point kneel!)
     if (P.ult > 0) lastUltP = clamp(1 - P.ult / Math.max(0.01, P.ultDur || ULT_DEFAULT_DUR), 0, 1);
     if (W.wUlt > 0.001) {
       const uk = W.wUlt;
       const u = lastUltP;
 
       // Phase weights:
-      // 1A. Poised Upright Iaido Hilt-Grip Coil ("Bạt Đao")    (0.00 -> 0.18)
-      // 1B. Chest-Height Katana Flash-Draw ("Bạt Kiếm")         (0.18 -> 0.34 — held cleanly for Act 1 portrait close-up!)
+      // 1A. Poised Upright Iaido Hilt-Grip Coil                 (0.00 -> 0.18)
+      // 1B. Chest-Height Katana Flash-Draw                      (0.18 -> 0.34 — held cleanly for Act 1 portrait close-up!)
       // 2.  Soaring Sky Surge & Overhead Raise                  (0.34 -> 0.48 — begins as camera whips back!)
       // 3.  Explosive Downward Dragon Cleave                    (0.48 -> 0.59, DETONATION at u ≈ 0.54–0.56!)
       // 4.  Heroic 3-Point Kneel Impact & Rise                  (0.59 -> 1.00, rise after 0.82)
@@ -6264,7 +6264,7 @@ export function createLocomotionController(ctx) {
       tLFoot = lerp(tLFoot, -uLKnee * 0.30, uk);
     }
 
-    // Layer 5E: Sky-Burst Ultimate ("Tinh Vân Thiên Giáng" — 2.05s: poised airborne iaido draw -> heaven-pointing sword raise -> sky-splitting starfall cleave -> majestic airborne follow-through!)
+    // Layer 5E: Sky-Burst Ultimate ("Nebula Skyfall" — 2.05s: poised airborne iaido draw -> heaven-pointing sword raise -> sky-splitting starfall cleave -> majestic airborne follow-through!)
     if (P.skyUlt > 0) lastSkyUltP = clamp(1 - P.skyUlt / Math.max(0.01, P.skyUltDur || SKY_ULT_DEFAULT_DUR), 0, 1);
     if (W.wSkyUlt > 0.001) {
       const skU = W.wSkyUlt;
@@ -6272,7 +6272,7 @@ export function createLocomotionController(ctx) {
 
       // Phase weights:
       // 1. Airborne Poised Iaido & Chest-Height Katana Draw (0.00 -> 0.31 — clean face + diagonal blade + blazing wings!)
-      // 2. Heaven-Pointing Sword Raise ("Chỉ Thiên")        (0.31 -> 0.51 — right as camera pulls back to Sky-Vista!)
+      // 2. Heaven-Pointing Sword Raise                          (0.31 -> 0.51 — right as camera pulls back to Sky-Vista!)
       // 3. Sky-Splitting Starfall Cleave                    (0.51 -> 0.64, DETONATION at t = 1.18s / su ≈ 0.576!)
       // 4. Majestic Airborne Wide Follow-Through            (0.64 -> 1.00)
       const pSkyDraw = smoothstep(0.12, 0.25, su);
@@ -7186,7 +7186,7 @@ export function createLocomotionController(ctx) {
         CAM.look.set(targetLookX, targetLookY, targetLookZ);
         camLookVel.x = camLookVel.y = camLookVel.z = 0;
       } else {
-        // Optional cinematic trailing only when player explicitly sets Settings "Độ bám camera" < 0.85
+        // Optional cinematic trailing only when player explicitly sets Settings "Camera Follow" < 0.85
         const lookJump = Math.hypot(CAM.look.x - targetLookX, CAM.look.y - targetLookY, CAM.look.z - targetLookZ);
         if (lookJump > 6.0) {
           CAM.look.set(targetLookX, targetLookY, targetLookZ);

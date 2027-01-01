@@ -1,7 +1,7 @@
-// Endless Escalating Training Arena — Đấu Trường Huấn Luyện Thiên Võ
+// Endless Escalating Training Arena — Celestial Martial Colosseum
 // Owns:
 //  - Ordered roster, endless climbing and individual boss gates inside the colosseum
-//  - Infinite Stage Escalation (Stage 1..∞, Prestige Vòng I, II, III...) + Lock-Target Continuous Respawn Mode
+//  - Infinite Stage Escalation (Stage 1..∞, Prestige Cycle I, II, III...) + Lock-Target Continuous Respawn Mode
 //  - Seamless GLB template caching, next-tier background preloading, Box3 grounding, SkinnedMesh deep cloning,
 //    AnimationMixer support & multi-archetype procedural skeletal/body animation
 //  - 4 Combat AI Archetypes (beast, caster, knight, dragon) with pooled telegraphs, orbs, breath cones & shockwaves
@@ -655,9 +655,9 @@ export function createTrainingArena({
   // 5/5 DC: Crisp canvas title banner
   const portalBannerTex = trackTex(createBannerTexture(
     THREE,
-    `VÕ ĐÀI THIÊN VÕ · ${ROSTER_LEN} TẦNG · ${TRAINING_BOSS_GATES.length} CỔNG BOSS`,
-    'ĐẤU TRƯỜNG HUẤN LUYỆN',
-    '[E] Bước Vào · Hồi Sinh Liên Tục & Bất Tử Tập Combo',
+    `MARTIAL COLOSSEUM · ${ROSTER_LEN} TIERS · ${TRAINING_BOSS_GATES.length} BOSS GATES`,
+    'TRAINING ARENA',
+    '[E] Enter · Continuous Respawn & Immortal Combo Practice',
     '#5ce8ff',
     '#ffd978'
   ));
@@ -874,9 +874,9 @@ export function createTrainingArena({
 
   const returnBannerTex = trackTex(createBannerTexture(
     THREE,
-    'CỔNG HỒI QUY · RỜI VÕ ĐÀI',
-    'TRỞ VỀ THẾ GIỚI MỞ',
-    '[E] Thoát Đấu Trường Huấn Luyện',
+    'RETURN PORTAL · LEAVE ARENA',
+    'RETURN TO OVERWORLD',
+    '[E] Exit Training Arena',
     '#44ffd2',
     '#ffe082'
   ));
@@ -925,8 +925,8 @@ export function createTrainingArena({
     rim.scale.setScalar(1.1);
     const label = new THREE.Mesh(gateLabelGeo, trackMat(new THREE.MeshBasicMaterial({
       map: trackTex(createBannerTexture(THREE,
-        spec.finalBoss ? '✦ BOSS MẠNH NHẤT ✦' : `CỔNG BOSS · TẦNG ${spec.tier}`,
-        spec.name, '[E] Thách đấu', spec.aura, spec.aura)),
+        spec.finalBoss ? '✦ ULTIMATE BOSS ✦' : `BOSS GATE · TIER ${spec.tier}`,
+        spec.name, '[E] Challenge', spec.aura, spec.aura)),
       transparent: true, depthWrite: false, toneMapped: false,
     })));
     label.position.set(0, 10.6, 0);
@@ -1033,7 +1033,7 @@ export function createTrainingArena({
       detonated: false,
       dmg: 18,
       colorHex: 0x45c8ff,
-      label: 'Vòng Ma Pháp',
+      label: 'Arcane Ring',
     });
   }
 
@@ -1082,7 +1082,7 @@ export function createTrainingArena({
   const shockMesh = new THREE.Mesh(ringGeo, shockMat);
   shockMesh.visible = false;
   fxGroup.add(shockMesh);
-  const shockwave = { active: false, lx: 0, lz: 0, r: 1.4, maxR: 14.0, t: 0, hitDone: false, dmg: 20, label: 'Sóng Địa Chấn' };
+  const shockwave = { active: false, lx: 0, lz: 0, r: 1.4, maxR: 14.0, t: 0, hitDone: false, dmg: 20, label: 'Seismic Shockwave' };
 
   /* ----- 4. GLB TEMPLATE CACHE, NEXT-TIER PRELOADER & PROCEDURAL FALLBACK ----- */
   const templateCache = Object.create(null); // spec.id -> { scene, animations }
@@ -1578,8 +1578,8 @@ export function createTrainingArena({
       burst(activeEnemy.pos.x, activeEnemy.pos.y + spec.h * 0.5, activeEnemy.pos.z, 26, spec.auraHex, 8, 3);
     }
     if (!silent && typeof onToast === 'function') {
-      const lockTag = lockMode && killStreakInLock > 0 ? ` · Cấp Mạnh Hóa +${killStreakInLock}` : '';
-      onToast(`⚔️ Tầng ${scaled.stage} (Vòng ${scaled.prestige}) · ${spec.name}${lockTag}`);
+      const lockTag = lockMode && killStreakInLock > 0 ? ` · Empowered +${killStreakInLock}` : '';
+      onToast(`⚔️ Stage ${scaled.stage} (Cycle ${scaled.prestige}) · ${spec.name}${lockTag}`);
     }
   }
 
@@ -1614,7 +1614,7 @@ export function createTrainingArena({
     slot.detonated = false;
     slot.dmg = dmg;
     slot.colorHex = colorHex;
-    slot.label = label || 'Vòng Năng Lượng';
+    slot.label = label || 'Energy Ring';
     slot.rMat.color.setHex(colorHex);
     slot.dMat.color.setHex(colorHex);
     slot.pMat.color.setHex(colorHex);
@@ -1635,7 +1635,7 @@ export function createTrainingArena({
     shockwave.t = 0;
     shockwave.hitDone = false;
     shockwave.dmg = dmg;
-    shockwave.label = label || 'Sóng Địa Chấn';
+    shockwave.label = label || 'Seismic Shockwave';
     shockMat.color.setHex(colorHex);
     shockMesh.position.set(lx, 0.14, lz);
     shockMesh.scale.setScalar(1.4);
@@ -1838,7 +1838,7 @@ export function createTrainingArena({
         e.lz += e.dashDirZ * (e.speed * 2.4) * dt;
         if (!e.hitDone && Math.hypot(plx - e.lx, plz - e.lz) < e.hitRadius + 2.0) {
           e.hitDone = true;
-          dealPlayerDamage(e.atk, `${e.spec.name} · Trảo Kích`);
+          dealPlayerDamage(e.atk, `${e.spec.name} · Claw Slash`);
           if (typeof burst === 'function') {
             burst(ARENA_POS.x + e.lx + e.dashDirX * 1.5, ARENA_POS.y + 1.4, ARENA_POS.z + e.lz + e.dashDirZ * 1.5, 14, e.spec.auraHex, 6, 2);
           }
@@ -1851,13 +1851,13 @@ export function createTrainingArena({
     } else if (e.aiState === 'pounce') {
       if (!e.actionFired) {
         e.actionFired = true;
-        spawnTelegraphRing(e.leapTargetX, e.leapTargetZ, 4.6, 0.78, Math.round(e.atk * 1.25), e.spec.auraHex, `${e.spec.name} · Vồ Chấn Động`);
+        spawnTelegraphRing(e.leapTargetX, e.leapTargetZ, 4.6, 0.78, Math.round(e.atk * 1.25), e.spec.auraHex, `${e.spec.name} · Seismic Pounce`);
       }
       updateLeap(e, dt, 0.18, 2.1, e.hoverHeight);
       if (e.aiT > releaseTime.pounce) {
         if (!e.hitDone) {
           e.hitDone = true;
-          triggerShockwave(e.lx, e.lz, 11.0, e.atk, e.spec.auraHex, `${e.spec.name} · Sóng Vồ`);
+          triggerShockwave(e.lx, e.lz, 11.0, e.atk, e.spec.auraHex, `${e.spec.name} · Pounce Wave`);
           if (typeof addShake === 'function') addShake(0.38);
           if (typeof burst === 'function') {
             burst(ARENA_POS.x + e.lx, ARENA_POS.y + 0.5, ARENA_POS.z + e.lz, 20, e.spec.auraHex, 8, 3);
@@ -1883,8 +1883,8 @@ export function createTrainingArena({
     // Gwyndolin's second phase opens with a marked blast, then casts faster.
     if (e.spec.finalBoss && !e.eclipse && e.hp <= e.maxHp * 0.5) {
       e.eclipse = true;
-      spawnTelegraphRing(plx, plz, 6.5, 1.45, Math.round(e.atk * 1.5), e.spec.auraHex, 'Nhật Thực');
-      onToast?.('☀ Dark Sun Gwyndolin · Nhật Thực! Rời khỏi vòng sáng!');
+      spawnTelegraphRing(plx, plz, 6.5, 1.45, Math.round(e.atk * 1.5), e.spec.auraHex, 'Eclipse');
+      onToast?.('☀ Dark Sun Gwyndolin · Eclipse! Leave the glowing circle!');
     }
 
     e.aiT += dt;
@@ -1937,7 +1937,7 @@ export function createTrainingArena({
       e.moveBlend = damp(e.moveBlend, 0.15, 6, dt);
       if (!e.actionFired && e.aiT >= 0.34) {
         e.actionFired = true;
-        spawnTelegraphRing(plx, plz, 4.4, 1.0, Math.round(e.atk * 1.25), e.spec.auraHex, `${e.spec.name} · Ma Trận Phán Quyết`);
+        spawnTelegraphRing(plx, plz, 4.4, 1.0, Math.round(e.atk * 1.25), e.spec.auraHex, `${e.spec.name} · Judgment Sigil`);
         const flankA = Math.atan2(dz, dx) + 1.18;
         spawnTelegraphRing(
           clamp(plx + Math.cos(flankA) * 5.8, -ARENA_RADIUS + 5, ARENA_RADIUS - 5),
@@ -1946,7 +1946,7 @@ export function createTrainingArena({
           1.18,
           e.atk,
           e.spec.auraHex,
-          `${e.spec.name} · Ma Trận Dư Chấn`
+          `${e.spec.name} · Aftershock Sigil`
         );
       }
       if (e.aiT >= 1.2) {
@@ -2020,7 +2020,7 @@ export function createTrainingArena({
       if (!e.actionFired && e.aiT >= 0.48) {
         e.actionFired = true;
         if (dist < e.hitRadius + 2.8) {
-          dealPlayerDamage(e.atk, `${e.spec.name} · Trảm Kích`);
+          dealPlayerDamage(e.atk, `${e.spec.name} · Cleave`);
           if (typeof addShake === 'function') addShake(0.35);
         }
         if (typeof burst === 'function') {
@@ -2050,7 +2050,7 @@ export function createTrainingArena({
         e.lz += e.dashDirZ * 22.0 * dt;
         if (!e.hitDone && Math.hypot(plx - e.lx, plz - e.lz) < e.hitRadius + 1.4) {
           e.hitDone = true;
-          dealPlayerDamage(Math.round(e.atk * 1.3), `${e.spec.name} · Xung Phong Phá Trận`);
+          dealPlayerDamage(Math.round(e.atk * 1.3), `${e.spec.name} · Vanguard Charge`);
           if (typeof addShake === 'function') addShake(0.45);
         }
       } else {
@@ -2062,13 +2062,13 @@ export function createTrainingArena({
     } else if (e.aiState === 'slam_ring') {
       if (!e.actionFired) {
         e.actionFired = true;
-        spawnTelegraphRing(e.leapTargetX, e.leapTargetZ, 5.2, 0.84, Math.round(e.atk * 1.35), e.spec.auraHex, `${e.spec.name} · Nghiền Nát`);
+        spawnTelegraphRing(e.leapTargetX, e.leapTargetZ, 5.2, 0.84, Math.round(e.atk * 1.35), e.spec.auraHex, `${e.spec.name} · Crushing Slam`);
       }
       updateLeap(e, dt, 0.20, 2.8, 0);
       if (e.aiT > releaseTime.slam_ring) {
         if (!e.hitDone) {
           e.hitDone = true;
-          triggerShockwave(e.lx, e.lz, 14.0, e.atk, e.spec.auraHex, `${e.spec.name} · Sóng Địa Chấn`);
+          triggerShockwave(e.lx, e.lz, 14.0, e.atk, e.spec.auraHex, `${e.spec.name} · Seismic Shockwave`);
           if (typeof addShake === 'function') addShake(0.55);
           if (typeof burst === 'function') {
             burst(ARENA_POS.x + e.lx, ARENA_POS.y + 0.6, ARENA_POS.z + e.lz, 26, e.spec.auraHex, 10, 3);
@@ -2144,7 +2144,7 @@ export function createTrainingArena({
           const toPlayer = Math.atan2(plx - e.lx, plz - e.lz);
           const ang = Math.abs(wrapAngle(toPlayer - e.yaw));
           if (dist < 15.8 && ang < 0.42) {
-            dealPlayerDamage(Math.round(e.atk * 0.55), e.spec.iceBreath ? `${e.spec.name} · Hơi Thở Băng Giá` : `${e.spec.name} · Long Hỏa Phun Trào`);
+            dealPlayerDamage(Math.round(e.atk * 0.55), e.spec.iceBreath ? `${e.spec.name} · Frost Breath` : `${e.spec.name} · Dragonfire Breath`);
           }
           if (typeof burst === 'function') {
             burst(ARENA_POS.x + e.lx + Math.sin(e.yaw) * 6.5, ARENA_POS.y + 1.8, ARENA_POS.z + e.lz + Math.cos(e.yaw) * 6.5, 10, breathHex, 8, 2);
@@ -2159,13 +2159,13 @@ export function createTrainingArena({
     } else if (e.aiState === 'dive_slam') {
       if (!e.actionFired) {
         e.actionFired = true;
-        spawnTelegraphRing(e.leapTargetX, e.leapTargetZ, 6.4, 0.96, Math.round(e.atk * 1.4), e.spec.auraHex, `${e.spec.name} · Long Trụy Địa Chấn`);
+        spawnTelegraphRing(e.leapTargetX, e.leapTargetZ, 6.4, 0.96, Math.round(e.atk * 1.4), e.spec.auraHex, `${e.spec.name} · Dragon Dive Slam`);
       }
       updateLeap(e, dt, 0.16, 3.8, 0);
       if (e.aiT > releaseTime.dive_slam) {
         if (!e.hitDone) {
           e.hitDone = true;
-          triggerShockwave(e.lx, e.lz, 16.5, Math.round(e.atk * 1.1), breathHex, `${e.spec.name} · Long Uy Chấn Động`);
+          triggerShockwave(e.lx, e.lz, 16.5, Math.round(e.atk * 1.1), breathHex, `${e.spec.name} · Draconic Shockwave`);
           if (typeof addShake === 'function') addShake(0.65);
           if (typeof burst === 'function') {
             burst(ARENA_POS.x + e.lx, ARENA_POS.y + 0.8, ARENA_POS.z + e.lz, 32, breathHex, 12, 4);
@@ -2182,9 +2182,9 @@ export function createTrainingArena({
       e.yaw += dt * 7.5;
       if (!e.actionFired && e.aiT >= 0.42) {
         e.actionFired = true;
-        triggerShockwave(e.lx, e.lz, 9.5, e.atk, e.spec.auraHex, `${e.spec.name} · Long Vĩ Quét Ngang`);
+        triggerShockwave(e.lx, e.lz, 9.5, e.atk, e.spec.auraHex, `${e.spec.name} · Tail Sweep`);
         if (dist < e.hitRadius + 3.2) {
-          dealPlayerDamage(e.atk, `${e.spec.name} · Long Vĩ Quét Ngang`);
+          dealPlayerDamage(e.atk, `${e.spec.name} · Tail Sweep`);
         }
       }
       if (e.aiT >= 0.95) {
@@ -2276,9 +2276,9 @@ export function createTrainingArena({
 
     if (typeof onToast === 'function') {
       if (lockMode) {
-        onToast(`🏆 Hạ ${spec.name}! +${coins} Vàng · +${xp} XP · Hồi sinh mạnh hơn (+${killStreakInLock})`);
+        onToast(`🏆 Defeated ${spec.name}! +${coins} Gold · +${xp} XP · Respawning stronger (+${killStreakInLock})`);
       } else {
-        onToast(`🏆 Qua Tầng ${clearedStage}! +${coins} Vàng · +${xp} XP · Tiếp theo: ${nextSpec.name}`);
+        onToast(`🏆 Cleared Stage ${clearedStage}! +${coins} Gold · +${xp} XP · Next: ${nextSpec.name}`);
       }
     }
   }
@@ -2332,13 +2332,13 @@ export function createTrainingArena({
   function getInteractPrompt(pos) {
     if (!pos) return null;
     if (!active && isNearPortal(pos)) {
-      return `[E] Vào Đấu Trường Huấn Luyện · ${ROSTER_LEN} tầng · ${TRAINING_BOSS_GATES.length} cổng boss`;
+      return `[E] Enter Training Arena · ${ROSTER_LEN} tiers · ${TRAINING_BOSS_GATES.length} boss gates`;
     }
     if (active && isNearReturnPortal(pos)) {
-      return '[E] Rời Đấu Trường Huấn Luyện · Trở Về Thế Giới Mở';
+      return '[E] Leave Training Arena · Return to Overworld';
     }
     const gate = getNearbyBossGate(pos);
-    return gate ? `[E] Thách đấu ${gate.name} · Khóa boss tầng ${gate.tier}` : null;
+    return gate ? `[E] Challenge ${gate.name} · Lock Tier ${gate.tier} boss` : null;
   }
 
   function enterArena(playerPos) {
@@ -2437,7 +2437,7 @@ export function createTrainingArena({
     }
 
     if (typeof onToast === 'function') {
-      onToast(`🚪 Đã rời Đấu Trường Huấn Luyện · Kỷ lục: Tầng ${bestStage}`);
+      onToast(`🚪 Left Training Arena · Best Record: Stage ${bestStage}`);
     }
     syncUI();
     return true;
@@ -2737,7 +2737,7 @@ export function createTrainingArena({
       if (d < 1.35) {
         o.active = false;
         o.mesh.visible = false;
-        dealPlayerDamage(o.dmg, 'Cầu Năng Lượng');
+        dealPlayerDamage(o.dmg, 'Arcane Orb');
         if (typeof burst === 'function') {
           burst(ARENA_POS.x + o.pos.x, ARENA_POS.y + o.pos.y, ARENA_POS.z + o.pos.z, 12, o.colorHex, 6, 2);
         }

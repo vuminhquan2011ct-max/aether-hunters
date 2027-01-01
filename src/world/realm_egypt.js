@@ -16,10 +16,10 @@
 
 export const EGYPT_REALM_DEF = {
   id: 'egypt',
-  name: 'Sa Mạc Kim Tự Tháp Pharaoh',
-  shortName: 'Vùng Đất Ai Cập',
-  subtitle: 'Đồi Cát Vàng Bất Tận & Đại Kim Tự Tháp',
-  portalTitle: 'CỔNG VÙNG ĐẤT AI CẬP',
+  name: "Pharaoh's Pyramid Desert",
+  shortName: 'Egypt Realm',
+  subtitle: 'Endless Golden Dunes & Great Pyramids',
+  portalTitle: 'EGYPT REALM PORTAL',
   overworldX: -76,
   overworldZ: 48,
   overworldFacing: 0,
@@ -1310,17 +1310,17 @@ export function createEgyptRealm(ctx = {}) {
 
   const overworldBannerTex = trackTex(makePortalBannerTexture(
     THREE,
-    '✦ CỔNG DỊCH CHUYỂN THẾ GIỚI ✦',
+    '✦ DIMENSIONAL TELEPORT PORTAL ✦',
     EGYPT_REALM_DEF.portalTitle,
-    'Sa Mạc Kim Tự Tháp Pharaoh · [E] Bước Vào',
+    "Pharaoh's Pyramid Desert · [E] Enter",
     EGYPT_REALM_DEF.hexCss,
     EGYPT_REALM_DEF.secCss
   ));
   const returnBannerTex = trackTex(makePortalBannerTexture(
     THREE,
-    '✦ CỔNG TRỞ VỀ THẾ GIỚI MỞ ✦',
-    'RỜI SA MẠC AI CẬP',
-    'Trở Về Lục Địa Chính · [E] Trở Về',
+    '✦ RETURN TO OVERWORLD PORTAL ✦',
+    'LEAVE EGYPT DESERT',
+    'Return to Mainland · [E] Return',
     '#4ef0c2',
     '#fff0a8'
   ));

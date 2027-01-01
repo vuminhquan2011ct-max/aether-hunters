@@ -171,7 +171,7 @@ P.pos.set(kPortal.x, kPortal.y, kPortal.z + 3.2);
 const enterPrompt = bossPortals.getInteractPrompt(P.pos);
 assert.equal(
   enterPrompt,
-  '[E] Bước vào Đấu Trường · Kiếm Thánh Hắc Ám · Kurogane',
+  '[E] Enter Arena · Darkblade · Kurogane',
   `unexpected enter prompt: ${enterPrompt}`
 );
 console.log('PASS overworld portal approach & [E] prompt:', enterPrompt);
@@ -180,7 +180,7 @@ console.log('PASS overworld portal approach & [E] prompt:', enterPrompt);
 assert.equal(bossPortals.interact(P.pos), true, 'interact at Kurogane portal must return true');
 assert.equal(bossPortals.isInArena(), true);
 const activeArena = bossPortals.getActiveArena();
-assert.ok(activeArena && activeArena.id === 'kurogane' && activeArena.name === 'Huyết Nguyệt Cổ Điện');
+assert.ok(activeArena && activeArena.id === 'kurogane' && activeArena.name === 'Crimson Moon Sanctum');
 assert.ok(bossPortals.getAtmosphereOverride() !== null, 'atmosphere override must be active inside arena');
 assert.equal(bossPortals.floorAt(P.pos.x, P.pos.z), 120.0, 'floorAt inside Kurogane arena must be 120.0');
 
@@ -241,7 +241,7 @@ console.log(`PASS Kurogane private arena combat: dmg ${hpBefore}->${kuroBoss.hp}
 const kEntry = bossPortals.portals.find((p) => p.id === 'kurogane');
 P.pos.set(kEntry.returnPos.x, 120.0, kEntry.returnPos.z - 2.0);
 const exitPrompt = bossPortals.getInteractPrompt(P.pos);
-assert.equal(exitPrompt, '[E] Rời Đấu Trường · Trở Về Thế Giới Mở', `unexpected exit prompt: ${exitPrompt}`);
+assert.equal(exitPrompt, '[E] Leave Arena · Return to Overworld', `unexpected exit prompt: ${exitPrompt}`);
 assert.equal(bossPortals.interact(P.pos), true, 'interact at Return Portal must return true');
 assert.equal(bossPortals.isInArena(), false, 'must be back in overworld after exiting Return Portal');
 assert.equal(bossPortals.getActiveArena(), null);

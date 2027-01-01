@@ -1,4 +1,4 @@
-// Thành Phố Aether — Authentic 20-Category 3D Shop Interiors (1F + 2F) & Live Feature Screens.
+// Aether Metropolis — Authentic 20-Category 3D Shop Interiors (1F + 2F) & Live Feature Screens.
 // Every business category has unmistakable 3D merchandise, equipment, rooms, lighting,
 // walkable clearances (central doorway corridor, west stairs, east lift), and interactive stations.
 
@@ -671,7 +671,7 @@ function buildWallScreenFrame(F, x, y, z, sw, sh, role, title, frameHex = INK, f
 }
 
 /* ============================================================================
- * 1. BAKERY — Quán Bánh Mì (Artisan Bread Counters, Baguettes, Croissants,
+ * 1. BAKERY — Artisan Bakery (Artisan Bread Counters, Baguettes, Croissants,
  *    Layer Cakes, Woven Bread Baskets & Glowing Brick Deck Baking Oven!)
  * ============================================================================ */
 
@@ -804,8 +804,8 @@ function furnishBakeryLobby(R) {
   buildBaguetteBasket(bakeryMain, 3.15, 0.85);
   // Interactive station right in front of the warm bread counter!
   bakeryMain.station(0, 2.35,
-    '[E] Mua Bánh Mì Bơ Nóng (+30 HP)',
-    `🥖 Thưởng thức Croissant & Baguette nóng hổi tại ${brand?.name || 'Tiệm Bánh'}! (+30 HP)`,
+    '[E] Buy Warm Butter Croissant (+30 HP)',
+    `🥖 Savor freshly baked Croissants & Baguettes at ${brand?.name || 'the Bakery'}! (+30 HP)`,
     { heal: 30, screenRole: 'bakery_menu' });
 
   // North-East Baker's Prep Table & Second Pastry Counter
@@ -829,12 +829,12 @@ function furnishBakeryLobby(R) {
   // Back Prep Kitchen & Dishwashing Sink + Customer Restroom (WC)
   placePrepKitchen(R, 'bakery', {
     withStation: true,
-    stationPrompt: '[E] Quan Sát Bếp Trộn Bột & Rửa Khay Bánh',
-    stationToast: 'Khu bếp sơ chế sáng bóng, mẻ bột bơ Pháp đang ủ thơm ngát!',
+    stationPrompt: '[E] Inspect the Dough Prep & Baking Trays',
+    stationToast: 'Gleaming prep kitchen filled with the aroma of proofing French butter dough!',
   });
   placeRestroom(R, { withStation: true });
 
-  // 1-Storey Flagship Expansion (e.g. Tiệm Bánh Bơ Vàng 1F!): NO stairs/lift -> FULL Bakery Wonderland!
+  // 1-Storey Flagship Expansion (e.g. Golden Butter Bakery 1F!): NO stairs/lift -> FULL Bakery Wonderland!
   if (floors === 1) {
     const westIsland = R.frame(-7.2, 0, 1); // faces +X toward central corridor!
     buildBreadDisplayCounter(westIsland, 0.6, 5.2, true);
@@ -851,8 +851,8 @@ function furnishBakeryLobby(R) {
       }
     }
     westIsland.station(0, 2.2,
-      '[E] Chọn Bánh Mì Hoa Cúc & Bánh Kem (+30 HP)',
-      '🥐 Bánh mì hoa cúc mềm thơm mùi bơ sữa vừa xuất lò! (+30 HP)',
+      '[E] Pick Braided Brioche & Cream Cake (+30 HP)',
+      '🥐 Soft, buttery braided brioche fresh from the oven! (+30 HP)',
       { heal: 30, screenRole: 'bakery_menu' });
 
     // East central cafe seating where lift would have been
@@ -883,8 +883,8 @@ function furnishBakeryUpstairs(R) {
   buildBreadDisplayCounter(ne, 0, 5.0, true);
   buildWallScreenFrame(ne, 0, 2.75, -1.8, 3.2, 1.45, 'bakery_menu', brand?.shortName, WALNUT);
   ne.station(0, 1.8,
-    '[E] Thưởng Thức Trà Bánh Tầng 2 (+25 HP)',
-    '☕ Bánh ngọt nướng nóng kèm trà hoa thơm dịu! (+25 HP)',
+    '[E] Enjoy Floor 2 Tea & Pastries (+25 HP)',
+    '☕ Warm fresh-baked pastries paired with fragrant floral tea! (+25 HP)',
     { heal: 25, screenRole: 'bakery_menu' });
 
   // South-East Cozy Cafe Lounge
@@ -899,7 +899,7 @@ function furnishBakeryUpstairs(R) {
 }
 
 /* ============================================================================
- * 2. JEWELRY — Quán Trang Sức (Velvet-Lined Glass Vitrines, Sparkling Rings,
+ * 2. JEWELRY — Fine Jewelry Boutique (Velvet-Lined Glass Vitrines, Sparkling Rings,
  *    Diamond/Ruby/Sapphire/Emerald Gems, Necklace Busts, Tiaras & Crowns!)
  * ============================================================================ */
 
@@ -1002,8 +1002,8 @@ function furnishJewelryLobby(R) {
   buildDiamondCrownPedestal(se, -2.1, 1.8, 0x9ef7ff);
   buildDiamondCrownPedestal(se, 2.1, 1.8, 0xff3b6b);
   se.station(0, 1.15,
-    '[E] Ngắm Bộ Sưu Tập Kim Cương & Trang Sức',
-    `💎 Kim cương 24K, hồng ngọc & vương miện tại ${brand?.name || 'Kim Hoàn'} sáng lấp lánh!`,
+    '[E] Admire the Diamond & Fine Jewelry Collection',
+    `💎 24K diamonds, rubies & royal crowns sparkle brilliantly at ${brand?.name || 'the Jewelry Boutique'}!`,
     { screenRole: 'jewelry_showcase' });
 
   // North-East Velvet Showcase, Consultation Salon & Armored Security Safe
@@ -1024,8 +1024,8 @@ function furnishJewelryLobby(R) {
   ], {
     curtainHex: 0x5c1428,
     wallHex: 0x262938,
-    stationPrompt: '[E] Thử Trang Sức Cưới & Soi Gương VIP',
-    stationToast: '💎 Ánh đèn kim hoàn tôn lên vẻ rực rỡ hoàn hảo trước gương phòng VIP!',
+    stationPrompt: '[E] Try On Bridal Jewelry & VIP Mirror',
+    stationToast: '💎 Jewelers spotlight showcases dazzling brilliance in the VIP mirror!',
   });
   const nw = R.frame(-7.4, -7.2, 2);
   buildJewelryVitrine(nw, 0, 0, 4.2, 0x5c1428);
@@ -1054,8 +1054,8 @@ function furnishJewelryUpstairs(R) {
   buildJewelryVitrine(ne, -2.6, 0.2, 2.4, 0x5c1428);
   buildJewelryVitrine(ne, 2.6, 0.2, 2.4, 0x17244d);
   ne.station(0, 1.9,
-    '[E] Chiêm Ngưỡng Vương Miện Hoàng Gia VIP',
-    '👑 Bộ sưu tập kim hoàn chế tác thủ công độc bản tầng 2!',
+    '[E] Admire the VIP Royal Crown Collection',
+    '👑 One-of-a-kind handcrafted royal jewelry on Floor 2!',
     { screenRole: 'jewelry_showcase' });
 
   // South-East VIP Velvet Consultation & Vanity Lounge
@@ -1080,14 +1080,14 @@ function furnishJewelryUpstairs(R) {
     bathtub: false,
     trimHex: GOLD,
     wallHex: 0xf4efe8,
-    stationPrompt: '[E] Rửa Tay & Thư Giãn Tại Phòng Tắm VIP (+10 HP)',
+    stationPrompt: '[E] Wash Hands & Relax in the VIP Washroom (+10 HP)',
   });
 
   for (const sx of SIDES) for (const sz of SIDES) buildPlanter(R, sx * (X - 1.2), sz * (Z - 1.2), 0x1d202c);
 }
 
 /* ============================================================================
- * 3. KARAOKE — Quán Karaoke (Walk-In Private VIP Karaoke Rooms with U-Sofas,
+ * 3. KARAOKE — VIP Karaoke Lounge (Walk-In Private VIP Karaoke Rooms with U-Sofas,
  *    Giant Karaoke Lyrics TVs, Twin Standing Mics, Subwoofer Towers & Disco Balls!)
  * ============================================================================ */
 
@@ -1197,8 +1197,8 @@ function buildKaraokeVipRoom(F, roomLabel, accentA = 0xff38c8, accentB = 0x2cf2f
 
   // Interactive Karaoke Singing Station right inside the room!
   F.station(0, -hd + 1.9,
-    `[E] Hát Karaoke ${roomLabel} · Đổi Bài & Bật Đèn Sân Khấu`,
-    `🎤 Đã chuyển bài hit mới & bùng nổ đèn sân khấu tại ${roomLabel}! ♪`,
+    `[E] Sing Karaoke in ${roomLabel} · Next Song & Stage Lights`,
+    `🎤 Switched to a new hit track & fired up the stage lights in ${roomLabel}! ♪`,
     { screenRole: 'karaoke_tv', discoBoost: true });
 }
 
@@ -1229,11 +1229,11 @@ function furnishKaraokeLobby(R) {
 
   // VIP Room 01 in South-East Wing (door opens toward -X central corridor!)
   const vip1 = R.frame(7.8, 7.6, -1); // local +Z faces -X (toward central corridor!)
-  buildKaraokeVipRoom(vip1, 'PHÒNG VIP 01', 0xff38c8, 0x2cf2ff, 6.2, 5.4);
+  buildKaraokeVipRoom(vip1, 'VIP ROOM 01', 0xff38c8, 0x2cf2ff, 6.2, 5.4);
 
   // VIP Room 02 in North-East Wing (door opens toward -X central corridor!)
   const vip2 = R.frame(7.8, -7.6, -1);
-  buildKaraokeVipRoom(vip2, 'PHÒNG VIP 02', 0x2cf2ff, 0xffd24c, 6.2, 5.4);
+  buildKaraokeVipRoom(vip2, 'VIP ROOM 02', 0x2cf2ff, 0xffd24c, 6.2, 5.4);
 
   // South-West Karaoke Reception & Song-Booking Bar (facing +X/front)
   const rec = R.frame(-7.4, Math.min(Z - 3.0, 8.9), 0);
@@ -1254,7 +1254,7 @@ function furnishKaraokeLobby(R) {
   // If 1F-only, add a THIRD VIP Room in the open West Center!
   if (floors === 1) {
     const vip3 = R.frame(-7.8, 0, 1); // local +Z faces +X toward corridor
-    buildKaraokeVipRoom(vip3, 'PHÒNG VIP 03', 0xffd24c, 0xff38c8, 6.2, 5.4);
+    buildKaraokeVipRoom(vip3, 'VIP ROOM 03', 0xffd24c, 0xff38c8, 6.2, 5.4);
   }
   for (const sx of SIDES) for (const sz of SIDES) buildPlanter(R, sx * (X - 1.15), sz * (Z - 1.15), 0x1b1534);
 }
@@ -1270,10 +1270,10 @@ function furnishKaraokeUpstairs(R) {
   const { X, Z } = R;
   // 2F Private VIP Suites 201 & 202 in East Wings!
   const vip201 = R.frame(7.8, -Math.min(Z - 3.8, 7.8), -1);
-  buildKaraokeVipRoom(vip201, 'PHÒNG VIP 201', 0xff38c8, 0xffd24c, 6.0, 5.2);
+  buildKaraokeVipRoom(vip201, 'VIP ROOM 201', 0xff38c8, 0xffd24c, 6.0, 5.2);
 
   const vip202 = R.frame(7.8, Math.min(Z - 3.8, 7.8), -1);
-  buildKaraokeVipRoom(vip202, 'PHÒNG VIP 202', 0x2cf2ff, 0xa252ff, 6.0, 5.2);
+  buildKaraokeVipRoom(vip202, 'VIP ROOM 202', 0x2cf2ff, 0xa252ff, 6.0, 5.2);
 
   // 2F West Wing VIP Drink Service Bar & Lounge Sofa + 2F Restroom (WC)
   const sw = R.frame(-7.4, Math.min(Z - 3.0, 8.8), 2);
@@ -1286,7 +1286,7 @@ function furnishKaraokeUpstairs(R) {
 }
 
 /* ============================================================================
- * 4. PATISSERIE — Bánh Ngọt & Trà (Cake Vitrines, Macaron Pyramids, Gelato Bar)
+ * 4. PATISSERIE — Patisserie & Tea Salon (Cake Vitrines, Macaron Pyramids, Gelato Bar)
  * ============================================================================ */
 
 function buildPatisserieCounter(F, z, len = 5.2) {
@@ -1325,8 +1325,8 @@ function furnishPatisserieLobby(R) {
   buildWallScreenFrame(se, 0, 2.75, -2.2, 3.4, 1.5, 'patisserie_menu', brand?.shortName, 0xb87e94);
   buildPatisserieCounter(se, 0.6, 5.2);
   se.station(0, 2.1,
-    '[E] Thưởng Thức Bánh Kem & Macaron (+30 HP)',
-    `🧁 Bánh kem dâu tây & macaron tan chảy từ ${brand?.name || 'Tiệm Bánh Ngọt'}! (+30 HP)`,
+    '[E] Savor Cream Cake & Macarons (+30 HP)',
+    `🧁 Strawberry cream cake & melt-in-your-mouth macarons from ${brand?.name || 'the Patisserie'}! (+30 HP)`,
     { heal: 30, screenRole: 'patisserie_menu' });
 
   // Gelato & Boba Tea Bar in NE
@@ -1358,7 +1358,7 @@ function furnishPatisserieUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildPatisserieCounter(ne, 0, 4.6);
   buildWallScreenFrame(ne, 0, 2.7, -1.8, 3.2, 1.4, 'patisserie_menu', brand?.shortName, 0xb87e94);
-  ne.station(0, 1.8, '[E] Thưởng Trà Chiều Kiểu Pháp (+25 HP)', '🫖 Trà hoa nhài & bánh ngọt chiều thật thư thái! (+25 HP)', { heal: 25, screenRole: 'patisserie_menu' });
+  ne.station(0, 1.8, '[E] Enjoy French Afternoon Tea (+25 HP)', '🫖 Jasmine tea & delicate afternoon pastries feel heavenly! (+25 HP)', { heal: 25, screenRole: 'patisserie_menu' });
   buildBistroTable(R, 7.6, Math.min(Z - 3.2, 8.0), { topHex: MILK, seatHex: 0xe88cb2, flower: 0xff8ec4 });
   buildBistroTable(R, -7.2, Math.min(Z - 2.6, 8.8), { topHex: MILK, seatHex: 0x8ad8c4, flower: 0xc69eff });
   buildBistroTable(R, -7.2, -Math.min(Z - 2.6, 8.8), { topHex: MILK, seatHex: 0xe88cb2, flower: 0xff8ec4 });
@@ -1367,7 +1367,7 @@ function furnishPatisserieUpstairs(R) {
 }
 
 /* ============================================================================
- * 5. CAFE — Cà Phê Đặc Sản (Chrome Espresso Machine, Grinder, Coffee Bean Sacks,
+ * 5. CAFE — Specialty Coffee (Chrome Espresso Machine, Grinder, Coffee Bean Sacks,
  *    Copper Roaster & Cozy Cafe Booths)
  * ============================================================================ */
 
@@ -1415,8 +1415,8 @@ function furnishCafeLobby(R) {
   buildEspressoBar(se, 0.6);
   buildCoffeeBeanSacks(se, -2.9, -1.2);
   se.station(0, 2.1,
-    '[E] Gọi Cà Phê Espresso Rang Mộc (+25 HP)',
-    `☕ Hương Espresso rang thủ công đậm đà tại ${brand?.name || 'Quán Cà Phê'}! (+25 HP)`,
+    '[E] Order Craft-Roasted Espresso (+25 HP)',
+    `☕ Rich artisan-roasted Espresso at ${brand?.name || 'the Coffee House'}! (+25 HP)`,
     { heal: 25, screenRole: 'cafe_menu' });
 
   // Coffee Roaster, Back Barista Wash & Cold Storage + Customer WC
@@ -1425,8 +1425,8 @@ function furnishCafeLobby(R) {
   buildBistroTable(R, 7.6, -5.6, { cup: true });
   placePrepKitchen(R, 'cafe', {
     withStation: true,
-    stationPrompt: '[E] Quan Sát Khu Pha Chế & Bảo Quản Hạt Cà Phê',
-    stationToast: 'Hương cà phê Arabica rang mộc thơm dịu từ khu pha chế!',
+    stationPrompt: '[E] Inspect the Brew Bar & Bean Vault',
+    stationToast: 'Freshly roasted single-origin Arabica aroma wafts from the brew bar!',
   });
   buildBistroTable(R, -7.2, Math.min(Z - 2.6, 9.0), { cup: true, flower: 0xffb86c });
   buildBistroTable(R, -7.2, -Math.min(Z - 2.6, 9.0), { cup: true });
@@ -1445,7 +1445,7 @@ function furnishCafeUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildEspressoBar(ne, 0);
   buildWallScreenFrame(ne, 0, 2.7, -1.8, 3.2, 1.4, 'cafe_menu', brand?.shortName, WALNUT);
-  ne.station(0, 1.8, '[E] Thưởng Thức Pour Over Tầng 2 (+25 HP)', '☕ Cà phê Pour Over thơm ngát tầng 2! (+25 HP)', { heal: 25, screenRole: 'cafe_menu' });
+  ne.station(0, 1.8, '[E] Savor Floor 2 Pour-Over Coffee (+25 HP)', '☕ Fragrant single-origin Pour-Over brewed on Floor 2! (+25 HP)', { heal: 25, screenRole: 'cafe_menu' });
   const se = R.frame(7.6, Math.min(Z - 3.6, 8.0), 2);
   buildSofaSet(se, 0, 1, 0x387a6e, WALNUT);
   buildBookcase(se, 0, -2.0, 2);
@@ -1459,7 +1459,7 @@ function furnishCafeUpstairs(R) {
 }
 
 /* ============================================================================
- * 6. RAMEN — Quán Mì Ramen (Open L-Shaped Ramen Bar, Steaming Broth Cauldron Pots,
+ * 6. RAMEN — Ramen House (Open L-Shaped Ramen Bar, Steaming Broth Cauldron Pots,
  *    Ceramic Ramen Bowls with Broth & Chopsticks, Crimson Noren & Lanterns!)
  * ============================================================================ */
 
@@ -1513,8 +1513,8 @@ function furnishRamenLobby(R) {
   // Authentic Japanese Shokkenki Ticket Vending Machine near front aisle
   buildTicketVendingMachine(R.frame(4.2, Math.min(Z - 2.2, 10.2), 0), 0, 0);
   se.station(0, 2.25,
-    '[E] Thưởng Thức Tô Ramen Nóng Hổi (+35 HP)',
-    `🍜 Mì Ramen nước dùng hầm 18 giờ nóng hổi tại ${brand?.name || 'Quán Mì'}! (+35 HP)`,
+    '[E] Enjoy a Steaming Bowl of Ramen (+35 HP)',
+    `🍜 Piping-hot 18-hour simmered Ramen at ${brand?.name || 'the Ramen House'}! (+35 HP)`,
     { heal: 35, screenRole: 'ramen_menu' });
 
   // Japanese Timber Dining Booths + Back Noodle Prep & Dishwash Kitchen + Customer WC
@@ -1554,7 +1554,7 @@ function furnishRamenUpstairs(R) {
   }
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildWallScreenFrame(ne, 0, 2.65, -2.0, 3.2, 1.4, 'ramen_menu', brand?.shortName, 0x2a1814);
-  ne.station(0, 1.5, '[E] Dùng Mì Ramen Phòng Tatami (+35 HP)', '🍜 Không gian chiếu Tatami đèn lồng thật ấm cúng! (+35 HP)', { heal: 35, screenRole: 'ramen_menu' });
+  ne.station(0, 1.5, '[E] Dine on Ramen in the Tatami Room (+35 HP)', '🍜 Lantern-lit Tatami seating makes every bowl extra cozy! (+35 HP)', { heal: 35, screenRole: 'ramen_menu' });
   placeRestroom(R, { withStation: true });
   for (const sx of SIDES) for (const sz of SIDES) buildPlanter(R, sx * (X - 1.2), sz * (Z - 1.2), 0x3b241e);
 }
@@ -1614,8 +1614,8 @@ function furnishIzakayaLobby(R) {
   buildYakitoriSushiBar(se, 0.4);
   buildSakeBarrels(se, -2.5, -1.6);
   se.station(0, 2.2,
-    '[E] Thưởng Thức Sushi & Xiên Nướng Than Hoa (+35 HP)',
-    `🍣 Sushi tươi & Yakitori than hoa thơm lừng tại ${brand?.name || 'Izakaya'}! (+35 HP)`,
+    '[E] Savor Fresh Sushi & Charcoal Yakitori (+35 HP)',
+    `🍣 Fresh Sushi & smoky charcoal Yakitori at ${brand?.name || 'the Izakaya'}! (+35 HP)`,
     { heal: 35, screenRole: 'izakaya_menu' });
 
   const ne = R.frame(7.6, -7.8, 2);
@@ -1638,7 +1638,7 @@ function furnishIzakayaUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildYakitoriSushiBar(ne, 0);
   buildWallScreenFrame(ne, 0, 2.7, -1.9, 3.2, 1.4, 'izakaya_menu', brand?.shortName, 0x241918);
-  ne.station(0, 1.9, '[E] Thưởng Thức Omakase Tầng 2 (+35 HP)', '🍶 Omakase tuyển chọn cùng hương rượu Sake ấm áp! (+35 HP)', { heal: 35, screenRole: 'izakaya_menu' });
+  ne.station(0, 1.9, '[E] Enjoy Floor 2 Omakase Course (+35 HP)', '🍶 Curated Omakase paired with warm artisan Sake! (+35 HP)', { heal: 35, screenRole: 'izakaya_menu' });
   const se = R.frame(7.6, Math.min(Z - 3.6, 8.0), 2);
   buildSakeBarrels(se, 0, -1.6);
   buildBistroTable(R, 7.6, Math.min(Z - 3.6, 8.0) - 0.2, { topHex: OAK, seatHex: 0x8a2c24 });
@@ -1649,7 +1649,7 @@ function furnishIzakayaUpstairs(R) {
 }
 
 /* ============================================================================
- * 8. FLORIST — Tiệm Hoa & Vườn Kính (Stepped Flower Market Racks bursting with
+ * 8. FLORIST — Florist & Glass Conservatory (Stepped Flower Market Racks bursting with
  *    Roses/Sunflowers/Sakura/Lavender, Glass Flower Cooler & Orchids!)
  * ============================================================================ */
 
@@ -1698,8 +1698,8 @@ function furnishFloristLobby(R) {
   buildWallScreenFrame(se, 0, 2.8, -2.4, 3.4, 1.45, 'florist_board', brand?.shortName, 0x3c6b53);
   buildFlowerMarketRack(se, 0, 0.8, 5.0);
   se.station(0, 2.3,
-    '[E] Chọn Bó Hoa Tươi Nghệ Thuật',
-    `🌸 Hương hoa hồng, hướng dương & anh đào tươi ngát tại ${brand?.name || 'Tiệm Hoa'}!`,
+    '[E] Pick a Fresh Artisan Bouquet',
+    `🌸 Fragrant roses, sunflowers & cherry blossoms bloom at ${brand?.name || 'the Florist'}!`,
     { screenRole: 'florist_board' });
 
   const ne = R.frame(7.6, -7.8, 2);
@@ -1707,8 +1707,8 @@ function furnishFloristLobby(R) {
   // Potting & Water Sink Bench + Guest WC
   placePrepKitchen(R, 'cafe', {
     withStation: true,
-    stationPrompt: '[E] Quan Sát Bàn Cắm Hoa & Bồn Nước Tươi',
-    stationToast: '🌸 Nước mát trong lành giữ những đóa hoa rực rỡ cả ngày!',
+    stationPrompt: '[E] Inspect the Floral Arrangement Bench & Basin',
+    stationToast: '🌸 Cool spring water keeps every bouquet vibrant all day!',
   });
   buildFlowerMarketRack(R.frame(-7.2, Math.min(Z - 3.0, 8.8), 0), 0, 0, 4.4);
   buildFlowerMarketRack(R.frame(-7.2, -Math.min(Z - 3.0, 8.8), 2), 0, 0, 4.4);
@@ -1727,7 +1727,7 @@ function furnishFloristUpstairs(R) {
   buildFlowerCooler(ne, -1.6);
   buildFlowerMarketRack(ne, 0, 1.0, 4.4);
   buildWallScreenFrame(ne, 0, 2.85, -1.35, 3.0, 1.2, 'florist_board', brand?.shortName, 0x3c6b53);
-  ne.station(0, 2.3, '[E] Tham Quan Nhà Kính Lan & Ikebana', '🌿 Không gian vườn kính tràn ngập hương hoa thanh khiết!', { screenRole: 'florist_board' });
+  ne.station(0, 2.3, '[E] Tour the Orchid Conservatory & Ikebana Studio', '🌿 The glasshouse overflows with serene botanical fragrance!', { screenRole: 'florist_board' });
   buildFlowerMarketRack(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 0, 4.4);
   buildIkebanaWorkshopTable(R.frame(-7.2, Math.min(Z - 2.8, 8.8), 0), 0, 0);
   buildBistroTable(R, -7.2, -Math.min(Z - 2.6, 8.8), { topHex: MILK, seatHex: 0x5aa372, flower: 0xff7eb8 });
@@ -1736,7 +1736,7 @@ function furnishFloristUpstairs(R) {
 }
 
 /* ============================================================================
- * 9. ARCADE — Trung Tâm Arcade (Upright Illuminated Arcade Cabinets, Glass UFO
+ * 9. ARCADE — Arcade Center (Upright Illuminated Arcade Cabinets, Glass UFO
  *    Claw Crane Machines full of Plushies & Neon Rhythm-Dance Pad!)
  * ============================================================================ */
 
@@ -1803,8 +1803,8 @@ function furnishArcadeLobby(R) {
   for (let i = 0; i < 4; i++) buildArcadeCabinet(se, (i - 1.5) * 1.25, -1.0, cabCols[i]);
   for (let i = 0; i < 3; i++) buildClawMachine(se, (i - 1) * 1.65, 1.35, cabCols[(i + 1) % 4]);
   se.station(0, 2.6,
-    '[E] Chơi Game Arcade & Gắp Thú Bông',
-    `🕹️ HIGH SCORE mới lập tại ${brand?.name || 'Trung Tâm Arcade'}! Thú bông đã vào tay!`,
+    '[E] Play Arcade Games & UFO Claw Crane',
+    `🕹️ New HIGH SCORE set at ${brand?.name || 'the Arcade Center'}! Plushie prize won!`,
     { screenRole: 'arcade_screen', discoBoost: true });
 
   const ne = R.frame(7.6, -7.8, 0);
@@ -1830,7 +1830,7 @@ function furnishArcadeUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildWallScreenFrame(ne, 0, 2.7, -2.0, 3.6, 1.5, 'esports_board', brand?.shortName, 0x181430);
   for (let i = 0; i < 4; i++) buildArcadeCabinet(ne, (i - 1.5) * 1.2, 0.2, [0x38f2ff, 0xff4fd8, 0xffb830, 0x9c6bff][i]);
-  ne.station(0, 1.8, '[E] Thi Đấu Esports Tầng 2', '🏆 Chế độ thi đấu Esports Neon đã kích hoạt!', { screenRole: 'esports_board', discoBoost: true });
+  ne.station(0, 1.8, '[E] Enter Floor 2 Esports Arena', '🏆 Neon Esports tournament mode activated!', { screenRole: 'esports_board', discoBoost: true });
   buildDancePad(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 0);
   // Twin Racing / VR Simulator Cockpits in NW + Claw Machines in SW + 2F WC
   const nw = R.frame(-7.4, -Math.min(Z - 3.0, 8.8), 0);
@@ -1843,7 +1843,7 @@ function furnishArcadeUpstairs(R) {
 }
 
 /* ============================================================================
- * 10. CINEMA — Rạp Chiếu Phim (Popcorn Popper Concession, Velvet Stanchions &
+ * 10. CINEMA — Cinema Theater (Popcorn Popper Concession, Velvet Stanchions &
  *     Walk-In Mini Screening Auditorium with Rows of Crimson Seats + IMAX Screen!)
  * ============================================================================ */
 
@@ -1890,8 +1890,8 @@ function furnishCinemaLobby(R) {
   buildPopcornConcession(se, 0.2);
   buildWallScreenFrame(se, 0, 2.8, -2.2, 3.6, 1.5, 'cinema_screen', brand?.shortName, 0x261a2c);
   se.station(0, 1.85,
-    '[E] Mua Bắp Rang Bơ & Xem Suất Chiếu IMAX (+20 HP)',
-    `🍿 Bắp rang bơ thơm giòn sẵn sàng! Suất chiếu IMAX tại ${brand?.name || 'Rạp Phim'} đang mở! (+20 HP)`,
+    '[E] Buy Buttered Popcorn & Watch IMAX Screening (+20 HP)',
+    `🍿 Crispy buttered popcorn ready! IMAX screening now playing at ${brand?.name || 'the Cinema'}! (+20 HP)`,
     { heal: 20, screenRole: 'cinema_screen' });
 
   // Walk-in Mini Screening Theater in North-East!
@@ -1913,7 +1913,7 @@ function furnishCinemaUpstairs(R) {
   const { X, Z, brand } = R;
   const ne = R.frame(7.6, -Math.min(Z - 3.8, 7.8), 0);
   buildMiniTheater(ne, brand?.shortName);
-  ne.station(0, 2.2, '[E] Thưởng Thức Phim Bom Tấn IMAX Tầng 2', '🎬 Màn hình IMAX siêu nét & âm thanh vòm sống động!', { screenRole: 'cinema_screen' });
+  ne.station(0, 2.2, '[E] Watch the Floor 2 IMAX Blockbuster', '🎬 Razor-sharp IMAX picture & thunderous surround sound!', { screenRole: 'cinema_screen' });
   buildPopcornConcession(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0);
   buildSofaSet(R.frame(-7.4, Math.min(Z - 3.0, 8.8), 0), 0, 1, 0x8f1e30, 0x241928);
   buildSofaSet(R.frame(-7.4, -Math.min(Z - 3.0, 8.8), 2), 0, 1, 0x8f1e30, 0x241928);
@@ -1922,7 +1922,7 @@ function furnishCinemaUpstairs(R) {
 }
 
 /* ============================================================================
- * 11. BOOKSTORE — Nhà Sách & Manga (Tall Packed Bookcases, Manga Display Tables
+ * 11. BOOKSTORE — Bookstore & Manga (Tall Packed Bookcases, Manga Display Tables
  *     & Green-Lamp Reading Desks!)
  * ============================================================================ */
 
@@ -1965,8 +1965,8 @@ function furnishBookstoreLobby(R) {
   buildBookcase(se, 1.6, -1.6, 4);
   buildMangaDisplayTable(se, 0, 1.1);
   se.station(0, 2.4,
-    '[E] Đọc Thử Manga & Sách Mới Ra Mắt',
-    `📚 Hàng ngàn đầu sách & Manga ấn bản đặc biệt tại ${brand?.name || 'Nhà Sách'}!`,
+    '[E] Browse New Manga & Book Releases',
+    `📚 Thousands of titles & limited-edition Manga volumes at ${brand?.name || 'the Bookstore'}!`,
     { screenRole: 'bookstore_board' });
 
   const ne = R.frame(7.6, -7.8, 2);
@@ -1996,7 +1996,7 @@ function furnishBookstoreUpstairs(R) {
   buildBookcase(ne, 1.6, -1.4, 3);
   buildMangaDisplayTable(ne, 0, 1.0);
   buildWallScreenFrame(ne, 0, 3.1, -1.8, 3.0, 1.15, 'bookstore_board', brand?.shortName, WALNUT);
-  ne.station(0, 2.3, '[E] Đọc Sách Tại Phòng Thư Viện Tầng 2', '📖 Góc đọc yên tĩnh tràn ngập ánh đèn vàng ấm áp!', { screenRole: 'bookstore_board' });
+  ne.station(0, 2.3, '[E] Read in the Floor 2 Library Lounge', '📖 A quiet reading nook bathed in warm golden lamp light!', { screenRole: 'bookstore_board' });
   buildMangaDisplayTable(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 0);
   // Reading Study Desks + Bookcases + 2F Visitor WC
   const sw = R.frame(-7.4, Math.min(Z - 3.0, 8.8), 0);
@@ -2010,7 +2010,7 @@ function furnishBookstoreUpstairs(R) {
 }
 
 /* ============================================================================
- * 12. VINYL — Đĩa Than & Âm Nhạc (LP Flip-Bins, Dual-Deck DJ Turntable Counter,
+ * 12. VINYL — Vinyl & Music Shop (LP Flip-Bins, Dual-Deck DJ Turntable Counter,
  *     Wall Electric Guitars, Synth Keyboard & Studio Amps!)
  * ============================================================================ */
 
@@ -2061,8 +2061,8 @@ function furnishVinylLobby(R) {
   buildWallScreenFrame(se, 0, 2.8, -2.3, 3.4, 1.45, 'vinyl_board', brand?.shortName, 0x201c2c);
   buildDjTurntableCounter(se, 0.5);
   se.station(0, 2.0,
-    '[E] Nghe Thử Đĩa Than Hi-Fi & Đổi Đĩa Nhạc',
-    `🎵 Đĩa than City Pop & Jazz quay mượt trên đầu kim Hi-Fi tại ${brand?.name || 'Tiệm Đĩa Than'}!`,
+    '[E] Spin Hi-Fi Vinyl Records & Switch Tracks',
+    `🎵 City Pop & Jazz vinyl spins smoothly on Hi-Fi decks at ${brand?.name || 'the Vinyl Shop'}!`,
     { screenRole: 'vinyl_board' });
 
   const ne = R.frame(7.6, -7.8, 0);
@@ -2088,7 +2088,7 @@ function furnishVinylUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildDjTurntableCounter(ne, 0);
   buildWallScreenFrame(ne, 0, 2.7, -1.9, 3.2, 1.4, 'vinyl_board', brand?.shortName, 0x201c2c);
-  ne.station(0, 1.8, '[E] Thư Giãn Tại Hi-Fi Listening Lounge', '🎧 Âm thanh Analog ấm áp lan tỏa khắp tầng 2!', { screenRole: 'vinyl_board' });
+  ne.station(0, 1.8, '[E] Relax in the Hi-Fi Listening Lounge', '🎧 Warm analog acoustics fill the entire second floor!', { screenRole: 'vinyl_board' });
   buildSofaSet(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 1, 0x6e4296, 0x241d34);
   buildListeningBooth(R.frame(-7.4, Math.min(Z - 3.0, 8.8), 2), 0, 0);
   buildGuitarWallRack(R.frame(-7.4, -Math.min(Z - 3.0, 8.8), 0), -1.0);
@@ -2097,7 +2097,7 @@ function furnishVinylUpstairs(R) {
 }
 
 /* ============================================================================
- * 13. FASHION — Thời Trang Cao Cấp (Gold Clothing Racks with Colorful Outfits,
+ * 13. FASHION — High Fashion Boutique (Gold Clothing Racks with Colorful Outfits,
  *     3D Sculpted Mannequins on Pedestals, Boutique Mirrors & Handbag Shelves!)
  * ============================================================================ */
 
@@ -2140,8 +2140,8 @@ function furnishFashionLobby(R) {
   buildMannequinPedestal(se, 1.8, 0.8, 0xf2c864);
   buildClothingRack(se, 0, -1.2, 4.4);
   se.station(0, 2.2,
-    '[E] Chiêm Ngưỡng Bộ Sưu Tập Thời Trang Mới',
-    `👗 Bộ sưu tập Haute Couture mùa mới tại ${brand?.name || 'Boutique Thời Trang'}!`,
+    '[E] Admire the New Fashion Collection',
+    `👗 The latest Haute Couture seasonal collection at ${brand?.name || 'the Fashion Boutique'}!`,
     { screenRole: 'fashion_board' });
 
   const ne = R.frame(7.6, -7.8, 2);
@@ -2155,8 +2155,8 @@ function furnishFashionLobby(R) {
     [Math.min(X - 1.45, 11.65), 0, 3],
   ], {
     curtainHex: 0xb8758e,
-    stationPrompt: '[E] Thử Trang Phục Couture Tại Phòng Thử Đồ',
-    stationToast: '👗 Trang phục may đo tôn dáng hoàn hảo dưới ánh đèn phòng thử đồ!',
+    stationPrompt: '[E] Try On Couture Outfits in the Fitting Room',
+    stationToast: '👗 Bespoke couture fits flawlessly under the fitting room mirror lights!',
   });
   const nw = R.frame(-7.4, -7.2, 0);
   buildMannequinPedestal(nw, -1.3, 0, 0xa86eff);
@@ -2176,7 +2176,7 @@ function furnishFashionUpstairs(R) {
   buildCatwalkRunway(ne, 0, 0.2);
   buildMannequinPedestal(ne, -1.7, 0.2, 0xff6b88);
   buildMannequinPedestal(ne, 1.7, 0.2, 0x72b8ff);
-  ne.station(0, 2.2, '[E] Tham Quan Sàn Runway & VIP Styling', '✨ Sàn trình diễn thời trang cao cấp rực sáng!', { screenRole: 'fashion_board' });
+  ne.station(0, 2.2, '[E] Explore the Runway & VIP Styling Lounge', '✨ The luxury fashion runway gleams beneath the spotlights!', { screenRole: 'fashion_board' });
   buildClothingRack(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 0, 4.2);
   // VIP Fitting Room in NW + Styling Sofa in SW + 2F WC
   placeFirst(buildFittingRoomPair, R, [
@@ -2184,8 +2184,8 @@ function furnishFashionUpstairs(R) {
     [Math.min(X - 1.45, 11.65), 0, 3],
   ], {
     curtainHex: 0x383042,
-    stationPrompt: '[E] Thử Trang Phục VIP Styling Tầng 2',
-    stationToast: '✨ Bộ cánh runway lộng lẫy sẵn sàng tỏa sáng!',
+    stationPrompt: '[E] Try On VIP Styling Outfits on Floor 2',
+    stationToast: '✨ Dazzling runway ensembles ready to steal the spotlight!',
   });
   buildSofaSet(R.frame(-7.4, Math.min(Z - 3.0, 8.8), 0), 0, 1, 0xb8758e, 0x222028);
   placeRestroom(R, { withStation: true });
@@ -2193,7 +2193,7 @@ function furnishFashionUpstairs(R) {
 }
 
 /* ============================================================================
- * 14. CLINIC — Bệnh Viện & Phòng Khám (Reception, Medical Exam Bed, Illuminated
+ * 14. CLINIC — Medical Center & Clinic (Reception, Medical Exam Bed, Illuminated
  *     X-Ray Monitor, Pharmacy Medicine Shelves & Glowing Medical Cross!)
  * ============================================================================ */
 
@@ -2234,8 +2234,8 @@ function furnishClinicLobby(R) {
   buildWallScreenFrame(se, 0, 2.65, -2.3, 3.5, 1.5, 'clinic_xray', brand?.shortName, 0x2e6f73);
   buildMedicalExamBed(se, 0, 0.4);
   se.station(0, 2.0,
-    '[E] Kiểm Tra Sức Khỏe & Hồi Phục Y Tế (+60 HP)',
-    `🏥 Đã chăm sóc y tế chuyên sâu tại ${brand?.name || 'Phòng Khám'}! Thể lực hồi phục mạnh mẽ! (+60 HP)`,
+    '[E] Medical Checkup & Recovery Care (+60 HP)',
+    `🏥 Comprehensive medical care at ${brand?.name || 'the Medical Center'}! Stamina restored! (+60 HP)`,
     { heal: 60, screenRole: 'clinic_xray' });
 
   const ne = R.frame(7.6, -7.8, 0);
@@ -2252,8 +2252,8 @@ function furnishClinicLobby(R) {
     [-7.4, Math.min(Z - 2.4, 9.8), 2],
   ], {
     heal: 60,
-    stationPrompt: '[E] Khám Chuyên Khoa Tại Phòng Khám Riêng (+60 HP)',
-    stationToast: '🩺 Bác sĩ chẩn đoán tận tâm, chỉ số sinh tồn 100% ổn định! (+60 HP)',
+    stationPrompt: '[E] Specialist Exam in Private Clinic Room (+60 HP)',
+    stationToast: '🩺 Attentive physician checkup — vital signs 100% optimal! (+60 HP)',
   });
   placeRestroom(R, { signGlow: 0x38e4b8, withStation: true });
   if (floors === 1) {
@@ -2269,7 +2269,7 @@ function furnishClinicUpstairs(R) {
   buildWallScreenFrame(ne, 0, 2.65, -2.0, 3.4, 1.45, 'clinic_xray', brand?.shortName, 0x2e6f73);
   buildNurseStation(ne, -1.45, 0.5);
   buildMedicalExamBed(ne, 1.55, 0.5);
-  ne.station(0, 2.0, '[E] Hồi Phục Sức Khỏe Phòng Điều Trị (+60 HP)', '💚 Năng lượng & sức khỏe đã được phục hồi trọn vẹn! (+60 HP)', { heal: 60, screenRole: 'clinic_xray' });
+  ne.station(0, 2.0, '[E] Recover Energy in the Treatment Suite (+60 HP)', '💚 Health and vitality fully restored! (+60 HP)', { heal: 60, screenRole: 'clinic_xray' });
   buildPharmacyCabinet(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), -1.2);
   // Partitioned Inpatient Hospital Ward Room (bed, IV drip, ECG monitor & en-suite WC) in NW + 2F WC
   placeFirst(buildHospitalWardRoom, R, [
@@ -2277,8 +2277,8 @@ function furnishClinicUpstairs(R) {
     [7.6, Math.min(Z - 2.4, 9.8), 2],
   ], {
     heal: 60,
-    stationPrompt: '[E] Nghỉ Dưỡng Tại Phòng Bệnh Nội Trú (+60 HP)',
-    stationToast: '🏥 Phòng bệnh nội trú tiện nghi với máy theo dõi nhịp tim giúp bạn hồi sức hoàn toàn! (+60 HP)',
+    stationPrompt: '[E] Rest in the Inpatient Recovery Ward (+60 HP)',
+    stationToast: '🏥 Comfortable inpatient ward with ECG monitoring restores you completely! (+60 HP)',
   });
   buildSofaSet(R.frame(-7.4, Math.min(Z - 3.0, 8.8), 0), 0, 1, 0x3aa39a, 0xeaf4f4);
   placeRestroom(R, { signGlow: 0x38e4b8, withStation: true });
@@ -2286,7 +2286,7 @@ function furnishClinicUpstairs(R) {
 }
 
 /* ============================================================================
- * 15. BANK — Ngân Hàng & Tài Chính (Marble Teller Counter with Security Glass,
+ * 15. BANK — Bank & Finance (Marble Teller Counter with Security Glass,
  *     Massive Circular Steel Vault Door & Glass Bullion Case with Gold Bars!)
  * ============================================================================ */
 
@@ -2339,8 +2339,8 @@ function furnishBankLobby(R) {
   buildWallScreenFrame(se, 0, 2.85, -2.3, 3.6, 1.45, 'bank_rates', brand?.shortName, 0x343a46);
   buildTellerCounter(se, 0.35);
   se.station(0, 1.9,
-    '[E] Xem Bảng Tỷ Giá Vàng & Kho Dự Trữ Hoàng Kim',
-    `🏦 Tỷ giá Vàng Aether 9999 & chứng chỉ tín dụng tại ${brand?.name || 'Ngân Hàng'} đã cập nhật!`,
+    '[E] View Gold Exchange Rates & Bullion Reserve',
+    `🏦 Aether 9999 Gold rates & credit certificates updated at ${brand?.name || 'the Bank'}!`,
     { screenRole: 'bank_rates' });
 
   const ne = R.frame(7.6, -7.8, 0);
@@ -2365,7 +2365,7 @@ function furnishBankUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildBankVaultDoor(ne, -1.8);
   buildGoldBullionCase(ne, 0, 0.9);
-  ne.station(0, 2.2, '[E] Kiểm Tra Kho Ký Gửi Vàng VIP', '💰 Kho ký gửi vàng ròng 24K được bảo vệ nghiêm ngặt!', { screenRole: 'bank_rates' });
+  ne.station(0, 2.2, '[E] Inspect the VIP Gold Bullion Vault', '💰 Pure 24K gold reserve vault under maximum security!', { screenRole: 'bank_rates' });
   const se = R.frame(7.6, Math.min(Z - 3.6, 8.0), 2);
   buildWallScreenFrame(se, 0, 2.7, -1.8, 3.2, 1.4, 'bank_rates', brand?.shortName, 0x343a46);
   buildSofaSet(se, 0.4, 1, 0x2b4b5c, 0x4c4338);
@@ -2377,8 +2377,8 @@ function furnishBankUpstairs(R) {
     mode: 'executive',
     accentHex: GOLD,
     withStation: true,
-    stationPrompt: '[E] Tư Vấn Tài Chính Tại Phòng Giám Đốc (+15 HP)',
-    stationToast: '🏦 Danh mục đầu tư hoàng kim đã được duyệt cùng tách Espresso hảo hạng! (+15 HP)',
+    stationPrompt: '[E] Wealth Consultation in Director Office (+15 HP)',
+    stationToast: '🏦 Premier investment portfolio approved over fine Espresso! (+15 HP)',
   });
   buildSofaSet(R.frame(-7.4, Math.min(Z - 3.0, 8.8), 0), 0, 1, 0x2b4b5c, 0x4c4338);
   placeRestroom(R, { signGlow: GOLD, withStation: true });
@@ -2386,7 +2386,7 @@ function furnishBankUpstairs(R) {
 }
 
 /* ============================================================================
- * 16. HOTEL — Khách Sạn (Grand Concierge Desk, Golden Room-Key Pigeonhole Wall,
+ * 16. HOTEL — Luxury Hotel (Grand Concierge Desk, Golden Room-Key Pigeonhole Wall,
  *     Brass Bellhop Luggage Trolley & King Hotel Suites on 2F!)
  * ============================================================================ */
 
@@ -2438,8 +2438,8 @@ function furnishHotelLobby(R) {
   se.orb(-1.4, 1.14, 0.8, 0.24, 0.18, 0.24, GOLD); // brass service bell!
   buildLuggageTrolley(se, 3.1, 1.6);
   se.station(0, 2.1,
-    '[E] Nghỉ Chân Tại Đại Sảnh 5 Sao (+40 HP)',
-    `🛎️ Dịch vụ đón tiếp 5 sao tại ${brand?.name || 'Khách Sạn Grand'} giúp bạn hồi phục sức lực! (+40 HP)`,
+    '[E] Rest in the 5-Star Grand Lobby (+40 HP)',
+    `🛎️ 5-star hospitality at ${brand?.name || 'Grand Hotel'} restores your strength! (+40 HP)`,
     { heal: 40, screenRole: 'hotel_board' });
 
   // Check-In Waiting Lounge in NE + Luggage/Valet Storage Rack in SW + Waiting Lounge in NW + Lobby Restroom (WC)
@@ -2452,7 +2452,7 @@ function furnishHotelLobby(R) {
     signGlow: GOLD,
     trimHex: GOLD,
     withStation: true,
-    stationPrompt: '[E] Rửa Tay Tại Nhà Vệ Sinh Đại Sảnh (+10 HP)',
+    stationPrompt: '[E] Wash Hands in the Grand Lobby Restroom (+10 HP)',
   }, [[-Math.min(X - 1.75, 11.45), -3.3, 2]]);
   if (floors === 1) {
     buildKingHotelSuite(R.frame(-7.4, 0, 1), 0);
@@ -2463,33 +2463,33 @@ function furnishHotelLobby(R) {
 function furnishHotelUpstairs(R) {
   buildFloorAndCeiling(R, { runnerColor: 0x373156, runnerTrim: GOLD, crystalRings: true });
   const { X, Z, brand } = R;
-  // 2 REAL PARTITIONED HOTEL GUEST BEDROOM SUITES (PHÒNG 201 & PHÒNG 202)
+  // 2 REAL PARTITIONED HOTEL GUEST BEDROOM SUITES (ROOM 201 & ROOM 202)
   // Each with King Bed, 4 pillows, nightstands, lamps, wardrobe, flat-screen TV, study desk & Integrated En-Suite Bathroom!
   const suiteZ = Math.min(Z - 3.0, 9.2);
   placeFirst(buildHotelBedroomSuite, R, [
     [7.4, -suiteZ, 0],
     [7.2, -Math.min(Z - 2.8, 9.5), 0],
   ], {
-    roomLabel: 'PHÒNG 201',
+    roomLabel: 'ROOM 201',
     bathtub: true,
     withTvScreen: true,
     heal: 50,
     accentHex: 0x325e78,
-    stationPrompt: '[E] Nghỉ Ngơi Tại Phòng 201 Deluxe (+50 HP)',
-    stationToast: `🛏️ Giấc ngủ êm ái tại PHÒNG 201 (${brand?.shortName || 'Grand Hotel'}) kèm bồn tắm thư giãn! (+50 HP)`,
+    stationPrompt: '[E] Rest in Room 201 Deluxe (+50 HP)',
+    stationToast: `🛏️ Restful sleep in ROOM 201 (${brand?.shortName || 'Grand Hotel'}) with a relaxing soaking tub! (+50 HP)`,
   });
 
   placeFirst(buildHotelBedroomSuite, R, [
     [7.4, suiteZ, 2],
     [7.2, Math.min(Z - 2.8, 9.5), 2],
   ], {
-    roomLabel: 'PHÒNG 202',
+    roomLabel: 'ROOM 202',
     bathtub: false,
     withTvScreen: true,
     heal: 50,
     accentHex: 0x5c2e4a,
-    stationPrompt: '[E] Nghỉ Ngơi Tại Phòng 202 Executive (+50 HP)',
-    stationToast: `🛏️ Giấc ngủ tuyệt vời tại PHÒNG 202 (${brand?.shortName || 'Grand Hotel'})! (+50 HP)`,
+    stationPrompt: '[E] Rest in Room 202 Executive (+50 HP)',
+    stationToast: `🛏️ Wonderful rest in ROOM 202 (${brand?.shortName || 'Grand Hotel'})! (+50 HP)`,
   });
 
   // 2F West Guest Lounge, Hotel Info Screen & Housekeeping Trolley + 2F Corridor Restroom (WC)
@@ -2504,7 +2504,7 @@ function furnishHotelUpstairs(R) {
 }
 
 /* ============================================================================
- * 17. TECH — Tập Đoàn Công Nghệ (Glowing Cyan Holographic Projection Table,
+ * 17. TECH — Tech Corporation (Glowing Cyan Holographic Projection Table,
  *     Glass Robot/Mech Display Pod, Blinking Blue Server Racks & Dev Desks!)
  * ============================================================================ */
 
@@ -2556,8 +2556,8 @@ function furnishTechLobby(R) {
   buildHoloTable(se, 0, 0.4);
   buildRobotDisplayPod(se, 2.5, -0.8);
   se.station(0, 2.1,
-    '[E] Kích Hoạt Mô Phỏng Hologram AI Core',
-    `🤖 Hệ thống AI lượng tử & nguyên mẫu Robot tại ${brand?.name || 'Aether Tech'} đã trực tuyến!`,
+    '[E] Activate Hologram AI Core Simulation',
+    `🤖 Quantum AI system & Robotics prototype online at ${brand?.name || 'Aether Tech'}!`,
     { screenRole: 'tech_holo', discoBoost: true });
 
   const ne = R.frame(7.6, -7.8, 0);
@@ -2583,7 +2583,7 @@ function furnishTechUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildWallScreenFrame(ne, 0, 2.7, -2.0, 3.6, 1.5, 'tech_holo', brand?.shortName, 0x1d2a3d);
   buildHoloTable(ne, 0, 0.3);
-  ne.station(0, 2.0, '[E] Chạy Chẩn Đoán Lõi Lượng Tử Tầng 2', '⚡ Dữ liệu lượng tử Aether đồng bộ 100%!', { screenRole: 'tech_holo', discoBoost: true });
+  ne.station(0, 2.0, '[E] Run Floor 2 Quantum Core Diagnostics', '⚡ Aether quantum telemetry synchronized 100%!', { screenRole: 'tech_holo', discoBoost: true });
   const se = R.frame(7.6, Math.min(Z - 3.6, 8.0), 2);
   buildRobotDisplayPod(se, -1.7, 0);
   buildStudyDeskSet(se, 1.0, 0, { mode: 'dev' });
@@ -2595,8 +2595,8 @@ function furnishTechUpstairs(R) {
     mode: 'conference',
     accentHex: 0x4af2ff,
     withStation: true,
-    stationPrompt: '[E] Họp Chiến Lược Công Nghệ Phòng Kính (+15 HP)',
-    stationToast: '🤖 Bản thiết kế AI thế hệ mới đã hoàn tất tại phòng họp kính! (+15 HP)',
+    stationPrompt: '[E] Tech Strategy Meeting in Glass Boardroom (+15 HP)',
+    stationToast: '🤖 Next-gen AI blueprint finalized in the glass conference room! (+15 HP)',
   });
   const sw = R.frame(-7.4, Math.min(Z - 3.0, 8.8), 0);
   buildStudyDeskSet(sw, 0, 0.8, { mode: 'dev' });
@@ -2606,7 +2606,7 @@ function furnishTechUpstairs(R) {
 }
 
 /* ============================================================================
- * 18. DOJO — Võ Đường & Hội Quán (Woven Tatami Mats, Wooden Katana Sword Racks,
+ * 18. DOJO — Martial Arts Dojo (Woven Tatami Mats, Wooden Katana Sword Racks,
  *     Kamidana Shrine Alcove + Calligraphy Scroll, Samurai Armor & Strike Posts!)
  * ============================================================================ */
 
@@ -2646,8 +2646,8 @@ function furnishDojoLobby(R) {
   buildKatanaRack(se, -2.0, -0.4);
   buildSamuraiArmorStand(se, 2.1, -0.4);
   se.station(0, 1.5,
-    '[E] Thiền Định & Rèn Luyện Kiếm Đạo (+30 HP)',
-    `⚔️ Tâm tĩnh như nước, kiếm khí sắc bén tại ${brand?.name || 'Võ Đường'}! (+30 HP)`,
+    '[E] Meditate & Practice Swordsmanship (+30 HP)',
+    `⚔️ Mind still as water, blade spirit razor-sharp at ${brand?.name || 'the Dojo'}! (+30 HP)`,
     { heal: 30, screenRole: 'dojo_scroll' });
 
   // North-East Sparring Tatami & Makiwara Strike Posts
@@ -2665,7 +2665,7 @@ function furnishDojoLobby(R) {
     [-7.4, -Math.min(Z - 2.0, 10.4), 0],
     [-7.4, Math.min(Z - 2.0, 10.4), 2],
   ], {
-    stationPrompt: '[E] Thay Võ Phục & Rửa Tay Thanh Tịnh (+15 HP)',
+    stationPrompt: '[E] Change Into Gi & Purify Hands (+15 HP)',
   });
   buildSamuraiArmorStand(R.frame(-4.8, -7.2, 0), 0, 0);
   placeRestroom(R, { trimHex: WALNUT, signGlow: 0xffe4b0, withStation: true });
@@ -2683,7 +2683,7 @@ function furnishDojoUpstairs(R) {
   buildWallScreenFrame(ne, 0, 2.45, -1.9, 1.8, 2.0, 'dojo_scroll', brand?.shortName, 0x2a1c16);
   buildKatanaRack(ne, -1.8, -0.5);
   buildSamuraiArmorStand(ne, 1.8, -0.5);
-  ne.station(0, 1.5, '[E] Tĩnh Tâm Thiền Định Tầng 2 (+30 HP)', '🎋 Hơi thở điều hòa, tinh thần minh mẫn! (+30 HP)', { heal: 30, screenRole: 'dojo_scroll' });
+  ne.station(0, 1.5, '[E] Quiet Meditation on Floor 2 (+30 HP)', '🎋 Steady breath, clear spirit! (+30 HP)', { heal: 30, screenRole: 'dojo_scroll' });
   R.frame(7.6, Math.min(Z - 3.6, 8.0), 2).part(0, 0.025, 0, 5.0, 0.05, 4.4, 0xbab472, 'fabric');
   // Meditation & Tea Alcove in NW + Katana Rack in SW + 2F WC
   buildMeditationAlcove(R.frame(-7.4, -Math.min(Z - 3.0, 8.8), 0), 0, 0);
@@ -2693,7 +2693,7 @@ function furnishDojoUpstairs(R) {
 }
 
 /* ============================================================================
- * 19. GALLERY — Phòng Tranh & Nghệ Thuật (Spotlighted Art Walls, Marble
+ * 19. GALLERY — Art Gallery (Spotlighted Art Walls, Marble
  *     Sculpture Pedestals & Sleek Museum Viewing Benches!)
  * ============================================================================ */
 
@@ -2729,8 +2729,8 @@ function furnishGalleryLobby(R) {
   buildSculpturePedestal(se, 1.8, 0.6, 1);
   buildMuseumBench(se, 0, 2.35);
   se.station(0, 1.5,
-    '[E] Thưởng Lãm Bộ Sưu Tập Nghệ Thuật Đương Đại',
-    `🖼️ Tác phẩm điêu khắc & hội họa ánh sáng tại ${brand?.name || 'Phòng Tranh'} thật ấn tượng!`,
+    '[E] Admire the Contemporary Art Collection',
+    `🖼️ Kinetic sculptures & luminous paintings shine at ${brand?.name || 'the Art Gallery'}!`,
     { screenRole: 'gallery_board' });
 
   const ne = R.frame(7.6, -7.8, 2);
@@ -2755,7 +2755,7 @@ function furnishGalleryUpstairs(R) {
   const ne = R.frame(7.6, -Math.min(Z - 3.6, 8.0), 0);
   buildWallScreenFrame(ne, 0, 2.45, -2.0, 3.6, 1.6, 'gallery_board', brand?.shortName, INK);
   buildSculpturePedestal(ne, 0, 0.4, 0);
-  ne.station(0, 2.1, '[E] Tham Quan Triển Lãm Điêu Khắc Tầng 2', '🎨 Bộ sưu tập nghệ thuật đương đại tầng 2 đầy cảm hứng!', { screenRole: 'gallery_board' });
+  ne.station(0, 2.1, '[E] Tour the Floor 2 Sculpture Exhibition', '🎨 Inspiring contemporary art exhibition on Floor 2!', { screenRole: 'gallery_board' });
   buildSculpturePedestal(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 0, 1);
   buildMuseumBench(R.frame(-7.4, Math.min(Z - 3.4, 8.4), 0), 0, 0);
   buildStudyDeskSet(R.frame(-7.4, Math.min(Z - 1.5, 11.0), 2), 0, 0, { mode: 'study' });
@@ -2765,7 +2765,7 @@ function furnishGalleryUpstairs(R) {
 }
 
 /* ============================================================================
- * 20. MEDIA — Truyền Thông & Thương Mại (Curved Broadcast Anchor Studio Desk,
+ * 20. MEDIA — Media & Broadcast Center (Curved Broadcast Anchor Studio Desk,
  *     TV Studio Cameras on Tripods with Red Tally Lights & ON AIR Wall!)
  * ============================================================================ */
 
@@ -2808,8 +2808,8 @@ function furnishMediaLobby(R) {
   buildBroadcastCamera(se, -1.6, 2.0);
   buildBroadcastCamera(se, 1.6, 2.0);
   se.station(0, 1.35,
-    '[E] Trải Nghiệm Trường Quay Phát Sóng Trực Tiếp',
-    `📺 Đèn đỏ ON AIR bật sáng! Bản tin trực tiếp từ ${brand?.name || 'Đài Truyền Thông'} đang phát sóng!`,
+    '[E] Experience the Live Broadcast Studio',
+    `📺 Red ON AIR light glows! Live news broadcast underway from ${brand?.name || 'the Broadcast Center'}!`,
     { screenRole: 'media_onair', discoBoost: true });
 
   // Green-Room Makeup Vanity & Guest Sofa in NE + Broadcast Control/Editing Room in NW + Staff WC
@@ -2824,8 +2824,8 @@ function furnishMediaLobby(R) {
     mode: 'conference',
     accentHex: 0xff4068,
     withStation: true,
-    stationPrompt: '[E] Điều Phối Phòng Dựng & Phát Sóng (+15 HP)',
-    stationToast: '📺 Phòng điều khiển dựng hình trực tiếp chuẩn tín hiệu 4K! (+15 HP)',
+    stationPrompt: '[E] Direct the Live Editing & Control Room (+15 HP)',
+    stationToast: '📺 Live 4K broadcast control room running at peak signal! (+15 HP)',
   });
   placeRestroom(R, { signGlow: 0x48e8ff, withStation: true });
   if (floors === 1) {
@@ -2841,7 +2841,7 @@ function furnishMediaUpstairs(R) {
   buildWallScreenFrame(ne, 0, 2.45, -2.0, 4.0, 1.7, 'media_onair', brand?.shortName, 0x1a2236);
   buildAnchorStudioDesk(ne, 0.2);
   buildBroadcastCamera(ne, 0, 2.1);
-  ne.station(0, 1.6, '[E] Phát Sóng Talk-Show Tầng 2', '🎙️ Trường quay Talk-Show tầng 2 sẵn sàng lên sóng!', { screenRole: 'media_onair', discoBoost: true });
+  ne.station(0, 1.6, '[E] Broadcast Floor 2 Talk Show', '🎙️ Floor 2 Talk-Show studio ready to go live!', { screenRole: 'media_onair', discoBoost: true });
   buildSofaSet(R.frame(7.6, Math.min(Z - 3.6, 8.0), 2), 0, 1, 0x3d4f82, 0x222c44);
   // Podcast / Interview Booth in NW + Guest Lounge in SW + 2F WC
   buildPodcastBooth(R.frame(-7.4, -Math.min(Z - 3.0, 8.8), 0), 0, 0);
@@ -2916,15 +2916,15 @@ export function furnishCategoryUpstairs(ctx) {
 
 /* ============================================================================
  * Export 3: paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0)
- * Headless-safe 512x256 (auto-scaled) vibrant Vietnamese in-shop display painter
+ * Headless-safe 512x256 (auto-scaled) vibrant English in-shop display painter
  * ============================================================================ */
 
 const KARAOKE_SONGS = [
-  { title: 'ĐÊM THÀNH PHỐ AETHER', lyric: '♪ Ánh đèn neon sáng rực giữa bầu trời sao ♪', score: 99 },
-  { title: 'ÁNH SAO TRÊN ĐỈNH MÂY', lyric: '♪ Vút bay qua tầng mây, chạm tay vào giấc mơ ♪', score: 100 },
-  { title: 'GIẤC MƠ HOA ANH ĐÀO', lyric: '♪ Cánh đào rơi lấp lánh trên con phố chiều ♪', score: 98 },
-  { title: 'NGỌN LỬA THIÊN LONG', lyric: '♪ Đừng lùi bước, trái tim rực cháy khát khao ♪', score: 100 },
-  { title: 'GIAI ĐIỆU PHỐ ĐÊM', lyric: '♪ Hòa nhịp cùng thành phố không bao giờ ngủ ♪', score: 99 },
+  { title: 'AETHER CITY NIGHTS', lyric: '♪ Neon lights blaze bright beneath a starry sky ♪', score: 99 },
+  { title: 'STARLIGHT ABOVE THE CLOUDS', lyric: '♪ Soaring past the skyline, reaching for our dreams ♪', score: 100 },
+  { title: 'SAKURA BLOSSOM DREAM', lyric: '♪ Petals drift and shimmer down the twilight street ♪', score: 98 },
+  { title: 'FLAME OF THE SKY DRAGON', lyric: '♪ Never stepping back, our hearts burn bold and true ♪', score: 100 },
+  { title: 'MIDNIGHT AVENUE MELODY', lyric: '♪ Dancing to the rhythm of the city that never sleeps ♪', score: 99 },
 ];
 
 export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
@@ -2982,7 +2982,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.fillStyle = '#1b0738';
     g.textAlign = 'center';
     g.font = '900 16px "Segoe UI", sans-serif';
-    g.fillText(`★ ${song.score} ĐIỂM ★`, 428, 33);
+    g.fillText(`★ ${song.score} PTS ★`, 428, 33);
 
     // Song title
     g.fillStyle = '#fff5ff';
@@ -3023,14 +3023,14 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.textBaseline = 'middle';
     g.fillStyle = '#ffd97d';
     g.font = '900 28px "Segoe UI", sans-serif';
-    g.fillText('BẢNG BÁNH NÓNG RA LÒ', 274, 44, 390);
+    g.fillText('FRESH FROM THE OVEN', 274, 44, 390);
     g.fillStyle = '#f5e4c8';
     g.font = 'bold 14px "Segoe UI", sans-serif';
-    g.fillText(`${shortName} · NƯỚNG BƠ PHÁP MỖI GIỜ`, 274, 68, 390);
+    g.fillText(`${shortName} · FRENCH BUTTER BAKED HOURLY`, 274, 68, 390);
 
     const menus = [
-      ['Croissant Bơ Pháp · 35k', 'Baguette Giòn Nóng · 25k', 'Bánh Mì Hoa Cúc · 48k', 'Bánh Kem Dâu Tươi · 180k'],
-      ['Sourdough Men Tự Nhiên · 55k', 'Brioche Mật Ong · 42k', 'Bánh Mì Bơ Tỏi · 38k', 'Tart Trứng Nướng · 28k'],
+      ['French Croissant · 35G', 'Warm Baguette · 25G', 'Braided Brioche · 48G', 'Strawberry Cake · 180G'],
+      ['Artisan Sourdough · 55G', 'Honey Brioche · 42G', 'Garlic Butter Loaf · 38G', 'Baked Egg Tart · 28G'],
     ][v % 2];
     g.textAlign = 'left';
     g.font = 'bold 20px "Segoe UI", sans-serif';
@@ -3063,14 +3063,14 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.textBaseline = 'middle';
     g.fillStyle = '#f5d47a';
     g.font = '900 28px "Segoe UI", sans-serif';
-    g.fillText('BỘ SƯU TẬP KIM HOÀN', 274, 48, 380);
+    g.fillText('FINE JEWELRY COLLECTION', 274, 48, 380);
     g.fillStyle = '#a8f4ff';
     g.font = 'bold 15px "Segoe UI", sans-serif';
-    g.fillText(`${shortName} · CHẾ TÁC THỦ CÔNG 24K`, 274, 76, 380);
+    g.fillText(`${shortName} · 24K ARTISAN CRAFT`, 274, 76, 380);
 
     const lines = [
-      ['Nhẫn Kim Cương 24K', 'Dây Chuyền Hồng Ngọc', 'Vương Miện Lục Bảo'],
-      ['Bộ Trang Sức Cưới Hoàng Gia', 'Bông Tai Lam Ngọc', 'Đồng Hồ Vàng Khối'],
+      ['24K Diamond Solitaire Ring', 'Royal Ruby Pendant Necklace', 'Emerald Sovereign Crown'],
+      ['Imperial Bridal Jewelry Set', 'Starlight Sapphire Earrings', 'Solid Gold Chronometer'],
     ][v % 2];
     lines.forEach((item, idx) => {
       const y = 124 + idx * 38;
@@ -3084,11 +3084,11 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     bgGrad('#120c26', '#2c1238');
     border('#ffd24c', 6);
     const films = [
-      'HUYỀN THOẠI AETHER',
-      'CHUYẾN TÀU NGÂN HÀ',
-      'BIÊN NIÊN SỬ ÁNH SAO',
-      'KIẾM SĨ BẦU TRỜI',
-      'THÀNH PHỐ MÙA HẠ',
+      'LEGEND OF AETHER',
+      'GALAXY EXPRESS',
+      'STARLIGHT CHRONICLES',
+      'BLADE OF THE SKIES',
+      'CITY OF SUMMER',
     ];
     // Dramatic skyline glow
     const sun = g.createRadialGradient(256, 148, 10, 256, 148, 120);
@@ -3102,13 +3102,13 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.textBaseline = 'middle';
     g.fillStyle = '#ffd24c';
     g.font = '900 20px "Segoe UI", sans-serif';
-    g.fillText(`★ ĐANG CHIẾU IMAX · ${shortName} ★`, 256, 46, 460);
+    g.fillText(`★ NOW SHOWING IMAX · ${shortName} ★`, 256, 46, 460);
     g.fillStyle = '#ffffff';
     g.font = '900 36px "Segoe UI", sans-serif';
     g.fillText(films[v], 256, 128, 468);
     g.fillStyle = '#ff9ed2';
     g.font = 'bold 18px "Segoe UI", sans-serif';
-    g.fillText('SUẤT CHIẾU 4K DOLBY ATMOS · PHÒNG IMAX 01', 256, 206, 460);
+    g.fillText('4K DOLBY ATMOS SCREENING · IMAX HALL 01', 256, 206, 460);
   } else if (role === 'arcade_screen') {
     bgGrad('#120a30', '#1c1854');
     border('#38f2ff', 6);
@@ -3122,7 +3122,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.fillText(`HIGH SCORE ${(999990 - v * 12340).toLocaleString()}`, 256, 118, 460);
     g.fillStyle = '#4ef8ff';
     g.font = '900 24px "Segoe UI", sans-serif';
-    g.fillText('▶  PRESS START · CHƠI NGAY  ◀', 256, 194, 460);
+    g.fillText('▶  PRESS START · PLAY NOW  ◀', 256, 194, 460);
   } else if (role === 'clinic_xray') {
     bgGrad('#081e2c', '#0e364a');
     border('#38e8bc', 5);
@@ -3130,7 +3130,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.textBaseline = 'middle';
     g.fillStyle = '#52f8d4';
     g.font = '900 22px "Segoe UI", sans-serif';
-    g.fillText(`✚ CHẨN ĐOÁN Y KHOA · ${shortName}`, 24, 38, 460);
+    g.fillText(`✚ MEDICAL DIAGNOSTICS · ${shortName}`, 24, 38, 460);
     // ECG heartbeat waveform
     g.strokeStyle = '#38ffbe';
     g.lineWidth = 3.5;
@@ -3143,7 +3143,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.stroke();
     g.fillStyle = '#b8f8ff';
     g.font = 'bold 22px "Segoe UI", sans-serif';
-    g.fillText(`NHỊP TIM: ${70 + v * 2} BPM  |  OXY: 99%  |  ỔN ĐỊNH`, 24, 212, 464);
+    g.fillText(`HEART RATE: ${70 + v * 2} BPM  |  SPO2: 99%  |  STABLE`, 24, 212, 464);
   } else if (role === 'tech_holo') {
     bgGrad('#091628', '#102846');
     border('#4af2ff', 5);
@@ -3161,7 +3161,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.fillText(`QUANTUM NODE 0${v + 1} · ONLINE`, 256, 126, 460);
     g.fillStyle = '#4effcc';
     g.font = 'bold 20px "Segoe UI", sans-serif';
-    g.fillText('HIỆU NĂNG: 99.8% · ROBOTICS ĐỒNG BỘ', 256, 198, 460);
+    g.fillText('EFFICIENCY: 99.8% · ROBOTICS ONLINE', 256, 198, 460);
   } else if (role === 'bank_rates') {
     bgGrad('#151e28', '#222f3e');
     border('#f0c75e', 5);
@@ -3169,11 +3169,11 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.textBaseline = 'middle';
     g.fillStyle = '#f5d26a';
     g.font = '900 24px "Segoe UI", sans-serif';
-    g.fillText(`BẢNG TỶ GIÁ VÀNG · ${shortName}`, 256, 44, 460);
+    g.fillText(`GOLD EXCHANGE RATES · ${shortName}`, 256, 44, 460);
     const rows = [
-      `Vàng Aether 9999 : ${84 + v}.500k / Lượng`,
-      `Kim Cương Dự Trữ : +${(2.4 + v * 0.3).toFixed(1)}% ▲`,
-      `Lãi Suất Tiết Kiệm : 7.8% / Năm`,
+      `Aether 9999 Gold : ${84 + v},500G / Oz`,
+      `Diamond Reserve : +${(2.4 + v * 0.3).toFixed(1)}% ▲`,
+      `Savings Yield : 7.8% / Year`,
     ];
     g.textAlign = 'left';
     g.font = 'bold 21px "Segoe UI", sans-serif';
@@ -3196,10 +3196,10 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.fillText(`${shortName} LIVE`, 348, 47, 260);
     g.fillStyle = '#ffffff';
     g.font = '900 30px "Segoe UI", sans-serif';
-    g.fillText('BẢN TIN TRỰC TIẾP AETHER 24/7', 256, 134, 468);
+    g.fillText('AETHER LIVE NEWS 24/7', 256, 134, 468);
     g.fillStyle = '#ffd24c';
     g.font = 'bold 19px "Segoe UI", sans-serif';
-    g.fillText(`TRƯỜNG QUAY SỐ 0${v + 1} · PHÁT SÓNG TOÀN THÀNH PHỐ`, 256, 202, 468);
+    g.fillText(`STUDIO 0${v + 1} · CITYWIDE LIVE BROADCAST`, 256, 202, 468);
   } else if (role === 'hotel_suite_tv') {
     bgGrad('#12162e', '#321c3c');
     border('#f2c864', 5);
@@ -3222,17 +3222,17 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
 
     g.fillStyle = '#fff9ec';
     g.font = '900 34px "Segoe UI", sans-serif';
-    g.fillText('CHÀO MỪNG QUÝ KHÁCH', 256, 102, 468);
+    g.fillText('WELCOME, DISTINGUISHED GUEST', 256, 102, 468);
 
     g.fillStyle = 'rgba(242, 200, 100, 0.16)';
     g.fillRect(34, 134, 444, 42);
     g.fillStyle = '#ffe599';
     g.font = 'bold 19px "Segoe UI", sans-serif';
-    g.fillText('PHÒNG SUITE CAO CẤP · 22°C THÀNH PHỐ AETHER', 256, 155, 432);
+    g.fillText('LUXURY SUITE · 22°C AETHER METROPOLIS', 256, 155, 432);
 
     g.fillStyle = '#b8e8ff';
     g.font = 'bold 15px "Segoe UI", sans-serif';
-    g.fillText('WI-FI 10GBPS  ·  DỊCH VỤ PHÒNG 24/7  ·  SKY LOUNGE', 256, 208, 456);
+    g.fillText('10GBPS WI-FI  ·  24/7 ROOM SERVICE  ·  SKY LOUNGE', 256, 208, 456);
   } else if (role === 'esports_board') {
     bgGrad('#0f0a2b', '#260d48');
     border('#38f2ff', 6);
@@ -3274,7 +3274,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
 
     g.fillStyle = '#d4f6ff';
     g.font = 'bold 16px "Segoe UI", sans-serif';
-    g.fillText(`ARENA ${shortName} · CHUNG KẾT THÀNH PHỐ AETHER`, 256, 208, 460);
+    g.fillText(`ARENA ${shortName} · AETHER METROPOLIS FINALS`, 256, 208, 460);
   } else if (role === 'dojo_scroll') {
     bgGrad('#f4ebd4', '#e5d5b0');
     border('#6b2822', 8);
@@ -3282,10 +3282,10 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.textBaseline = 'middle';
     g.fillStyle = '#1e1816';
     g.font = '900 44px "Segoe UI", sans-serif';
-    g.fillText('KIẾM ĐẠO', 256, 86, 440);
+    g.fillText('WAY OF THE SWORD', 256, 86, 440);
     g.fillStyle = '#5c221c';
     g.font = '900 34px "Segoe UI", sans-serif';
-    g.fillText('TÂM TĨNH · Ý KIÊN', 256, 152, 440);
+    g.fillText('STILL MIND · IRON WILL', 256, 152, 440);
     // Traditional red hanko seal stamp
     g.fillStyle = '#c82824';
     g.fillRect(398, 174, 58, 58);
@@ -3298,18 +3298,18 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
   } else {
     // Rich tailored menus & boutique boards for ramen, cafe, patisserie, izakaya, florist, vinyl, bookstore, fashion, hotel, gallery
     const presets = {
-      ramen_menu:      ['#2b1614', '#4a1d18', '#ff6236', 'THỰC ĐƠN MÌ RAMEN', ['Tonkotsu Đặc Biệt · 75k', 'Ramen Cay Hỏa Long · 82k', 'Gyoza Áp Chảo · 45k']],
-      cafe_menu:       ['#261914', '#3d281f', '#ffb86c', 'BẢNG CÀ PHÊ RANG MỘC', ['Espresso Thủ Công · 45k', 'Pour Over Cầu Đất · 55k', 'Cold Brew Cam Quế · 52k']],
-      patisserie_menu: ['#382230', '#4f2c40', '#ff9ec8', 'MENU BÁNH NGỌT & TRÀ', ['Bánh Kem Dâu Pháp · 85k', 'Hộp Macaron 6 Vị · 120k', 'Trà Hoa Nhài Kem Sữa · 55k']],
-      izakaya_menu:    ['#21181a', '#3a2220', '#ff9a3c', 'IZAKAYA & SUSHI TƯƠI', ['Set Sashimi Cá Hồi · 165k', 'Xiên Nướng Yakitori · 28k', 'Rượu Sake Ấm Tuyển Chọn']],
-      florist_board:   ['#183024', '#264a36', '#72f0a8', 'VƯỜN HOA TƯƠI NGHỆ THUẬT', ['Hoa Hồng Nhung · Hướng Dương', 'Hoa Anh Đào · Lan Hồ Điệp', 'Thiết Kế Bó Hoa Theo Yêu Cầu']],
-      vinyl_board:     ['#1b162c', '#2f224a', '#c288ff', 'BẢNG ĐĨA THAN HI-FI', ['City Pop Tokyo 1984 · LP', 'Midnight Jazz Quartet · LP', 'Phòng Nghe Thử Analog Miễn Phí']],
-      bookstore_board: ['#1b2a30', '#2b4048', '#f2be66', 'SÁCH MỚI & MANGA TUYỂN CHỌN', ['Top Manga Bán Chạy Tuần Này', 'Light Novel & Artbook Độc Quyền', 'Góc Đọc Sách Miễn Phí Tầng 2']],
-      fashion_board:   ['#1e1b24', '#332c3c', '#f2cf7e', 'BỘ SƯU TẬP THỜI TRANG MỚI', ['Haute Couture Xuân · Hạ', 'Thiết Kế May Đo Độc Bản', 'Sàn Runway & VIP Styling Tầng 2']],
-      hotel_board:     ['#1a1a2e', '#2a284a', '#f7d478', 'KHÁCH SẠN 5 SAO GRAND', ['Check-in 24/7 · Concierge VIP', 'Phòng Suite Hạng Sang Tầng 2', 'Đài Quan Sát Sky Lounge Đỉnh Tháp']],
-      gallery_board:   ['#1b202b', '#2d3648', '#7ac8ff', 'TRIỂN LÃM NGHỆ THUẬT', ['Điêu Khắc Ánh Sáng Đương Đại', 'Tranh Sơn Dầu & Phác Thảo Aether', 'Mở Cửa Tự Do · Tham Quan 2 Tầng']],
+      ramen_menu:      ['#2b1614', '#4a1d18', '#ff6236', 'RAMEN HOUSE MENU', ['Signature Tonkotsu · 75G', 'Spicy Fire Dragon Ramen · 82G', 'Pan-Seared Gyoza · 45G']],
+      cafe_menu:       ['#261914', '#3d281f', '#ffb86c', 'CRAFT ROASTERY MENU', ['Artisan Espresso · 45G', 'Highland Pour-Over · 55G', 'Spiced Orange Cold Brew · 52G']],
+      patisserie_menu: ['#382230', '#4f2c40', '#ff9ec8', 'PATISSERIE & TEA MENU', ['French Strawberry Cake · 85G', 'Assorted Macaron Box · 120G', 'Jasmine Cream Milk Tea · 55G']],
+      izakaya_menu:    ['#21181a', '#3a2220', '#ff9a3c', 'IZAKAYA & FRESH SUSHI', ['Salmon Sashimi Platter · 165G', 'Charcoal Yakitori Skewers · 28G', 'Curated Warm Sake Selection']],
+      florist_board:   ['#183024', '#264a36', '#72f0a8', 'ARTISAN FLORAL GARDEN', ['Velvet Roses · Sunflowers', 'Cherry Blossoms · Orchids', 'Bespoke Bouquet Arrangements']],
+      vinyl_board:     ['#1b162c', '#2f224a', '#c288ff', 'HI-FI VINYL CATALOG', ['Tokyo City Pop 1984 · LP', 'Midnight Jazz Quartet · LP', 'Complimentary Analog Booth']],
+      bookstore_board: ['#1b2a30', '#2b4048', '#f2be66', 'NEW BOOKS & MANGA', ['This Week Top Manga Picks', 'Exclusive Light Novels & Artbooks', 'Free Floor 2 Reading Lounge']],
+      fashion_board:   ['#1e1b24', '#332c3c', '#f2cf7e', 'NEW SEASON COLLECTION', ['Spring · Summer Haute Couture', 'Bespoke Tailored Designs', 'Floor 2 Runway & VIP Styling']],
+      hotel_board:     ['#1a1a2e', '#2a284a', '#f7d478', '5-STAR GRAND HOTEL', ['24/7 Check-In · VIP Concierge', 'Luxury Guest Suites on Floor 2', 'Rooftop Observatory Sky Lounge']],
+      gallery_board:   ['#1b202b', '#2d3648', '#7ac8ff', 'ART EXHIBITION', ['Contemporary Light Sculptures', 'Aether Oil Paintings & Prints', 'Open Admission · 2 Floors']],
     };
-    const [c0, c1, bCol, heading, items] = presets[role] || ['#182032', '#26344e', accentCss, shortName, ['Chào Mừng Quý Khách', 'Không Gian Trải Nghiệm Aether', 'Mở Cửa Phục Vụ Hàng Ngày']];
+    const [c0, c1, bCol, heading, items] = presets[role] || ['#182032', '#26344e', accentCss, shortName, ['Welcome, Guests', 'Aether Signature Experience', 'Open Daily for Visitors']];
     bgGrad(c0, c1);
     border(bCol, 5);
     g.textAlign = 'center';
@@ -3319,7 +3319,7 @@ export function paintShopFeatureCanvas(canvas, brand, role, variantIdx = 0) {
     g.fillText(heading, 256, 44, 468);
     g.fillStyle = 'rgba(255,255,255,0.78)';
     g.font = 'bold 14px "Segoe UI", sans-serif';
-    g.fillText(`${shortName} · THÀNH PHỐ AETHER`, 256, 72, 460);
+    g.fillText(`${shortName} · AETHER METROPOLIS`, 256, 72, 460);
     g.font = 'bold 20px "Segoe UI", sans-serif';
     items.forEach((line, i) => {
       const y = 122 + i * 42;

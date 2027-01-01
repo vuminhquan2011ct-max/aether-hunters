@@ -1,4 +1,4 @@
-// Thảo Nguyên Cây Xanh Bất Tận — Mega-Expanded Sunlit Emerald Green Meadow Realm & Colossal Portal
+// Endless Emerald Meadow — Mega-Expanded Sunlit Emerald Green Meadow Realm & Colossal Portal
 // Owns:
 //  - 24.65m-tall Colossal Sunlit Ivory-Marble & Blooming Green-Vine Botanical Overworld Portal at (-118, -8)
 //  - 1,300m x 1,300m (radius = 650m) Explorable Sunlit Emerald Green-Tree Meadow at (-10400, 120, -7200)
@@ -17,11 +17,11 @@ import { createForestVegetation } from './forest_vegetation.js';
 
 export const MEADOW_REALM_DEF = {
   id: 'meadow',
-  name: 'Thảo Nguyên Cây Xanh Bất Tận',
-  shortName: 'Thảo Nguyên Xanh',
-  subtitle: 'Đồi Cỏ Mượt Gió Lộng, Đại Thụ Xanh & Cối Xay Gió',
-  portalTitle: 'CỔNG THẢO NGUYÊN XANH',
-  mapLabel: 'THẢO NGUYÊN',
+  name: 'Endless Emerald Meadow',
+  shortName: 'Emerald Meadow',
+  subtitle: 'Windswept Grasslands, Great Trees & Windmills',
+  portalTitle: 'EMERALD MEADOW PORTAL',
+  mapLabel: 'MEADOW',
   overworldX: -118,
   overworldZ: -8,
   overworldFacing: 0,
@@ -1933,9 +1933,9 @@ export function createMeadowRealm(ctx = {}) {
   const owBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ THẢO NGUYÊN CÂY XANH BẤT TẬN ✦',
-      'CỔNG THẢO NGUYÊN XANH',
-      'Bước vào cổng hoặc bấm [E] để khám phá',
+      '✦ ENDLESS EMERALD MEADOW ✦',
+      'EMERALD MEADOW PORTAL',
+      'Step into the portal or press [E] to explore',
       '#54f078',
       '#9ef6ff'
     )
@@ -3656,9 +3656,9 @@ export function createMeadowRealm(ctx = {}) {
   const retBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG TRỞ VỀ THẾ GIỚI MỞ ✦',
-      'RỜI THẢO NGUYÊN XANH',
-      'Bước vào cổng hoặc bấm [E] để trở về',
+      '✦ RETURN TO OVERWORLD PORTAL ✦',
+      'LEAVE EMERALD MEADOW',
+      'Step into the portal or press [E] to return',
       '#54f078',
       '#9ef6ff'
     )

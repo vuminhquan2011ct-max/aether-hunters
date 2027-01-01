@@ -1,4 +1,4 @@
-// Training Arena HUD & Controls — Đấu Trường Huấn Luyện Thiên Võ
+// Training Arena HUD & Controls — Celestial Martial Training Arena
 // Owns:
 //  - Root container #training-arena-hud (cleanly hidden by Studio Photo Mode)
 //  - Top-Center Boss Bar: Tier Badge, Stage/Prestige/PowerMult, Enemy Name, smooth HP + lag bar,
@@ -6,8 +6,8 @@
 //  - Compact Left-Edge Training Control Bar (tucked neatly below existing top-left pills,
 //    never covering minimap or bottom-right skill orbs):
 //      * Live DPS, Kill Streak, Best Stage readouts
-//      * Quick controls: « Lùi, Tới », ↻ Hồi Sinh Ngay, 🛡️ Bất Tử: BẬT/TẮT, 🔁 Khóa 1 Boss,
-//        roster selector, direct boss gates and Rời Võ Đài
+//      * Quick controls: « Prev, Next », ↻ Respawn Now, 🛡️ Immortal: ON/OFF, 🔁 Lock Boss,
+//        roster selector, direct boss gates and Leave Arena
 //  - Strictly zero exponentiation, 100% headless Node safe, clean dispose().
 
 import { TRAINING_ROSTER } from './training_roster.js';
@@ -30,11 +30,11 @@ function fmtNum(v) {
 
 function buildRosterOptionsHtml(list) {
   const bands = [
-    { band: 1, label: 'Bậc I · Quái Vật Khởi Động (1–4)' },
-    { band: 2, label: 'Bậc II · Tinh Anh Đột Phá (5–7)' },
-    { band: 3, label: 'Bậc III · Đại Boss Huyền Thoại (8–11)' },
-    { band: 4, label: 'Bậc IV · Long Vương Tối Thượng (12–14)' },
-    { band: 5, label: 'Bậc V · Chúa Tể (15–19)' },
+    { band: 1, label: 'Tier I · Warm-Up Monsters (1–4)' },
+    { band: 2, label: 'Tier II · Breakthrough Elites (5–7)' },
+    { band: 3, label: 'Tier III · Legendary Great Bosses (8–11)' },
+    { band: 4, label: 'Tier IV · Supreme Dragon Lords (12–14)' },
+    { band: 5, label: 'Tier V · Overlords (15–19)' },
   ];
   let html = '';
   for (let b = 0; b < bands.length; b++) {
@@ -391,11 +391,11 @@ export function createTrainingArenaUI({
     <div class="ta-boss-wrap">
       <div class="ta-boss-card">
         <div class="ta-boss-top">
-          <span class="ta-badge">BẬC I · QUÁI VẬT</span>
-          <span class="ta-meta">Tầng 1 · Vòng 1 · Sức Mạnh ×1.00</span>
+          <span class="ta-badge">TIER I · MONSTER</span>
+          <span class="ta-meta">Stage 1 · Cycle 1 · Power ×1.00</span>
         </div>
         <div class="ta-name-row">
-          <span class="ta-enemy-name">Dị Nhân Rừng Thẳm</span>
+          <span class="ta-enemy-name">Deepwood Mutant</span>
           <span class="ta-hp-num">320 / 320</span>
         </div>
         <div class="ta-hp-track">
@@ -403,12 +403,12 @@ export function createTrainingArenaUI({
           <div class="ta-hp-fill" style="width:100%"></div>
         </div>
       </div>
-      <div class="ta-respawn-banner">Đang hồi sinh sau 1.2s...</div>
+      <div class="ta-respawn-banner">Respawning in 1.2s...</div>
     </div>
 
     <div class="ta-ctrl">
       <div class="ta-ctrl-head">
-        <span>⚔️ VÕ ĐÀI HUẤN LUYỆN</span>
+        <span>⚔️ TRAINING ARENA</span>
         <span class="ta-peak-dps">Peak 0</span>
       </div>
       <div class="ta-stats">
@@ -417,35 +417,35 @@ export function createTrainingArenaUI({
           <span class="ta-stat-val ta-val-dps">0</span>
         </div>
         <div class="ta-stat">
-          <span class="ta-stat-lbl">Chuỗi Hạ</span>
+          <span class="ta-stat-lbl">Streak</span>
           <span class="ta-stat-val mint ta-val-streak">0</span>
         </div>
         <div class="ta-stat">
-          <span class="ta-stat-lbl">Kỷ Lục</span>
-          <span class="ta-stat-val gold ta-val-best">T0</span>
+          <span class="ta-stat-lbl">Best</span>
+          <span class="ta-stat-val gold ta-val-best">S0</span>
         </div>
       </div>
       ${gates.length ? `
-        <div class="ta-gates" role="group" aria-label="Cổng boss">
-          <div class="ta-gates-head"><strong>CỔNG BOSS</strong><span>Chọn tại đây hoặc E tại cổng</span></div>
+        <div class="ta-gates" role="group" aria-label="Boss gates">
+          <div class="ta-gates-head"><strong>BOSS GATES</strong><span>Pick here or press E at gate</span></div>
           ${gates.map(gate => `
             <button class="ta-gate" type="button" data-gate="${gate.id}" style="--gate:${gate.aura}"
-              aria-pressed="false" title="Thách đấu và khóa ${gate.name}">
-              <b>${gate.tier}</b>${gate.name}<span>${rosterList[gate.tier - 1]?.finalBoss ? 'Mạnh nhất' : '›'}</span>
+              aria-pressed="false" title="Challenge and lock ${gate.name}">
+              <b>${gate.tier}</b>${gate.name}<span>${rosterList[gate.tier - 1]?.finalBoss ? 'Strongest' : '›'}</span>
             </button>`).join('')}
         </div>` : ''}
       <div class="ta-row three">
-        <button type="button" class="ta-btn ta-act-prev">« Lùi</button>
-        <button type="button" class="ta-btn ta-act-next">Tới »</button>
-        <button type="button" class="ta-btn ta-act-respawn">↻ Hồi Sinh Ngay</button>
+        <button type="button" class="ta-btn ta-act-prev">« Prev</button>
+        <button type="button" class="ta-btn ta-act-next">Next »</button>
+        <button type="button" class="ta-btn ta-act-respawn">↻ Respawn Now</button>
       </div>
-      <button type="button" class="ta-btn full on-immortal ta-act-immortal">🛡️ Bất Tử: BẬT</button>
-      <button type="button" class="ta-btn full ta-act-lock">🔁 Khóa 1 Boss: TẮT</button>
-      <label class="ta-select-lbl" for="ta-roster-select">Danh sách đối thủ (${rosterList.length})</label>
+      <button type="button" class="ta-btn full on-immortal ta-act-immortal">🛡️ Immortal: ON</button>
+      <button type="button" class="ta-btn full ta-act-lock">🔁 Lock Boss: OFF</button>
+      <label class="ta-select-lbl" for="ta-roster-select">Opponent Roster (${rosterList.length})</label>
       <select id="ta-roster-select" class="ta-select ta-act-select">
         ${buildRosterOptionsHtml(rosterList)}
       </select>
-      <button type="button" class="ta-btn full exit ta-act-exit">🚪 Rời Võ Đài</button>
+      <button type="button" class="ta-btn full exit ta-act-exit">🚪 Leave Arena</button>
     </div>
   `;
   document.body.appendChild(rootEl);
@@ -559,18 +559,18 @@ export function createTrainingArenaUI({
     const prestige = Math.max(1, Math.floor(finite(state.prestige, 1)));
     const pMult = finite(e ? e.powerMult : state.powerMult, 1);
 
-    const badgeText = e?.eclipse ? 'BẬC V · NHẬT THỰC' : e
-      ? (e.tierLabel || `BẬC ${e.tierBand || 1} · ${e.badge || 'QUÁI VẬT'}`)
-      : (state.nextEnemyBadge || 'VÕ ĐÀI');
+    const badgeText = e?.eclipse ? 'TIER V · ECLIPSE' : e
+      ? (e.tierLabel || `TIER ${e.tierBand || 1} · ${e.badge || 'MONSTER'}`)
+      : (state.nextEnemyBadge || 'ARENA');
     if (badgeEl && cache.badge !== badgeText) {
       cache.badge = badgeText;
       badgeEl.textContent = badgeText;
     }
 
     const lockSuffix = state.lockMode && state.killStreakInLock > 0
-      ? ` · Khóa +${state.killStreakInLock}`
+      ? ` · Lock +${state.killStreakInLock}`
       : '';
-    const metaText = `Tầng ${stage} · Vòng ${prestige} · Sức Mạnh ×${pMult.toFixed(2)}${lockSuffix}`;
+    const metaText = `Stage ${stage} · Cycle ${prestige} · Power ×${pMult.toFixed(2)}${lockSuffix}`;
     if (metaEl && cache.meta !== metaText) {
       cache.meta = metaText;
       metaEl.textContent = metaText;
@@ -584,12 +584,12 @@ export function createTrainingArenaUI({
       const maxHp = Math.max(1, finite(e.maxHp, 1));
       const hp = clamp(finite(e.hp, 0), 0, maxHp);
       const dispHp = clamp(finite(e.displayHp, hp), 0, maxHp);
-      nameText = e.alive ? e.name : `${e.name} — ĐÃ HẠ GỤC!`;
+      nameText = e.alive ? e.name : `${e.name} — DEFEATED!`;
       hpText = `${fmtNum(Math.ceil(hp))} / ${fmtNum(maxHp)}`;
       pctStr = `${((hp / maxHp) * 100).toFixed(1)}%`;
       lagStr = `${((dispHp / maxHp) * 100).toFixed(1)}%`;
     } else {
-      nameText = state.nextEnemyName || 'Đang triệu hồi...';
+      nameText = state.nextEnemyName || 'Summoning...';
       hpText = '0 / 0';
       pctStr = '0%';
       lagStr = '0%';
@@ -608,7 +608,7 @@ export function createTrainingArenaUI({
       if (showRespawn) {
         const sec = Math.max(0.1, finite(state.respawnTimer, 0)).toFixed(1);
         const nextLabel = state.nextEnemyName ? ` · ${state.nextEnemyName}` : '';
-        const txt = `Đang hồi sinh sau ${sec}s...${nextLabel}`;
+        const txt = `Respawning in ${sec}s...${nextLabel}`;
         if (cache.respawnText !== txt) {
           cache.respawnText = txt;
           respawnBannerEl.textContent = txt;
@@ -622,14 +622,14 @@ export function createTrainingArenaUI({
     if (peakDpsEl && cache.peak !== peakText) { cache.peak = peakText; peakDpsEl.textContent = peakText; }
     const streakText = fmtNum(state.killStreak);
     if (streakEl && cache.streak !== streakText) { cache.streak = streakText; streakEl.textContent = streakText; }
-    const bestText = `T${Math.max(0, Math.floor(finite(state.bestStage, 0)))}`;
+    const bestText = `S${Math.max(0, Math.floor(finite(state.bestStage, 0)))}`;
     if (bestEl && cache.best !== bestText) { cache.best = bestText; bestEl.textContent = bestText; }
 
     const imm = !!state.immortal;
     if (btnImmortal && cache.imm !== imm) {
       cache.imm = imm;
       btnImmortal.classList.toggle('on-immortal', imm);
-      btnImmortal.textContent = imm ? '🛡️ Bất Tử: BẬT' : '🛡️ Bất Tử: TẮT';
+      btnImmortal.textContent = imm ? '🛡️ Immortal: ON' : '🛡️ Immortal: OFF';
     }
 
     const lk = !!state.lockMode;
@@ -641,7 +641,7 @@ export function createTrainingArenaUI({
       }
     }
     const lvl = state.killStreakInLock > 0 ? ` (+${state.killStreakInLock})` : '';
-    const lockText = lk ? `🔁 Khóa 1 Boss: BẬT${lvl}` : '🔁 Khóa 1 Boss: TẮT';
+    const lockText = lk ? `🔁 Lock Boss: ON${lvl}` : '🔁 Lock Boss: OFF';
     if (btnLock && (cache.lockOn !== lk || cache.lockText !== lockText)) {
       cache.lockOn = lk;
       cache.lockText = lockText;

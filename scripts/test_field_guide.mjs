@@ -81,13 +81,13 @@ try {
   assert.equal((await save()).extra.route.contractId,'bounty_1');
   await shot('guild-tracking');
   await key('m');
-  await p.waitForFunction(()=>document.querySelector('#wmRoute')?.textContent.includes('Tiễu'));
+  await p.waitForFunction(()=>/Eliminate|Clear|Hunt|Purge|Slay|Wild|Bounty/i.test(document.querySelector('#wmRoute')?.textContent||''));
   await shot('guild-map');
   const map=await p.locator('#worldMapCanvas').boundingBox();
   await p.mouse.click(map.x+map.width*.87,map.y+map.height*.18);
   assert.ok((await save()).extra.route.x>500);
   await key('Escape');
-  await p.waitForFunction(()=>document.getElementById('guide').innerText.includes('Điểm ghim'));
+  await p.waitForFunction(()=>document.getElementById('guide').innerText.includes('Waypoint'));
   await key('i');
   await p.waitForFunction(()=>window.__aw.commerceUI.isOpen());
   await checkPause();

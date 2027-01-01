@@ -5,11 +5,11 @@
 //       walk-in & [E] portal interaction, dimensional transition FX, and clean full disposal.
 
 export const PRIVATE_BOSS_ARENAS = {
-  kurogane:  { id: 'kurogane',  name: 'Huyết Nguyệt Cổ Điện',   bossName: 'Kiếm Thánh Hắc Ám · Kurogane',   stars: '★★★★★',    biome: 1, x: 2400, z: -2400, floorY: 120.0, radius: 30, color: 0xff2a55, secondary: 0x9b30ff, fogHex: 0x241438, skyTintHex: 0x3b1854, ambientHex: 0xc292ff, fogBlend: 0.52 },
-  leviathan: { id: 'leviathan', name: 'Thánh Điện Biển Sâu',    bossName: 'Hải Long Vương · Deep Sea King', stars: '★★★★★',    biome: 2, x: 3200, z: -2400, floorY: 120.0, radius: 30, color: 0x38d8ff, secondary: 0x9ef8ff, fogHex: 0x103854, skyTintHex: 0x1a6894, ambientHex: 0x9ef0ff, fogBlend: 0.46 },
-  titan:     { id: 'titan',     name: 'Thiên Đàn Thái Dương',   bossName: 'Cự Thần Thái Cổ · Solaris Titan',stars: '★★★★★+',   biome: 3, x: 4000, z: -2400, floorY: 120.0, radius: 30, color: 0xffc838, secondary: 0xfff0a0, fogHex: 0x483824, skyTintHex: 0x8a642c, ambientHex: 0xffe6a8, fogBlend: 0.36 },
-  ignis:     { id: 'ignis',     name: 'Lò Luyện Hắc Hỏa',       bossName: 'Dragon Nemesis',                  stars: '★★★★★★',   biome: 4, x: 4800, z: -2400, floorY: 120.0, radius: 30, color: 0xff5218, secondary: 0xffae2b, fogHex: 0x3d1410, skyTintHex: 0x6e2012, ambientHex: 0xff9b66, fogBlend: 0.54 },
-  aetherion: { id: 'aetherion', name: 'Hư Không Thiên Đỉnh',    bossName: 'Cổ Long Vực Thẳm · Aetherion',   stars: '★★★★★★★',  biome: 5, x: 5600, z: -2400, floorY: 120.0, radius: 32, color: 0xb84aff, secondary: 0xffd25a, fogHex: 0x201242, skyTintHex: 0x381c74, ambientHex: 0xd4a4ff, fogBlend: 0.56 },
+  kurogane:  { id: 'kurogane',  name: 'Crimson Moon Sanctum',  bossName: 'Darkblade · Kurogane',           stars: '★★★★★',    biome: 1, x: 2400, z: -2400, floorY: 120.0, radius: 30, color: 0xff2a55, secondary: 0x9b30ff, fogHex: 0x241438, skyTintHex: 0x3b1854, ambientHex: 0xc292ff, fogBlend: 0.52 },
+  leviathan: { id: 'leviathan', name: 'Abyssal Deep Sanctum',  bossName: 'Abyssal Sovereign · Sea King',   stars: '★★★★★',    biome: 2, x: 3200, z: -2400, floorY: 120.0, radius: 30, color: 0x38d8ff, secondary: 0x9ef8ff, fogHex: 0x103854, skyTintHex: 0x1a6894, ambientHex: 0x9ef0ff, fogBlend: 0.46 },
+  titan:     { id: 'titan',     name: 'Solar Celestial Altar', bossName: 'Ancient Colossus · Sonar Titan', stars: '★★★★★+',   biome: 3, x: 4000, z: -2400, floorY: 120.0, radius: 30, color: 0xffc838, secondary: 0xfff0a0, fogHex: 0x483824, skyTintHex: 0x8a642c, ambientHex: 0xffe6a8, fogBlend: 0.36 },
+  ignis:     { id: 'ignis',     name: 'Darkfire Crucible',     bossName: 'Infernal Wyrm · Dragon Nemesis', stars: '★★★★★★',   biome: 4, x: 4800, z: -2400, floorY: 120.0, radius: 30, color: 0xff5218, secondary: 0xffae2b, fogHex: 0x3d1410, skyTintHex: 0x6e2012, ambientHex: 0xff9b66, fogBlend: 0.54 },
+  aetherion: { id: 'aetherion', name: 'Void Zenith Sanctum',   bossName: 'Abyssal Devourer · Aetherion',   stars: '★★★★★★★',  biome: 5, x: 5600, z: -2400, floorY: 120.0, radius: 32, color: 0xb84aff, secondary: 0xffd25a, fogHex: 0x201242, skyTintHex: 0x381c74, ambientHex: 0xd4a4ff, fogBlend: 0.56 },
 };
 
 const ARENA_ORDER = ['kurogane', 'leviathan', 'titan', 'ignis', 'aetherion'];
@@ -1043,9 +1043,9 @@ export function createBossPortalSystem(ctx = {}) {
     // Crisp 512x160 Floating Nameplate Sprite
     const gateBannerTex = trackTex(makePortalBannerTexture(
       THREE,
-      '✦ CỔNG ĐẤU TRƯỜNG BOSS ✦',
+      '✦ BOSS ARENA PORTAL ✦',
       arena.bossName,
-      `${arena.stars}  ·  [E] BƯỚC VÀO CỔNG`,
+      `${arena.stars}  ·  [E] ENTER PORTAL`,
       pal.hexCss,
       pal.secCss
     ));
@@ -1140,9 +1140,9 @@ export function createBossPortalSystem(ctx = {}) {
 
     const retBannerTex = trackTex(makePortalBannerTexture(
       THREE,
-      '↩ CỔNG TRỞ VỀ THẾ GIỚI MỞ',
-      'Rời Đấu Trường Boss',
-      '[E] TRỞ VỀ THẾ GIỚI MỞ',
+      '↩ RETURN PORTAL · OVERWORLD',
+      'Leave Boss Arena',
+      '[E] RETURN TO OVERWORLD',
       '#3affc2',
       '#a8fff0'
     ));
@@ -1306,8 +1306,8 @@ export function createBossPortalSystem(ctx = {}) {
     exitBtnEl = document.createElement('button');
     exitBtnEl.id = 'awBossArenaExitBtn';
     exitBtnEl.type = 'button';
-    exitBtnEl.textContent = '↩ Rời Đấu Trường';
-    exitBtnEl.title = 'Rời đấu trường boss và trở về thế giới mở';
+    exitBtnEl.textContent = '↩ Leave Arena';
+    exitBtnEl.title = 'Leave the boss arena and return to the overworld';
     exitBtnEl.addEventListener('click', (ev) => {
       ev.stopPropagation();
       exitArena();
@@ -1447,8 +1447,8 @@ export function createBossPortalSystem(ctx = {}) {
       burst(tx, ty + 1.3, tz, 34, p.arena.color, 6.8, 2.3);
       burst(p.overworldX, p.overworldY + 3.4, p.overworldZ, 26, p.arena.secondary, 5.2, 1.8);
     }
-    if (toast) toast(`✦ CỔNG ĐẤU TRƯỜNG ${p.bossName} — Bấm [E] hoặc bước vào cổng!`);
-    if (logMsg) logMsg(`Dịch chuyển tới Cổng Đấu Trường ${p.bossName}`);
+    if (toast) toast(`✦ BOSS ARENA PORTAL: ${p.bossName} — Press [E] or step inside!`);
+    if (logMsg) logMsg(`Teleported to Boss Arena Portal: ${p.bossName}`);
 
     return p;
   }
@@ -1495,15 +1495,15 @@ export function createBossPortalSystem(ctx = {}) {
     syncExitButton();
 
     triggerDimensionalFlash(
-      '✦ ĐẤU TRƯỜNG RIÊNG · KHÔNG GIAN PHONG ẤN ✦',
+      '✦ PRIVATE ARENA · SEALED DIMENSION ✦',
       a.name,
       `${a.bossName}  ·  ${a.stars}`,
       pal.hexCss
     );
     if (burst) burst(sx, sy + 1.5, sz, 48, a.color, 8.2, 2.7);
     if (addShake) addShake(0.35);
-    if (toast) toast(`⚔ TIẾN VÀO ${a.name.toUpperCase()} · ${a.bossName}`);
-    if (logMsg) logMsg(`Đã tiến vào đấu trường riêng: ${a.name} (${a.bossName})`);
+    if (toast) toast(`⚔ ENTERING ${a.name.toUpperCase()} · ${a.bossName}`);
+    if (logMsg) logMsg(`Entered private arena: ${a.name} (${a.bossName})`);
     if (onEnterArena) onEnterArena(p.id, a);
 
     return a;
@@ -1552,14 +1552,14 @@ export function createBossPortalSystem(ctx = {}) {
 
       if (!opts.silent) {
         triggerDimensionalFlash(
-          '✦ DỊCH CHUYỂN TRỞ VỀ ✦',
-          opts.toVillage ? 'Làng Khởi Đầu' : 'Thế Giới Mở Aether',
-          'Đã rời đấu trường boss an toàn',
+          '✦ RETURNING TO OVERWORLD ✦',
+          opts.toVillage ? 'Sakura Village' : 'Aether Overworld',
+          'Left the boss arena safely',
           '#38f8cc'
         );
         if (burst) burst(tx, ty + 1.3, tz, 36, 0x38f8cc, 7.2, 2.4);
-        if (toast) toast('✦ ĐÃ RỜI ĐẤU TRƯỜNG · TRỞ VỀ THẾ GIỚI MỞ');
-        if (logMsg) logMsg('Đã rời đấu trường boss, trở về thế giới mở.');
+        if (toast) toast('✦ LEFT ARENA · RETURNED TO OVERWORLD');
+        if (logMsg) logMsg('Left the boss arena and returned to the overworld.');
       }
     }
 
@@ -1586,7 +1586,7 @@ export function createBossPortalSystem(ctx = {}) {
       const p = portalMap.get(activeArenaId);
       if (!p) return null;
       const d = Math.hypot(pos.x - p.returnPos.x, pos.z - p.returnPos.z);
-      if (d <= 4.8) return '[E] Rời Đấu Trường · Trở Về Thế Giới Mở';
+      if (d <= 4.8) return '[E] Leave Arena · Return to Overworld';
       return null;
     }
     let best = null;
@@ -1600,7 +1600,7 @@ export function createBossPortalSystem(ctx = {}) {
         best = p;
       }
     }
-    return best ? ('[E] Bước vào Đấu Trường · ' + best.bossName) : null;
+    return best ? ('[E] Enter Arena · ' + best.bossName) : null;
   }
 
   function interact(pos) {

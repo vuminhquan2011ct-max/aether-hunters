@@ -29,40 +29,40 @@ export const KAITO_EMOTES = Object.freeze(['dance', 'wave', 'bow', 'cheer', 'med
 
 export const KAITO_MENU_ACTIONS = Object.freeze([
   // Section 1: Postures & Movement
-  Object.freeze({ id: 'walk_toggle', section: 'posture', icon: '🚶', label: 'Đi bộ', altIcon: '🏃', altLabel: 'Chạy', key: 'Alt', kind: 'toggle' }),
-  Object.freeze({ id: 'sit',         section: 'posture', icon: '🪑', label: 'Ngồi',     key: 'X',    kind: 'posture', value: 'sit' }),
-  Object.freeze({ id: 'crawl',       section: 'posture', icon: '🦎', label: 'Bò',       key: 'Ctrl', kind: 'posture', value: 'crawl' }),
-  Object.freeze({ id: 'lie',         section: 'posture', icon: '🛏', label: 'Nằm',      key: 'L',    kind: 'posture', value: 'lie' }),
-  Object.freeze({ id: 'sleep',       section: 'posture', icon: '😴', label: 'Ngủ',      key: '',     kind: 'posture', value: 'sleep' }),
-  Object.freeze({ id: 'stand',       section: 'posture', icon: '🧍', label: 'Đứng dậy', key: '',     kind: 'posture', value: 'stand' }),
+  Object.freeze({ id: 'walk_toggle', section: 'posture', icon: '🚶', label: 'Walk', altIcon: '🏃', altLabel: 'Run', key: 'Alt', kind: 'toggle' }),
+  Object.freeze({ id: 'sit',         section: 'posture', icon: '🪑', label: 'Sit',      key: 'X',    kind: 'posture', value: 'sit' }),
+  Object.freeze({ id: 'crawl',       section: 'posture', icon: '🦎', label: 'Crawl',    key: 'Ctrl', kind: 'posture', value: 'crawl' }),
+  Object.freeze({ id: 'lie',         section: 'posture', icon: '🛏', label: 'Lie Down', key: 'L',    kind: 'posture', value: 'lie' }),
+  Object.freeze({ id: 'sleep',       section: 'posture', icon: '😴', label: 'Sleep',    key: '',     kind: 'posture', value: 'sleep' }),
+  Object.freeze({ id: 'stand',       section: 'posture', icon: '🧍', label: 'Stand Up', key: '',     kind: 'posture', value: 'stand' }),
   // Section 2: Actions & Emotes
-  Object.freeze({ id: 'slash',       section: 'action',  icon: '⚔',  label: 'Chém',     key: '',     kind: 'combat' }),
-  Object.freeze({ id: 'punch',       section: 'action',  icon: '🥊', label: 'Đấm',      key: '',     kind: 'combat' }),
-  Object.freeze({ id: 'jump',        section: 'action',  icon: '🦘', label: 'Nhảy',     key: '',     kind: 'movement' }),
-  Object.freeze({ id: 'dance',       section: 'action',  icon: '💃', label: 'Múa',      key: '',     kind: 'emote',   value: 'dance' }),
-  Object.freeze({ id: 'wave',        section: 'action',  icon: '👋', label: 'Vẫy tay',  key: '',     kind: 'emote',   value: 'wave' }),
-  Object.freeze({ id: 'bow',         section: 'action',  icon: '🙇', label: 'Cúi chào', key: '',     kind: 'emote',   value: 'bow' }),
-  Object.freeze({ id: 'cheer',       section: 'action',  icon: '🎉', label: 'Ăn mừng',  key: '',     kind: 'emote',   value: 'cheer' }),
-  Object.freeze({ id: 'meditate',    section: 'action',  icon: '🧘', label: 'Thiền',    key: '',     kind: 'emote',   value: 'meditate' }),
+  Object.freeze({ id: 'slash',       section: 'action',  icon: '⚔',  label: 'Slash',    key: '',     kind: 'combat' }),
+  Object.freeze({ id: 'punch',       section: 'action',  icon: '🥊', label: 'Punch',    key: '',     kind: 'combat' }),
+  Object.freeze({ id: 'jump',        section: 'action',  icon: '🦘', label: 'Jump',     key: '',     kind: 'movement' }),
+  Object.freeze({ id: 'dance',       section: 'action',  icon: '💃', label: 'Dance',    key: '',     kind: 'emote',   value: 'dance' }),
+  Object.freeze({ id: 'wave',        section: 'action',  icon: '👋', label: 'Wave',     key: '',     kind: 'emote',   value: 'wave' }),
+  Object.freeze({ id: 'bow',         section: 'action',  icon: '🙇', label: 'Bow',      key: '',     kind: 'emote',   value: 'bow' }),
+  Object.freeze({ id: 'cheer',       section: 'action',  icon: '🎉', label: 'Cheer',    key: '',     kind: 'emote',   value: 'cheer' }),
+  Object.freeze({ id: 'meditate',    section: 'action',  icon: '🧘', label: 'Meditate', key: '',     kind: 'emote',   value: 'meditate' }),
   // Section 3: Signature Sakuga Skills (5-9 / G)
-  Object.freeze({ id: 'blinkSlash',  section: 'skill',   icon: '⚡', label: 'Thuấn Bộ', key: '5',    kind: 'skill',   accent: '#5ef4ff', fullTitle: 'Thuấn Bộ Nhất Thiểm (5)' }),
-  Object.freeze({ id: 'phoenixSpin', section: 'skill',   icon: '🔥', label: 'Viêm Vũ',  key: '6',    kind: 'skill',   accent: '#ff6e3a', fullTitle: 'Phượng Hoàng Viêm Vũ (6)' }),
-  Object.freeze({ id: 'frostLotus',  section: 'skill',   icon: '❄️', label: 'Băng Vũ',  key: '7',    kind: 'skill',   accent: '#8ce8ff', fullTitle: 'Băng Nguyệt Loạn Vũ (7)' }),
-  Object.freeze({ id: 'swordRain',   section: 'skill',   icon: '⚔️', label: 'Vạn Kiếm', key: '8',    kind: 'skill',   accent: '#ffe078', fullTitle: 'Vạn Kiếm Quy Tông (8)' }),
-  Object.freeze({ id: 'astralCut',   section: 'skill',   icon: '🌌', label: 'Phá Giới', key: '9',    kind: 'skill',   accent: '#b488ff', fullTitle: 'Tinh Thần Phá Giới (9 / G)' }),
+  Object.freeze({ id: 'blinkSlash',  section: 'skill',   icon: '⚡', label: 'Flash Step',    key: '5', kind: 'skill', accent: '#5ef4ff', fullTitle: 'Flash Step Slash (5)' }),
+  Object.freeze({ id: 'phoenixSpin', section: 'skill',   icon: '🔥', label: 'Flame Dance',   key: '6', kind: 'skill', accent: '#ff6e3a', fullTitle: 'Phoenix Flame Dance (6)' }),
+  Object.freeze({ id: 'frostLotus',  section: 'skill',   icon: '❄️', label: 'Frost Waltz',   key: '7', kind: 'skill', accent: '#8ce8ff', fullTitle: 'Frost Moon Waltz (7)' }),
+  Object.freeze({ id: 'swordRain',   section: 'skill',   icon: '⚔️', label: 'Sword Rain',    key: '8', kind: 'skill', accent: '#ffe078', fullTitle: 'Myriad Sword Rain (8)' }),
+  Object.freeze({ id: 'astralCut',   section: 'skill',   icon: '🌌', label: 'Astral Cleave', key: '9', kind: 'skill', accent: '#b488ff', fullTitle: 'Astral Dimension Cleave (9 / G)' }),
   // Section 4: Smooth Hand Gripping, Holdable 3D Props & Hand Gestures
-  Object.freeze({ id: 'grip_prop:lantern',     section: 'grip', category: 'grip', icon: '🏮', label: 'Đèn Lồng',       key: '`', kind: 'prop',      value: 'lantern',     fullTitle: 'Cầm Đèn Lồng Anh Đào (`)' }),
-  Object.freeze({ id: 'grip_prop:coffee',      section: 'grip', category: 'grip', icon: '☕', label: 'Cà Phê',         key: '',  kind: 'prop',      value: 'coffee',      fullTitle: 'Cầm Cà Phê Đá Aether' }),
-  Object.freeze({ id: 'grip_prop:croissant',   section: 'grip', category: 'grip', icon: '🥐', label: 'Bánh Sừng Bò',   key: '',  kind: 'prop',      value: 'croissant',   fullTitle: 'Cầm Bánh Sừng Bò Bơ Vàng' }),
-  Object.freeze({ id: 'grip_prop:umbrella',    section: 'grip', category: 'grip', icon: '☂️', label: 'Ô Anh Đào',      key: '',  kind: 'prop',      value: 'umbrella',    fullTitle: 'Cầm Ô Giấy Wagasa Anh Đào' }),
-  Object.freeze({ id: 'grip_prop:torch',       section: 'grip', category: 'grip', icon: '🔥', label: 'Đuốc Lửa',       key: '',  kind: 'prop',      value: 'torch',       fullTitle: 'Cầm Đuốc Lửa Thám Hiểm' }),
-  Object.freeze({ id: 'grip_prop:bokken',      section: 'grip', category: 'grip', icon: '🗡️', label: 'Kiếm Gỗ',        key: '',  kind: 'prop',      value: 'bokken',      fullTitle: 'Cầm Kiếm Gỗ Võ Đạo' }),
-  Object.freeze({ id: 'grip_prop:crate',       section: 'grip', category: 'grip', icon: '📦', label: 'Bê Thùng Gỗ',    key: '',  kind: 'prop',      value: 'crate',       fullTitle: 'Bê Thùng Gỗ Hàng Hóa (2 tay)' }),
-  Object.freeze({ id: 'grip_prop:barrel',      section: 'grip', category: 'grip', icon: '🛢️', label: 'Thùng Rượu',     key: '',  kind: 'prop',      value: 'barrel',      fullTitle: 'Bê Thùng Rượu Cảng Ánh Sao (2 tay)' }),
-  Object.freeze({ id: 'grip_prop:crystal_orb', section: 'grip', category: 'grip', icon: '🔮', label: 'Quả Cầu Pha Lê', key: '',  kind: 'prop',      value: 'crystal_orb', fullTitle: 'Cầm Quả Cầu Pha Lê Tinh Tú (2 tay)' }),
-  Object.freeze({ id: 'grip_gesture:fist',     section: 'grip', category: 'grip', icon: '✊', label: 'Nắm Tay',        key: '',  kind: 'gesture',   value: 'fist',        fullTitle: 'Cử chỉ tay: Nắm Tay' }),
-  Object.freeze({ id: 'grip_gesture:open',     section: 'grip', category: 'grip', icon: '🖐️', label: 'Mở Tay',         key: '',  kind: 'gesture',   value: 'open',        fullTitle: 'Cử chỉ tay: Mở Tay' }),
-  Object.freeze({ id: 'grip_drop',             section: 'grip', category: 'grip', icon: '✋', label: 'Thả Đồ',         key: '0', kind: 'grip_drop', value: null,          fullTitle: 'Thả vật phẩm đang cầm (0)' })
+  Object.freeze({ id: 'grip_prop:lantern',     section: 'grip', category: 'grip', icon: '🏮', label: 'Lantern',     key: '`', kind: 'prop',      value: 'lantern',     fullTitle: 'Hold Sakura Lantern (`)' }),
+  Object.freeze({ id: 'grip_prop:coffee',      section: 'grip', category: 'grip', icon: '☕', label: 'Coffee',      key: '',  kind: 'prop',      value: 'coffee',      fullTitle: 'Hold Aether Iced Coffee' }),
+  Object.freeze({ id: 'grip_prop:croissant',   section: 'grip', category: 'grip', icon: '🥐', label: 'Croissant',   key: '',  kind: 'prop',      value: 'croissant',   fullTitle: 'Hold Golden Butter Croissant' }),
+  Object.freeze({ id: 'grip_prop:umbrella',    section: 'grip', category: 'grip', icon: '☂️', label: 'Umbrella',    key: '',  kind: 'prop',      value: 'umbrella',    fullTitle: 'Hold Sakura Wagasa Umbrella' }),
+  Object.freeze({ id: 'grip_prop:torch',       section: 'grip', category: 'grip', icon: '🔥', label: 'Torch',       key: '',  kind: 'prop',      value: 'torch',       fullTitle: 'Hold Explorer Torch' }),
+  Object.freeze({ id: 'grip_prop:bokken',      section: 'grip', category: 'grip', icon: '🗡️', label: 'Bokken',      key: '',  kind: 'prop',      value: 'bokken',      fullTitle: 'Hold Martial Wooden Bokken' }),
+  Object.freeze({ id: 'grip_prop:crate',       section: 'grip', category: 'grip', icon: '📦', label: 'Cargo Crate', key: '',  kind: 'prop',      value: 'crate',       fullTitle: 'Carry Wooden Cargo Crate (2-Hand)' }),
+  Object.freeze({ id: 'grip_prop:barrel',      section: 'grip', category: 'grip', icon: '🛢️', label: 'Wine Barrel', key: '',  kind: 'prop',      value: 'barrel',      fullTitle: 'Carry Starlight Port Wine Barrel (2-Hand)' }),
+  Object.freeze({ id: 'grip_prop:crystal_orb', section: 'grip', category: 'grip', icon: '🔮', label: 'Crystal Orb', key: '',  kind: 'prop',      value: 'crystal_orb', fullTitle: 'Hold Astral Crystal Orb (2-Hand)' }),
+  Object.freeze({ id: 'grip_gesture:fist',     section: 'grip', category: 'grip', icon: '✊', label: 'Clench Fist', key: '',  kind: 'gesture',   value: 'fist',        fullTitle: 'Hand Gesture: Clench Fist' }),
+  Object.freeze({ id: 'grip_gesture:open',     section: 'grip', category: 'grip', icon: '🖐️', label: 'Open Hand',   key: '',  kind: 'gesture',   value: 'open',        fullTitle: 'Hand Gesture: Open Hand' }),
+  Object.freeze({ id: 'grip_drop',             section: 'grip', category: 'grip', icon: '✋', label: 'Drop Prop',   key: '0', kind: 'grip_drop', value: null,          fullTitle: 'Drop Held Prop (0)' })
 ]);
 
 const PI = Math.PI;
@@ -1211,7 +1211,7 @@ export function createKaitoActionUI(ctx = {}) {
         P.walkMode = !P.walkMode;
         next = P.walkMode;
       }
-      showToast(next ? '🚶 CHẾ ĐỘ ĐI BỘ' : '🏃 CHẾ ĐỘ CHẠY');
+      showToast(next ? '🚶 WALK MODE' : '🏃 RUN MODE');
       syncUI();
       return true;
     }
@@ -1231,11 +1231,11 @@ export function createKaitoActionUI(ctx = {}) {
         }
       }
       if (!ok) {
-        showToast('Chỉ thực hiện tư thế khi đang đứng trên mặt đất!');
+        showToast('Postures can only be performed on solid ground!');
       } else if (target === 'crawl') {
-        showToast('🦎 ĐANG BÒ · WASD để bò · Space để đứng dậy');
+        showToast('🦎 CRAWLING · WASD to crawl · Space to stand up');
       } else if (target === 'sleep') {
-        showToast('😴 KAITO ĐANG NGỦ... (WASD để thức dậy)');
+        showToast('😴 KAITO IS SLEEPING... (WASD to wake up)');
       }
       syncUI();
       return ok;
@@ -1257,7 +1257,7 @@ export function createKaitoActionUI(ctx = {}) {
         }
       }
       if (!ok) {
-        showToast('Hãy hạ cánh lên mặt đất trước khi biểu cảm!');
+        showToast('Land on the ground before using an emote!');
       }
       syncUI();
       return ok;
@@ -1336,7 +1336,7 @@ export function createKaitoActionUI(ctx = {}) {
       const icoEl = walkBtn.querySelector('.ka-ico');
       const lblEl = walkBtn.querySelector('.ka-lbl');
       if (icoEl) icoEl.textContent = walkOn ? '🚶' : '🏃';
-      if (lblEl) lblEl.textContent = walkOn ? 'Đi bộ' : 'Chạy';
+      if (lblEl) lblEl.textContent = walkOn ? 'Walk' : 'Run';
     }
 
     for (let i = 0; i < KAITO_MENU_ACTIONS.length; i++) {
@@ -1398,10 +1398,10 @@ export function createKaitoActionUI(ctx = {}) {
     btnEl = document.createElement('button');
     btnEl.type = 'button';
     btnEl.id = 'actionToggleBtn';
-    btnEl.title = 'Bảng Hành động & Tư thế Kaito (B)';
-    btnEl.setAttribute('aria-label', 'Mở bảng hành động và tư thế');
+    btnEl.title = 'Kaito Actions & Postures Menu (B)';
+    btnEl.setAttribute('aria-label', 'Open actions and postures menu');
     btnEl.setAttribute('aria-expanded', 'false');
-    btnEl.innerHTML = '<span>🎭</span><span>HÀNH ĐỘNG</span><kbd>B</kbd>';
+    btnEl.innerHTML = '<span>🎭</span><span>ACTIONS</span><kbd>B</kbd>';
 
     const onBtnClick = (e) => {
       e.stopPropagation();
@@ -1422,7 +1422,7 @@ export function createKaitoActionUI(ctx = {}) {
     drawerEl = document.createElement('div');
     drawerEl.id = 'actionDrawer';
     drawerEl.setAttribute('role', 'region');
-    drawerEl.setAttribute('aria-label', 'Hành động Kaito');
+    drawerEl.setAttribute('aria-label', 'Kaito Actions');
     drawerEl.setAttribute('aria-hidden', 'true');
     drawerEl.addEventListener('mousedown', stopEvt);
     drawerEl.addEventListener('mouseup', stopEvt);
@@ -1437,11 +1437,11 @@ export function createKaitoActionUI(ctx = {}) {
     head.className = 'ka-head';
     const title = document.createElement('span');
     title.className = 'ka-title';
-    title.textContent = '🎭 HÀNH ĐỘNG KAITO';
+    title.textContent = '🎭 KAITO ACTIONS';
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ka-close';
-    closeBtn.title = 'Đóng (B / Esc)';
+    closeBtn.title = 'Close (B / Esc)';
     closeBtn.textContent = '×';
     const onCloseClick = (e) => {
       e.stopPropagation();
@@ -1455,10 +1455,10 @@ export function createKaitoActionUI(ctx = {}) {
     drawerEl.appendChild(head);
 
     const sections = [
-      { id: 'posture', title: 'TƯ THẾ & DI CHUYỂN' },
-      { id: 'action',  title: 'HÀNH ĐỘNG & BIỂU CẢM' },
-      { id: 'skill',   title: 'TUYỆT KỸ (5-9)' },
-      { id: 'grip',    title: '✋ Cầm Nắm & Vật Phẩm' }
+      { id: 'posture', title: 'POSTURES & MOVEMENT' },
+      { id: 'action',  title: 'ACTIONS & EMOTES' },
+      { id: 'skill',   title: 'SIGNATURE SKILLS (5-9)' },
+      { id: 'grip',    title: '✋ Grip & Props' }
     ];
 
     for (let sIdx = 0; sIdx < sections.length; sIdx++) {

@@ -639,6 +639,11 @@ let builtInAssetCount = 0;
     assert.match(htmlSrc, new RegExp(`\\b${hookName}\\b`), `HTML must register window.__aw.${hookName}`);
   }
 
+  // Verify Wave 55 removal of file-upload UI from character_select.js & anime_open_world_rpg.html
+  assert.doesNotMatch(selectSrc, /type\s*=\s*['"]file['"]|csUploadZone|csFileInput|addCustomFile|id:\s*['"]custom['"]/, 'character_select.js must not contain file-upload UI or custom upload tab');
+  assert.doesNotMatch(selectSrc, /addEventListener\(\s*['"](?:dragover|drop|dragenter|dragleave)['"]/, 'character_select.js must not bind file drag-and-drop listeners');
+  assert.doesNotMatch(htmlSrc, /fi\.type\s*=\s*['"]file['"]|type\s*=\s*['"]file['"]|vrmFile|CHỌN FILE \.VRM/, 'anime_open_world_rpg.html must not contain character file-upload inputs');
+
   // Verify play.mjs & test-watch.mjs include character_roster.js and character_select.js
   assert.match(playSrc, /['"]character_roster\.js['"]/, 'play.mjs must include character_roster.js');
   assert.match(playSrc, /['"]character_select\.js['"]/, 'play.mjs must include character_select.js');
@@ -962,10 +967,11 @@ console.log('--- PART 3: UI Controller Headless Contract & Locomotion GLB Mount 
 
   for (const method of [
     'open', 'close', 'isOpen', 'getSelectedCharacter', 'getPreviewCharacter',
-    'getRoster', 'selectById', 'addCustomFile', 'getPreviewStats', 'dispose'
+    'getRoster', 'selectById', 'togglePairedForm', 'getPreviewStats', 'dispose'
   ]) {
     assert.equal(typeof ui[method], 'function', `createCharacterSelectUI must expose ${method}()`);
   }
+  assert.equal(ui.addCustomFile, undefined, 'createCharacterSelectUI must not expose removed addCustomFile()');
 
   const initialRoster = ui.getRoster();
   assert.ok(initialRoster.length >= 10, `getRoster().length must be >= 10, got ${initialRoster.length}`);
@@ -987,25 +993,14 @@ console.log('--- PART 3: UI Controller Headless Contract & Locomotion GLB Mount 
   assert.equal(await ui.selectById('non-existent-character-id'), false);
   assert.equal(ui.getSelectedCharacter()?.id, 'igris-glb', 'Invalid selectById must preserve previous selection');
 
-  // addCustomFile rejects .png, .txt & invalid inputs
-  await assert.rejects(() => ui.addCustomFile({ name: 'portrait.png', size: 12345 }), /không hỗ trợ/i);
-  await assert.rejects(() => ui.addCustomFile({ name: 'notes.txt', size: 420 }), /không hỗ trợ/i);
-  await assert.rejects(() => ui.addCustomFile(null), /Chưa chọn/i);
-  assert.equal(ui.getRoster().length, initialRoster.length, 'Rejected uploads must not alter roster');
+  // Paired Form 1 <-> Form 2 toggle works cleanly
+  assert.equal(await ui.selectById('gojo-glb'), true);
+  assert.equal(await ui.togglePairedForm(), true);
+  assert.equal(ui.getSelectedCharacter()?.id, 'gojo-shinjuku-glb');
 
-  // addCustomFile accepts .vrm and .glb
-  const addedVrm = await ui.addCustomFile({ name: 'Sakura_Blade.vrm', size: 3145728 });
-  assert.ok(addedVrm && addedVrm.custom === true && addedVrm.format === 'vrm', 'addCustomFile must accept .vrm');
-  assert.equal(ui.getSelectedCharacter()?.id, addedVrm.id);
-
-  const addedGlb = await ui.addCustomFile({ name: 'Crimson_Knight.glb', size: 5242880 });
-  assert.ok(addedGlb && addedGlb.custom === true && addedGlb.format === 'glb', 'addCustomFile must accept .glb');
-  assert.equal(ui.getSelectedCharacter()?.id, addedGlb.id);
-  assert.equal(ui.getRoster().length, initialRoster.length + 2, 'Accepted .vrm & .glb must grow roster by 2');
-
-  const statsAfterAdd = ui.getPreviewStats();
-  assert.equal(statsAfterAdd.previewId, addedGlb.id);
-  assert.equal(statsAfterAdd.previewKind, 'glb');
+  const statsAfterSelect = ui.getPreviewStats();
+  assert.equal(statsAfterSelect.previewId, 'gojo-shinjuku-glb');
+  assert.equal(statsAfterSelect.previewKind, 'glb');
 
   ui.close();
   assert.equal(ui.isOpen(), false);
@@ -1014,6 +1009,18 @@ console.log('--- PART 3: UI Controller Headless Contract & Locomotion GLB Mount 
   ui.dispose();
   assert.equal(ui.isOpen(), false);
   ui.dispose(); // idempotent double-dispose
+
+  // Legacy saved custom hero ID gracefully falls back to default 'kaito-vrm'
+  const legacyUi = createCharacterSelectUI({
+    THREE,
+    getInitialId: () => 'custom-old-uploaded-hero-1234',
+    onConfirm: async () => {},
+  });
+  assert.equal(legacyUi.getSelectedCharacter()?.id, 'kaito-vrm', 'Legacy custom initial ID must fall back cleanly to kaito-vrm');
+  legacyUi.open({ fromTitle: true, activeId: 'custom-old-uploaded-hero-1234' });
+  assert.equal(legacyUi.getSelectedCharacter()?.id, 'kaito-vrm', 'Legacy custom activeId on open() must fall back cleanly to kaito-vrm');
+  assert.equal(legacyUi.getPreviewCharacter()?.id, 'kaito-vrm');
+  legacyUi.dispose();
 
   // 3B. Locomotion GLB Mount Hook (createLocomotionController with getAvatar)
   const scene = new THREE.Scene();
@@ -1198,8 +1205,8 @@ console.log('--- PART 3: UI Controller Headless Contract & Locomotion GLB Mount 
   disposeAvatarHandle(glbAvatar);
 
   console.log(
-    `  PASS: createCharacterSelectUI headless contract (roster=${initialRoster.length}->${initialRoster.length + 2}, ` +
-    `rejects .png/.txt, accepts .vrm/.glb, stats/dispose OK); ` +
+    `  PASS: createCharacterSelectUI headless contract (roster=${initialRoster.length}, ` +
+    `no file-upload UI/API, legacy custom ID -> kaito-vrm fallback, Form 1<->2 toggle, stats/dispose OK); ` +
     `createLocomotionController GLB getAvatar hook verified (sayaMount <-> swordMount across 90f w/ 0 NaN, events=${swordEvents.length}).`
   );
 }

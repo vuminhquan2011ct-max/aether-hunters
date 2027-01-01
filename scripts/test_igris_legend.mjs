@@ -180,7 +180,7 @@ console.log('--- PART 1: Locked Roster Invariants & Static ANGLE/D3D11 Safety --
 
   const igrisEntry = CHARACTER_ROSTER.find((e) => e.id === 'igris-glb');
   assert.ok(igrisEntry, 'CHARACTER_ROSTER must contain igris-glb');
-  assert.equal(igrisEntry.name, 'Igris · Huyết Kỵ Sĩ');
+  assert.equal(igrisEntry.name, 'Igris · Blood-Red Commander');
   assert.equal(igrisEntry.igrisRig, true, 'igris-glb must set igrisRig: true');
   assert.equal(igrisEntry.legendModule, 'igris', 'igris-glb must set legendModule: "igris"');
   assert.equal(igrisEntry.hideKaitoGear, true, 'igris-glb must set hideKaitoGear: true');
@@ -209,7 +209,7 @@ console.log('--- PART 1: Locked Roster Invariants & Static ANGLE/D3D11 Safety --
   assert.equal(IGRIS_SKILLS.length, 5, `Expected 5 IGRIS_SKILLS, got ${IGRIS_SKILLS.length}`);
   assert.deepEqual(IGRIS_SKILLS.map((s) => s.key), ['1', '2', '3', '4', '5']);
   assert.deepEqual(IGRIS_SKILLS.map((s) => s.cd), [3.5, 6.5, 14, 18, 4.5]);
-  assert.match(IGRIS_SKILLS[2].callout, /TRỖI DẬY.*ARISE/i);
+  assert.match(IGRIS_SKILLS[2].callout, /ARISE.*SHADOW MONARCH/i);
 
   console.log(
     `  PASS: Roster locks 100% preserved (len=17, featured=7, brawlers=4, igris skillProfile=undefined), ` +
@@ -443,7 +443,7 @@ console.log('--- PART 3: Igris 5 Canon Skills, ARISE Shadow Soldiers AI & Shadow
   const ariseRes = sys.castSkill(2, P.pos, 0, [mockEnemy]);
   assert.equal(ariseRes.ok, true, 'Skill 3 (ARISE) cast should succeed');
   assert.equal(sys.getCooldowns()[2], 14.0, 'Skill 3 cooldown must start at 14s');
-  assert.ok(toasts.some((m) => /TRỖI DẬY.*ARISE/i.test(m)), 'ARISE must trigger bold 「 TRỖI DẬY · ARISE 」 toast callout');
+  assert.ok(toasts.some((m) => /ARISE.*SHADOW MONARCH/i.test(m)), 'ARISE must trigger bold 「 ARISE · SHADOW MONARCH 」 toast callout');
 
   const initSoldiers = sys.getShadowSoldiers();
   assert.equal(initSoldiers.length, 2, 'ARISE must summon exactly 2 Shadow Knight Soldiers');

@@ -1,7 +1,6 @@
 import {
   CHARACTER_ROSTER,
   detectAvatarFormat,
-  createCustomCharacterEntry,
   loadAvatarModel,
   applyPreviewPose,
   createPreviewPedestal,
@@ -12,23 +11,22 @@ const STYLE_ID = 'csStudioStyles';
 const MODAL_ID = 'charSelectModal';
 
 const VIEW_PRESETS = {
-  full: { dist: 3.45, lookY: 0.96, label: 'Toàn thân' },
-  portrait: { dist: 1.48, lookY: 1.48, label: 'Chân dung' },
+  full: { dist: 3.45, lookY: 0.96, label: 'Full Body' },
+  portrait: { dist: 1.48, lookY: 1.48, label: 'Portrait' },
 };
 
 const POSES = [
-  { id: 'idle', label: 'Đứng' },
-  { id: 'ready', label: 'Chiến đấu' },
-  { id: 'wave', label: 'Vẫy tay' },
-  { id: 'dance', label: 'Múa' },
+  { id: 'idle', label: 'Idle' },
+  { id: 'ready', label: 'Combat' },
+  { id: 'wave', label: 'Wave' },
+  { id: 'dance', label: 'Dance' },
 ];
 
 const FILTER_TABS = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'featured', label: '★ Anime Huyền Thoại', featured: true },
+  { id: 'all', label: 'All' },
+  { id: 'featured', label: '★ Anime Legends', featured: true },
   { id: 'vrm', label: 'Anime VRM' },
-  { id: 'glb', label: 'Chiến Binh GLB' },
-  { id: 'custom', label: 'Tải lên' },
+  { id: 'glb', label: 'GLB Warriors' },
 ];
 
 function escHtml(str) {
@@ -71,10 +69,6 @@ function formatShortTag(entry) {
   return '3D';
 }
 
-function isCustomEntry(entry) {
-  return Boolean(entry && (entry.isCustom || entry.custom || String(entry.id || '').startsWith('custom-')));
-}
-
 function isFeaturedEntry(entry) {
   return Boolean(entry && (entry.featured === true || Boolean(entry.skillProfile)));
 }
@@ -89,9 +83,9 @@ function isBrawlerEntry(entry) {
 
 function getFormBadgeLabel(entry) {
   if (!entry) return '';
-  if (entry.formTier === 2) return String(entry.formLabel || 'Dạng 2').toUpperCase();
+  if (entry.formTier === 2) return String(entry.formLabel || 'Form 2').toUpperCase();
   if (entry.formLabel) return String(entry.formLabel).toUpperCase();
-  if (entry.formTier === 1) return 'DẠNG 1';
+  if (entry.formTier === 1) return 'FORM 1';
   return '';
 }
 
@@ -153,17 +147,16 @@ function resolveStudioRimPalette(entry) {
   return { primary: base, secondary: base, keyMul: 1.0, fillIntensity: 0.34, hemiIntensity: 0.56, rimMul: 1.0, accentMul: 1.0 };
 }
 
-function normalizeEntry(raw, forceCustom = false) {
+function normalizeEntry(raw) {
   if (!raw) return null;
   const format = String(raw.format || detectAvatarFormat(raw.url || raw.name || '') || 'proc').toLowerCase();
   const accent = sanitizeHex(raw.accent, format === 'glb' ? '#ff6278' : '#5ef4ff');
   const stats = raw.stats || {};
-  const customFlag = forceCustom || isCustomEntry(raw);
   const rawPairId = raw.formPairId != null ? String(raw.formPairId).trim() : '';
   const parsedTier = raw.formTier != null ? Number(raw.formTier) : NaN;
   const formTier = Number.isFinite(parsedTier) && parsedTier >= 1 ? Math.round(parsedTier) : null;
   const rawFormLabel = raw.formLabel != null ? String(raw.formLabel).trim() : '';
-  const formLabel = rawFormLabel || (formTier === 2 ? 'Dạng 2' : (formTier === 1 ? 'Dạng 1' : null));
+  const formLabel = rawFormLabel || (formTier === 2 ? 'Form 2' : (formTier === 1 ? 'Form 1' : null));
   const rawSkillProfile = raw.skillProfile != null ? String(raw.skillProfile).trim() : '';
   const rawCombatStyle = raw.combatStyle != null ? String(raw.combatStyle).trim() : '';
   const rawBasicOrbIcon = raw.basicOrbIcon != null ? String(raw.basicOrbIcon).trim() : '';
@@ -177,11 +170,11 @@ function normalizeEntry(raw, forceCustom = false) {
   return {
     ...raw,
     id: String(raw.id || `char-${Date.now()}`),
-    name: String(raw.name || 'Chiến Binh'),
-    title: String(raw.title || (format === 'glb' ? 'Chiến Binh 3D' : format === 'vrm' ? 'Nhân Vật Anime' : 'Mô Hình 3D')),
+    name: String(raw.name || 'Warrior'),
+    title: String(raw.title || (format === 'glb' ? '3D Warrior' : format === 'vrm' ? 'Anime Hero' : '3D Model')),
     format,
     url: raw.url ?? null,
-    element: String(raw.element || (customFlag ? 'Tùy Chỉnh' : 'Aether')),
+    element: String(raw.element || 'Aether'),
     accent,
     badge: String(raw.badge || (format === 'glb' ? '⚔' : '✦')),
     stats: {
@@ -189,12 +182,7 @@ function normalizeEntry(raw, forceCustom = false) {
       spd: Math.max(0, Math.min(100, Number.isFinite(stats.spd) ? stats.spd : 88)),
       mag: Math.max(0, Math.min(100, Number.isFinite(stats.mag) ? stats.mag : 86)),
     },
-    desc: String(
-      raw.desc ||
-        (customFlag
-          ? `Mô hình ${format.toUpperCase()} tùy chỉnh tải lên từ thiết bị của bạn.`
-          : 'Lữ khách tinh tú mang nguồn sức mạnh Aether cổ đại.')
-    ),
+    desc: String(raw.desc || 'Astral traveler wielding ancient Aether power.'),
     formPairId: rawPairId || null,
     formTier,
     formLabel,
@@ -214,17 +202,7 @@ function normalizeEntry(raw, forceCustom = false) {
     signatureMoves,
     featured: Boolean(raw.featured),
     targetHeight,
-    isCustom: customFlag,
-    custom: customFlag,
   };
-}
-
-function formatFileSize(bytes) {
-  const n = Number(bytes);
-  if (!Number.isFinite(n) || n <= 0) return '';
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function countMeshes(root) {
@@ -838,11 +816,6 @@ function injectStyles() {
   background: rgba(98, 242, 166, 0.12);
   color: #a9fbd0;
 }
-.cs-fmt-pill.fmt-custom {
-  border-color: rgba(255, 218, 122, 0.72);
-  background: rgba(255, 206, 94, 0.18);
-  color: #ffe9a3;
-}
 .cs-fmt-pill.fmt-active {
   border-color: rgba(124, 240, 152, 0.65);
   background: rgba(74, 204, 114, 0.18);
@@ -1018,7 +991,7 @@ function injectStyles() {
   color: var(--cs-gold-bright);
 }
 
-/* ================= RIGHT ROSTER & UPLOAD STUDIO ================= */
+/* ================= RIGHT ROSTER STUDIO ================= */
 #csPanel {
   position: relative;
   height: 100%;
@@ -1152,107 +1125,29 @@ function injectStyles() {
   opacity: 0.78;
 }
 
-/* Upload Dropzone */
-.cs-upload-wrap {
-  flex-shrink: 0;
-  padding: 10px 18px 6px;
-}
-#csUploadZone {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 11px;
-  border: 1.5px dashed rgba(232, 212, 162, 0.56);
-  background: linear-gradient(135deg, rgba(232, 212, 162, 0.08) 0%, rgba(94, 244, 255, 0.05) 100%);
-  cursor: pointer;
-  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
-}
-#csUploadZone:hover {
-  border-color: var(--cs-gold-bright);
-  background: linear-gradient(135deg, rgba(232, 212, 162, 0.15) 0%, rgba(94, 244, 255, 0.09) 100%);
-  box-shadow: 0 6px 20px rgba(4, 8, 22, 0.36), 0 0 18px rgba(232, 212, 162, 0.18);
-  transform: translateY(-1px);
-}
-#csUploadZone.dragover {
-  border-style: solid;
-  border-color: #9bf6ff;
-  background: linear-gradient(135deg, rgba(94, 244, 255, 0.20) 0%, rgba(232, 212, 162, 0.18) 100%);
-  box-shadow: 0 0 0 2px rgba(94, 244, 255, 0.32), 0 8px 26px rgba(94, 244, 255, 0.24);
-  transform: scale(1.01);
-}
-.cs-upload-ico {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--cs-gold-bright);
-  background: radial-gradient(circle at 35% 25%, rgba(232, 212, 162, 0.28), rgba(20, 30, 56, 0.72));
-  border: 1px solid rgba(232, 212, 162, 0.50);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-.cs-upload-copy {
-  flex: 1;
-  min-width: 0;
-}
-.cs-upload-main {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--cs-gold-bright);
-  line-height: 1.25;
-}
-.cs-upload-sub {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #bccbe5;
-  line-height: 1.3;
-}
-.cs-upload-ext {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.cs-upload-ext span {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-align: center;
-  border: 1px solid rgba(232, 212, 162, 0.36);
-  background: rgba(10, 15, 30, 0.72);
-  color: var(--cs-gold);
-}
-#csFileInput {
+/* Inline Status Toast (hidden with 0 height unless active) */
+#csStatusToast {
   display: none;
-}
-
-/* Inline Upload / Status Toast */
-#csUploadToast {
-  display: none;
-  margin-top: 7px;
+  flex-shrink: 0;
+  margin: 10px 18px 0;
   padding: 6px 11px;
   border-radius: 8px;
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.35;
 }
-#csUploadToast.show {
+#csStatusToast.show {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-#csUploadToast.error {
+#csStatusToast.error {
   background: rgba(140, 26, 44, 0.36);
   border: 1px solid rgba(255, 108, 126, 0.65);
   color: #ffd0d6;
 }
-#csUploadToast.success {
+#csStatusToast.success {
   background: rgba(24, 112, 74, 0.34);
   border: 1px solid rgba(106, 240, 168, 0.58);
   color: #c8ffe0;
@@ -1264,7 +1159,7 @@ function injectStyles() {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 18px 14px;
+  padding: 12px 18px 14px;
   scrollbar-width: thin;
   scrollbar-color: rgba(232, 212, 162, 0.42) rgba(10, 15, 30, 0.3);
 }
@@ -1323,9 +1218,6 @@ function injectStyles() {
     0 0 0 1px rgba(255, 236, 178, 0.52),
     0 8px 22px rgba(4, 8, 22, 0.54),
     0 0 18px rgba(232, 212, 162, 0.22);
-}
-.cs-card.cs-card-custom {
-  padding-right: 30px;
 }
 .cs-card.cs-card-featured {
   border-color: rgba(245, 214, 134, 0.44);
@@ -1544,30 +1436,6 @@ function injectStyles() {
   flex-shrink: 0;
 }
 
-.cs-card-del {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 3;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 140, 154, 0.48);
-  background: rgba(34, 14, 24, 0.84);
-  color: #ffb8c2;
-  font-size: 10px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background 0.14s, color 0.14s, transform 0.14s;
-}
-.cs-card-del:hover {
-  background: rgba(210, 48, 72, 0.92);
-  color: #fff;
-  transform: scale(1.1);
-}
-
 .cs-empty-state {
   grid-column: 1 / -1;
   padding: 26px 18px;
@@ -1579,21 +1447,7 @@ function injectStyles() {
 .cs-empty-state p {
   font-size: 12.5px;
   color: #c2d0ea;
-  margin-bottom: 10px;
-}
-.cs-empty-btn {
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(232, 212, 162, 0.58);
-  background: rgba(232, 212, 162, 0.14);
-  color: var(--cs-gold-bright);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.cs-empty-btn:hover {
-  background: rgba(232, 212, 162, 0.26);
+  margin: 0;
 }
 
 /* Sticky Footer CTA */
@@ -1678,9 +1532,8 @@ function injectStyles() {
   .cs-stage-form-bar { padding: 6px 14px 0; }
   .cs-header { padding: 9px 15px 8px; }
   .cs-tabs { padding: 6px 14px; }
-  .cs-upload-wrap { padding: 7px 15px 4px; }
-  #csUploadZone { padding: 8px 11px; }
-  .cs-grid-scroll { padding: 5px 15px 10px; }
+  #csStatusToast { margin: 7px 15px 0; }
+  .cs-grid-scroll { padding: 8px 15px 10px; }
   #csFooter { padding: 8px 15px 10px; }
   .cs-btn-primary, .cs-btn-secondary { padding: 9px 14px; font-size: 12px; }
   #csInfoPlaque,
@@ -1711,12 +1564,10 @@ export function createCharacterSelectUI(ctx = {}) {
 
   const hasDOM = typeof document !== 'undefined' && typeof window !== 'undefined';
 
-  // Roster state (clones built-in roster so each UI instance stays clean & mutable for custom uploads)
+  // Built-in playable roster state
   const roster = (Array.isArray(CHARACTER_ROSTER) ? CHARACTER_ROSTER : [])
-    .map((entry) => normalizeEntry(entry, false))
+    .map((entry) => normalizeEntry(entry))
     .filter(Boolean);
-
-  const trackedObjectUrls = new Set();
 
   function safeGetInitialId() {
     try {
@@ -1737,10 +1588,11 @@ export function createCharacterSelectUI(ctx = {}) {
     return findById(entry.formPairId);
   }
 
+  const defaultId = findById('kaito-vrm')?.id || roster[0]?.id || null;
   let opened = false;
   let disposed = false;
   let fromTitle = false;
-  let activeGameId = safeGetInitialId() || roster[0]?.id || null;
+  let activeGameId = findById(safeGetInitialId())?.id || defaultId;
   let selectedId = activeGameId;
   let previewEntry = findById(selectedId) || roster[0] || null;
   let activeFilter = 'all';
@@ -1803,9 +1655,7 @@ export function createCharacterSelectUI(ctx = {}) {
   let infoPlaqueEl = null;
   let countPillEl = null;
   let tabsEl = null;
-  let uploadZoneEl = null;
-  let fileInputEl = null;
-  let uploadToastEl = null;
+  let statusToastEl = null;
   let gridEl = null;
   let confirmBtnEl = null;
   let cancelBtnEl = null;
@@ -1815,7 +1665,6 @@ export function createCharacterSelectUI(ctx = {}) {
   let spinBtnEl = null;
   let formSwitchBtnEl = null;
   let poseBtns = [];
-  let panelEl = null;
 
   async function resolveVRMModule() {
     if (cachedVRMMod) return cachedVRMMod;
@@ -1827,17 +1676,17 @@ export function createCharacterSelectUI(ctx = {}) {
   }
 
   function showInlineToast(message, type = 'error') {
-    if (!hasDOM || !uploadToastEl) return;
+    if (!hasDOM || !statusToastEl) return;
     if (toastTimer) {
       clearTimeout(toastTimer);
       toastTimer = 0;
     }
-    uploadToastEl.className = `show ${type}`;
-    uploadToastEl.textContent = String(message || '');
+    statusToastEl.className = `show ${type}`;
+    statusToastEl.textContent = String(message || '');
     toastTimer = setTimeout(() => {
-      if (uploadToastEl) {
-        uploadToastEl.className = '';
-        uploadToastEl.textContent = '';
+      if (statusToastEl) {
+        statusToastEl.className = '';
+        statusToastEl.textContent = '';
       }
       toastTimer = 0;
     }, 4200);
@@ -1871,7 +1720,6 @@ export function createCharacterSelectUI(ctx = {}) {
     }
     const fmt = String(e.format || 'proc').toLowerCase();
     const fmtCls = fmt === 'vrm' ? 'fmt-vrm' : fmt === 'glb' ? 'fmt-glb' : 'fmt-proc';
-    const isCustom = isCustomEntry(e);
     const isFeatured = isFeaturedEntry(e);
     const isBrawler = isBrawlerEntry(e);
     const formBadge = getFormBadgeLabel(e);
@@ -1887,13 +1735,13 @@ export function createCharacterSelectUI(ctx = {}) {
       ? `<span class="cs-form-pill ${isForm2 ? 'cs-form-tier2' : 'cs-form-tier1'}">${isForm2 ? '⚡ ' : ''}${escHtml(formBadge)}</span>`
       : '';
     const brawlerPillHtml = isBrawler
-      ? `<span class="cs-brawler-pill" title="${escHtml(e.basicOrbTitle || 'Quyền cước cận chiến 6 đòn')}">👊 QUYỀN THUẬT</span>`
+      ? `<span class="cs-brawler-pill" title="${escHtml(e.basicOrbTitle || '6-Hit Martial Arts Melee Combo')}">👊 MARTIAL ARTS</span>`
       : '';
 
     const movesHtml = hasMoves
       ? `
       <div class="cs-moves-wrap">
-        <div class="cs-moves-label">✦ Chiêu thức độc quyền</div>
+        <div class="cs-moves-label">✦ SIGNATURE SKILLS</div>
         <div class="cs-moves-list cs-moves-grid">
           ${signatureMoves.map((mv) => `<span class="cs-move-chip" title="${escHtml(mv)}">${escHtml(formatMoveChipLabel(mv))}</span>`).join('')}
         </div>
@@ -1906,9 +1754,8 @@ export function createCharacterSelectUI(ctx = {}) {
         <span class="cs-fmt-pill ${fmtCls}">${escHtml(formatTagLabel(e))}</span>
         ${formPillHtml}
         ${brawlerPillHtml}
-        ${isFeatured ? '<span class="cs-legend-pill">★ CHIÊU RIÊNG</span>' : ''}
-        ${isCustom ? '<span class="cs-fmt-pill fmt-custom">TẢI LÊN</span>' : ''}
-        ${isInUse ? '<span class="cs-fmt-pill fmt-active">★ ĐANG DÙNG</span>' : ''}
+        ${isFeatured ? '<span class="cs-legend-pill">★ SIGNATURE</span>' : ''}
+        ${isInUse ? '<span class="cs-fmt-pill fmt-active">★ EQUIPPED</span>' : ''}
       </div>
       <div class="cs-plaque-head">
         <div class="cs-plaque-name">${escHtml(e.name)}</div>
@@ -1918,12 +1765,12 @@ export function createCharacterSelectUI(ctx = {}) {
       ${movesHtml}
       <div class="cs-stats">
         <div class="cs-stat-row">
-          <span class="cs-stat-lbl">Kiếm thuật</span>
+          <span class="cs-stat-lbl">Attack</span>
           <div class="cs-stat-track"><div class="cs-stat-fill" style="width:${Math.round(stats.atk)}%"></div></div>
           <span class="cs-stat-val">${Math.round(stats.atk)}</span>
         </div>
         <div class="cs-stat-row">
-          <span class="cs-stat-lbl">Tốc độ</span>
+          <span class="cs-stat-lbl">Speed</span>
           <div class="cs-stat-track"><div class="cs-stat-fill" style="width:${Math.round(stats.spd)}%"></div></div>
           <span class="cs-stat-val">${Math.round(stats.spd)}</span>
         </div>
@@ -1962,25 +1809,25 @@ export function createCharacterSelectUI(ctx = {}) {
     formSwitchBtnEl.style.setProperty('--pair-accent', pairAccent);
     formSwitchBtnEl.style.setProperty('--pair-bg', hexToRgba(pairAccent, 0.30));
     formSwitchBtnEl.style.setProperty('--pair-glow', hexToRgba(pairAccent, 0.46));
-    formSwitchBtnEl.textContent = switchingToForm1 ? '✦ VỀ DẠNG 1' : '⚡ ĐỔI SANG DẠNG 2';
-    formSwitchBtnEl.title = `Chuyển xem trước sang ${pair.name} (${pair.title})`;
+    formSwitchBtnEl.textContent = switchingToForm1 ? '✦ SWITCH TO FORM 1' : '⚡ SWITCH TO FORM 2';
+    formSwitchBtnEl.title = `Switch preview to ${pair.name} (${pair.title})`;
     formSwitchBtnEl.setAttribute('aria-label', `${formSwitchBtnEl.textContent} — ${pair.name}`);
   }
 
   function updateFooterButtons() {
     if (!hasDOM || !confirmBtnEl || !cancelBtnEl) return;
-    cancelBtnEl.textContent = fromTitle ? 'Quay lại' : 'Đóng';
+    cancelBtnEl.textContent = fromTitle ? 'Back' : 'Close';
     cancelBtnEl.disabled = confirming;
     confirmBtnEl.disabled = confirming || !findById(selectedId);
     if (formSwitchBtnEl && !formSwitchBtnEl.hidden) {
       formSwitchBtnEl.disabled = confirming;
     }
     if (confirming) {
-      confirmBtnEl.textContent = '✦ Đang áp dụng...';
+      confirmBtnEl.textContent = '✦ Applying...';
     } else {
       confirmBtnEl.textContent = fromTitle
-        ? '✦ VÀO GAME VỚI NHÂN VẬT NÀY ✦'
-        : '✓ ÁP DỤNG NHÂN VẬT';
+        ? '✦ ENTER WORLD WITH THIS HERO ✦'
+        : '✓ APPLY HERO';
     }
   }
 
@@ -2003,7 +1850,6 @@ export function createCharacterSelectUI(ctx = {}) {
     if (activeFilter === 'featured') return roster.filter((c) => isFeaturedEntry(c));
     if (activeFilter === 'vrm') return roster.filter((c) => c.format === 'vrm');
     if (activeFilter === 'glb') return roster.filter((c) => c.format === 'glb');
-    if (activeFilter === 'custom') return roster.filter((c) => isCustomEntry(c));
     return roster;
   }
 
@@ -2011,7 +1857,6 @@ export function createCharacterSelectUI(ctx = {}) {
     if (filterId === 'featured') return roster.filter((c) => isFeaturedEntry(c)).length;
     if (filterId === 'vrm') return roster.filter((c) => c.format === 'vrm').length;
     if (filterId === 'glb') return roster.filter((c) => c.format === 'glb').length;
-    if (filterId === 'custom') return roster.filter((c) => isCustomEntry(c)).length;
     return roster.length;
   }
 
@@ -2029,19 +1874,14 @@ export function createCharacterSelectUI(ctx = {}) {
     if (!hasDOM || !gridEl) return;
     const list = getFilteredRoster();
     if (countPillEl) {
-      countPillEl.textContent = `${roster.length} nhân vật`;
+      countPillEl.textContent = `${roster.length} heroes`;
     }
     renderTabs();
 
     if (list.length === 0) {
       gridEl.innerHTML = `
         <div class="cs-empty-state">
-          <p>${activeFilter === 'custom'
-            ? 'Chưa có nhân vật tùy chỉnh nào. Hãy kéo thả tệp <strong>.VRM</strong> hoặc <strong>.GLB</strong> vào khung phía trên!'
-            : 'Không tìm thấy nhân vật trong mục này.'}</p>
-          ${activeFilter === 'custom'
-            ? '<button type="button" class="cs-empty-btn" data-cs-trigger-upload="1">+ Chọn tệp .VRM / .GLB</button>'
-            : ''}
+          <p>No heroes found in this category.</p>
         </div>
       `;
       return;
@@ -2050,7 +1890,6 @@ export function createCharacterSelectUI(ctx = {}) {
     gridEl.innerHTML = list.map((entry) => {
       const isSelected = entry.id === selectedId;
       const isInUse = entry.id === activeGameId;
-      const custom = isCustomEntry(entry);
       const featured = isFeaturedEntry(entry);
       const brawler = isBrawlerEntry(entry);
       const form2 = isForm2Entry(entry);
@@ -2063,36 +1902,33 @@ export function createCharacterSelectUI(ctx = {}) {
       const accentLine = hexToRgba(accent, 0.62);
       const formBg = hexToRgba(accent, 0.38);
       const formGlow = hexToRgba(accent, 0.48);
-      const sizeStr = custom && entry.fileSize ? ` · ${formatFileSize(entry.fileSize)}` : '';
       const hasBadgeRow = featured || brawler || Boolean(formBadge);
       const formPillHtml = formBadge
         ? `<span class="cs-form-pill ${form2 ? 'cs-form-tier2' : 'cs-form-tier1'}" style="--form-accent:${accent};--form-bg:${formBg};--form-glow:${formGlow}">${form2 ? '⚡ ' : ''}${escHtml(formBadge)}</span>`
         : '';
       const brawlerPillHtml = brawler
-        ? '<span class="cs-brawler-pill">👊 QUYỀN THUẬT</span>'
+        ? '<span class="cs-brawler-pill">👊 MARTIAL ARTS</span>'
         : '';
 
       return `
-        <div class="cs-card${isSelected ? ' selected' : ''}${featured ? ' cs-card-featured' : ''}${form2 ? ' cs-card-form2' : ''}${custom ? ' cs-card-custom' : ''}" role="button" tabindex="0"
+        <div class="cs-card${isSelected ? ' selected' : ''}${featured ? ' cs-card-featured' : ''}${form2 ? ' cs-card-form2' : ''}" role="button" tabindex="0"
              data-char-id="${escHtml(entry.id)}"
              aria-pressed="${isSelected}"
              style="--card-accent:${accent};--card-glow:${glow};--card-glow-soft:${glowSoft};--card-accent-line:${accentLine}">
-          ${custom ? `<button type="button" class="cs-card-del" data-del-id="${escHtml(entry.id)}" title="Xóa nhân vật đã tải lên" aria-label="Xóa ${escHtml(entry.name)}">✕</button>` : ''}
           <div class="cs-crest" aria-hidden="true">${escHtml(entry.badge)}</div>
           <div class="cs-card-body">
             <div class="cs-card-top">
               <span class="cs-card-name" title="${escHtml(entry.name)}">${escHtml(entry.name)}</span>
               <span class="cs-fmt-pill ${fmtCls}">${escHtml(formatShortTag(entry))}</span>
-              ${custom ? '<span class="cs-fmt-pill fmt-custom">TẢI LÊN</span>' : ''}
             </div>
-            <div class="cs-card-title">${escHtml(entry.title)}${escHtml(sizeStr)}</div>
-            ${hasBadgeRow ? `<div class="cs-card-legend-row">${formPillHtml}${brawlerPillHtml}${featured ? '<span class="cs-legend-pill">★ CHIÊU RIÊNG</span>' : ''}</div>` : ''}
+            <div class="cs-card-title">${escHtml(entry.title)}</div>
+            ${hasBadgeRow ? `<div class="cs-card-legend-row">${formPillHtml}${brawlerPillHtml}${featured ? '<span class="cs-legend-pill">★ SIGNATURE</span>' : ''}</div>` : ''}
             <div class="cs-card-foot">
               <span class="cs-card-elem">${escHtml(entry.element)}</span>
               ${isSelected
-                ? '<span class="cs-selected-tag">✓ ĐANG CHỌN</span>'
+                ? '<span class="cs-selected-tag">✓ SELECTED</span>'
                 : isInUse
-                  ? '<span class="cs-inuse-tag">★ ĐANG DÙNG</span>'
+                  ? '<span class="cs-inuse-tag">★ EQUIPPED</span>'
                   : ''}
             </div>
           </div>
@@ -2107,9 +1943,9 @@ export function createCharacterSelectUI(ctx = {}) {
     loadingOverlayEl.classList.toggle('show', loading);
     const txt = loadingOverlayEl.querySelector('.cs-loading-text');
     if (txt && entry) {
-      txt.textContent = `✦ Đang tải mô hình 3D (${entry.name})...`;
+      txt.textContent = `✦ Loading 3D model (${entry.name})...`;
     } else if (txt) {
-      txt.textContent = '✦ Đang tải mô hình 3D...';
+      txt.textContent = '✦ Loading 3D model...';
     }
   }
 
@@ -2494,7 +2330,7 @@ export function createCharacterSelectUI(ctx = {}) {
       setLoadingState(false, entry);
       syncCameraFramingForEntry(entry);
       showInlineToast(
-        `Không thể tải mô hình "${entry.name}". Kiểm tra lại tệp .VRM / .GLB!`,
+        `Failed to load model "${entry.name}". Please try again!`,
         'error'
       );
       return false;
@@ -2640,100 +2476,6 @@ export function createCharacterSelectUI(ctx = {}) {
     });
   }
 
-  async function addCustomFile(file, customName) {
-    if (!file || typeof file !== 'object') {
-      const msg = 'Chưa chọn tệp mô hình (.VRM hoặc .GLB).';
-      showInlineToast(msg, 'error');
-      throw new Error(msg);
-    }
-    const rawName = String(file.name || '').trim();
-    const extMatch = rawName.match(/\.([a-z0-9]+)$/i);
-    const ext = extMatch ? extMatch[1].toLowerCase() : '';
-    if (ext !== 'vrm' && ext !== 'glb') {
-      const msg = `Định dạng "${ext ? '.' + ext : 'không rõ'}" không hỗ trợ! Vui lòng chọn tệp .VRM hoặc .GLB.`;
-      showInlineToast(msg, 'error');
-      throw new Error(msg);
-    }
-
-    const detected = detectAvatarFormat(rawName);
-    const format = detected === 'vrm' || detected === 'glb' ? detected : ext;
-    const baseName = String(customName || rawName.replace(/\.(vrm|glb)$/i, '') || 'Custom Avatar')
-      .replace(/[_-]+/g, ' ')
-      .trim()
-      .slice(0, 32) || 'Nhân Vật Tùy Chỉnh';
-
-    let objectUrl = '';
-    if (typeof Blob !== 'undefined' && file instanceof Blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      objectUrl = URL.createObjectURL(file);
-      trackedObjectUrls.add(objectUrl);
-    } else if (typeof file.url === 'string' && file.url) {
-      objectUrl = file.url;
-    } else {
-      objectUrl = `blob:custom-${Date.now()}-${encodeURIComponent(rawName)}`;
-    }
-
-    const created = typeof createCustomCharacterEntry === 'function'
-      ? createCustomCharacterEntry({
-          name: baseName,
-          url: objectUrl,
-          format,
-          fileSize: Number(file.size) || 0,
-        })
-      : {
-          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: baseName,
-          url: objectUrl,
-          format,
-          fileSize: Number(file.size) || 0,
-        };
-
-    const entry = normalizeEntry(
-      {
-        ...created,
-        url: created?.url || objectUrl,
-        format: created?.format || format,
-        fileSize: Number(file.size) || created?.fileSize || 0,
-      },
-      true
-    );
-
-    roster.unshift(entry);
-    if (activeFilter !== 'all' && activeFilter !== 'custom' && activeFilter !== entry.format) {
-      activeFilter = 'all';
-    }
-    showInlineToast(`✦ Đã thêm "${entry.name}" (.${format.toUpperCase()}) · Đang hiển thị 3D!`, 'success');
-    await selectById(entry.id);
-    return entry;
-  }
-
-  function removeCustomById(id) {
-    const idx = roster.findIndex((c) => c.id === id && isCustomEntry(c));
-    if (idx < 0) return;
-    const [removed] = roster.splice(idx, 1);
-    if (removed.url && trackedObjectUrls.has(removed.url) && removed.id !== activeGameId) {
-      try { URL.revokeObjectURL(removed.url); } catch {}
-      trackedObjectUrls.delete(removed.url);
-    }
-    if (selectedId === removed.id) {
-      const next = roster[0] || null;
-      selectedId = next ? next.id : null;
-      if (next) {
-        selectById(next.id).catch(() => {});
-      } else {
-        clearCurrentAvatar();
-        previewEntry = null;
-        loadedPreviewId = null;
-        renderGrid();
-        updateInfoPlaque(null);
-        updateFormSwitchButton(null);
-        updateFooterButtons();
-      }
-    } else {
-      renderGrid();
-    }
-    showInlineToast(`Đã xóa nhân vật tùy chỉnh "${removed.name}".`, 'success');
-  }
-
   async function handleConfirmClick() {
     if (confirming) return;
     const entry = findById(selectedId);
@@ -2752,7 +2494,7 @@ export function createCharacterSelectUI(ctx = {}) {
       confirming = false;
       updateFooterButtons();
       console.error('[CharacterSelect] onConfirm failed:', err);
-      showInlineToast(`Không thể áp dụng nhân vật "${entry.name}". Vui lòng thử lại!`, 'error');
+      showInlineToast(`Failed to apply hero "${entry.name}". Please try again!`, 'error');
     }
   }
 
@@ -2801,7 +2543,7 @@ export function createCharacterSelectUI(ctx = {}) {
     modalEl.tabIndex = -1;
     modalEl.setAttribute('role', 'dialog');
     modalEl.setAttribute('aria-modal', 'true');
-    modalEl.setAttribute('aria-label', 'Phòng Chọn Nhân Vật 3D');
+    modalEl.setAttribute('aria-label', '3D Character Selection Studio');
 
     const poseBtnsHtml = POSES.map(
       (p) =>
@@ -2815,7 +2557,7 @@ export function createCharacterSelectUI(ctx = {}) {
         <span class="cs-corner cs-corner-bl" aria-hidden="true"></span>
         <span class="cs-corner cs-corner-br" aria-hidden="true"></span>
 
-        <section id="csStageWrap" aria-label="Xem trước nhân vật 3D">
+        <section id="csStageWrap" aria-label="3D Character Preview">
           <svg class="cs-astrolabe" viewBox="0 0 320 320" fill="none" stroke="currentColor" stroke-width="0.9" aria-hidden="true">
             <circle cx="160" cy="160" r="144" stroke-dasharray="3 6"/>
             <circle cx="160" cy="160" r="120"/>
@@ -2826,13 +2568,13 @@ export function createCharacterSelectUI(ctx = {}) {
           <canvas id="csPreviewCanvas"></canvas>
 
           <div class="cs-stage-top">
-            <div class="cs-pill-group" role="toolbar" aria-label="Góc nhìn 3D">
-              <button type="button" class="cs-pill-btn active" id="csViewFull" data-view="full">Toàn thân</button>
-              <button type="button" class="cs-pill-btn" id="csViewPortrait" data-view="portrait">Chân dung</button>
+            <div class="cs-pill-group" role="toolbar" aria-label="3D Camera View">
+              <button type="button" class="cs-pill-btn active" id="csViewFull" data-view="full">Full Body</button>
+              <button type="button" class="cs-pill-btn" id="csViewPortrait" data-view="portrait">Portrait</button>
               <span class="cs-pill-divider" aria-hidden="true"></span>
-              <button type="button" class="cs-pill-btn active" id="csSpinBtn" aria-pressed="true" title="Tự động xoay 360°">⟳ Xoay</button>
+              <button type="button" class="cs-pill-btn active" id="csSpinBtn" aria-pressed="true" title="Auto-rotate 360°">⟳ Rotate</button>
             </div>
-            <div class="cs-pill-group" role="toolbar" aria-label="Tư thế xem trước">
+            <div class="cs-pill-group" role="toolbar" aria-label="Preview Pose">
               ${poseBtnsHtml}
             </div>
           </div>
@@ -2843,53 +2585,33 @@ export function createCharacterSelectUI(ctx = {}) {
 
           <div id="csLoadingOverlay" role="status" aria-live="polite">
             <span class="cs-spinner" aria-hidden="true"></span>
-            <span class="cs-loading-text">✦ Đang tải mô hình 3D...</span>
+            <span class="cs-loading-text">✦ Loading 3D model...</span>
           </div>
 
           <div id="csInfoPlaque"></div>
-          <div class="cs-stage-hint">Kéo để xoay 360° · Cuộn để thu phóng</div>
+          <div class="cs-stage-hint">Drag to rotate 360° · Scroll to zoom</div>
         </section>
 
-        <aside id="csPanel" aria-label="Thư viện nhân vật và tải lên mô hình">
+        <aside id="csPanel" aria-label="Character Library">
           <header class="cs-header">
             <div class="cs-header-left">
-              <span class="cs-title">✦ THƯ VIỆN NHÂN VẬT ✦</span>
-              <span class="cs-count-pill" id="csCountPill">${roster.length} nhân vật</span>
+              <span class="cs-title">✦ CHARACTER LIBRARY ✦</span>
+              <span class="cs-count-pill" id="csCountPill">${roster.length} heroes</span>
             </div>
-            <button type="button" class="cs-close-btn" id="csCloseBtn" title="Đóng (Esc)" aria-label="Đóng">✕</button>
+            <button type="button" class="cs-close-btn" id="csCloseBtn" title="Close (Esc)" aria-label="Close">✕</button>
           </header>
 
-          <nav class="cs-tabs" id="csTabs" aria-label="Lọc nhân vật"></nav>
+          <nav class="cs-tabs" id="csTabs" aria-label="Filter heroes"></nav>
 
-          <div class="cs-upload-wrap">
-            <div id="csUploadZone" role="button" tabindex="0" aria-label="Tải lên tệp .VRM hoặc .GLB">
-              <div class="cs-upload-ico" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 16V4"/>
-                  <path d="M7 9l5-5 5 5"/>
-                  <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
-                </svg>
-              </div>
-              <div class="cs-upload-copy">
-                <div class="cs-upload-main">+ Tải lên file .VRM hoặc .GLB của bạn</div>
-                <div class="cs-upload-sub">Kéo thả hoặc bấm để chọn · Xem trước 3D trực tiếp!</div>
-              </div>
-              <div class="cs-upload-ext" aria-hidden="true">
-                <span>.VRM</span>
-                <span>.GLB</span>
-              </div>
-            </div>
-            <input type="file" id="csFileInput" accept=".vrm,.glb">
-            <div id="csUploadToast" role="alert"></div>
-          </div>
+          <div id="csStatusToast" role="alert"></div>
 
           <div class="cs-grid-scroll">
             <div id="csGrid"></div>
           </div>
 
           <footer id="csFooter">
-            <button type="button" class="cs-btn-secondary" id="csCancelBtn">Đóng</button>
-            <button type="button" class="cs-btn-primary" id="csConfirmBtn">✓ ÁP DỤNG NHÂN VẬT</button>
+            <button type="button" class="cs-btn-secondary" id="csCancelBtn">Close</button>
+            <button type="button" class="cs-btn-primary" id="csConfirmBtn">✓ APPLY HERO</button>
           </footer>
         </aside>
       </div>
@@ -2903,9 +2625,7 @@ export function createCharacterSelectUI(ctx = {}) {
     infoPlaqueEl = modalEl.querySelector('#csInfoPlaque');
     countPillEl = modalEl.querySelector('#csCountPill');
     tabsEl = modalEl.querySelector('#csTabs');
-    uploadZoneEl = modalEl.querySelector('#csUploadZone');
-    fileInputEl = modalEl.querySelector('#csFileInput');
-    uploadToastEl = modalEl.querySelector('#csUploadToast');
+    statusToastEl = modalEl.querySelector('#csStatusToast');
     gridEl = modalEl.querySelector('#csGrid');
     confirmBtnEl = modalEl.querySelector('#csConfirmBtn');
     cancelBtnEl = modalEl.querySelector('#csCancelBtn');
@@ -2915,7 +2635,6 @@ export function createCharacterSelectUI(ctx = {}) {
     spinBtnEl = modalEl.querySelector('#csSpinBtn');
     formSwitchBtnEl = modalEl.querySelector('#csFormSwitchBtn');
     poseBtns = Array.from(modalEl.querySelectorAll('[data-pose]'));
-    panelEl = modalEl.querySelector('#csPanel');
 
     // Interactive 3D Canvas Pointer Drag & Wheel Zoom
     canvasEl.addEventListener('pointerdown', (e) => {
@@ -2998,19 +2717,8 @@ export function createCharacterSelectUI(ctx = {}) {
       renderGrid();
     });
 
-    // Character card click & keyboard selection + custom delete
+    // Character card click & keyboard selection
     gridEl.addEventListener('click', (e) => {
-      const triggerUpload = e.target.closest('[data-cs-trigger-upload]');
-      if (triggerUpload) {
-        fileInputEl.click();
-        return;
-      }
-      const delBtn = e.target.closest('[data-del-id]');
-      if (delBtn) {
-        e.stopPropagation();
-        if (!confirming) removeCustomById(delBtn.dataset.delId);
-        return;
-      }
       const card = e.target.closest('[data-char-id]');
       if (!card || confirming) return;
       selectById(card.dataset.charId).catch(() => {});
@@ -3024,52 +2732,12 @@ export function createCharacterSelectUI(ctx = {}) {
       selectById(card.dataset.charId).catch(() => {});
     });
 
-    // Upload click & Drag-and-Drop
-    uploadZoneEl.addEventListener('click', (e) => {
-      if (e.target === fileInputEl || confirming) return;
-      fileInputEl.click();
-    });
-    uploadZoneEl.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && !confirming) {
-        e.preventDefault();
-        fileInputEl.click();
-      }
-    });
     // Stop keyboard events originating inside modal from bubbling up to gameplay window listeners
     modalEl.addEventListener('keydown', (e) => {
       e.stopPropagation();
     });
     modalEl.addEventListener('keyup', (e) => {
       e.stopPropagation();
-    });
-    fileInputEl.addEventListener('change', () => {
-      const file = fileInputEl.files && fileInputEl.files[0];
-      fileInputEl.value = '';
-      if (!file) return;
-      addCustomFile(file).catch(() => {});
-    });
-
-    // Prevent stray file drops anywhere on modal from navigating browser tab
-    modalEl.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    });
-    modalEl.addEventListener('drop', (e) => {
-      e.preventDefault();
-      uploadZoneEl.classList.remove('dragover');
-      const file = e.dataTransfer?.files?.[0];
-      if (file && !confirming) {
-        addCustomFile(file).catch(() => {});
-      }
-    });
-    panelEl.addEventListener('dragenter', (e) => {
-      e.preventDefault();
-      uploadZoneEl.classList.add('dragover');
-    });
-    panelEl.addEventListener('dragleave', (e) => {
-      if (!panelEl.contains(e.relatedTarget)) {
-        uploadZoneEl.classList.remove('dragover');
-      }
     });
 
     // Footer & Close buttons
@@ -3091,11 +2759,13 @@ export function createCharacterSelectUI(ctx = {}) {
   function open(opts = {}) {
     if (disposed) return;
     fromTitle = Boolean(opts?.fromTitle);
-    const requestedId = opts?.activeId || safeGetInitialId() || selectedId || roster[0]?.id;
+    const requestedId = opts?.activeId || safeGetInitialId() || selectedId || defaultId;
     if (opts?.activeId && findById(opts.activeId)) {
       activeGameId = opts.activeId;
+    } else if (!findById(activeGameId)) {
+      activeGameId = findById(safeGetInitialId())?.id || defaultId;
     }
-    const targetEntry = findById(requestedId) || findById(selectedId) || roster[0] || null;
+    const targetEntry = findById(requestedId) || findById(selectedId) || findById(defaultId) || roster[0] || null;
     if (targetEntry) {
       selectedId = targetEntry.id;
       previewEntry = targetEntry;
@@ -3137,7 +2807,6 @@ export function createCharacterSelectUI(ctx = {}) {
     if (hasDOM && modalEl) {
       modalEl.classList.remove('open');
       if (canvasEl) canvasEl.classList.remove('dragging');
-      if (uploadZoneEl) uploadZoneEl.classList.remove('dragover');
     }
     if (typeof onClose === 'function') {
       try { onClose(); } catch {}
@@ -3231,13 +2900,9 @@ export function createCharacterSelectUI(ctx = {}) {
         modalEl.parentNode.removeChild(modalEl);
       }
       modalEl = null;
+      statusToastEl = null;
       formSwitchBtnEl = null;
     }
-
-    for (const url of trackedObjectUrls) {
-      try { URL.revokeObjectURL(url); } catch {}
-    }
-    trackedObjectUrls.clear();
   }
 
   return {
@@ -3251,7 +2916,6 @@ export function createCharacterSelectUI(ctx = {}) {
     togglePairedForm,
     setView: (mode) => setViewPreset(mode),
     setPose,
-    addCustomFile,
     getPreviewStats,
     dispose,
   };

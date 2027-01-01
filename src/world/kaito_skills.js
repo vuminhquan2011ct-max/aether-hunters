@@ -65,11 +65,11 @@ function makeRng(seed) {
  * ============================================================================ */
 
 export const KAITO_EXTRA_SKILLS = [
-  { id: 'blinkSlash',  slot: 6,  key: '5',   name: 'Thuấn Bộ Nhất Thiểm', icon: '⚡', color: '#5ef4ff', cost: 26, cd: 7.0,  dur: 0.76, hitTimes: [0.20, 0.48] },
-  { id: 'phoenixSpin', slot: 7,  key: '6',   name: 'Phượng Hoàng Viêm Vũ', icon: '🔥', color: '#ff6e3a', cost: 32, cd: 8.5,  dur: 0.92, hitTimes: [0.22, 0.50, 0.78] },
-  { id: 'frostLotus',  slot: 8,  key: '7',   name: 'Băng Nguyệt Loạn Vũ',  icon: '❄️', color: '#8ce8ff', cost: 30, cd: 9.0,  dur: 1.06, hitTimes: [0.28, 0.64] },
-  { id: 'swordRain',   slot: 9,  key: '8',   name: 'Vạn Kiếm Quy Tông',    icon: '⚔️', color: '#ffe078', cost: 38, cd: 11.0, dur: 1.18, hitTimes: [0.46, 0.68, 0.92] },
-  { id: 'astralCut',   slot: 10, key: '9/G', name: 'Tinh Thần Phá Giới',   icon: '🌌', color: '#b488ff', cost: 52, cd: 16.0, dur: 1.48, hitTimes: [0.36, 0.68, 1.06] },
+  { id: 'blinkSlash',  slot: 6,  key: '5',   name: 'Flash Step Slash',       icon: '⚡', color: '#5ef4ff', cost: 26, cd: 7.0,  dur: 0.76, hitTimes: [0.20, 0.48] },
+  { id: 'phoenixSpin', slot: 7,  key: '6',   name: 'Phoenix Flame Dance',    icon: '🔥', color: '#ff6e3a', cost: 32, cd: 8.5,  dur: 0.92, hitTimes: [0.22, 0.50, 0.78] },
+  { id: 'frostLotus',  slot: 8,  key: '7',   name: 'Frost Moon Waltz',       icon: '❄️', color: '#8ce8ff', cost: 30, cd: 9.0,  dur: 1.06, hitTimes: [0.28, 0.64] },
+  { id: 'swordRain',   slot: 9,  key: '8',   name: 'Myriad Sword Rain',      icon: '⚔️', color: '#ffe078', cost: 38, cd: 11.0, dur: 1.18, hitTimes: [0.46, 0.68, 0.92] },
+  { id: 'astralCut',   slot: 10, key: '9/G', name: 'Astral Dimension Cleave', icon: '🌌', color: '#b488ff', cost: 52, cd: 16.0, dur: 1.48, hitTimes: [0.36, 0.68, 1.06] },
 ];
 
 export const KAITO_EXTRA_SKILL_MAP = Object.fromEntries(KAITO_EXTRA_SKILLS.map(s => [s.id, s]));
@@ -166,7 +166,7 @@ export function sampleKaitoSkillPose(P, t, outPose) {
   _poseResult.bladeColor = meta.color;
 
   if (id === 'blinkSlash') {
-    // ⚡ THUẤN BỘ NHẤT THIỂM (0.76s):
+    // ⚡ FLASH STEP SLASH (0.76s):
     // Phase 1 (0.00..0.24): Deep low Thunderclap Iaijutsu crouch coil (right hand on left-hip hilt)
     // Phase 2 (0.24..0.58): Lightning forward lunge full-arm flash slash + FOV speed kick
     // Phase 3 (0.58..1.00): Cool stoic low Zanshin follow-through + crisp sword snap at u=0.64
@@ -232,7 +232,7 @@ export function sampleKaitoSkillPose(P, t, outPose) {
   }
 
   if (id === 'phoenixSpin') {
-    // 🔥 PHƯỢNG HOÀNG VIÊM VŨ (0.92s):
+    // 🔥 PHOENIX FLAME DANCE (0.92s):
     // Phase 1 (0.00..0.16): Deep coiled launch crouch
     // Phase 2 (0.16..0.74): Dramatic rising acrobatic corkscrew spin (liftY peak +2.2m, spinYawAdd 0->4*PI)
     // Phase 3 (0.74..1.00): Elastic cushioned landing magma slam
@@ -303,7 +303,7 @@ export function sampleKaitoSkillPose(P, t, outPose) {
   }
 
   if (id === 'frostLotus') {
-    // ❄️ BĂNG NGUYỆT LOẠN VŨ (1.06s):
+    // ❄️ FROST MOON WALTZ (1.06s):
     // Phase 1 (0.00..0.60): Balletic ice-dancer pirouette (spinYawAdd 0->3*PI, graceful arched left hand)
     // Phase 2 (0.60..1.00): Crisp blade-snap frost shatter flourish (joy / poised focus)
     const pSpinOut = smoothstep(0.56, 0.70, u);
@@ -372,7 +372,7 @@ export function sampleKaitoSkillPose(P, t, outPose) {
   }
 
   if (id === 'swordRain') {
-    // ⚔️ VẠN KIẾM QUY TÔNG (1.18s):
+    // ⚔️ MYRIAD SWORD RAIN (1.18s):
     // Phase 1 (0.00..0.42): Heroic levitation backstep-hover (liftY peak +0.95m, left hand raised commanding halo)
     // Phase 2 (0.42..1.00): Sharp downward command slash firing staggered sonic sword volleys (shout = 0.85)
     const pHover = smoothstep(0.04, 0.26, u);
@@ -431,7 +431,7 @@ export function sampleKaitoSkillPose(P, t, outPose) {
     return _poseResult;
   }
 
-  // id === 'astralCut' — 🌌 TINH THẦN PHÁ GIỚI (1.48s):
+  // id === 'astralCut' — 🌌 ASTRAL DIMENSION CLEAVE (1.48s):
   // Phase 1 (0.00..0.24): Focused anime iaido stance (camDistAdd = -1.1, camFovAdd = -5.5)
   // Phase 2 (0.24..0.68): Rapid lightning draw-twitch micro-bursts across dimensional dome
   // Phase 3 (0.68..1.00): Dramatic final katana snap ("shing!" at u=0.72, shout=0.95, camDistAdd release!)
@@ -2595,7 +2595,7 @@ export function createKaitoSkills(ctx = {}) {
    * 5D. ALL 7 PUBLIC SAKUGA SKILL & COMBO VFX TRIGGERS
    * -------------------------------------------------------------------------- */
 
-  /** 1. ⚡ Thuấn Bộ Nhất Thiểm — 4 Speed Afterimages + Electric Beam + Lightning + 3 X-Cross Slashes */
+  /** 1. ⚡ Flash Step Slash — 4 Speed Afterimages + Electric Beam + Lightning + 3 X-Cross Slashes */
   function triggerBlinkSlash(startPos, face, endPos) {
     if (disposed) return;
     readPos(startPos, _v0);
@@ -2693,7 +2693,7 @@ export function createKaitoSkills(ctx = {}) {
     safeBurst(_v1.x, _v1.y + 1.1, _v1.z, 16, 0xff5a94, 7.2, 2.6);
   }
 
-  /** 2. 🔥 Phượng Hoàng Viêm Vũ — Dual 4.2m Helical Flame Vortex + Phoenix Wing Arcs + Ember Shards + Magma Lotus */
+  /** 2. 🔥 Phoenix Flame Dance — Dual 4.2m Helical Flame Vortex + Phoenix Wing Arcs + Ember Shards + Magma Lotus */
   function triggerPhoenixSpin(pos, face) {
     if (disposed) return;
     readPos(pos, _v0);
@@ -2751,7 +2751,7 @@ export function createKaitoSkills(ctx = {}) {
     safeBurst(_v0.x, gY + 1.2, _v0.z, 16, 0xff6e3a, 6.0, 3.8);
   }
 
-  /** 3. ❄️ Băng Nguyệt Loạn Vũ — Flat 6-Petal Snowflake Mandala + 8 Orbiting Ice-Moon Blades -> Shatter at t=0.62s! */
+  /** 3. ❄️ Frost Moon Waltz — Flat 6-Petal Snowflake Mandala + 8 Orbiting Ice-Moon Blades -> Shatter at t=0.62s! */
   function triggerFrostLotus(pos, face) {
     if (disposed) return;
     readPos(pos, _v0);
@@ -2808,7 +2808,7 @@ export function createKaitoSkills(ctx = {}) {
     safeBurst(_v0.x, gY + 1.0, _v0.z, 12, 0x8ce8ff, 4.8, 2.0);
   }
 
-  /** 4. ⚔️ Vạn Kiếm Quy Tông — 12 Luminous Aether Phantom Katanas in Celestial Halo -> Staggered Volley Impacts! */
+  /** 4. ⚔️ Myriad Sword Rain — 12 Luminous Aether Phantom Katanas in Celestial Halo -> Staggered Volley Impacts! */
   function triggerSwordRain(pos, face, targetPos) {
     if (disposed) return;
     readPos(pos, _v0);
@@ -2879,7 +2879,7 @@ export function createKaitoSkills(ctx = {}) {
     safeBurst(_v0.x, _v0.y + 2.4, _v0.z, 14, 0xffe078, 5.2, 2.5);
   }
 
-  /** 5. 🌌 Tinh Thần Phá Giới — Expanding 7.2m Dimensional Sphere Dome + 18 Crisscrossing Reality Tears + Prism Detonation! */
+  /** 5. 🌌 Astral Dimension Cleave — Expanding 7.2m Dimensional Sphere Dome + 18 Crisscrossing Reality Tears + Prism Detonation! */
   function triggerAstralCut(pos, face) {
     if (disposed) return;
     readPos(pos, _v0);

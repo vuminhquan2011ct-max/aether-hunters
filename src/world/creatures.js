@@ -6,17 +6,17 @@
 import { createGLBDragonManager, DRAGON_GLB_CONFIGS, sampleBiteJaw, sampleDragonPant } from './dragon_rig.js';
 
 export const HD_MONSTER_DEFS = [
-  { n: 'Slime Aether', c: 0x6be3ff, hp: 30, d: 6, s: 3.4, r: 1.6, z: 0.95, x: 12 },
-  { n: 'Sói Bóng Đêm', c: 0x8a6cff, hp: 62, d: 11, s: 6.0, r: 1.9, z: 0.86, x: 26 },
-  { n: 'Golem Sao Đá', c: 0xffa05a, hp: 150, d: 20, s: 2.8, r: 2.6, z: 1.28, x: 70 },
-  { n: 'Tiểu Long Aether', c: 0x52e6ff, hp: 115, d: 16, s: 5.5, r: 2.4, z: 1.08, x: 55 }
+  { n: 'Aether Slime', c: 0x6be3ff, hp: 30, d: 6, s: 3.4, r: 1.6, z: 0.95, x: 12 },
+  { n: 'Shadow Wolf', c: 0x8a6cff, hp: 62, d: 11, s: 6.0, r: 1.9, z: 0.86, x: 26 },
+  { n: 'Starstone Golem', c: 0xffa05a, hp: 150, d: 20, s: 2.8, r: 2.6, z: 1.28, x: 70 },
+  { n: 'Aether Wyrmling', c: 0x52e6ff, hp: 115, d: 16, s: 5.5, r: 2.4, z: 1.08, x: 55 }
 ];
 
 export const DRAGON_VARIANTS = {
   celestial: {
     id: 'celestial',
-    name: 'THIÊN LONG AETHER',
-    title: 'Băng Thần Velkhana',
+    name: 'AETHER CELESTIAL DRAGON',
+    title: 'Frost Elder Velkhana',
     scale: 1.0,
     hitRadius: 7.4,
     maxHp: 520,
@@ -45,8 +45,8 @@ export const DRAGON_VARIANTS = {
   },
   crimson: {
     id: 'crimson',
-    name: 'HỎA LONG SAO ĐÁ',
-    title: 'Bạo Long Núi Lửa',
+    name: 'STARSTONE CRIMSON DRAGON',
+    title: 'Volcanic Tyrant Dragon',
     scale: 1.12,
     hitRadius: 8.0,
     maxHp: 680,
@@ -3123,8 +3123,8 @@ export function createCreatureSystem(ctx = {}) {
       d.roared = true;
       addShake(0.6);
       burst(d.pos.x, d.pos.y, d.pos.z, 44, cfg.colorHex, 12, 2.6);
-      toast(cfg.name + ' GIÁNG LÂM!');
-      logMsg(cfg.name + ' (' + cfg.title + ') lao xuống bầu trời!');
+      toast(cfg.name + ' DESCENDS!');
+      logMsg(cfg.name + ' (' + cfg.title + ') dives down from the skies!');
     } else {
       d.orbitT = cfg.startAngle;
       d.orbitAngle = cfg.startAngle;
@@ -3346,8 +3346,8 @@ export function createCreatureSystem(ctx = {}) {
       const a = (i / d.cfg.drops) * Math.PI * 2;
       spawnDrop(d.pos.x + Math.cos(a) * 2.4, Math.max(dropBaseY + 0.5, d.pos.y - 0.5), d.pos.z + Math.sin(a) * 2.4);
     }
-    toast('HẠ GỤC ' + d.name + '! +' + d.cfg.xp + ' XP');
-    logMsg('Hạ gục ' + d.name + ' +' + d.cfg.xp + ' XP & +' + d.cfg.drops + ' Tinh thể Aether!');
+    toast('DEFEATED ' + d.name + '! +' + d.cfg.xp + ' XP');
+    logMsg('Defeated ' + d.name + ' +' + d.cfg.xp + ' XP & +' + d.cfg.drops + ' Aether Crystals!');
     onDragonKill(d);
   }
 
@@ -3376,8 +3376,8 @@ export function createCreatureSystem(ctx = {}) {
       d.swoopToLand = false;
       if (!d.roared) {
         d.roared = true;
-        toast(d.name + ' GẦM THÉT!');
-        logMsg(d.name + ' nổi giận lao xuống tấn công!');
+        toast(d.name + ' ROARS!');
+        logMsg(d.name + ' dives in fury to attack!');
       }
     }
 
@@ -4067,8 +4067,8 @@ export function createCreatureSystem(ctx = {}) {
           if (!d.roared) {
             d.roared = true;
             addShake(0.48);
-            toast(d.name + ' XUẤT HIỆN!');
-            logMsg(d.name + ' (' + d.title + ') phát hiện bạn và lao xuống!');
+            toast(d.name + ' APPEARS!');
+            logMsg(d.name + ' (' + d.title + ') spotted you and dives down!');
           }
         } else {
           // Wild living ecosystem: even unengaged dragons occasionally swoop down to an open meadow, prowl, roar, & take flight!
@@ -4452,7 +4452,7 @@ export function createCreatureSystem(ctx = {}) {
           playDragonSfx('roar', distP, d.variant);
           if (d.prowlEngaged && !d.roared) {
             d.roared = true;
-            toast(d.name + ' GẦM VANG TRỜI ĐẤT!');
+            toast(d.name + ' SHAKES THE HEAVENS!');
           }
         }
         if (d.stateT >= 0.32 && d.stateT <= 1.38 && burstChance(40)) {
@@ -4742,7 +4742,7 @@ export function createCreatureSystem(ctx = {}) {
             d.nextScenicLandT = rand(16, 24);
           } else if (d.state === 'windup') {
             addShake(0.28);
-            logMsg(d.name + ' tụ năng lượng hơi thở rồng — Lướt (Shift) để né!');
+            logMsg(d.name + ' is charging dragon breath — Dash (Shift) to dodge!');
           }
         }
       } else if (d.state === 'hover') {
@@ -4791,7 +4791,7 @@ export function createCreatureSystem(ctx = {}) {
               d.state = 'windup';
               d.stateT = 0;
               addShake(0.28);
-              logMsg(d.name + ' đang tụ năng lượng hơi thở rồng — Lướt (Shift) để né!');
+              logMsg(d.name + ' is charging dragon breath — Dash (Shift) to dodge!');
             } else {
               // Transition into dramatic land_flare -> prowl/roar/bite/takeoff if open ground exists!
               const clearSpot = findClearGroundNear(P.pos.x, P.pos.z, 12, 24);

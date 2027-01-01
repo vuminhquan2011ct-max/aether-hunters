@@ -1,17 +1,17 @@
 // The shrine coordinates sit on dry ground near, not on, each fast-travel pad.
 const SEALS = [
-  ['bloom', 'Hoa thức giấc', 'Đồng Anh Đào', 52, 16, 0xffa8bf, 60, 'Đến vòng cột đá phía đông làng và nhấn E bên viên ngọc để đánh thức ấn đầu tiên.',
-    'Trong một cánh hoa ép giữa hai trang giấy, Kaito tìm thấy nét mực của mẹ: “Đi theo vệt sao. Mẹ sẽ thắp đèn ở bờ bên kia.”'],
-  ['wolf', 'Lời thề của sói', 'Rừng Bóng Đêm', -122, -214, 0xb99aff, 100, 'Hạ ba con sói canh giữ vòng đá. Đừng rời xa di tích.',
-    'Ba con sói từng dẫn đoàn lữ hành vượt rừng trong đêm không trăng. Trên cổ chúng vẫn còn chuông bạc của những người đi trước.'],
-  ['tide', 'Dòng hải lưu', 'Hồ Ngọc Lam', 206, 74, 0x64e9ef, 130, 'Lần theo các đốm sáng quanh bờ hồ trước khi chúng tắt.',
-    'Mỗi khi đèn cảng tắt, người lái đò lại nhìn xuống nước. Những ngôi sao đã chìm vẫn nhớ đường về nhà.'],
-  ['wind', 'Đỉnh đón gió', 'Đỉnh Sao Đá', 294, -358, 0xffd283, 160, 'Dùng F để bay qua năm vòng gió theo thứ tự. Giữ Shift để tăng tốc.',
-    'Từ trên cao, các vách đá ghép thành một đôi cánh. Đường bay ban nãy chính là nét vẽ cuối cùng còn thiếu.'],
-  ['ember', 'Tro tàn bất diệt', 'Đất Dung Nham', -308, 375, 0xff8460, 210, 'Vượt qua hai đợt quái bảo vệ lò rèn. Hãy mang theo bình thuốc.',
-    'Lưỡi kiếm đầu tiên của làng được rèn ở đây. Trong lớp tro mỏng, một hòn than vẫn đỏ suốt ba trăm năm.'],
-  ['zenith', 'Ngôi sao cuối', 'Cấm Địa Thiên Đỉnh', -371, -477, 0xe6afff, 320, 'Hợp nhất năm ấn còn lại rồi vượt thử thách cuối cùng trên thiên đỉnh.',
-    'Sáu vệt sáng nối thành bản đồ. Ở nơi các đường sáng gặp nhau là mái nhà cũ của Kaito, với ngọn đèn mẹ vẫn để bên cửa.'],
+  ['bloom', 'Awakened Blossom', 'Sakura Blossom Vale', 52, 16, 0xffa8bf, 60, 'Visit the stone pillar ring east of the village and press E beside the crystal to awaken the first seal.',
+    'Pressed between two pages inside a sakura petal, Kaito found his mother’s ink: "Follow the starlight trail. I will keep a lantern lit on the far shore."'],
+  ['wolf', 'Oath of the Wolves', 'Shadow Woods', -122, -214, 0xb99aff, 100, 'Defeat the three wolves guarding the stone ring. Do not stray far from the ruins.',
+    'Three wolves once guided travelers through the woods on moonless nights. Silver bells left by those who walked before still hang around their necks.'],
+  ['tide', 'Ocean Current', 'Turquoise Lagoon', 206, 74, 0x64e9ef, 130, 'Follow the glowing droplets around the lagoon shore before they fade.',
+    'Whenever the harbor lanterns go dark, the ferryman gazes down into the water. Even sunken stars still remember the way home.'],
+  ['wind', 'Windcrest Peak', 'Starstone Peak', 294, -358, 0xffd283, 160, 'Press F to fly through five wind rings in order. Hold Shift to boost.',
+    'From high above, the cliffs form a pair of outstretched wings. The flight path you just traced was the final missing stroke.'],
+  ['ember', 'Undying Embers', 'Lava Wastes', -308, 375, 0xff8460, 210, 'Survive two waves of monsters guarding the forge. Bring healing potions.',
+    'The village’s first blade was forged right here. Beneath a thin bed of ash, a single ember has burned bright for three hundred years.'],
+  ['zenith', 'The Final Star', 'Zenith Sanctum', -371, -477, 0xe6afff, 320, 'Unite the other five seals, then overcome the final trial atop the zenith.',
+    'Six trails of starlight join into a map. Where every luminous line meets stands Kaito’s old roof, with his mother’s lantern still glowing beside the door.'],
 ];
 
 // Chunk decoration runs before the adventure is constructed. Reserve the
@@ -31,9 +31,9 @@ export function isNearRelic(x, z, padding = 0) {
 }
 
 export const PATHS = [
-  {name:'Kiếm phong', glyph:'blade', effect:'+3 sát thương mỗi bậc', detail:'Đòn kiếm và kỹ năng chém gây thêm sát thương.'},
-  {name:'Thạch tâm', glyph:'guard', effect:'−5% sát thương nhận mỗi bậc', detail:'Giảm sát thương từ quái vật, rồng và boss.'},
-  {name:'Phong hành', glyph:'wind', effect:'+2 thể lực/giây mỗi bậc', detail:'Hồi thêm thể lực cả khi đang bơi hoặc tăng tốc trên không.'},
+  {name:'Blade Edge', glyph:'blade', effect:'+3 ATK per rank', detail:'Sword strikes and slash skills deal bonus damage.'},
+  {name:'Stone Heart', glyph:'guard', effect:'−5% damage taken per rank', detail:'Reduces damage taken from monsters, dragons, and bosses.'},
+  {name:'Wind Stride', glyph:'wind', effect:'+2 Stamina/sec per rank', detail:'Restores extra stamina even while swimming or boosting in flight.'},
 ];
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const earned = (level, seals) => Math.min(12, seals + Math.floor((level - 1) / 2));
@@ -65,14 +65,14 @@ export function createAdventure({P, G, addXp, toast, logMsg, burst, groundY}) {
     if (id === tracked || !tracked) tracked = sites.find(s => !claimed.has(s.id))?.id ?? null;
     burst(site.x, site.y + 2, site.z, 48, site.color, 8, 3);
     logMsg(site.name + ' · +' + site.xp + ' XP · +' + site.crystals + ' Aether');
-    toast(id === 'zenith' ? 'DANH HIỆU · NGƯỜI DẪN SAO' : 'ĐÃ MỞ ẤN · ' + site.name + '  ' + claimed.size + '/6');
+    toast(id === 'zenith' ? 'TITLE UNLOCKED · STARBEARER' : 'SEAL AWAKENED · ' + site.name + '  ' + claimed.size + '/6');
     return true;
   }
 
   function invest(index) {
     if (!count(index) || index >= ranks.length || ranks[index] >= 4 || points() < 1) return false;
     ranks[index]++;
-    logMsg(PATHS[index].name + ' · Bậc ' + ranks[index]);
+    logMsg(PATHS[index].name + ' · Rank ' + ranks[index]);
     return true;
   }
 
@@ -81,7 +81,7 @@ export function createAdventure({P, G, addXp, toast, logMsg, burst, groundY}) {
     G.wood -= 2;
     G.crystals--;
     potions++;
-    logMsg('Đã pha một bình hồi phục.');
+    logMsg('Brewed a Healing Potion.');
     return true;
   }
 
@@ -92,7 +92,7 @@ export function createAdventure({P, G, addXp, toast, logMsg, burst, groundY}) {
     potions--;
     cooldown = 12;
     burst(P.pos.x, P.pos.y + 1, P.pos.z, 22, 0x65ffd2, 3.5, 2);
-    toast('Hồi phục +' + Math.round(heal) + ' HP');
+    toast('Healed +' + Math.round(heal) + ' HP');
     return true;
   }
 

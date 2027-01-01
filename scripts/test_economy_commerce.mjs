@@ -227,7 +227,7 @@ function assertFiniteMultipliers(m, label = '') {
   const invPot = eco.getInventory().find((e) => e.itemId === 'clinic_thuoc_bach_lien');
   assert.equal(invPot?.qty, 2);
 
-  // Karaoke: grants 120s Hưng Phấn (+15% ATK, +12% Speed)
+  // Karaoke: grants 120s Hype (+15% ATK, +12% Speed)
   const karaoke = eco.buyFromShop('karaoke', 'service_karaoke_ngan_ha', { P });
   assert.equal(karaoke.ok, true);
   assert.equal(karaoke.effects.buffApplied.duration, 120);
@@ -377,7 +377,7 @@ function assertFiniteMultipliers(m, label = '') {
   });
 
   assert.equal(ui.isOpen(), false);
-  assert.equal(ui.openShop('bakery', 'Tiệm Bánh Bơ Vàng', { accentHex: 0xffcb52 }), true);
+  assert.equal(ui.openShop('bakery', 'Golden Butter Bakery', { accentHex: 0xffcb52 }), true);
   assert.equal(ui.isOpen(), true);
   assert.equal(ui.closeShop(), true);
   assert.equal(ui.isOpen(), false);
@@ -387,7 +387,7 @@ function assertFiniteMultipliers(m, label = '') {
   assert.equal(ui.toggleBackpack(false), false);
   assert.equal(ui.isOpen(), false);
 
-  assert.equal(ui.openShop('unknown_category', 'Cửa Hàng Bí Ẩn'), true);
+  assert.equal(ui.openShop('unknown_category', 'Mystery Shop'), true);
   assert.equal(ui.closeAll(), true);
   assert.equal(ui.isOpen(), false);
 
@@ -484,18 +484,18 @@ function assertFiniteMultipliers(m, label = '') {
 
     // Render all 20 city categories + general without error
     for (const cat of [...CATEGORY_KEYS, 'general']) {
-      assert.equal(ui.openShop(cat, `Thương Hiệu ${cat}`, { accentHex: 0xffcb52, sub: 'Mô tả' }), true);
+      assert.equal(ui.openShop(cat, `Brand ${cat}`, { accentHex: 0xffcb52, sub: 'Description' }), true);
       const shopHtml = nodesById.get('awShopModal').innerHTML;
-      assert.ok(shopHtml.includes(`Thương Hiệu ${cat}`), `Shop HTML missing brand name for ${cat}`);
+      assert.ok(shopHtml.includes(`Brand ${cat}`), `Shop HTML missing brand name for ${cat}`);
       assert.ok(shopHtml.includes('aw-item-card'), `Shop HTML missing item cards for ${cat}`);
     }
 
     // Render backpack with equipped charm + active buff + inventory item
     assert.equal(ui.toggleBackpack(true), true);
     const bagHtml = nodesById.get('awBackpackModal').innerHTML;
-    assert.ok(bagHtml.includes('Nhẫn Ngọc Bảo Tinh Tú'), 'Backpack must show equipped charm');
-    assert.ok(bagHtml.includes('Bánh Sừng Bò Bơ Vàng'), 'Backpack must show inventory food');
-    assert.ok(bagHtml.includes('Hỏa Long Nộ Diễm'), 'Backpack must show active food buff');
+    assert.ok(bagHtml.includes('Astral Sapphire Ring'), 'Backpack must show equipped charm');
+    assert.ok(bagHtml.includes('Golden Butter Croissant'), 'Backpack must show inventory food');
+    assert.ok(bagHtml.includes('Blazing Dragon Fury'), 'Backpack must show active food buff');
 
     // External coin update refreshes HUD & open modal cleanly
     eco.addCoins(250, 'bounty');

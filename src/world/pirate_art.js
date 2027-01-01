@@ -238,7 +238,7 @@ export function gate(Batch,root) {
   }
   b.box(gold,0,20.13,4.21,.94,.94,.22,[0,0,.785]);
   b.box(aqua,0,20.13,4.39,.59,.59,.21,[0,0,.785]);
-  return b.mesh(root,'Cổng Hải Tặc · Vương miện sóng');
+  return b.mesh(root,'Pirate Gate · Wave Crown');
 }
 
 // Square-rigged caravel. The hull is lofted along a keel, with planks,
@@ -316,7 +316,7 @@ export function caravel(Batch,root,cloth=ivory) {
   sail(b,.23,13.43,3.16,3,cloth,false);
   sail(b,.42,9.92,4.54,6,cloth,true);
   b.rock(gold,0,15.31,0,.26,.26,.26);
-  return b.mesh(root,'Hải Âu Đỏ');
+  return b.mesh(root,'Crimson Gull');
 }
 
 export function sail(b,z,y,w,h,tint,mark){
@@ -378,7 +378,7 @@ export function pennant(Batch,root) {
     }
     b.face(j?0xbf112c:red,p(i,0),p(i+1,0),p(i+1,1),p(i,1));
   }
-  const f=b.mesh(root,'Cờ đuôi én');
+  const f=b.mesh(root,'Swallowtail Pennant');
   f.position.set(0,15.1,0);
   return f;
 }
@@ -394,7 +394,7 @@ export function treasure(Batch,root){
   for(const y of [.12,1.11])b.box(brass,0,y,0,2.32,.18,1.57);
   b.box(gold,0,1.1,.82,.45,.5,.12);
   b.box(navy,0,1.13,.9,.14,.19,.04);
-  return b.mesh(root,'Rương hải tặc');
+  return b.mesh(root,'Pirate Chest');
 }
 
 function palm(b,x,y,z,h,angle){
@@ -480,7 +480,7 @@ function windmill(Batch,root,b,x,y,z,rotors){
     for(let k=3;k<11;k+=2)fan.box(red,k*sin(a)+.82*cos(a),k*cos(a)-.82*sin(a),.16,1.83,.18,.16,[0,0,-a]);
   }
   fan.rock(gold,0,0,0,1.2,1.2,1.33);
-  const blades=fan.mesh(root,'Cánh quạt đón gió');
+  const blades=fan.mesh(root,'Windmill Blades');
   blades.position.set(x,y+12.69,z+4.22);
   rotors.push(blades);
 }
@@ -690,6 +690,6 @@ export function seaLife(Batch,root) {
     gull.face(ink,[sign*1.14,.32,.11],[sign*1.84,.05,.36],[sign*1.29,.16,.24]);
   }
   gull.rock(ivory,0,0,0,.22,.23,.61);
-  return {whale:whale.mesh(root,'Cá voi lưng sao'),gull:gull.mesh(root,'Hải âu')};
+  return {whale:whale.mesh(root,'Starback Whale'),gull:gull.mesh(root,'Seagull')};
 }
 

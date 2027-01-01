@@ -31,8 +31,8 @@ export function createStarweave({ testMode, clearActions, playSound }) {
   function updateTitle() {
     titleBtn.style.setProperty('--dye', wingColor() || CHARTS[0].color);
     titleBtn.querySelector('small').textContent = unlocked
-      ? `${unlocked}/${CHARTS.length} chòm sao · ${CHARTS[equipped]?.dye ?? 'Đã ẩn bướm'}`
-      : 'Mở khóa bướm tinh linh';
+      ? `${unlocked}/${CHARTS.length} constellations · ${CHARTS[equipped]?.dye ?? 'Butterfly hidden'}`
+      : 'Unlock Astral Butterfly';
   }
   updateTitle();
 
@@ -50,26 +50,26 @@ export function createStarweave({ testMode, clearActions, playSound }) {
   function buildPanel() {
     panel.innerHTML = `
       <div class="sw-sky" aria-hidden="true"><div class="star-dust"></div></div>
-      <button class="sw-back" aria-label="Quay lại">${icon('back')}<span>Quay lại</span></button>
+      <button class="sw-back" aria-label="Back">${icon('back')}<span>Back</span></button>
       <header>
-        <small>DỆT SAO</small>
+        <small>STARWEAVE</small>
         <h2 id="swName"></h2>
-        <nav aria-label="Chọn chòm sao">${CHARTS.map((c,i) =>
+        <nav aria-label="Select constellation">${CHARTS.map((c,i) =>
           `<button data-chart="${i}" aria-label="${i+1}. ${c.name}" title="${c.name}"><i></i></button>`).join('')}</nav>
       </header>
       <div class="sw-wardrobe">
-        <button class="sw-looks" aria-label="Cánh tinh linh" aria-expanded="false">
-          ${butterflyMark}<span>Cánh tinh linh</span>
+        <button class="sw-looks" aria-label="Spirit Wings" aria-expanded="false">
+          ${butterflyMark}<span>Spirit Wings</span>
         </button>
         <section hidden>
-          <strong>Cánh tinh linh</strong>
-          <p>Hoàn thành mỗi chòm sao để mở một màu cánh cho bướm đồng hành.</p>
+          <strong>Spirit Wings</strong>
+          <p>Complete each constellation to unlock a wing color for your spirit butterfly companion.</p>
           ${CHARTS.map((c,i) => `<button data-dye="${i}" style="--ink:${c.color}"><i></i>${c.dye}<small></small></button>`).join('')}
-          <button data-dye="off">Ẩn bướm<small></small></button>
+          <button data-dye="off">Hide Butterfly<small></small></button>
         </section>
       </div>
       <div class="sw-stage">
-        <div class="sw-board" role="group" aria-label="Bầu trời sao" aria-describedby="swRule">
+        <div class="sw-board" role="group" aria-label="Starry sky" aria-describedby="swRule">
           <svg viewBox="0 0 720 420" aria-hidden="true">
             <defs>
               <linearGradient id="swLight" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".45"/><stop offset=".65" stop-color="currentColor" stop-opacity=".06"/><stop offset="1" stop-color="currentColor" stop-opacity=".4"/></linearGradient>
@@ -89,12 +89,12 @@ export function createStarweave({ testMode, clearActions, playSound }) {
       <footer>
         <div id="swRule" aria-live="polite"></div>
         <div class="sw-controls">
-          <button data-sw="undo" title="Lùi một nét (Z)">${icon('undo')}Lùi</button>
-          <button data-sw="reset" title="Vẽ lại (R)">${icon('again')}Vẽ lại</button>
-          <button data-sw="hint" title="Gợi ý (H)">${icon('hint')}Gợi ý</button>
+          <button data-sw="undo" title="Undo one step (Z)">${icon('undo')}Undo</button>
+          <button data-sw="reset" title="Reset chart (R)">${icon('again')}Reset</button>
+          <button data-sw="hint" title="Hint (H)">${icon('hint')}Hint</button>
           <button data-sw="next"></button>
         </div>
-        <small class="sw-unsaved" hidden>Không lưu được vào bộ nhớ trình duyệt.</small>
+        <small class="sw-unsaved" hidden>Unable to save to browser storage.</small>
       </footer>`;
     $('.sw-back').onclick = close;
     $('.sw-looks').onclick = () => palette($('.sw-wardrobe section').hidden);
@@ -166,17 +166,17 @@ export function createStarweave({ testMode, clearActions, playSound }) {
       node.classList.toggle('near', next);
       node.classList.toggle('hint', i === hinted);
       node.tabIndex = next ? 0 : -1;
-      node.setAttribute('aria-label', `Sao ${i+1}${here ? ', đang đứng' : next ? ', có thể nối' : ''}${i===hinted ? ', gợi ý' : ''}`);
+      node.setAttribute('aria-label', `Star ${i+1}${here ? ', current' : next ? ', connectable' : ''}${i===hinted ? ', hinted' : ''}`);
     });
     $('[data-sw="undo"]').disabled = !count;
     $('[data-sw="reset"]').disabled = !count;
     const rule = $('#swRule');
     if (done) {
       rule.textContent = message;
-      $('[data-sw="next"]').innerHTML = level < CHARTS.length - 1 ? 'Chòm tiếp theo' + icon('next') : 'Hoàn tất' + icon('next');
+      $('[data-sw="next"]').innerHTML = level < CHARTS.length - 1 ? 'Next Constellation' + icon('next') : 'Finish' + icon('next');
     } else {
-      const help = !options.length ? 'Đường cụt! Lùi một nét hoặc dùng gợi ý.'
-        : count ? 'Nối hết các đoạn, mỗi đoạn chỉ đi qua một lần.' : 'Từ sao vàng, bấm hoặc kéo qua từng sao. Mỗi đoạn đi một lần.';
+      const help = !options.length ? 'Dead end! Undo a step or use a hint.'
+        : count ? 'Connect all threads, passing through each thread only once.' : 'Start from the golden star—click or drag across each star. Trace every thread once.';
       rule.innerHTML = `<b>${count} / ${threads.length}</b><span></span>`;
       rule.lastElementChild.textContent = message || help;
     }
@@ -185,7 +185,7 @@ export function createStarweave({ testMode, clearActions, playSound }) {
   function visit(i, keyboard = false) {
     if (trace.complete || i === trace.head()) return;
     if (!trace.move(i)) {
-      paint('Hãy nối sao vàng với một sao kề bên qua đoạn chưa sáng.');
+      paint('Connect the golden star to an adjacent star along an unlit thread.');
       return;
     }
     hinted = -1;
@@ -198,7 +198,7 @@ export function createStarweave({ testMode, clearActions, playSound }) {
         equip(level);
         updateSteps();
       }
-      paint(first ? 'Đã mở và trang bị cánh ' + chart.dye + ' cho bướm tinh linh!' : 'Đã dệt xong chòm sao ' + chart.name + '!');
+      paint(first ? 'Unlocked and equipped ' + chart.dye + ' wings for your spirit butterfly!' : 'Completed the ' + chart.name + ' constellation!');
     } else paint();
     if (keyboard) {
       const target = trace.complete ? $('[data-sw="next"]') : nodes[trace.choices()[0]] || $('[data-sw="undo"]');
@@ -219,7 +219,7 @@ export function createStarweave({ testMode, clearActions, playSound }) {
     if (name === 'hint') {
       const hint = trace.hint();
       hinted = hint.next;
-      paint((hint.undone ? `Đã lùi ${hint.undone} nét để tránh đường cụt. ` : '') + 'Nối đến sao có vòng sáng trắng.');
+      paint((hint.undone ? `Undid ${hint.undone} step${hint.undone > 1 ? 's' : ''} to escape a dead end. ` : '') + 'Connect to the star with the white halo.');
       return;
     }
     paint();

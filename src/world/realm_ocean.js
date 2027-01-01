@@ -1,5 +1,5 @@
 // Colossal Sunken Atlantis Sea Teleport Portal & Mega-Expanded Deep Underwater Ocean World
-// ("Đáy Đại Dương Atlantis — Rạn San Hô Sâu Thẳm & Thành Cổ Đáy Biển")
+// ("Atlantis Ocean Depths — Deep Coral Reefs & Sunken Ancient City")
 // Owns:
 //   - 24.84m-tall Overworld Atlantis Marble & Golden Trident Sea Gate at (135, -0.98, 165) with
 //     walkable circular marble sea-dais, submerged seabed columns, and 24m coral-stone causeway pier.
@@ -17,10 +17,10 @@
 
 export const OCEAN_REALM_DEF = {
   id: 'ocean',
-  name: 'Đáy Đại Dương Atlantis',
-  shortName: 'Thế Giới Đại Dương',
-  subtitle: 'Rạn San Hô Sâu Thẳm & Thành Cổ Đáy Biển',
-  portalTitle: 'CỔNG ĐÁY ĐẠI DƯƠNG',
+  name: 'Atlantis Ocean Depths',
+  shortName: 'Ocean Realm',
+  subtitle: 'Deep Coral Reefs & Sunken Ancient City',
+  portalTitle: 'OCEAN DEPTHS PORTAL',
   overworldX: 135,
   overworldZ: 165,
   overworldFacing: 0,
@@ -3169,9 +3169,9 @@ export function createOceanRealm(ctx = {}) {
   const retBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG TRỞ VỀ ✦',
-      'TRỞ VỀ THẾ GIỚI MỞ',
-      '[E] hoặc bước qua cổng để rời Đáy Đại Dương',
+      '✦ RETURN PORTAL ✦',
+      'RETURN TO OVERWORLD',
+      '[E] or step through portal to leave Ocean Depths',
       '#46ffc8',
       '#b2fff0'
     )

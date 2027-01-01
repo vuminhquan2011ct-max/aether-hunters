@@ -1,4 +1,4 @@
-// node scripts/test_city_brands.mjs — Headless ESM verification for Thành Phố Aether unique brands,
+// node scripts/test_city_brands.mjs — Headless ESM verification for Aether Metropolis unique brands,
 // true floor-count geometry, 4 HD brand sign atlases, category 3D storefronts, and multi-storey interiors.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -88,24 +88,24 @@ assert.equal(heroNamesActual.size, 12, '12 nearest plaza buildings have 12 disti
 for (const hn of heroNamesExpected) {
   assert.ok(heroNamesActual.has(hn), `Hero brand '${hn}' missing from 12 nearest plaza buildings`);
 }
-const heroBakery = nearest12.find((t) => t.brand.name === 'Tiệm Bánh Bơ Vàng');
-const heroJewelry = nearest12.find((t) => t.brand.name === 'Kim Hoàn Ngọc Bảo');
-const heroKaraoke = nearest12.find((t) => t.brand.name === 'Karaoke Ngân Hà VIP');
-const heroClinic = nearest12.find((t) => t.brand.name === 'Bệnh Viện Quốc Tế Bạch Liên');
-const heroHotel = nearest12.find((t) => t.brand.name === 'Khách Sạn Thiên Đỉnh Grand');
-const heroTech = nearest12.find((t) => t.brand.name === 'Tập Đoàn Aether Dynamics');
+const heroBakery = nearest12.find((t) => t.brand.name === 'Golden Butter Bakery');
+const heroJewelry = nearest12.find((t) => t.brand.name === 'Emerald Crown Jewelry');
+const heroKaraoke = nearest12.find((t) => t.brand.name === 'Galaxy VIP Karaoke');
+const heroClinic = nearest12.find((t) => t.brand.name === 'White Lotus International Hospital');
+const heroHotel = nearest12.find((t) => t.brand.name === 'Skycrest Grand Hotel');
+const heroTech = nearest12.find((t) => t.brand.name === 'Aether Dynamics Corp');
 assert.ok(heroBakery && heroBakery.floors === 1 && heroBakery.brand.category === 'bakery',
-  `Expected Hero Bakery 'Tiệm Bánh Bơ Vàng' (1F, bakery), got ${heroBakery?.brand?.name} (${heroBakery?.floors}F, ${heroBakery?.brand?.category})`);
+  `Expected Hero Bakery 'Golden Butter Bakery' (1F, bakery), got ${heroBakery?.brand?.name} (${heroBakery?.floors}F, ${heroBakery?.brand?.category})`);
 assert.ok(heroJewelry && heroJewelry.floors === 2 && heroJewelry.brand.category === 'jewelry',
-  `Expected Hero Jewelry 'Kim Hoàn Ngọc Bảo' (2F, jewelry), got ${heroJewelry?.brand?.name} (${heroJewelry?.floors}F, ${heroJewelry?.brand?.category})`);
+  `Expected Hero Jewelry 'Emerald Crown Jewelry' (2F, jewelry), got ${heroJewelry?.brand?.name} (${heroJewelry?.floors}F, ${heroJewelry?.brand?.category})`);
 assert.ok(heroKaraoke && heroKaraoke.floors === 4 && heroKaraoke.brand.category === 'karaoke',
-  `Expected Hero Karaoke 'Karaoke Ngân Hà VIP' (4F, karaoke), got ${heroKaraoke?.brand?.name} (${heroKaraoke?.floors}F, ${heroKaraoke?.brand?.category})`);
+  `Expected Hero Karaoke 'Galaxy VIP Karaoke' (4F, karaoke), got ${heroKaraoke?.brand?.name} (${heroKaraoke?.floors}F, ${heroKaraoke?.brand?.category})`);
 assert.ok(heroClinic && heroClinic.floors === 12 && heroClinic.brand.category === 'clinic',
-  `Expected Hero Clinic 'Bệnh Viện Quốc Tế Bạch Liên' (12F, clinic), got ${heroClinic?.brand?.name} (${heroClinic?.floors}F, ${heroClinic?.brand?.category})`);
+  `Expected Hero Clinic 'White Lotus International Hospital' (12F, clinic), got ${heroClinic?.brand?.name} (${heroClinic?.floors}F, ${heroClinic?.brand?.category})`);
 assert.ok(heroHotel && heroHotel.floors === 20 && heroHotel.brand.category === 'hotel',
-  `Expected Hero Hotel 'Khách Sạn Thiên Đỉnh Grand' (20F, hotel), got ${heroHotel?.brand?.name} (${heroHotel?.floors}F, ${heroHotel?.brand?.category})`);
+  `Expected Hero Hotel 'Skycrest Grand Hotel' (20F, hotel), got ${heroHotel?.brand?.name} (${heroHotel?.floors}F, ${heroHotel?.brand?.category})`);
 assert.ok(heroTech && heroTech.floors === 26 && heroTech.brand.category === 'tech',
-  `Expected Hero Tech 'Tập Đoàn Aether Dynamics' (26F, tech), got ${heroTech?.brand?.name} (${heroTech?.floors}F, ${heroTech?.brand?.category})`);
+  `Expected Hero Tech 'Aether Dynamics Corp' (26F, tech), got ${heroTech?.brand?.name} (${heroTech?.floors}F, ${heroTech?.brand?.category})`);
 const heroFloors = nearest12.map((t) => t.floors);
 assert.equal(Math.min(...heroFloors), 1, 'Hero plaza lineup starts at 1F');
 assert.ok(Math.max(...heroFloors) >= 26, `Hero plaza lineup reaches >= 26F (got ${Math.max(...heroFloors)}F)`);
@@ -189,7 +189,7 @@ function findFrontDoor(tower) {
   return best;
 }
 
-// 6a. Test 1F Hero Bakery ('Tiệm Bánh Bơ Vàng'): stream in, open door, enter, verify authentic screens/stations & bread heal!
+// 6a. Test 1F Hero Bakery ('Golden Butter Bakery'): stream in, open door, enter, verify authentic screens/stations & bread heal!
 const trackedCanvasTex = new Set();
 const disposedCanvasTex = new Set();
 function trackRoomTextures(tower) {
@@ -310,7 +310,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   assert.equal(flyP.z, beforeZ, 'Flying above 1F roof (5.6m) clears Z collider');
 }
 
-// 6a2. Test 2F Hero Jewelry ('Kim Hoàn Ngọc Bảo'): stream in, verify authentic screens/stations & interact toast!
+// 6a2. Test 2F Hero Jewelry ('Emerald Crown Jewelry'): stream in, verify authentic screens/stations & interact toast!
 {
   const door = findFrontDoor(heroJewelry);
   p.set(door.x, METROPOLIS.y, door.z + 2.0 * door.side);
@@ -329,7 +329,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   assert.ok(typeof jewToast === 'string' && jewToast.length > 0, `Jewelry station should return toast string, got ${typeof jewToast}`);
 }
 
-// 6a3. Test 4F Hero Karaoke ('Karaoke Ngân Hà VIP'): verify screens, stations, discoLights, song cycle & partyBoostT!
+// 6a3. Test 4F Hero Karaoke ('Galaxy VIP Karaoke'): verify screens, stations, discoLights, song cycle & partyBoostT!
 {
   const door = findFrontDoor(heroKaraoke);
   p.set(door.x, METROPOLIS.y, door.z + 2.0 * door.side);
@@ -394,7 +394,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   assert.ok(heroKaraoke.room.partyBoostT > 0, 'Karaoke 4F interact boosts disco partyBoostT');
 }
 
-// 6a4. Test 20F Hero Hotel ('Khách Sạn Thiên Đỉnh Grand'): 1F lobby + 2F Guest Bedrooms/Bathrooms + 20F Presidential Penthouse!
+// 6a4. Test 20F Hero Hotel ('Skycrest Grand Hotel'): 1F lobby + 2F Guest Bedrooms/Bathrooms + 20F Presidential Penthouse!
 {
   streamTower(heroHotel, 2.5, 0.6);
   assertTowerClearanceAndIntegrity(heroHotel);
@@ -404,7 +404,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   // 1F Lobby check
   p.set(hOrigin.x, hOrigin.y, hOrigin.z);
   assert.ok(metro.isIndoor(p), 'Player indoor in Hotel 1F lobby');
-  assert.ok(metro.shopAt(p)?.includes('Khách Sạn Thiên Đỉnh Grand'), 'Hotel 1F shopAt matches brand');
+  assert.ok(metro.shopAt(p)?.includes('Skycrest Grand Hotel'), 'Hotel 1F shopAt matches brand');
 
   // 2F Guest Bedrooms & En-Suite Bathrooms check
   const h2FStations = heroHotel.room.stations.filter((st) => st.floor === 2);
@@ -432,7 +432,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   assert.ok(Math.abs(h20FloorY - (hOrigin.y + hSkyY)) < 0.25, `Hotel 20F floorAt mismatch: ${h20FloorY} vs ${(hOrigin.y + hSkyY).toFixed(2)}`);
   p.set(hOrigin.x + h20Heal.x, h20FloorY, hOrigin.z + h20Heal.z);
   assert.ok(metro.isIndoor(p), 'Player indoor in Hotel 20F Presidential Penthouse');
-  assert.ok(metro.shopAt(p)?.includes('Tầng 20/20'), `Hotel 20F shopAt should show Tầng 20/20, got '${metro.shopAt(p)}'`);
+  assert.ok(metro.shopAt(p)?.includes('Floor 20/20'), `Hotel 20F shopAt should show Floor 20/20, got '${metro.shopAt(p)}'`);
   const h20Prompt = metro.getInteractPrompt(p);
   assert.ok(typeof h20Prompt === 'string' && h20Prompt.length > 0, `Hotel 20F Penthouse prompt expected, got '${h20Prompt}'`);
   const hp20 = { hp: 30, maxHp: 100 };
@@ -441,7 +441,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   assert.equal(hp20.hp, Math.min(100, 30 + h20Heal.heal), `Hotel 20F Penthouse Rest healed HP to ${hp20.hp}`);
 }
 
-// 6a5. Test 12F Hero Clinic ('Bệnh Viện Quốc Tế Bạch Liên'): 2F Ward + 12F Sky Recovery Suite (+80 HP)!
+// 6a5. Test 12F Hero Clinic ('White Lotus International Hospital'): 2F Ward + 12F Sky Recovery Suite (+80 HP)!
 {
   streamTower(heroClinic, 2.7, 0.3);
   assertTowerClearanceAndIntegrity(heroClinic);
@@ -476,7 +476,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   const fOrigin = fashionTower.room.origin;
   assert.ok(fashionTower.room.featureScreens.length >= 1, 'Fashion must have >= 1 featureScreen');
   assert.ok(fashionTower.room.stations.length >= 2, `Fashion must have >= 2 stations (fitting room + boutique/sky), got ${fashionTower.room.stations.length}`);
-  const fSt = fashionTower.room.stations.find((s) => s.prompt && /Thử|Trang Phục|Runway|Gương/i.test(s.prompt))
+  const fSt = fashionTower.room.stations.find((s) => s.prompt && /Try On|Outfit|Runway|Mirror|Couture/i.test(s.prompt))
     || fashionTower.room.stations[0];
   p.set(fOrigin.x + fSt.x, fOrigin.y + fSt.y, fOrigin.z + fSt.z);
   assert.ok(metro.isIndoor(p), 'Player indoor in Fashion boutique at station');
@@ -506,7 +506,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   // Call lift from lobby (doors start closed), wait for doors to slide open, then step inside cabin (x >= 5)
   p.set(cx + 3.2, baseFloorY, cz);
   const callPrompt = metro.getInteractPrompt(p);
-  assert.ok(callPrompt && callPrompt.includes('Gọi thang máy'), `Expected lift call prompt, got '${callPrompt}'`);
+  assert.ok(callPrompt && callPrompt.includes('Call Elevator'), `Expected lift call prompt, got '${callPrompt}'`);
   assert.ok(metro.interact(p), 'Call lift on 1F');
   for (let step = 0; step < 12; step++) metro.update(0.1, 2.7 + step * 0.1, p, 0.8);
 
@@ -517,7 +517,7 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   const rideLiftOnce = (label) => {
     const startY = p.y;
     const prompt = metro.getInteractPrompt(p);
-    assert.ok(prompt && prompt.includes('Thang máy'), `Lift prompt present before ${label}: '${prompt}'`);
+    assert.ok(prompt && prompt.includes('Elevator'), `Lift prompt present before ${label}: '${prompt}'`);
     assert.ok(metro.interact(p), `Trigger lift ride: ${label} (prompt='${prompt}')`);
     for (let step = 0; step < 90; step++) {
       metro.update(0.1, 4.0 + step * 0.1, p, 0.85);
@@ -531,12 +531,12 @@ function streamTower(tower, tStamp = 1.0, night = 0.4) {
   assert.ok(Math.abs(y2F - (baseFloorY + 4.8)) < 0.25, `2F elevation expected ~${(baseFloorY + 4.8).toFixed(2)}, got ${y2F.toFixed(2)}`);
   assert.ok(metro.isIndoor(p), 'Still indoor on 2F');
 
-  // Ride 2F -> Top Sky Floor (Tầng N)
+  // Ride 2F -> Top Sky Floor (Floor N)
   const expectedTopY = baseFloorY + (hero26F.h - UPPER_FLOOR_H);
   const yTop = rideLiftOnce(`2F -> ${hero26F.floors}F`);
   assert.ok(Math.abs(yTop - expectedTopY) < 0.6, `Top floor (${hero26F.floors}F) elevation expected ~${expectedTopY.toFixed(2)}, got ${yTop.toFixed(2)}`);
   assert.ok(yTop - METROPOLIS.y > 45, `Top floor of ${hero26F.floors}F tower is > 45m above base (got ${(yTop - METROPOLIS.y).toFixed(1)}m)`);
-  assert.ok(metro.isIndoor(p), `isIndoor(p) true at Tầng ${hero26F.floors} (> 45m)!`);
+  assert.ok(metro.isIndoor(p), `isIndoor(p) true at Floor ${hero26F.floors} (> 45m)!`);
 
   // Verify sky-floor wall collision keeps player inside panoramic lounge at > 45m
   const cpTop = metro.checkpoint(p);

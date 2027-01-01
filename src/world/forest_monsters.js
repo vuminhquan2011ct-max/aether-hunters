@@ -33,7 +33,7 @@ export const FOREST_MONSTER_SPECIES = {
   black_dragon: {
     id: 'black_dragon',
     url: './models/monsters/black_dragon.glb',
-    name: 'Hắc Long Rừng Cổ',
+    name: 'Ancient Forest Black Dragon',
     hp: 420,
     atk: 26,
     xp: 140,
@@ -75,7 +75,7 @@ export const FOREST_MONSTER_SPECIES = {
   the_monster: {
     id: 'the_monster',
     url: './models/monsters/the_monster.glb',
-    name: 'Bọ Cạp Quái Thú',
+    name: 'Monster Scorpion',
     hp: 260,
     atk: 20,
     xp: 95,
@@ -116,7 +116,7 @@ export const FOREST_MONSTER_SPECIES = {
   forest_mutant: {
     id: 'forest_mutant',
     url: './models/monsters/forest_mutant.glb',
-    name: 'Quái Nhân Rừng Đột Biến',
+    name: 'Deepwood Mutant',
     hp: 310,
     atk: 24,
     xp: 110,
@@ -153,7 +153,7 @@ export const FOREST_MONSTER_SPECIES = {
   rachnera: {
     id: 'rachnera',
     url: './models/monsters/rachnera.glb',
-    name: 'Nữ Vương Nhện Rachnera',
+    name: 'Arachne Rachnera',
     hp: 240,
     atk: 19,
     xp: 90,
@@ -192,7 +192,7 @@ export const FOREST_MONSTER_SPECIES = {
   miia: {
     id: 'miia',
     url: './models/monsters/miia.glb',
-    name: 'Xà Nữ Miia',
+    name: 'Venomous Lamia Miia',
     hp: 220,
     atk: 18,
     xp: 85,
@@ -1691,13 +1691,13 @@ export function createForestMonsterSystem(ctx = {}) {
         }
         if (burst) burst(m.pos.x, m.pos.y + m.height * 0.5, m.pos.z, 46, m.color, 9.5, 3.6);
         spawnShockRing(m.pos.x, m.pos.y, m.pos.z, m.color, 1.0, m.hitRadius * 2.2, 0.58, m.realm);
-        if (logMsg) logMsg(`Hạ ${m.name} +${m.xp} XP`);
-        if (m.isDragon && toast) toast(`✦ HẠ GỤC ${m.name.toUpperCase()}! +${m.xp} XP`);
+        if (logMsg) logMsg(`Defeated ${m.name} +${m.xp} XP`);
+        if (m.isDragon && toast) toast(`✦ DEFEATED ${m.name.toUpperCase()}! +${m.xp} XP`);
 
         if (Math.random() < m.dropChance) {
           if (G) G.crystals = (G.crystals || 0) + 1;
           if (spawnDrop) spawnDrop(m.pos.x, m.pos.y, m.pos.z);
-          if (logMsg && G) logMsg(`Nhặt Tinh thể Aether x${G.crystals}`);
+          if (logMsg && G) logMsg(`Collected Aether Crystal x${G.crystals}`);
         }
         if (onMonsterKill) onMonsterKill(m.species, m.name);
       }

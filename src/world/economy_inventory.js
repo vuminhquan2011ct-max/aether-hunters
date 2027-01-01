@@ -17,27 +17,27 @@ const safeNum = (v, fallback = 0) => (Number.isFinite(v) ? v : fallback);
  * ============================================================================ */
 
 export const CATEGORY_META = Object.freeze({
-  cafe:       { key: 'cafe',       labelVN: 'Cà Phê Đặc Sản',          jpTag: '珈琲',   icon: '☕', accent: '#ffb86c', subtitle: 'Rang mộc thủ công · Phục hồi Thể lực & Tốc độ' },
-  bakery:     { key: 'bakery',     labelVN: 'Tiệm Bánh Mì',            jpTag: '焼菓',   icon: '🥐', accent: '#ffc857', subtitle: 'Bánh nướng bơ vàng nóng giòn mỗi giờ' },
-  patisserie: { key: 'patisserie', labelVN: 'Bánh Ngọt & Trà',         jpTag: '洋菓',   icon: '🍰', accent: '#ff8ec4', subtitle: 'Bánh mousse tinh tế · Gia tăng Giáp & Bạo kích' },
-  ramen:      { key: 'ramen',      labelVN: 'Quán Mì Ramen',           jpTag: '麺屋',   icon: '🍜', accent: '#ff6e42', subtitle: 'Nước dùng hầm 18 giờ · Bùng nổ Sát thương' },
-  izakaya:    { key: 'izakaya',    labelVN: 'Izakaya & Sushi',         jpTag: '酒場',   icon: '🍣', accent: '#ff8c42', subtitle: 'Hải sản tươi & xiên nướng · Đột phá Bạo kích' },
-  bookstore:  { key: 'bookstore',  labelVN: 'Nhà Sách & Manga',        jpTag: '書店',   icon: '📚', accent: '#76e8c0', subtitle: 'Cổ ngữ, bí kíp chiến thuật & bùa trí tuệ' },
-  fashion:    { key: 'fashion',    labelVN: 'Thời Trang Cao Cấp',      jpTag: '服飾',   icon: '👗', accent: '#ffa6c4', subtitle: 'Phục trang tinh hoa Aether · Nhanh nhẹn & Thanh lịch' },
-  gallery:    { key: 'gallery',    labelVN: 'Phòng Tranh & Nghệ Thuật', jpTag: '画廊',   icon: '🎨', accent: '#6ec4ff', subtitle: 'Huy hiệu nghệ nhân & triển lãm ánh sáng Shinkai' },
-  florist:    { key: 'florist',    labelVN: 'Tiệm Hoa & Vườn Kính',    jpTag: '花苑',   icon: '🌸', accent: '#ff7eb8', subtitle: 'Trâm hoa & trà thảo mộc · Gia tăng Sinh lực' },
-  jewelry:    { key: 'jewelry',    labelVN: 'Trang Sức & Kim Hoàn',    jpTag: '宝石',   icon: '💍', accent: '#f7d87c', subtitle: 'Đá quý hoàng gia · Bùa Hộ Mệnh thượng hạng' },
-  karaoke:    { key: 'karaoke',    labelVN: 'Karaoke & Phòng Hát VIP', jpTag: 'カラオケ', icon: '🎤', accent: '#ff44cc', subtitle: 'Âm nhạc bùng nổ · Buff Hưng Phấn chiến đấu' },
-  arcade:     { key: 'arcade',     labelVN: 'Trung Tâm Arcade',        jpTag: '遊技',   icon: '🕹️', accent: '#38f2ff', subtitle: 'Thử thách tốc độ phản xạ · Hưng Phấn & Bạo kích' },
-  cinema:     { key: 'cinema',     labelVN: 'Rạp Chiếu Phim',          jpTag: '劇場',   icon: '🎬', accent: '#ffd24c', subtitle: 'Điện ảnh IMAX Tinh Tú · Tiếp thêm nhiệt huyết' },
-  vinyl:      { key: 'vinyl',      labelVN: 'Đĩa Than & Âm Nhạc',      jpTag: '音盤',   icon: '🎵', accent: '#b378ff', subtitle: 'Âm thanh analog huyền ảo · Nhịp điệu tinh anh' },
-  hotel:      { key: 'hotel',      labelVN: 'Khách Sạn',               jpTag: '酒店',   icon: '🏨', accent: '#f7d478', subtitle: 'Phòng VIP nghỉ dưỡng · Hồi đầy HP & đón bình minh' },
-  tech:       { key: 'tech',       labelVN: 'Tập Đoàn Công Nghệ',      jpTag: '電脳',   icon: '⚡', accent: '#4af2ff', subtitle: 'Lõi Cyber Overclock & thiết bị tương lai' },
-  bank:       { key: 'bank',       labelVN: 'Ngân Hàng & Tài Chính',   jpTag: '銀行',   icon: '🏦', accent: '#f0c75e', subtitle: 'Quỹ đầu tư cổ tức & Đồng Xu May Mắn Hoàng Gia' },
-  clinic:     { key: 'clinic',     labelVN: 'Bệnh Viện & Phòng Khám',  jpTag: '医療',   icon: '🏥', accent: '#38e4b8', subtitle: 'Y thuật Bạch Liên · Hồi phục toàn diện & dược phẩm' },
-  dojo:       { key: 'dojo',       labelVN: 'Võ Đường & Hội Quán',     jpTag: '道場',   icon: '🥋', accent: '#e84c3d', subtitle: 'Hộ phù kiếm đạo & tinh thần võ sĩ bất khuất' },
-  media:      { key: 'media',      labelVN: 'Truyền Thông & Thương Mại', jpTag: '放送', icon: '📡', accent: '#ff5e7e', subtitle: 'Hào quang danh tiếng & ống kính quang học Aether' },
-  general:    { key: 'general',    labelVN: 'Thương Hội Aether',       jpTag: '商会',   icon: '🏪', accent: '#e8d4a2', subtitle: 'Nhu yếu phẩm, thuốc hồi phục & bùa lữ hành cơ bản' },
+  cafe:       { key: 'cafe',       labelVN: 'Specialty Coffee',        jpTag: '珈琲',   icon: '☕', accent: '#ffb86c', subtitle: 'Artisan craft roast · Restores Stamina & Speed' },
+  bakery:     { key: 'bakery',     labelVN: 'Artisan Bakery',          jpTag: '焼菓',   icon: '🥐', accent: '#ffc857', subtitle: 'Warm golden butter pastries baked fresh every hour' },
+  patisserie: { key: 'patisserie', labelVN: 'Patisserie & Tea',        jpTag: '洋菓',   icon: '🍰', accent: '#ff8ec4', subtitle: 'Delicate mousse cakes · Boosts Defense & Crit' },
+  ramen:      { key: 'ramen',      labelVN: 'Ramen House',             jpTag: '麺屋',   icon: '🍜', accent: '#ff6e42', subtitle: '18-hour slow-simmered broth · Explosive Attack power' },
+  izakaya:    { key: 'izakaya',    labelVN: 'Izakaya & Sushi',         jpTag: '酒場',   icon: '🍣', accent: '#ff8c42', subtitle: 'Fresh sashimi & charcoal skewers · Critical breakthrough' },
+  bookstore:  { key: 'bookstore',  labelVN: 'Bookstore & Manga',       jpTag: '書店',   icon: '📚', accent: '#76e8c0', subtitle: 'Ancient runes, tactical manuals & wisdom charms' },
+  fashion:    { key: 'fashion',    labelVN: 'Haute Couture',           jpTag: '服飾',   icon: '👗', accent: '#ffa6c4', subtitle: 'Aether signature attire · Agility & Elegance' },
+  gallery:    { key: 'gallery',    labelVN: 'Art Gallery',             jpTag: '画廊',   icon: '🎨', accent: '#6ec4ff', subtitle: 'Master painter emblems & Shinkai light exhibitions' },
+  florist:    { key: 'florist',    labelVN: 'Florist & Conservatory',  jpTag: '花苑',   icon: '🌸', accent: '#ff7eb8', subtitle: 'Floral hairpins & herbal teas · Boosts Max HP' },
+  jewelry:    { key: 'jewelry',    labelVN: 'Fine Jewelry',            jpTag: '宝石',   icon: '💍', accent: '#f7d87c', subtitle: 'Royal gemstones · Exquisite Relic Charms' },
+  karaoke:    { key: 'karaoke',    labelVN: 'VIP Karaoke Lounge',      jpTag: 'カラオケ', icon: '🎤', accent: '#ff44cc', subtitle: 'Electrifying music · Combat Hype Buffs' },
+  arcade:     { key: 'arcade',     labelVN: 'Arcade Center',           jpTag: '遊技',   icon: '🕹️', accent: '#38f2ff', subtitle: 'Reflex speed trials · Hype & Crit boosts' },
+  cinema:     { key: 'cinema',     labelVN: 'Starlight Cinema',        jpTag: '劇場',   icon: '🎬', accent: '#ffd24c', subtitle: 'Astral IMAX films · Fuels fighting spirit' },
+  vinyl:      { key: 'vinyl',      labelVN: 'Vinyl & Music Lounge',    jpTag: '音盤',   icon: '🎵', accent: '#b378ff', subtitle: 'Ethereal analog sound · Elite combat rhythm' },
+  hotel:      { key: 'hotel',      labelVN: 'Luxury Hotel',            jpTag: '酒店',   icon: '🏨', accent: '#f7d478', subtitle: 'VIP suites · Full HP recovery & greet the dawn' },
+  tech:       { key: 'tech',       labelVN: 'Tech Conglomerate',       jpTag: '電脳',   icon: '⚡', accent: '#4af2ff', subtitle: 'Cyber Overclock cores & futuristic gear' },
+  bank:       { key: 'bank',       labelVN: 'Bank & Finance',          jpTag: '銀行',   icon: '🏦', accent: '#f0c75e', subtitle: 'Dividend funds & Royal Lucky Coin Charms' },
+  clinic:     { key: 'clinic',     labelVN: 'Hospital & Clinic',       jpTag: '医療',   icon: '🏥', accent: '#38e4b8', subtitle: 'White Lotus medicine · Full recovery & tonics' },
+  dojo:       { key: 'dojo',       labelVN: 'Martial Dojo',            jpTag: '道場',   icon: '🥋', accent: '#e84c3d', subtitle: 'Swordsmanship talismans & indomitable warrior spirit' },
+  media:      { key: 'media',      labelVN: 'Media & Broadcasting',    jpTag: '放送', icon: '📡', accent: '#ff5e7e', subtitle: 'Fame aura & Aether optical lenses' },
+  general:    { key: 'general',    labelVN: 'Aether Merchant Guild',   jpTag: '商会',   icon: '🏪', accent: '#e8d4a2', subtitle: 'Essentials, healing potions & starter travel charms' },
 });
 
 /* ============================================================================
@@ -81,14 +81,14 @@ const RAW_ITEMS = [
   // 1. CAFE
   defItem({
     id: 'cafe_espresso_moc',
-    name: 'Espresso Rang Mộc',
+    name: 'Artisan Roast Espresso',
     category: 'cafe',
     type: 'drink',
     icon: '☕',
     price: 45,
     rarity: 'common',
-    desc: 'Hương cà phê cao nguyên đậm đà giúp bước chân thanh thoát.',
-    buffName: 'Tỉnh Táo Espresso',
+    desc: 'Rich highland coffee aroma that makes every stride light and swift.',
+    buffName: 'Espresso Rush',
     duration: 90,
     healPct: 0.25,
     staminaPct: 0.50,
@@ -96,14 +96,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'cafe_tra_sua_aether',
-    name: 'Trà Sữa Trân Châu Aether',
+    name: 'Aether Brown Sugar Boba',
     category: 'cafe',
     type: 'drink',
     icon: '🧋',
     price: 55,
     rarity: 'rare',
-    desc: 'Trân châu đường nâu óng ánh tiếp đầy thể lực tức thì.',
-    buffName: 'Ngọt Ngào Aether',
+    desc: 'Glossy brown sugar pearls that replenish stamina in an instant.',
+    buffName: 'Aether Sweetness',
     duration: 90,
     healPct: 0.30,
     staminaPct: 0.65,
@@ -111,14 +111,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'cafe_coldbrew_tinh_tu',
-    name: 'Cold Brew Tinh Tú',
+    name: 'Starlight Cold Brew',
     category: 'cafe',
     type: 'drink',
     icon: '🧊',
     price: 75,
     rarity: 'rare',
-    desc: 'Ủ lạnh 16 giờ cùng cánh hoa sao, tăng toàn diện tốc chiến.',
-    buffName: 'Tinh Hoa Cold Brew',
+    desc: 'Cold-steeped 16 hours with starflower petals for all-around combat agility.',
+    buffName: 'Cold Brew Essence',
     duration: 105,
     healPct: 0.35,
     staminaPct: 0.55,
@@ -128,14 +128,14 @@ const RAW_ITEMS = [
   // 2. BAKERY
   defItem({
     id: 'bakery_croissant_bo',
-    name: 'Bánh Sừng Bò Bơ Vàng',
+    name: 'Golden Butter Croissant',
     category: 'bakery',
     type: 'food',
     icon: '🥐',
     price: 40,
     rarity: 'common',
-    desc: 'Croissant bơ Pháp nhiều lớp giòn rụm, tăng tốc độ và sức bền.',
-    buffName: 'Hương Bơ Vàng',
+    desc: 'Flaky French butter croissant baked crisp to boost speed and endurance.',
+    buffName: 'Golden Butter Aroma',
     duration: 90,
     healPct: 0.35,
     staminaPct: 0.50,
@@ -143,14 +143,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'bakery_baguette_thao_moc',
-    name: 'Bánh Mì Nướng Thảo Mộc',
+    name: 'Rosemary Herb Baguette',
     category: 'bakery',
     type: 'food',
     icon: '🥖',
     price: 50,
     rarity: 'common',
-    desc: 'Ổ bánh mì giòn thơm hương hương thảo, củng cố phòng ngự.',
-    buffName: 'Vững Vàng Thảo Mộc',
+    desc: 'Crisp rosemary-infused loaf that fortifies your defenses.',
+    buffName: 'Herbal Bastion',
     duration: 90,
     healPct: 0.45,
     staminaPct: 0.30,
@@ -158,14 +158,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'bakery_brioche_mat_ong',
-    name: 'Bánh Brioche Mật Ong',
+    name: 'Wild Honey Brioche',
     category: 'bakery',
     type: 'food',
     icon: '🍞',
     price: 70,
     rarity: 'rare',
-    desc: 'Bánh mềm phủ mật ong rừng giúp gia tăng sinh lực bền bỉ.',
-    buffName: 'Mật Ong Ấm Áp',
+    desc: 'Tender brioche glazed with forest honey for lasting vitality.',
+    buffName: 'Warm Honey Glow',
     duration: 120,
     healPct: 0.55,
     staminaPct: 0.35,
@@ -175,14 +175,14 @@ const RAW_ITEMS = [
   // 3. PATISSERIE
   defItem({
     id: 'patisserie_mousse_anh_dao',
-    name: 'Bánh Mousse Anh Đào',
+    name: 'Sakura Mousse Cake',
     category: 'patisserie',
     type: 'food',
     icon: '🍰',
     price: 60,
     rarity: 'rare',
-    desc: 'Lớp kem hoa anh đào mềm mịn, hồi phục sâu và tăng 20% Giáp.',
-    buffName: 'Hộ Vệ Anh Đào',
+    desc: 'Silky cherry blossom cream that restores health deeply and adds +20% DEF.',
+    buffName: 'Sakura Ward',
     duration: 90,
     healPct: 0.50,
     staminaPct: 0.30,
@@ -190,14 +190,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'patisserie_macaron_tinh_van',
-    name: 'Hộp Macaron Tinh Vân',
+    name: 'Nebula Macaron Box',
     category: 'patisserie',
     type: 'food',
     icon: '🧁',
     price: 75,
     rarity: 'rare',
-    desc: 'Sáu vị macaron rực rỡ kích thích độ chuẩn xác trong từng đòn đánh.',
-    buffName: 'Sắc Màu Tinh Vân',
+    desc: 'Six vibrant macarons that sharpen precision with every strike.',
+    buffName: 'Nebula Palette',
     duration: 90,
     healPct: 0.40,
     staminaPct: 0.45,
@@ -205,14 +205,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'patisserie_tra_chieu_hoang_gia',
-    name: 'Set Trà Chiều Hoàng Gia',
+    name: 'Royal Afternoon Tea Set',
     category: 'patisserie',
     type: 'food',
     icon: '🫖',
     price: 95,
     rarity: 'epic',
-    desc: 'Tháp bánh 3 tầng cùng trà bá tước, tăng mạnh công thủ toàn diện.',
-    buffName: 'Khí Chất Hoàng Gia',
+    desc: 'Three-tier pastry tower with Earl Grey tea boosting offense and defense alike.',
+    buffName: 'Royal Poise',
     duration: 120,
     healPct: 0.65,
     staminaPct: 0.65,
@@ -222,14 +222,14 @@ const RAW_ITEMS = [
   // 4. RAMEN
   defItem({
     id: 'ramen_hoa_long',
-    name: 'Ramen Hỏa Long Cay Nồng',
+    name: 'Fiery Dragon Ramen',
     category: 'ramen',
     type: 'food',
     icon: '🍜',
     price: 65,
     rarity: 'rare',
-    desc: 'Tô mì cay rực lửa Hỏa Long giúp bùng nổ +22% Sát thương.',
-    buffName: 'Hỏa Long Nộ Diễm',
+    desc: 'Blazing spicy dragon broth that unleashes +22% Attack power.',
+    buffName: 'Blazing Dragon Fury',
     duration: 90,
     healPct: 0.55,
     staminaPct: 0.35,
@@ -237,14 +237,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'ramen_tonkotsu_hoang_kim',
-    name: 'Ramen Tonkotsu Hoàng Kim',
+    name: 'Golden Tonkotsu Ramen',
     category: 'ramen',
     type: 'food',
     icon: '🍲',
     price: 80,
     rarity: 'rare',
-    desc: 'Nước dùng xương hầm đậm đặc kèm trứng lòng đào, hồi 75% HP.',
-    buffName: 'Tinh Túy Tonkotsu',
+    desc: 'Rich slow-simmered pork bone broth with soft-boiled egg, restoring 75% HP.',
+    buffName: 'Tonkotsu Essence',
     duration: 105,
     healPct: 0.75,
     staminaPct: 0.40,
@@ -252,14 +252,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'ramen_tsukemen_loi_dinh',
-    name: 'Mì Lạnh Tsukemen Lôi Đình',
+    name: 'Thunderbolt Tsukemen',
     category: 'ramen',
     type: 'food',
     icon: '🥢',
     price: 90,
     rarity: 'epic',
-    desc: 'Sợi mì dai lạnh chấm sốt tiêu Tứ Xuyên bùng phát sát thương chí mạng.',
-    buffName: 'Lôi Đình Chiến Ý',
+    desc: 'Springy chilled noodles with Sichuan pepper dipping sauce for surging crits.',
+    buffName: 'Thunderbolt Resolve',
     duration: 105,
     healPct: 0.60,
     staminaPct: 0.45,
@@ -269,14 +269,14 @@ const RAW_ITEMS = [
   // 5. IZAKAYA
   defItem({
     id: 'izakaya_sushi_ca_hoi',
-    name: 'Sushi Cá Hồi Hoàng Kim',
+    name: 'Gilded Salmon Sushi',
     category: 'izakaya',
     type: 'food',
     icon: '🍣',
     price: 85,
     rarity: 'epic',
-    desc: 'Lát cá hồi béo ngậy phủ vảy vàng Aether, tăng vọt +25% Bạo kích.',
-    buffName: 'Nhãn Quan Hoàng Kim',
+    desc: 'Rich salmon slices dusted in Aether gold leaf, surging Crit Rate by +25%.',
+    buffName: 'Gilded Precision',
     duration: 90,
     healPct: 0.60,
     staminaPct: 0.35,
@@ -284,14 +284,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'izakaya_yakitori_than_hong',
-    name: 'Xiên Nướng Yakitori Than Hồng',
+    name: 'Charcoal Yakitori Skewers',
     category: 'izakaya',
     type: 'food',
     icon: '🍢',
     price: 55,
     rarity: 'common',
-    desc: 'Thịt gà nướng than hoa đậm vị sốt tare truyền thống.',
-    buffName: 'Nhiệt Huyết Than Hồng',
+    desc: 'Binchotan-grilled chicken skewers glazed in traditional tare sauce.',
+    buffName: 'Ember Spirit',
     duration: 90,
     healPct: 0.45,
     staminaPct: 0.40,
@@ -299,14 +299,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'izakaya_sake_nguyet_anh',
-    name: 'Trà Sake Nguyệt Ảnh',
+    name: 'Moonshadow Sake Tea',
     category: 'izakaya',
     type: 'drink',
     icon: '🍶',
     price: 95,
     rarity: 'epic',
-    desc: 'Thức uống ủ gạo thơm dịu dưới ánh trăng, tăng công lẫn bạo kích.',
-    buffName: 'Nguyệt Ảnh Xuất Chiêu',
+    desc: 'Fragrant moon-brewed rice infusion enhancing both Attack and Crit Rate.',
+    buffName: 'Moonshadow Strike',
     duration: 105,
     healPct: 0.50,
     staminaPct: 0.40,
@@ -316,71 +316,71 @@ const RAW_ITEMS = [
   // 6. JEWELRY
   defItem({
     id: 'charm_nhan_ngoc_bao',
-    name: 'Nhẫn Ngọc Bảo Tinh Tú',
+    name: 'Astral Sapphire Ring',
     category: 'jewelry',
     type: 'charm',
     icon: '💍',
     price: 220,
     rarity: 'epic',
-    desc: 'Bùa Hộ Mệnh chế tác từ đá sao tinh khiết, gia tăng sát thương chí mạng.',
+    desc: 'Relic Charm forged from pure starstone, amplifying critical strike power.',
     stats: { atkMult: 0.16, critBonus: 0.08 },
   }),
   defItem({
     id: 'charm_vong_co_kim_cuong',
-    name: 'Dây Chuyền Kim Cương Aether',
+    name: 'Aether Diamond Necklace',
     category: 'jewelry',
     type: 'charm',
     icon: '💎',
     price: 260,
     rarity: 'legendary',
-    desc: 'Viên kim cương bất hoại nâng cao sinh lực tối đa và lớp giáp tinh tú.',
+    desc: 'Indestructible diamond pendant raising Max HP and astral armor plating.',
     stats: { defMult: 0.18, maxHpBonus: 40 },
   }),
   defItem({
     id: 'charm_khuyen_tai_nguyet_thach',
-    name: 'Khuyên Tai Nguyệt Thạch',
+    name: 'Moonstone Earrings',
     category: 'jewelry',
     type: 'charm',
     icon: '🌙',
     price: 190,
     rarity: 'rare',
-    desc: 'Ánh nguyệt thạch dịu nhẹ giúp ra đòn chuẩn xác và hồi thể lực nhanh.',
+    desc: 'Soft lunar radiance that sharpens accuracy and speeds stamina recovery.',
     stats: { critBonus: 0.12, staminaMult: 0.20 },
   }),
 
   // 7. DOJO
   defItem({
     id: 'charm_ho_phu_kiem_dao',
-    name: 'Hộ Phù Kiếm Đạo',
+    name: 'Swordmaster Talisman',
     category: 'dojo',
     type: 'charm',
     icon: '⚔️',
     price: 210,
     rarity: 'epic',
-    desc: 'Ấn phù khắc kiếm ý cổ đại của võ đường, tăng trực tiếp +18% ATK.',
+    desc: 'Ancient dojo seal inscribed with sword intent, granting +18% ATK.',
     stats: { atkMult: 0.18 },
   }),
   defItem({
     id: 'charm_dai_den_vo_thanh',
-    name: 'Đai Lưng Võ Thánh',
+    name: 'Grandmaster Black Belt',
     category: 'dojo',
     type: 'charm',
     icon: '🥋',
     price: 245,
     rarity: 'legendary',
-    desc: 'Chứng nhận bậc thầy võ học, cân bằng hoàn hảo giữa công, thủ và sinh lực.',
+    desc: 'Mark of a martial grandmaster, perfectly balancing offense, defense, and vitality.',
     stats: { atkMult: 0.14, defMult: 0.15, maxHpBonus: 20 },
   }),
   defItem({
     id: 'dojo_tra_vo_si',
-    name: 'Trà Đạo Võ Sĩ',
+    name: 'Warrior Ceremonial Matcha',
     category: 'dojo',
     type: 'drink',
     icon: '🍵',
     price: 60,
     rarity: 'rare',
-    desc: 'Matcha đánh tay đậm đặc giúp tĩnh tâm và gia tăng uy lực xuất chiêu.',
-    buffName: 'Tĩnh Tâm Kiếm Ý',
+    desc: 'Hand-whisked matcha that calms the mind and empowers every technique.',
+    buffName: 'Serene Blade Focus',
     duration: 90,
     healPct: 0.40,
     staminaPct: 0.60,
@@ -390,36 +390,36 @@ const RAW_ITEMS = [
   // 8. TECH
   defItem({
     id: 'charm_loi_cyber_overclock',
-    name: 'Lõi Cyber Overclock',
+    name: 'Cyber Overclock Core',
     category: 'tech',
     type: 'charm',
     icon: '⚡',
     price: 250,
     rarity: 'legendary',
-    desc: 'Vi xử lý ép xung lượng tử: +15% Tốc độ di chuyển & +12% Bạo kích.',
+    desc: 'Quantum overclock processor: +15% Movement Speed & +12% Crit Rate.',
     stats: { speedMult: 0.15, critBonus: 0.12 },
   }),
   defItem({
     id: 'charm_chip_aether_shield',
-    name: 'Chip Trường Lực Aether',
+    name: 'Aether Forcefield Chip',
     category: 'tech',
     type: 'charm',
     icon: '🔋',
     price: 230,
     rarity: 'epic',
-    desc: 'Tạo lớp khiên điện từ siêu nhẹ: +22% Giáp & +25% Hồi Thể lực.',
+    desc: 'Projects a featherlight electromagnetic barrier: +22% DEF & +25% Stamina Regen.',
     stats: { defMult: 0.22, staminaMult: 0.25 },
   }),
   defItem({
     id: 'tech_nuoc_tang_luc_neon',
-    name: 'Nước Tăng Lực Neon Volt',
+    name: 'Neon Volt Energy Drink',
     category: 'tech',
     type: 'drink',
     icon: '🧪',
     price: 65,
     rarity: 'rare',
-    desc: 'Nước điện giải neon nạp ngay 80% Thể lực và đẩy nhanh tốc độ.',
-    buffName: 'Xung Nhịp Neon',
+    desc: 'Neon electrolyte surge restoring 80% Stamina and boosting movement speed.',
+    buffName: 'Neon Pulse',
     duration: 90,
     healPct: 0.30,
     staminaPct: 0.80,
@@ -429,36 +429,36 @@ const RAW_ITEMS = [
   // 9. FLORIST
   defItem({
     id: 'charm_tram_hoa_anh_dao',
-    name: 'Trâm Hoa Anh Đào',
+    name: 'Sakura Blossom Hairpin',
     category: 'florist',
     type: 'charm',
     icon: '🌸',
     price: 195,
     rarity: 'epic',
-    desc: 'Cánh hoa anh đào bất diệt ướp tinh chất Aether: +35 Max HP & +15% Giáp.',
+    desc: 'Ever-blooming sakura petals infused with Aether: +35 Max HP & +15% DEF.',
     stats: { maxHpBonus: 35, defMult: 0.15 },
   }),
   defItem({
     id: 'charm_vong_hoa_phong_lan',
-    name: 'Vòng Hoa Phong Lan Rừng',
+    name: 'Wild Orchid Garland',
     category: 'florist',
     type: 'charm',
     icon: '💐',
     price: 185,
     rarity: 'rare',
-    desc: 'Hương hoa rừng thanh khiết giúp di chuyển nhẹ nhàng và bền bỉ.',
+    desc: 'Pure forest blossom scent keeping your footsteps nimble and tireless.',
     stats: { speedMult: 0.10, staminaMult: 0.30, maxHpBonus: 20 },
   }),
   defItem({
     id: 'florist_tra_hoa_cuc',
-    name: 'Trà Hoa Cúc Mật Rừng',
+    name: 'Forest Chamomile Honey Tea',
     category: 'florist',
     type: 'drink',
     icon: '🌼',
     price: 45,
     rarity: 'common',
-    desc: 'Hồi phục êm dịu 55% HP và nâng cao sức đề kháng trong 90 giây.',
-    buffName: 'An Yên Thảo Mộc',
+    desc: 'Soothing brew restoring 55% HP and bolstering resilience for 90s.',
+    buffName: 'Herbal Serenity',
     duration: 90,
     healPct: 0.55,
     staminaPct: 0.35,
@@ -468,71 +468,71 @@ const RAW_ITEMS = [
   // 10. FASHION
   defItem({
     id: 'charm_ao_choang_aether',
-    name: 'Áo Choàng Thời Trang Aether',
+    name: 'Aether Couture Cloak',
     category: 'fashion',
     type: 'charm',
     icon: '🧥',
     price: 225,
     rarity: 'epic',
-    desc: 'Thiết kế dệt từ sợi quang tinh tú: +12% Tốc độ, +20 Max HP & +10% Giáp.',
+    desc: 'Woven from astral optic fibers: +12% Speed, +20 Max HP & +10% DEF.',
     stats: { speedMult: 0.12, maxHpBonus: 20, defMult: 0.10 },
   }),
   defItem({
     id: 'charm_kinh_mat_shibuya',
-    name: 'Kính Mát Hoàng Hôn Shibuya',
+    name: 'Shibuya Sunset Shades',
     category: 'fashion',
     type: 'charm',
     icon: '🕶️',
     price: 175,
     rarity: 'rare',
-    desc: 'Phụ kiện thời thượng khóa mục tiêu sắc bén: +14% Bạo kích & +8% Tốc độ.',
+    desc: 'Stylish shades that lock onto weak points: +14% Crit & +8% Speed.',
     stats: { critBonus: 0.14, speedMult: 0.08 },
   }),
   defItem({
     id: 'charm_khan_lua_tinh_ha',
-    name: 'Khăn Lụa Tinh Hà',
+    name: 'Starlight Silk Scarf',
     category: 'fashion',
     type: 'charm',
     icon: '🧣',
     price: 200,
     rarity: 'rare',
-    desc: 'Lụa mềm óng ánh giúp tăng lực đánh và phục hồi thể lực mượt mà.',
+    desc: 'Shimmering silk that empowers strikes and smooths stamina recovery.',
     stats: { atkMult: 0.12, staminaMult: 0.25 },
   }),
 
   // 11. GALLERY
   defItem({
     id: 'charm_huy_hieu_hoa_si',
-    name: 'Huy Hiệu Danh Họa Shinkai',
+    name: 'Shinkai Master Painter Crest',
     category: 'gallery',
     type: 'charm',
     icon: '🎨',
     price: 215,
     rarity: 'epic',
-    desc: 'Kỷ vật từ phòng tranh ánh sáng: +14% ATK & +10% Bạo kích.',
+    desc: 'Keepsake from the gallery of light: +14% ATK & +10% Crit Rate.',
     stats: { atkMult: 0.14, critBonus: 0.10 },
   }),
   defItem({
     id: 'charm_mat_day_thuy_tinh',
-    name: 'Mặt Dây Thủy Tinh Quang Phổ',
+    name: 'Prismatic Glass Pendant',
     category: 'gallery',
     type: 'charm',
     icon: '🔮',
     price: 205,
     rarity: 'rare',
-    desc: 'Khúc xạ ánh sáng bảo vệ chủ nhân: +16% Giáp & +25 Max HP.',
+    desc: 'Refracts light to shield its wearer: +16% DEF & +25 Max HP.',
     stats: { defMult: 0.16, maxHpBonus: 25 },
   }),
   defItem({
     id: 'gallery_ve_trien_lam',
-    name: 'Vé Thưởng Lãm Ánh Sáng',
+    name: 'Light Exhibition Ticket',
     category: 'gallery',
     type: 'service',
     icon: '🖼️',
     price: 50,
     rarity: 'common',
-    desc: 'Đắm chìm trong tác phẩm nghệ thuật: nhận ngay Buff Cảm Hứng 120s.',
-    buffName: 'Cảm Hứng Quang Phổ',
+    desc: 'Immerse yourself in radiant art: grants an Inspiration Buff for 120s.',
+    buffName: 'Prismatic Inspiration',
     duration: 120,
     staminaPct: 0.45,
     stats: { critBonus: 0.14, defMult: 0.12 },
@@ -541,36 +541,36 @@ const RAW_ITEMS = [
   // 12. BOOKSTORE
   defItem({
     id: 'charm_dau_trang_co_ngu',
-    name: 'Dấu Trang Cổ Ngữ Aether',
+    name: 'Aether Rune Bookmark',
     category: 'bookstore',
     type: 'charm',
     icon: '🔖',
     price: 185,
     rarity: 'rare',
-    desc: 'Ghi chép cổ ngữ thất truyền: +12% ATK, +10% Bạo kích & +15% Thể lực.',
+    desc: 'Lost ancient script notes: +12% ATK, +10% Crit & +15% Stamina Regen.',
     stats: { atkMult: 0.12, critBonus: 0.10, staminaMult: 0.15 },
   }),
   defItem({
     id: 'charm_bi_kip_hanh_gia',
-    name: 'Bí Kíp Lữ Hành Tinh Tú',
+    name: 'Astral Traveler Compendium',
     category: 'bookstore',
     type: 'charm',
     icon: '📖',
     price: 195,
     rarity: 'rare',
-    desc: 'Cẩm nang chinh phục 6 vùng đất: +14% Tốc độ & +25% Hồi Thể lực.',
+    desc: 'Field guide to conquering all 6 biomes: +14% Speed & +25% Stamina Regen.',
     stats: { speedMult: 0.14, staminaMult: 0.25 },
   }),
   defItem({
     id: 'bookstore_so_tay_chien_thuat',
-    name: 'Sổ Tay Chiến Thuật Đặc Biệt',
+    name: 'Special Tactical Handbook',
     category: 'bookstore',
     type: 'food',
     icon: '📘',
     price: 55,
     rarity: 'common',
-    desc: 'Nghiên cứu điểm yếu đối thủ: +16% Bạo kích & +10% ATK trong 120s.',
-    buffName: 'Chiến Thuật Minh Mẫn',
+    desc: 'Study enemy weaknesses: +16% Crit & +10% ATK for 120s.',
+    buffName: 'Tactical Clarity',
     duration: 120,
     staminaPct: 0.25,
     stats: { critBonus: 0.16, atkMult: 0.10 },
@@ -579,36 +579,36 @@ const RAW_ITEMS = [
   // 13. VINYL
   defItem({
     id: 'charm_dia_nhac_huyen_ao',
-    name: 'Đĩa Nhạc Huyền Ảo',
+    name: 'Ethereal Vinyl Record',
     category: 'vinyl',
     type: 'charm',
     icon: '💿',
     price: 210,
     rarity: 'epic',
-    desc: 'Bản thu âm giới hạn: +10% Bạo kích, +10% Tốc độ & +10% ATK.',
+    desc: 'Limited pressing: +10% Crit, +10% Speed & +10% ATK.',
     stats: { critBonus: 0.10, speedMult: 0.10, atkMult: 0.10 },
   }),
   defItem({
     id: 'charm_tai_nghe_lo_fi',
-    name: 'Tai Nghe Lo-Fi Ngân Hà',
+    name: 'Galactic Lo-Fi Headphones',
     category: 'vinyl',
     type: 'charm',
     icon: '🎧',
     price: 185,
     rarity: 'rare',
-    desc: 'Giai điệu êm ái giúp giữ nhịp thở đều: +30% Hồi Thể lực & +12% Giáp.',
+    desc: 'Mellow beats keep your breathing steady: +30% Stamina Regen & +12% DEF.',
     stats: { staminaMult: 0.30, defMult: 0.12 },
   }),
   defItem({
     id: 'vinyl_nghe_nhac_phong_thu',
-    name: 'Phiên Nghe Đĩa Than VIP',
+    name: 'VIP Vinyl Listening Session',
     category: 'vinyl',
     type: 'service',
     icon: '🎶',
     price: 55,
     rarity: 'common',
-    desc: 'Thư giãn trong phòng âm thanh chuẩn: +14% Tốc độ & +25% Thể lực (120s).',
-    buffName: 'Giai Điệu Ngân Hà',
+    desc: 'Unwind in a hi-fi studio lounge: +14% Speed & +25% Stamina Regen (120s).',
+    buffName: 'Galactic Melody',
     duration: 120,
     staminaPct: 0.60,
     stats: { speedMult: 0.14, staminaMult: 0.25 },
@@ -617,36 +617,36 @@ const RAW_ITEMS = [
   // 14. MEDIA
   defItem({
     id: 'charm_the_nha_bao_vip',
-    name: 'Thẻ Đặc Quyền Truyền Thông',
+    name: 'VIP Press Pass',
     category: 'media',
     type: 'charm',
     icon: '🪪',
     price: 220,
     rarity: 'epic',
-    desc: 'Thẻ VIP toàn Thành Phố Aether: +14% Tốc độ & +12% ATK.',
+    desc: 'All-access VIP pass across Aether Metropolis: +14% Speed & +12% ATK.',
     stats: { speedMult: 0.14, atkMult: 0.12 },
   }),
   defItem({
     id: 'charm_ong_kinh_quang_hoc',
-    name: 'Ống Kính Quang Học Aether',
+    name: 'Aether Optical Lens',
     category: 'media',
     type: 'charm',
     icon: '📷',
     price: 200,
     rarity: 'rare',
-    desc: 'Thấu kính bắt trọn từng khoảnh khắc: +16% Bạo kích & +15 Max HP.',
+    desc: 'Precision lens capturing every moment: +16% Crit & +15 Max HP.',
     stats: { critBonus: 0.16, maxHpBonus: 15 },
   }),
   defItem({
     id: 'media_goi_phat_song',
-    name: 'Gói Phỏng Vấn Người Hùng',
+    name: 'Hero Spotlight Interview',
     category: 'media',
     type: 'service',
     icon: '🎙️',
     price: 60,
     rarity: 'rare',
-    desc: 'Lên sóng truyền hình toàn thành phố: Buff Hào Quang +18% ATK (120s).',
-    buffName: 'Hào Quang Danh Tiếng',
+    desc: 'Broadcast citywide: Fame Aura Buff granting +18% ATK & +10% Crit (120s).',
+    buffName: 'Aura of Renown',
     duration: 120,
     staminaPct: 0.50,
     stats: { atkMult: 0.18, critBonus: 0.10 },
@@ -655,14 +655,14 @@ const RAW_ITEMS = [
   // 15. HOTEL
   defItem({
     id: 'service_hotel_vip',
-    name: 'Nghỉ Dưỡng Phòng VIP Khách Sạn',
+    name: 'VIP Luxury Suite Stay',
     category: 'hotel',
     type: 'service',
     icon: '🛏️',
     price: 90,
     rarity: 'epic',
-    desc: 'Hồi đầy 100% HP & Thể lực, chuyển thời gian sang 08:00 sáng và nhận Buff Thư Thái.',
-    buffName: 'Bình Minh Thư Thái',
+    desc: 'Restores 100% HP & Stamina, advances time to 08:00 AM, and grants a Rested Buff.',
+    buffName: 'Serene Dawn',
     duration: 120,
     healPct: 1.0,
     staminaPct: 1.0,
@@ -671,14 +671,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'service_hotel_spa',
-    name: 'Liệu Trình Suối Nước Nóng Onsen',
+    name: 'Hot Spring Onsen Session',
     category: 'hotel',
     type: 'service',
     icon: '♨️',
     price: 70,
     rarity: 'rare',
-    desc: 'Ngâm khoáng nóng hồi 100% HP & Thể lực, tăng +30 Max HP trong 120s.',
-    buffName: 'Khoáng Nóng Hồi Sinh',
+    desc: 'Mineral hot spring soak restoring 100% HP & Stamina plus +30 Max HP for 120s.',
+    buffName: 'Revitalizing Springs',
     duration: 120,
     healPct: 1.0,
     staminaPct: 1.0,
@@ -686,14 +686,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'hotel_bua_sang_buffet',
-    name: 'Bữa Sáng Buffet Hoàng Gia',
+    name: 'Royal Breakfast Buffet',
     category: 'hotel',
     type: 'food',
     icon: '🍽️',
     price: 80,
     rarity: 'rare',
-    desc: 'Bữa tiệc buffet thịnh soạn hồi 70% HP & Thể lực, tăng +15% ATK & Giáp.',
-    buffName: 'No Đủ Hoàng Gia',
+    desc: 'Lavish morning feast restoring 70% HP & Stamina with +15% ATK & DEF.',
+    buffName: 'Royal Feast',
     duration: 120,
     healPct: 0.70,
     staminaPct: 0.70,
@@ -703,14 +703,14 @@ const RAW_ITEMS = [
   // 16. CLINIC
   defItem({
     id: 'service_clinic_bach_lien',
-    name: 'Gói Hồi Phục Bạch Liên',
+    name: 'White Lotus Recovery Package',
     category: 'clinic',
     type: 'service',
     icon: '🏥',
     price: 85,
     rarity: 'epic',
-    desc: 'Điều trị hồi đầy 100% HP & Thể lực ngay lập tức + tặng kèm 2× Thuốc Bạch Liên.',
-    buffName: 'Phước Lành Bạch Liên',
+    desc: 'Immediate 100% HP & Stamina recovery plus 2× White Lotus Healing Potions.',
+    buffName: 'White Lotus Blessing',
     duration: 90,
     healPct: 1.0,
     staminaPct: 1.0,
@@ -721,26 +721,26 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'clinic_thuoc_bach_lien',
-    name: 'Thuốc Hồi Phục Bạch Liên',
+    name: 'White Lotus Healing Potion',
     category: 'clinic',
     type: 'potion',
     icon: '🧪',
     price: 45,
     rarity: 'common',
-    desc: 'Dược phẩm tinh chế hồi tức thì 65% HP & 35% Thể lực khi cần kíp.',
+    desc: 'Refined tonic instantly restoring 65% HP & 35% Stamina in a pinch.',
     healPct: 0.65,
     staminaPct: 0.35,
   }),
   defItem({
     id: 'clinic_vitamin_aether',
-    name: 'Tinh Chất Vitamin Aether',
+    name: 'Aether Vitamin Serum',
     category: 'clinic',
     type: 'potion',
     icon: '💊',
     price: 70,
     rarity: 'rare',
-    desc: 'Phục hồi 50% HP & 100% Thể lực, củng cố +20 Max HP & +18% Giáp (120s).',
-    buffName: 'Khỏe Khoắn Aether',
+    desc: 'Restores 50% HP & 100% Stamina, fortifying +20 Max HP & +18% DEF (120s).',
+    buffName: 'Aether Vitality',
     duration: 120,
     healPct: 0.50,
     staminaPct: 1.0,
@@ -750,28 +750,28 @@ const RAW_ITEMS = [
   // 17. KARAOKE
   defItem({
     id: 'service_karaoke_ngan_ha',
-    name: 'Vé Hát Karaoke Ngân Hà',
+    name: 'Galactic Karaoke Pass',
     category: 'karaoke',
     type: 'service',
     icon: '🎤',
     price: 65,
     rarity: 'rare',
-    desc: 'Hát thỏa thích trong phòng ánh sáng neon: Buff Hưng Phấn +15% ATK & +12% Tốc (120s).',
-    buffName: 'Hưng Phấn Ngân Hà',
+    desc: 'Sing your heart out in a neon suite: Hype Buff +15% ATK & +12% Speed (120s).',
+    buffName: 'Galactic Hype',
     duration: 120,
     staminaPct: 0.65,
     stats: { atkMult: 0.15, speedMult: 0.12 },
   }),
   defItem({
     id: 'service_karaoke_song_ca',
-    name: 'Phòng VIP Song Ca Aether',
+    name: 'Aether VIP Duet Suite',
     category: 'karaoke',
     type: 'service',
     icon: '🌟',
     price: 95,
     rarity: 'epic',
-    desc: 'Sân khấu VIP đầy cảm xúc: hồi 100% Thể lực + Buff Hưng Phấn Cực Đại (120s).',
-    buffName: 'Hưng Phấn Cực Đại',
+    desc: 'Electric VIP stage: restores 100% Stamina + Maximum Hype Buff (120s).',
+    buffName: 'Maximum Hype',
     duration: 120,
     healPct: 0.35,
     staminaPct: 1.0,
@@ -779,14 +779,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'karaoke_cocktail_neon',
-    name: 'Mocktail Trái Cây Neon',
+    name: 'Neon Fruit Mocktail',
     category: 'karaoke',
     type: 'drink',
     icon: '🍹',
     price: 50,
     rarity: 'common',
-    desc: 'Ly mocktail mát lạnh rực rỡ tăng tốc độ và bạo kích 90s.',
-    buffName: 'Sảng Khoái Neon',
+    desc: 'Chilled glowing mocktail boosting Speed and Crit Rate for 90s.',
+    buffName: 'Neon Refresh',
     duration: 90,
     healPct: 0.35,
     staminaPct: 0.50,
@@ -796,39 +796,39 @@ const RAW_ITEMS = [
   // 18. ARCADE
   defItem({
     id: 'service_arcade_combo',
-    name: 'Vé Chơi Game Arcade VIP',
+    name: 'VIP Arcade Game Pass',
     category: 'arcade',
     type: 'service',
     icon: '🕹️',
     price: 60,
     rarity: 'rare',
-    desc: 'Chinh phục máy thùng kỷ lục: Buff Hưng Phấn +15% ATK, +12% Tốc & +10% Bạo kích (120s).',
-    buffName: 'Hưng Phấn Arcade',
+    desc: 'Smash cabinet high scores: Hype Buff +15% ATK, +12% Speed & +10% Crit (120s).',
+    buffName: 'Arcade Hype',
     duration: 120,
     staminaPct: 0.55,
     stats: { atkMult: 0.15, speedMult: 0.12, critBonus: 0.10 },
   }),
   defItem({
     id: 'charm_tay_cam_hoang_kim',
-    name: 'Bùa Tay Cầm Hoàng Kim',
+    name: 'Golden Gamepad Charm',
     category: 'arcade',
     type: 'charm',
     icon: '🎮',
     price: 200,
     rarity: 'epic',
-    desc: 'Kỷ vật nhà vô địch Arcade: +14% Bạo kích & +10% Tốc độ phản xạ.',
+    desc: 'Arcade champion trophy: +14% Crit & +10% Reflex Speed.',
     stats: { critBonus: 0.14, speedMult: 0.10 },
   }),
   defItem({
     id: 'arcade_soda_pixel',
-    name: 'Soda Pixel Bạc Hà',
+    name: 'Mint Pixel Soda',
     category: 'arcade',
     type: 'drink',
     icon: '🥤',
     price: 40,
     rarity: 'common',
-    desc: 'Soda có ga mát lạnh nạp nhanh 65% Thể lực & +15% Tốc độ (90s).',
-    buffName: 'Bứt Tốc Pixel',
+    desc: 'Crisp sparkling soda refilling 65% Stamina & +15% Speed (90s).',
+    buffName: 'Pixel Boost',
     duration: 90,
     healPct: 0.25,
     staminaPct: 0.65,
@@ -838,14 +838,14 @@ const RAW_ITEMS = [
   // 19. CINEMA
   defItem({
     id: 'service_cinema_imax',
-    name: 'Vé Chiếu Phim IMAX Tinh Tú',
+    name: 'Astral IMAX Movie Ticket',
     category: 'cinema',
     type: 'service',
     icon: '🎬',
     price: 65,
     rarity: 'rare',
-    desc: 'Thưởng thức siêu phẩm màn ảnh rộng: hồi 50% HP & Buff Hưng Phấn +15% ATK, +12% Tốc (120s).',
-    buffName: 'Hưng Phấn Điện Ảnh',
+    desc: 'Catch a blockbuster premiere: heals 50% HP & Hype Buff +15% ATK, +12% Speed (120s).',
+    buffName: 'Cinema Hype',
     duration: 120,
     healPct: 0.50,
     staminaPct: 0.60,
@@ -853,14 +853,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'cinema_bap_rang_caramel',
-    name: 'Combo Bắp Rang Caramel',
+    name: 'Caramel Popcorn Combo',
     category: 'cinema',
     type: 'food',
     icon: '🍿',
     price: 45,
     rarity: 'common',
-    desc: 'Bắp rang giòn thơm ngọt dịu, tăng +14% Giáp & +12% Tốc độ (90s).',
-    buffName: 'Giòn Tan Caramel',
+    desc: 'Crunchy sweet caramel popcorn granting +14% DEF & +12% Speed (90s).',
+    buffName: 'Caramel Crunch',
     duration: 90,
     healPct: 0.40,
     staminaPct: 0.40,
@@ -868,14 +868,14 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'cinema_tra_dao_cam_sa',
-    name: 'Trà Đào Cam Sả Rạp Phim',
+    name: 'Cinema Peach Lemongrass Tea',
     category: 'cinema',
     type: 'drink',
     icon: '🍑',
     price: 40,
     rarity: 'common',
-    desc: 'Thức uống mát lành tiếp thêm +25% Hồi Thể lực trong 90s.',
-    buffName: 'Thanh Mát Đào Sả',
+    desc: 'Refreshing iced tea granting +25% Stamina Regen for 90s.',
+    buffName: 'Peach Citrus Breeze',
     duration: 90,
     healPct: 0.30,
     staminaPct: 0.55,
@@ -885,14 +885,14 @@ const RAW_ITEMS = [
   // 20. BANK
   defItem({
     id: 'service_bank_quy_dau_tu',
-    name: 'Đầu Tư Quỹ Ngân Hàng',
+    name: 'Bank Investment Fund',
     category: 'bank',
     type: 'service',
     icon: '🏦',
     price: 180,
     rarity: 'legendary',
-    desc: 'Mở quỹ ưu đãi: hoàn cổ tức +60🪙 & tặng Bùa Đồng Xu May Mắn (hoặc hoàn +100🪙 + Buff Thịnh Vượng nếu đã có).',
-    buffName: 'Thịnh Vượng Tài Lộc',
+    desc: 'Open a premier fund: +60🪙 dividend & Lucky Coin Charm (or +100🪙 + Prosperity Buff if already owned).',
+    buffName: 'Fortune & Prosperity',
     duration: 120,
     grantItemId: 'charm_dong_xu_may_man',
     grantItemQty: 1,
@@ -902,25 +902,25 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'charm_dong_xu_may_man',
-    name: 'Đồng Xu May Mắn Aether',
+    name: 'Aether Lucky Coin',
     category: 'bank',
     type: 'charm',
     icon: '🪙',
     price: 230,
     rarity: 'legendary',
-    desc: 'Đồng xu vàng đúc tại Ngân Hàng Trung Ương: +12% Bạo kích, +10% ATK & +10% Tốc độ.',
+    desc: 'Gold coin minted at the Central Bank: +12% Crit, +10% ATK & +10% Speed.',
     stats: { critBonus: 0.12, atkMult: 0.10, speedMult: 0.10 },
   }),
   defItem({
     id: 'service_bank_ket_sat_bao_ho',
-    name: 'Gói Bảo Hiểm Hoàng Gia',
+    name: 'Royal Protection Plan',
     category: 'bank',
     type: 'service',
     icon: '🛡️',
     price: 75,
     rarity: 'rare',
-    desc: 'Kích hoạt lá chắn bảo hộ VIP: hồi 60% HP, +25% Giáp & +25 Max HP (120s).',
-    buffName: 'Hộ Thuẫn Kim Tiền',
+    desc: 'Activates a VIP protective barrier: heals 60% HP, +25% DEF & +25 Max HP (120s).',
+    buffName: 'Gilded Aegis',
     duration: 120,
     healPct: 0.60,
     staminaPct: 0.40,
@@ -930,14 +930,14 @@ const RAW_ITEMS = [
   // 21. GENERAL (FALLBACK)
   defItem({
     id: 'general_banh_mi_hanh_gia',
-    name: 'Bánh Mì Lữ Hành',
+    name: 'Traveler Bread',
     category: 'general',
     type: 'food',
     icon: '🥖',
     price: 35,
     rarity: 'common',
-    desc: 'Khẩu phần tiện lợi cho mọi hành trình, hồi 35% HP & +12% Tốc độ.',
-    buffName: 'Bước Chân Lữ Hành',
+    desc: 'Handy rations for any journey, restoring 35% HP & +12% Speed.',
+    buffName: 'Traveler Stride',
     duration: 75,
     healPct: 0.35,
     staminaPct: 0.45,
@@ -945,25 +945,25 @@ const RAW_ITEMS = [
   }),
   defItem({
     id: 'general_thuoc_hoi_phuc',
-    name: 'Bình Hồi Phục Thương Hội',
+    name: 'Guild Healing Flask',
     category: 'general',
     type: 'potion',
     icon: '⚗️',
     price: 45,
     rarity: 'common',
-    desc: 'Bình thuốc tiêu chuẩn giúp hồi ngay 55% HP và 30% Thể lực.',
+    desc: 'Standard guild potion instantly restoring 55% HP and 30% Stamina.',
     healPct: 0.55,
     staminaPct: 0.30,
   }),
   defItem({
     id: 'charm_bua_lu_hanh',
-    name: 'Bùa Hộ Mệnh Lữ Hành',
+    name: 'Traveler Relic Charm',
     category: 'general',
     type: 'charm',
     icon: '🧭',
     price: 150,
     rarity: 'rare',
-    desc: 'Bùa hộ mệnh khởi đầu cho thợ săn tinh tú: +10% ATK, +10% Giáp & +15 Max HP.',
+    desc: 'Starter charm for astral hunters: +10% ATK, +10% DEF & +15 Max HP.',
     stats: { atkMult: 0.10, defMult: 0.10, maxHpBonus: 15 },
   }),
 ];
@@ -1070,7 +1070,7 @@ export function createEconomyInventory(opts = {}) {
       const oa = order[a.item.type] ?? 9;
       const ob = order[b.item.type] ?? 9;
       if (oa !== ob) return oa - ob;
-      return a.item.name.localeCompare(b.item.name, 'vi');
+      return a.item.name.localeCompare(b.item.name, 'en');
     });
     return out;
   }
@@ -1079,7 +1079,7 @@ export function createEconomyInventory(opts = {}) {
     const item = ITEMS_BY_ID[itemId];
     const amount = safeInt(qty, 0);
     if (!item || amount <= 0) {
-      return { ok: false, itemId: String(itemId || ''), qty: 0, totalQty: 0, message: 'Vật phẩm không hợp lệ.' };
+      return { ok: false, itemId: String(itemId || ''), qty: 0, totalQty: 0, message: 'Invalid item.' };
     }
     const prev = inventory.get(itemId) || 0;
     const next = clamp(prev + amount, 1, MAX_STACK);
@@ -1090,7 +1090,7 @@ export function createEconomyInventory(opts = {}) {
       qty: next - prev,
       totalQty: next,
       item,
-      message: `Đã thêm ${item.name} ×${next - prev}`,
+      message: `Added ${item.name} ×${next - prev}`,
     };
   }
 
@@ -1222,17 +1222,17 @@ export function createEconomyInventory(opts = {}) {
   function useItem(itemId, ctx = {}) {
     const item = ITEMS_BY_ID[itemId];
     if (!item) {
-      return { ok: false, message: 'Vật phẩm không tồn tại.' };
+      return { ok: false, message: 'Item does not exist.' };
     }
     if (item.type === 'charm') {
-      return { ok: false, message: 'Bùa hộ mệnh cần được trang bị vào 1 trong 3 ô.' };
+      return { ok: false, message: 'Relic Charms must be equipped into one of the 3 charm slots.' };
     }
     if (item.type === 'service') {
-      return { ok: false, message: 'Dịch vụ được kích hoạt ngay tại cửa hàng.' };
+      return { ok: false, message: 'Services activate immediately at the shop.' };
     }
     const owned = inventory.get(itemId) || 0;
     if (owned <= 0) {
-      return { ok: false, message: `Bạn không có ${item.name} trong hành trang.` };
+      return { ok: false, message: `You do not have ${item.name} in your inventory.` };
     }
 
     if (owned === 1) {
@@ -1243,8 +1243,8 @@ export function createEconomyInventory(opts = {}) {
     stats.itemsUsed += 1;
 
     const effects = applyDirectEffects(item, ctx);
-    const parts = [`Đã dùng ${item.icon} ${item.name}`];
-    if (effects.healPct > 0) parts.push(`hồi ${Math.round(effects.healPct * 100)}% HP`);
+    const parts = [`Used ${item.icon} ${item.name}`];
+    if (effects.healPct > 0) parts.push(`healed ${Math.round(effects.healPct * 100)}% HP`);
     if (effects.buffApplied) parts.push(`Buff ${effects.buffApplied.duration}s`);
 
     return {
@@ -1261,14 +1261,14 @@ export function createEconomyInventory(opts = {}) {
   function equipCharm(slotIdx, itemId) {
     const idx = Number.isInteger(slotIdx) ? slotIdx : -1;
     if (idx < 0 || idx >= CHARM_SLOTS) {
-      return { ok: false, message: `Ô trang bị không hợp lệ (chọn 0–${CHARM_SLOTS - 1}).` };
+      return { ok: false, message: `Invalid equipment slot (choose 0–${CHARM_SLOTS - 1}).` };
     }
     const item = ITEMS_BY_ID[itemId];
     if (!item || item.type !== 'charm') {
-      return { ok: false, message: 'Chỉ có thể trang bị Bùa Hộ Mệnh vào ô này.' };
+      return { ok: false, message: 'Only Relic Charms can be equipped in this slot.' };
     }
     if ((inventory.get(itemId) || 0) <= 0) {
-      return { ok: false, message: `Bạn chưa sở hữu ${item.name}.` };
+      return { ok: false, message: `You do not own ${item.name}.` };
     }
 
     // Prevent equipping duplicate charm ID in two slots simultaneously; move cleanly if already equipped
@@ -1281,7 +1281,7 @@ export function createEconomyInventory(opts = {}) {
         item,
         equipped: getEquippedCharms(),
         multipliers: getStatMultipliers(),
-        message: `${item.name} đã ở ô ${idx + 1}.`,
+        message: `${item.name} is already in Slot ${idx + 1}.`,
       };
     }
     if (prevSlot >= 0) {
@@ -1299,18 +1299,18 @@ export function createEconomyInventory(opts = {}) {
       replacedItemId,
       equipped: getEquippedCharms(),
       multipliers: getStatMultipliers(),
-      message: `Đã trang bị ${item.icon} ${item.name} vào Ô ${idx + 1}`,
+      message: `Equipped ${item.icon} ${item.name} into Slot ${idx + 1}`,
     };
   }
 
   function unequipCharm(slotIdx) {
     const idx = Number.isInteger(slotIdx) ? slotIdx : -1;
     if (idx < 0 || idx >= CHARM_SLOTS) {
-      return { ok: false, message: `Ô trang bị không hợp lệ (chọn 0–${CHARM_SLOTS - 1}).` };
+      return { ok: false, message: `Invalid equipment slot (choose 0–${CHARM_SLOTS - 1}).` };
     }
     const currentId = equippedCharms[idx];
     if (!currentId) {
-      return { ok: false, message: `Ô ${idx + 1} đang trống.` };
+      return { ok: false, message: `Slot ${idx + 1} is already empty.` };
     }
     equippedCharms[idx] = null;
     const removedItem = ITEMS_BY_ID[currentId] || null;
@@ -1321,7 +1321,7 @@ export function createEconomyInventory(opts = {}) {
       item: removedItem,
       equipped: getEquippedCharms(),
       multipliers: getStatMultipliers(),
-      message: `Đã tháo ${removedItem ? removedItem.name : currentId} khỏi Ô ${idx + 1}`,
+      message: `Unequipped ${removedItem ? removedItem.name : currentId} from Slot ${idx + 1}`,
     };
   }
 
@@ -1424,7 +1424,7 @@ export function createEconomyInventory(opts = {}) {
         reason: 'item_not_in_shop',
         category: resolved,
         coins,
-        message: 'Mặt hàng không có tại cửa hàng này.',
+        message: 'This item is not sold at this shop.',
       };
     }
 
@@ -1436,7 +1436,7 @@ export function createEconomyInventory(opts = {}) {
         coins,
         item,
         category: resolved,
-        message: `Cần ${item.price} 🪙 (hiện có ${coins} 🪙).`,
+        message: `Requires ${item.price} 🪙 (you have ${coins} 🪙).`,
       };
     }
 
@@ -1445,7 +1445,7 @@ export function createEconomyInventory(opts = {}) {
         ok: false,
         reason: 'spend_failed',
         coins,
-        message: 'Giao dịch không thể hoàn tất.',
+        message: 'Transaction could not be completed.',
       };
     }
 
@@ -1455,10 +1455,10 @@ export function createEconomyInventory(opts = {}) {
     if (item.type === 'service') {
       stats.servicesUsed += 1;
       const effects = applyDirectEffects(item, ctx);
-      const notes = [`Đã dùng ${item.icon} ${item.name}`];
-      if (effects.advanceTimeTo != null) notes.push('Chuyển sang 08:00 sáng');
+      const notes = [`Used ${item.icon} ${item.name}`];
+      if (effects.advanceTimeTo != null) notes.push('Advanced time to 08:00 AM');
       if (effects.grantedItem) notes.push(`+${effects.grantedQty} ${effects.grantedItem.name}`);
-      if (effects.coinBonus > 0) notes.push(`+${effects.coinBonus} 🪙 cổ tức`);
+      if (effects.coinBonus > 0) notes.push(`+${effects.coinBonus} 🪙 dividend`);
       if (effects.buffApplied) notes.push(`Buff ${effects.buffApplied.duration}s`);
 
       return {
@@ -1480,7 +1480,7 @@ export function createEconomyInventory(opts = {}) {
     let effects = null;
     let autoApplied = false;
     let equippedSlot = getEquippedSlotOf(item.id);
-    let message = `Đã mua ${item.icon} ${item.name} (−${item.price} 🪙)`;
+    let message = `Purchased ${item.icon} ${item.name} (−${item.price} 🪙)`;
 
     if (ctx?.autoUse && (item.type === 'food' || item.type === 'drink' || item.type === 'potion')) {
       const used = useItem(item.id, ctx);
@@ -1496,7 +1496,7 @@ export function createEconomyInventory(opts = {}) {
         if (eq.ok) {
           equippedSlot = emptyIdx;
           autoApplied = true;
-          message = `Đã mua & trang bị ${item.icon} ${item.name} vào Ô ${emptyIdx + 1}`;
+          message = `Purchased & equipped ${item.icon} ${item.name} into Slot ${emptyIdx + 1}`;
         }
       }
     }

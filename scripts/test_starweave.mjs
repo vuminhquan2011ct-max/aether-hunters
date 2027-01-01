@@ -82,10 +82,10 @@ try {
   await shot('starweave-won');
   await click('[data-sw="next"]');
   await star(8).click();
-  assert.match(await page.innerText('#swRule'), /Đường cụt/);
+  assert.match(await page.innerText('#swRule'), /Dead end/);
   await click('[data-sw="hint"]');
   assert.equal(await count(),0);
-  assert.match(await page.innerText('#swRule'), /Đã lùi 1/);
+  assert.match(await page.innerText('#swRule'), /Undid 1 step/);
   for (let i=1; i<solutions.length; i++) {
     for (const v of solutions[i].slice(1)) await star(v).click();
     assert.deepEqual(await saved(),{unlocked:i+1,equipped:i});
@@ -98,7 +98,7 @@ try {
   assert.equal(await page.evaluate(()=>localStorage.getItem('aw_adventure')),null);
   await page.reload({waitUntil:'domcontentloaded'});
   await ready();
-  assert.match(await page.innerText('#weaveNow'), /5\/5.*Hồng đào/);
+  assert.match(await page.innerText('#weaveNow'), /5\/5.*Peach Blossom/);
   await click('#startBtn');
   await key('Tab');
   await page.waitForFunction(() => window.__aw.scene.getObjectByName('Starwing')?.visible);

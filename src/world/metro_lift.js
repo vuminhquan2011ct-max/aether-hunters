@@ -10,7 +10,7 @@ export function buildLift({ box, solid, poster, accent, floors = 2, floorDirecto
   const stops = Array.from({ length: floors }, (_, i) => ({
     floor: i + 1, y: floorElevation(i + 1),
     ceilingH: i === 0 ? RISE : i === 1 ? 4.35 : 3.55,
-    label: floorDirectory?.[i]?.label || `Tầng ${i + 1}`,
+    label: floorDirectory?.[i]?.label || `Floor ${i + 1}`,
   }));
   const shaftTop = stops.at(-1).y + stops.at(-1).ceilingH;
   const cabin = [];
@@ -174,11 +174,11 @@ export function buildLift({ box, solid, poster, accent, floors = 2, floorDirecto
     if (x < 4.5 && Math.abs(z) > 1.99) return null;
     const hereStop = stops[hereIdx];
     if (open === 0 || hereIdx !== stopIdx) {
-      return `[E] Gọi thang máy · Tầng ${hereStop.floor}/${floors}`;
+      return `[E] Call Elevator · Floor ${hereStop.floor}/${floors}`;
     }
     if (x >= 5) {
-      if (floors === 2) return stopIdx === 0 ? '[E] Lên tầng 2' : '[E] Xuống tầng 1';
-      return `[E] Thang máy · Chọn tầng (${hereStop.floor}/${floors})`;
+      if (floors === 2) return stopIdx === 0 ? '[E] Go up to Floor 2' : '[E] Go down to Floor 1';
+      return `[E] Elevator · Select Floor (${hereStop.floor}/${floors})`;
     }
     return null;
   }

@@ -23,10 +23,10 @@ const CEILING_2F = RISE + 4.35; // 9.15m
 const SKY_CEILING_H = 3.55;
 
 const FALLBACK_BRANDS = [
-  { name: 'Cà Phê Ban Mai', shortName: 'BAN MAI', category: 'cafe', categoryLabel: 'CÀ PHÊ ĐẶC SẢN', jpTag: '珈琲', accentHex: 0xffbe76, wallHex: 0xc58c60, trimHex: 0x493237, glassHex: 0xffe4c2, facadeStyle: 0 },
-  { name: 'Nhà Sách Mộc', shortName: 'MỘC', category: 'bookstore', categoryLabel: 'NHÀ SÁCH & MANGA', jpTag: '書店', accentHex: 0x7fffd2, wallHex: 0x54766c, trimHex: 0x1a333c, glassHex: 0xc2ebde, facadeStyle: 3 },
-  { name: 'Khách Sạn Thiên Hà', shortName: 'THIÊN HÀ', category: 'hotel', categoryLabel: 'KHÁCH SẠN', jpTag: '酒店', accentHex: 0xffdb86, wallHex: 0xe7d6b8, trimHex: 0x292a40, glassHex: 0xc8e6f4, facadeStyle: 2 },
-  { name: 'Phòng Tranh Lam', shortName: 'LAM', category: 'gallery', categoryLabel: 'PHÒNG TRANH & NGHỆ THUẬT', jpTag: '画廊', accentHex: 0x92cdff, wallHex: 0xe6e9f1, trimHex: 0x293250, glassHex: 0xc5d9ff, facadeStyle: 1 },
+  { name: 'Daybreak Coffee', shortName: 'DAYBREAK', category: 'cafe', categoryLabel: 'SPECIALTY COFFEE', jpTag: '珈琲', accentHex: 0xffbe76, wallHex: 0xc58c60, trimHex: 0x493237, glassHex: 0xffe4c2, facadeStyle: 0 },
+  { name: 'Timber Bookstore', shortName: 'TIMBER', category: 'bookstore', categoryLabel: 'BOOKSTORE & MANGA', jpTag: '書店', accentHex: 0x7fffd2, wallHex: 0x54766c, trimHex: 0x1a333c, glassHex: 0xc2ebde, facadeStyle: 3 },
+  { name: 'Celestial Grand Hotel', shortName: 'CELESTIAL', category: 'hotel', categoryLabel: 'LUXURY HOTEL', jpTag: '酒店', accentHex: 0xffdb86, wallHex: 0xe7d6b8, trimHex: 0x292a40, glassHex: 0xc8e6f4, facadeStyle: 2 },
+  { name: 'Azure Art Gallery', shortName: 'AZURE', category: 'gallery', categoryLabel: 'ART GALLERY', jpTag: '画廊', accentHex: 0x92cdff, wallHex: 0xe6e9f1, trimHex: 0x293250, glassHex: 0xc5d9ff, facadeStyle: 1 },
 ];
 
 function hexCss(hex) {
@@ -79,7 +79,7 @@ function resolveTowerSpec(t, index) {
     id: 'fallback_' + index,
     index,
     ...fb,
-    sub: 'Thành Phố Aether',
+    sub: 'Aether Metropolis',
     interiorTheme: ((seed % 4) + 4) % 4,
     floors,
     propKit: fb.category,
@@ -184,15 +184,15 @@ function createFloorPlaqueMaterial(T, brand, floorNum, totalFloors, quality) {
     }
 
     const dirEntry = brand.floorDirectory?.find(e => e && e.floor === floorNum);
-    const floorSub = dirEntry?.label || (floorNum === 1 ? 'Sảnh Chính' : (floorNum === 2 ? 'Tầng Lửng' : 'Đài Quan Sát Toàn Cảnh'));
+    const floorSub = dirEntry?.label || (floorNum === 1 ? 'Main Lobby' : (floorNum === 2 ? 'Mezzanine' : 'Panoramic Sky Deck'));
 
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '900 50px "Segoe UI", sans-serif';
     g.fillStyle = 'rgba(4, 8, 18, 0.65)';
-    g.fillText(`TẦNG ${floorNum} / ${totalFloors}`, 258, 58, 460);
+    g.fillText(`FLOOR ${floorNum} / ${totalFloors}`, 258, 58, 460);
     g.fillStyle = accent;
-    g.fillText(`TẦNG ${floorNum} / ${totalFloors}`, 256, 56, 460);
+    g.fillText(`FLOOR ${floorNum} / ${totalFloors}`, 256, 56, 460);
 
     g.fillStyle = '#fff5df';
     g.font = 'bold 24px "Segoe UI", sans-serif';
@@ -557,7 +557,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (!level) return;
     const { walls, overhead, stations, brand, floors } = room;
     const group = new T.Group();
-    group.name = `Tầng ${level.floor} · ${brand.floorDirectory[level.floor - 1].label}`;
+    group.name = `Floor ${level.floor} · ${brand.floorDirectory[level.floor - 1].label}`;
     const plaque = createFloorPlaqueMaterial(T, brand, level.floor, floors, quality);
     room.middle = { level, group, plaque, walls: walls.length, overhead: overhead.length,
       stations: stations.length, screens: room.featureScreens.length };
@@ -763,11 +763,11 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
         box(side * X, CEILING_2F + roof * 0.72, 0, 0.38, 0.17, d, brand.trimHex);
       }
 
-      // Dynamic 2F floor plaque (`TẦNG 2 / N`)
+      // Dynamic 2F floor plaque (`FLOOR 2 / N`)
       upper.box(0, 3.49, -Z + 0.56, 3.7, 1.24, 0.15, 0xb48958, 'metal');
       plaque2F.push({ x: 0, y: RISE + 3.49, z: -Z + 0.65, sx: 3.55, sy: 1.12, sz: 1, yaw: 0 });
 
-      // CASE C: Express Panoramic Top Sky Floor (`Tầng N`)
+      // CASE C: Express Panoramic Top Sky Floor (`Floor N`)
       if (sky) {
         const skyMeta = buildUpperFloor({ sky, spec, box, solid, overhead, bounds, skyPlaqueList: plaqueSky });
         collectFloorMeta(skyMeta, sky.y);
@@ -1089,14 +1089,14 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (lift && origin && lift.contains(pos.x - origin.x, pos.z - origin.z)) {
       if (lift.busy && lift.passingFloor !== lift.destination) {
         const arrow = lift.passingFloor < lift.destination ? '↑' : '↓';
-        return `Thang máy · ${lift.passingFloor} ${arrow} ${lift.destination}/${floors} · ${brand.name}`;
+        return `Elevator · ${lift.passingFloor} ${arrow} ${lift.destination}/${floors} · ${brand.name}`;
       }
-      if (lift.busy) return `Thang máy · Tầng ${lift.destination}/${floors} · ${brand.name}`;
-      return `Thang máy · Tầng ${lift.currentFloor}/${floors} · ${brand.name}`;
+      if (lift.busy) return `Elevator · Floor ${lift.destination}/${floors} · ${brand.name}`;
+      return `Elevator · Floor ${lift.currentFloor}/${floors} · ${brand.name}`;
     }
     const relY = pos.y - floorY;
     const curFloor = upperLevel(spec, relY)?.floor ?? (floors >= 2 && relY >= RISE - 0.65 ? 2 : 1);
-    return `Tầng ${curFloor}/${floors} · ${brand.name}`;
+    return `Floor ${curFloor}/${floors} · ${brand.name}`;
   }
 
   function inLift(pos) {
@@ -1229,8 +1229,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     if (ride) return ride;
     const door = nearby(pos);
     if (door) {
-      const floorTag = door.floors > 1 ? ` (${door.floors} tầng)` : ' (1 tầng)';
-      return (door.open ? 'Đóng cửa' : 'Mở cửa') + ' · ' + door.name + floorTag;
+      const floorTag = door.floors > 1 ? ` (${door.floors} floors)` : ' (1 floor)';
+      return (door.open ? 'Close Door' : 'Open Door') + ' · ' + door.name + floorTag;
     }
     const hit = nearbyStation(pos, 2.6);
     return hit ? (hit.st.prompt || null) : null;

@@ -1,4 +1,4 @@
-// Biển Ngàn Buồm. All simulation coordinates are local to the archipelago.
+// Sea of a Thousand Sails. All simulation coordinates are local to the archipelago.
 // Only the player, camera and portal API use global coordinates.
 import { createShipyard, gate, caravel, treasure, buildIsland, seaLife } from './pirate_art.js';
 import { buildFlagship, deckY, halfBeam, aboveHull, HELM_Z, WHEEL_Z, MASTS } from './pirate_flagship.js';
@@ -9,8 +9,8 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{const v=clamp(x,0,1);return v*v*(3-2*v);};
 const spawnZ=42;
 export const PIRATE_REALM_DEF={
-  id:'pirate', name:'Biển Ngàn Buồm', shortName:'Biển Hải Tặc', mapLabel:'HẢI TẶC',
-  subtitle:'Sáu hòn đảo • Sáu rương báu • Một con tàu', portalTitle:'CỔNG BIỂN HẢI TẶC',
+  id:'pirate', name:'Sea of a Thousand Sails', shortName:'Pirate Sea', mapLabel:'PIRATE',
+  subtitle:'Six Islands • Six Treasure Chests • One Ship', portalTitle:'PIRATE SEA PORTAL',
   overworldX:-64, overworldZ:144, overworldFacing:0,
   centerX:X, centerZ:Z, floorY:Y, waterY:Y, radius:R,
   spawnOffset:[0,spawnZ], returnOffset:[24,-71],
@@ -20,12 +20,12 @@ export const PIRATE_REALM_DEF={
 };
 
 export const ISLANDS=[
-  {type:'port',name:'Cảng Gió Hát',x:0,z:-110,r:77,color:'#a9d448'},
-  {type:'bloom',name:'Đảo Hoa Mây',x:-296,z:-252,r:88,color:'#ff9ecd'},
-  {type:'lava',name:'Núi Lửa Tro Đỏ',x:282,z:-303,r:94,color:'#e46941'},
-  {type:'skull',name:'Vịnh Xương Trắng',x:358,z:88,r:82,color:'#ffdaa2'},
-  {type:'sun',name:'Đền Mặt Trời',x:84,z:386,r:77,color:'#ffc13d'},
-  {type:'falls',name:'Thác Cầu Vồng',x:-303,z:213,r:85,color:'#4fc492'}
+  {type:'port',name:'Windchime Port',x:0,z:-110,r:77,color:'#a9d448'},
+  {type:'bloom',name:'Cloudbloom Isle',x:-296,z:-252,r:88,color:'#ff9ecd'},
+  {type:'lava',name:'Red Ash Volcano',x:282,z:-303,r:94,color:'#e46941'},
+  {type:'skull',name:'Whitebone Cove',x:358,z:88,r:82,color:'#ffdaa2'},
+  {type:'sun',name:'Sun Temple Isle',x:84,z:386,r:77,color:'#ffc13d'},
+  {type:'falls',name:'Rainbow Falls',x:-303,z:213,r:85,color:'#4fc492'}
 ];
 
 function shoreRadius(isle,a) {
@@ -261,8 +261,8 @@ function skyAndCliffs(T,root,Batch,random){
       cliffs.rock(0x4483ab,r*sin(ang),-12,r*cos(ang),35,h,44,0,[.02,ang,.13]);
     }
   }
-  clouds.mesh(root,'Mây vũ tích').material.fog=false;
-  cliffs.mesh(root,'Vách đá cuối chân trời');
+  clouds.mesh(root,'Cumulus Clouds').material.fog=false;
+  cliffs.mesh(root,'Horizon Sea Cliffs');
 }
 
 function waterfall(T,root,clock){
@@ -437,7 +437,7 @@ export function createPirateRealm(ctx) {
   function board(){
     if(!active||P?.dead)return false;
     if(P?.heroSkillT>0||P?.exSkillT>0||P?.ult>0||P?.skyUlt>0){
-      toast?.('Hãy hoàn tất chiêu thức trước khi lên tàu');
+      toast?.('Finish your skill before boarding the ship');
       return false;
     }
     changeMode('helm');
@@ -481,7 +481,7 @@ export function createPirateRealm(ctx) {
       x=isle.x+sin(a)*r;
       z=isle.z+cos(a)*r;
       heading=Math.atan2(caches[index].x-x,caches[index].z-z);
-      toast?.(isle.name+' · '+(taken(index)?'Đã tìm được kho báu':'Tìm cột sáng vàng trên đảo'));
+      toast?.(isle.name+' · '+(taken(index)?'Treasure already claimed':'Follow the golden pillar of light'));
     }else{
       const offset=side*(halfBeam(exitZ)+3.05);
       x=ship.x+cos(ship.yaw)*offset+sin(ship.yaw)*exitZ;
@@ -651,14 +651,14 @@ export function createPirateRealm(ctx) {
     return abs(x)>halfBeam(z)-1.94||z>15.2||z<-16;
   }
   function getInteractPrompt(pos){
-    if(walking&&atWheel(pos))return '[E] Cầm bánh lái';
+    if(walking&&atWheel(pos))return '[E] Take the Helm';
     if(sailing||walking){
       if(walking&&!atRail(pos))return null;
       const {index,gap}=nearest(ship.x,ship.z);
-      return gap<=36?'[E] Cập bờ · '+ISLANDS[index].name:walking?'[E] Xuống biển':null;
+      return gap<=36?'[E] Go Ashore · '+ISLANDS[index].name:walking?'[E] Set Sail':null;
     }
-    if(chestNear(pos)>=0)return '[E] Mở rương hải tặc';
-    return byShip(pos)?'[E] Lên tàu Hải Âu Đỏ':null;
+    if(chestNear(pos)>=0)return '[E] Open Chest';
+    return byShip(pos)?'[E] Board Crimson Gull':null;
   }
   function interact(pos){
     if(walking){
@@ -677,7 +677,7 @@ export function createPirateRealm(ctx) {
     if(G)G.crystals=(G.crystals||0)+crystals;
     addXp?.(xp);
     burst?.(pos.x,pos.y+1.1,pos.z,54,0xffcc42,7,3.3);
-    toast?.((last?'Đã tìm đủ sáu kho báu!':ISLANDS[i].name)+' · +'+xp+' XP · +'+crystals+' tinh thể');
+    toast?.((last?'All six treasures found!':ISLANDS[i].name)+' · +'+xp+' XP · +'+crystals+' crystals');
     onTreasure?.();
     return true;
   }
@@ -732,8 +732,8 @@ export function createPirateRealm(ctx) {
     const isle=ISLANDS[i], c=caches[i];
     const edge=hypot(ship.x,ship.z)>R-38;
     const d=sailing?Math.max(0,shore(isle,ship.x-isle.x,ship.z-isle.z)):hypot(c.x-x,c.z-z);
-    const label=sailing&&edge?'Rìa hải vực':isle.name;
-    const sub=sailing?(edge?'Quay tàu trở lại':Math.round(d)+' m tới bờ · M Hải đồ'):(taken(i)?'Đã mở rương':'Rương báu · '+Math.round(d)+' m');
+    const label=sailing&&edge?'Sea Boundary':isle.name;
+    const sub=sailing?(edge?'Turn ship around':Math.round(d)+' m to shore · M Chart'):(taken(i)?'Chest opened':'Treasure · '+Math.round(d)+' m');
     const aim=sailing?(edge?{x:0,z:0}:isle):c;
     const bearing=Math.atan2(aim.x-x,z-aim.z)+(sailing?ship.yaw:CAM?.yaw||0);
     const needle=chart.querySelector('#seaBearing');
@@ -741,8 +741,8 @@ export function createPirateRealm(ctx) {
     needle.hidden=!sailing&&taken(i);
     const speed=Math.round(abs(ship.speed)*1.944);
     const zDeck=walking?fromWorld(P.pos.x,P.pos.z).z:0;
-    const area=zDeck>9.99?'Đuôi tàu':zDeck<-11.99?'Mũi tàu':'Boong chính';
-    const values={place:walking?'Hải Âu Đỏ':label,range:walking?area+' · Đã thả neo':sub,loot:count()+' / 6',speed:speed+' kn'};
+    const area=zDeck>9.99?'Stern':zDeck<-11.99?'Bow':'Main Deck';
+    const values={place:walking?'Crimson Gull':label,range:walking?area+' · Anchored':sub,loot:count()+' / 6',speed:speed+' kn'};
     if(walking)needle.hidden=true;
     for(const el of chart.querySelectorAll('[data-sea]')){
       const str=values[el.dataset.sea];
@@ -761,7 +761,7 @@ export function createPirateRealm(ctx) {
   }
   function setCourse(i){
     course=i===course?-1:i;
-    toast?.(course<0?'Đã bỏ đánh dấu':(sailing?'Hướng đến ':'Nhấn Y để lên tàu tới ')+ISLANDS[i].name);
+    toast?.(course<0?'Course cleared':(sailing?'Heading to ':'Press Y to board ship for ')+ISLANDS[i].name);
   }
   function drawChart(g,size=170){
     if(!P)return;
@@ -826,11 +826,11 @@ export function createPirateRealm(ctx) {
         g.lineWidth=full?1.1:2.4;g.strokeStyle='#672111';g.stroke();
       }
     }
-    g.fillStyle='#ffdb83';g.font=full?'bold 4.8px Segoe UI':'bold 13px Segoe UI';g.textAlign='center';g.fillText('B',0,full?-78:-68);
+    g.fillStyle='#ffdb83';g.font=full?'bold 4.8px Segoe UI':'bold 13px Segoe UI';g.textAlign='center';g.fillText('N',0,full?-78:-68);
     if(full){
-      g.fillText('N',0,82);g.fillText('T',-80,1.8);g.fillText('Đ',80,1.8);
-      g.font='bold 4px Segoe UI';g.fillText('RƯƠNG  '+count()+' / 6',-64,-75);
-      g.fillText('×  Kho báu',65,78);
+      g.fillText('S',0,82);g.fillText('W',-80,1.8);g.fillText('E',80,1.8);
+      g.font='bold 4px Segoe UI';g.fillText('CHESTS  '+count()+' / 6',-64,-75);
+      g.fillText('×  Treasure',65,78);
     }
     if(!sailing){
       circle(ship.x*scale,ship.z*scale,3.6);g.fill();

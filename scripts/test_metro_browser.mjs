@@ -36,7 +36,7 @@ try {
   });
   const prompt = page.locator('#doorPrompt.show');
   await prompt.waitFor();
-  assert.ok((await prompt.textContent()).includes('Mở cửa · ' + door.name));
+  assert.ok((await prompt.textContent()).includes('Open Door · ' + door.name));
   console.log('At entrance:', door);
   await shot('metro-outside');
   await page.keyboard.down('w');
@@ -61,7 +61,7 @@ try {
   await page.waitForFunction(z => window.__aw.P.pos.z > z + 0.8, door.z);
   await page.keyboard.up('s');
   await prompt.click();
-  await page.waitForFunction(() => document.querySelector('#doorPrompt.show')?.textContent.includes('Mở cửa'));
+  await page.waitForFunction(() => document.querySelector('#doorPrompt.show')?.textContent.includes('Open Door'));
   const place = async (dx, dz, level, yaw = 0, pitch = 0.14) => {
     await page.evaluate(({ x, z, y, yaw, pitch }) => {
       const { teleport, CAM } = window.__aw;
@@ -86,22 +86,22 @@ try {
   console.log('PASS: climb and descend both flights');
   await place(2, 0, 0, -Math.PI / 2, 0.05);
   const waitPrompt = text => page.waitForFunction(s => document.querySelector('#doorPrompt.show')?.textContent.includes(s), text, { timeout: 45000 });
-  await waitPrompt('Gọi thang máy');
+  await waitPrompt('Call Elevator');
   await shot('metro-lift');
   await page.keyboard.press('e');
   await walk('w', x => window.__aw.P.pos.x > x, door.x + 6.05);
-  await waitPrompt('Lên tầng 2');
+  await waitPrompt('Go up to Floor 2');
   await shot('metro-cabin');
   await page.keyboard.press('e');
-  await waitPrompt('Xuống tầng 1');
+  await waitPrompt('Go down to Floor 1');
   assert.ok(await page.evaluate(() => window.__aw.P.pos.y > 6.8));
   await walk('s', x => window.__aw.P.pos.x < x, door.x + 2.7);
   await page.waitForTimeout(320);
   assert.ok(await page.evaluate(() => window.__aw.P.pos.y > 6.8));
   await walk('w', x => window.__aw.P.pos.x > x, door.x + 6.02);
-  await waitPrompt('Xuống tầng 1');
+  await waitPrompt('Go down to Floor 1');
   await page.keyboard.press('e');
-  await waitPrompt('Lên tầng 2');
+  await waitPrompt('Go up to Floor 2');
   assert.ok(await page.evaluate(() => window.__aw.P.pos.y < 2.2));
   await walk('s', x => window.__aw.P.pos.x < x, door.x + 2.7);
   console.log('PASS: call, board, ride upstairs, exit, board and ride downstairs');
@@ -117,7 +117,7 @@ try {
     teleport(x + 6, z, base);
     return { x, base };
   });
-  await waitPrompt('Chọn tầng');
+  await waitPrompt('Select Floor');
   await page.keyboard.press('e');
   const panel = page.locator('#liftPanel[open]');
   await panel.waitFor();
@@ -144,7 +144,7 @@ try {
   assert.ok(cp.inside && !cp.cabin && cp.storey === 14 && Math.abs(cp.y - highRise.base - 55) < .1);
   await shot('metro-14');
   await walk('s', x => window.__aw.P.pos.x > x, highRise.x + 5.5);
-  await waitPrompt('Chọn tầng');
+  await waitPrompt('Select Floor');
   await page.keyboard.press('e');
   await panel.locator('button[value="5"]').click();
   await arrive(5);

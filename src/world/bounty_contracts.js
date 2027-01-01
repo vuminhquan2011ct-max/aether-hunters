@@ -4,7 +4,7 @@
 //      slay_monsters, slay_boss, clear_gauntlet, win_race, shop_visit, slay_elite
 //  - Progress tracking (progress / target), instant payout via onReward({ contractId, type, title, rank, coins, xp, relic }),
 //    auto-refill of claimed slots with fresh non-duplicate contracts, and clean snapshot()/restore(data) persistence.
-//  - Sleek Genshin-gold Vietnamese modal UI (100% headless-safe in Node, full cleanup on dispose()).
+//  - Sleek Genshin-gold English modal UI (100% headless-safe in Node, full cleanup on dispose()).
 //  - Pure arithmetic only (zero exponentiation).
 
 const BOUNTY_SLOT_COUNT = 3;
@@ -14,100 +14,100 @@ export const BOUNTY_CONTRACT_POOL = Object.freeze([
     templateId: 'hunt_wild_monsters',
     type: 'slay_monsters',
     rank: 'B',
-    title: 'Tiễu Trừ Quái Vật Hoang Dã',
-    description: 'Hạ gục 5 quái vật đang lộng hành tại đồng bằng và Rừng Bóng Đêm.',
-    location: 'Đồng Bằng & Rừng Bóng Đêm',
+    title: 'Eliminate Wild Monsters',
+    description: 'Defeat 5 wild monsters roaming the plains and Shadow Woods.',
+    location: 'Plains & Shadow Woods',
     target: 5,
-    targetPos: { x: -45, z: -120, label: 'Khu Săn Quái Hoang Dã' },
+    targetPos: { x: -45, z: -120, label: 'Wild Monster Hunting Grounds' },
     rewards: { coins: 180, xp: 220, relic: null },
   },
   {
     templateId: 'gauntlet_blood_trial',
     type: 'clear_gauntlet',
     rank: 'S',
-    title: 'Thử Thách Hầm Ngục Bóng Tối',
-    description: 'Vượt qua 2 đợt boss trong Đấu Trường Bóng Tối.',
-    location: 'Hầm Ngục Bóng Tối (-54, 42)',
+    title: 'Clear the Shadow Dungeon Trial',
+    description: 'Clear 2 boss waves inside the Shadow Arena.',
+    location: 'Shadow Dungeon (-54, 42)',
     target: 2,
-    targetPos: { x: -54, z: 42, label: 'Cổng Hầm Ngục Bóng Tối' },
-    rewards: { coins: 420, xp: 480, relic: 'Ấn Ký Huyết Nguyệt' },
+    targetPos: { x: -54, z: 42, label: 'Shadow Dungeon Gate' },
+    rewards: { coins: 420, xp: 480, relic: 'Crimson Moon Sigil' },
   },
   {
     templateId: 'city_aether_supply',
     type: 'shop_visit',
     rank: 'B',
-    title: 'Tiếp Tế Đặc Sản Thành Phố Aether',
-    description: 'Mua hàng 2 lần tại các cửa hiệu ở thành phố Aether.',
-    location: 'Thành Phố Aether',
+    title: 'Aether Metropolis Supply Run',
+    description: 'Make 2 purchases at shops across Aether Metropolis.',
+    location: 'Aether Metropolis',
     target: 2,
-    targetPos: { x: -1098, z: 344, label: 'Quảng Trường Anh Hùng · Thành Phố Aether' },
-    rewards: { coins: 160, xp: 180, relic: 'Bùa Thương Nhân Vàng' },
+    targetPos: { x: -1098, z: 344, label: 'Hero Plaza · Aether Metropolis' },
+    rewards: { coins: 160, xp: 180, relic: 'Golden Merchant Charm' },
   },
   {
     templateId: 'raid_boss_subjugation',
     type: 'slay_boss',
     rank: 'SS',
-    title: 'Truy Nã Raid Boss Cổ Đại',
-    description: 'Hạ một boss thế giới hoặc thanh tẩy một con rồng.',
-    location: 'Cổng Đấu Trường Boss',
+    title: 'Ancient Raid Boss Subjugation',
+    description: 'Defeat a world boss or purify a dragon.',
+    location: 'Boss Arena Portals',
     target: 1,
-    targetPos: { x: -60, z: -290, label: 'Cổng Huyết Nguyệt Cổ Điện' },
-    rewards: { coins: 520, xp: 600, relic: 'Mảnh Thánh Tích Cổ Long' },
+    targetPos: { x: -60, z: -290, label: 'Crimson Moon Sanctum Portal' },
+    rewards: { coins: 520, xp: 600, relic: 'Ancient Dragon Relic Shard' },
   },
   {
     templateId: 'neon_circuit_champion',
     type: 'win_race',
     rank: 'A',
-    title: 'Vô Địch Đường Đua Neon',
-    description: 'Về đích ở một chặng đua siêu xe. Chọn đường đua trong Mở Rộng.',
-    location: 'Đại Lộ Siêu Xe Aether',
+    title: 'Neon Circuit Champion',
+    description: 'Finish a supercar street race. Choose a circuit from the Expand menu.',
+    location: 'Aether Supercar Boulevard',
     target: 1,
-    targetPos: { x: -1098, z: 355, label: 'Điểm Xuất Phát Đường Đua Neon' },
-    rewards: { coins: 340, xp: 360, relic: 'Huy Hiệu Tốc Độ Đỏ' },
+    targetPos: { x: -1098, z: 355, label: 'Neon Circuit Start Line' },
+    rewards: { coins: 340, xp: 360, relic: 'Crimson Velocity Badge' },
   },
   {
     templateId: 'elite_forest_warden',
     type: 'slay_elite',
     rank: 'A',
-    title: 'Săn Quái Tinh Anh Rừng Cổ Thụ',
-    description: 'Hạ 2 quái tinh anh trong rừng hoặc boss ở Đấu Trường Bóng Tối.',
-    location: 'Rừng Cổ Thụ & Hầm Ngục',
+    title: 'Hunt Ancient Forest Elites',
+    description: 'Defeat 2 forest elite monsters or Shadow Arena bosses.',
+    location: 'Ancient Forest & Shadow Dungeon',
     target: 2,
-    targetPos: { x: -95, z: -200, label: 'Lãnh Địa Quái Tinh Anh' },
-    rewards: { coins: 360, xp: 400, relic: 'Nhẫn Liệp Ma Bạc' },
+    targetPos: { x: -95, z: -200, label: 'Elite Monster Territory' },
+    rewards: { coins: 360, xp: 400, relic: 'Silver Demonhunter Ring' },
   },
   {
     templateId: 'gauntlet_endless_breaker',
     type: 'clear_gauntlet',
     rank: 'SS',
-    title: 'Phá Đảo Đấu Trường Vô Tận',
-    description: 'Vượt qua 3 đợt Boss trong Hầm Ngục Bóng Tối để chứng tỏ bản lĩnh Thợ Săn.',
-    location: 'Hầm Ngục Bóng Tối (-54, 42)',
+    title: 'Clear the Endless Arena',
+    description: 'Clear 3 boss waves in the Shadow Dungeon to prove your Hunter mastery.',
+    location: 'Shadow Dungeon (-54, 42)',
     target: 3,
-    targetPos: { x: -54, z: 42, label: 'Cổng Hầm Ngục Bóng Tối' },
-    rewards: { coins: 600, xp: 680, relic: 'Vương Miện Vực Thẳm' },
+    targetPos: { x: -54, z: 42, label: 'Shadow Dungeon Gate' },
+    rewards: { coins: 600, xp: 680, relic: 'Crown of the Abyss' },
   },
   {
     templateId: 'port_monster_patrol',
     type: 'slay_monsters',
     rank: 'B',
-    title: 'Tuần Tra Hộ Tống Cảng Tinh Quang',
-    description: 'Đánh bại 8 quái vật dọc tuyến đường ven biển và thảo nguyên.',
-    location: 'Cảng Tinh Quang & Thảo Nguyên',
+    title: 'Starlight Port Escort Patrol',
+    description: 'Defeat 8 monsters along the coastal roads and meadows.',
+    location: 'Starlight Port & Meadows',
     target: 8,
-    targetPos: { x: 165, z: 120, label: 'Tuyến Tuần Tra Cảng' },
+    targetPos: { x: 165, z: 120, label: 'Harbor Patrol Route' },
     rewards: { coins: 240, xp: 290, relic: null },
   },
   {
     templateId: 'elite_night_stalkers',
     type: 'slay_elite',
     rank: 'S',
-    title: 'Truy Quét Thống Lĩnh Bóng Đêm',
-    description: 'Hạ gục 3 mục tiêu Tinh Anh trên khắp lục địa Aether.',
-    location: 'Lục Địa Aether',
+    title: 'Purge the Shadow Overlords',
+    description: 'Eliminate 3 Elite targets across the Aether Continent.',
+    location: 'Aether Continent',
     target: 3,
-    targetPos: { x: -54, z: 42, label: 'Khu Vực Nguy Hiểm' },
-    rewards: { coins: 460, xp: 520, relic: 'Lông Vũ Hắc Ma' },
+    targetPos: { x: -54, z: 42, label: 'High-Threat Zone' },
+    rewards: { coins: 460, xp: 520, relic: 'Obsidian Feather' },
   },
 ]);
 
@@ -119,12 +119,12 @@ const RANK_COLORS = Object.freeze({
 });
 
 const TYPE_LABELS = Object.freeze({
-  slay_monsters: 'Săn Quái',
+  slay_monsters: 'Monster Hunt',
   slay_boss: 'Raid Boss',
-  clear_gauntlet: 'Hầm Ngục',
-  win_race: 'Đua Xe',
-  shop_visit: 'Thương Hội',
-  slay_elite: 'Tinh Anh',
+  clear_gauntlet: 'Gauntlet',
+  win_race: 'Street Race',
+  shop_visit: 'Commerce',
+  slay_elite: 'Elite Hunt',
 });
 
 function cloneContract(c) {
@@ -222,7 +222,7 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
     if (!c || c.status !== 'available') return false;
     c.status = c.progress >= c.target ? 'ready' : 'accepted';
     if (typeof onToast === 'function') {
-      onToast(`📜 Đã nhận ủy thác [${c.rank}]: ${c.title}`);
+      onToast(`📜 Contract accepted [${c.rank}]: ${c.title}`);
     }
     renderModal();
     return true;
@@ -245,7 +245,7 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
         if (c.progress >= c.target) {
           c.status = 'ready';
           if (typeof onToast === 'function') {
-            onToast(`✨ Hoàn thành ủy thác [${c.rank}]: ${c.title} · Mở Bảng Truy Nã để nhận thưởng!`);
+            onToast(`✨ Contract complete [${c.rank}]: ${c.title} · Open Bounty Board to claim rewards!`);
           }
         }
       }
@@ -292,7 +292,7 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
     }
     if (typeof onToast === 'function') {
       const relicTxt = reward.relic ? ` + 🏺 ${reward.relic}` : '';
-      onToast(`🏆 Nhận thưởng ủy thác: +${reward.coins}🪙 +${reward.xp} XP${relicTxt}`);
+      onToast(`🏆 Bounty reward claimed: +${reward.coins}🪙 +${reward.xp} XP${relicTxt}`);
     }
 
     renderModal();
@@ -322,7 +322,7 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
         case 'claim': {
           const rw = claimContract(id);
           if (rw) {
-            receipt = `Đã nhận ${rw.coins} xu · ${rw.xp} XP` + (rw.relic ? ' · ' + rw.relic : '');
+            receipt = `Claimed ${rw.coins} coins · ${rw.xp} XP` + (rw.relic ? ' · ' + rw.relic : '');
             modalEl.querySelector('.bb-message').textContent = receipt;
           }
           break;
@@ -362,14 +362,14 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
           <p>${escape(c.description)}</p>
           <small>◇ &nbsp;${escape(c.location)}</small>
           <div class="bb-progress">
-            <div>${ready?'Hoàn thành':available?'Chưa nhận':tracked?'Đang dẫn đường':'Đang thực hiện'}
+            <div>${ready?'Completed':available?'Available':tracked?'Tracking':'In Progress'}
             <b>${c.progress} / ${c.target}</b></div>
-            <progress value="${c.progress}" max="${c.target}" aria-label="Tiến độ"></progress>
+            <progress value="${c.progress}" max="${c.target}" aria-label="Progress"></progress>
           </div>
-          <div class="bb-loot"><b>◈ &nbsp;${c.rewards.coins} xu</b> <b>✦ &nbsp;${c.rewards.xp} XP</b></div>
+          <div class="bb-loot"><b>◈ &nbsp;${c.rewards.coins} coins</b> <b>✦ &nbsp;${c.rewards.xp} XP</b></div>
           <div class="bb-relic">${c.rewards.relic ? escape(c.rewards.relic) : ''}</div>
-          <div class="bb-actions">${ready ? button('claim','Nhận thưởng',true)
-            : (available ? button('accept','Nhận') : '') + button('track', available ? 'Nhận và dẫn đường' : tracked ? 'Bỏ dẫn đường' : 'Dẫn đường', !tracked)}
+          <div class="bb-actions">${ready ? button('claim','Claim Reward',true)
+            : (available ? button('accept','Accept') : '') + button('track', available ? 'Accept & Track' : tracked ? 'Untrack' : 'Track', !tracked)}
           </div>
         </div>
       </article>`;
@@ -377,14 +377,14 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
     const collection = [...new Set(relicsEarned)];
     modalEl.innerHTML = `<section class="bb-panel">
       <header>
-        <div><small>HỘI THỢ SĂN AETHER</small><h2 id="bbHeading">Bảng săn thưởng</h2></div>
-        <div class="bb-tally"><b>${completedCount}</b> hoàn thành　·　<b>${totalCoinsEarned}</b> xu</div>
-        <button type="button" data-bb-act="close" aria-label="Đóng bảng săn thưởng">×</button>
+        <div><small>AETHER HUNTERS GUILD</small><h2 id="bbHeading">Bounty Board</h2></div>
+        <div class="bb-tally"><b>${completedCount}</b> completed　·　<b>${totalCoinsEarned}</b> coins</div>
+        <button type="button" data-bb-act="close" aria-label="Close bounty board">×</button>
       </header>
       <div class="bb-grid">${cards}</div>
       <footer>
-        <span class="bb-message" role="status">${escape(receipt || 'Theo mũi tên xanh đến khu vực nhiệm vụ. Nhấn F2 để mở lại bảng.')}</span>
-        ${collection.length ? `<details><summary>Kỷ vật · ${collection.length}</summary><p>${collection.map(escape).join('　✧　')}</p></details>` : ''}
+        <span class="bb-message" role="status">${escape(receipt || 'Follow the green arrow to the contract zone. Press F2 to reopen the board.')}</span>
+        ${collection.length ? `<details><summary>Relics · ${collection.length}</summary><p>${collection.map(escape).join('　✧　')}</p></details>` : ''}
       </footer>
     </section>`;
   }
@@ -451,9 +451,9 @@ export function createBountyContracts({ onReward, onToast, onTrackTarget, getTra
           templateId: item.templateId || tpl?.templateId || 'restored',
           type: item.type,
           rank: item.rank || tpl?.rank || 'B',
-          title: tpl?.title || item.title || 'Ủy Thác Truy Nã',
+          title: tpl?.title || item.title || 'Bounty Contract',
           description: tpl?.description || item.description || '',
-          location: item.location || tpl?.location || 'Lục Địa Aether',
+          location: item.location || tpl?.location || 'Aether Continent',
           targetPos: tpl?.targetPos ? { ...tpl.targetPos } : null,
           progress,
           target,

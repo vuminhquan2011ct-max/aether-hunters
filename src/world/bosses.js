@@ -9,25 +9,25 @@ import { createBossSkillVFX } from './boss_skill_vfx.js';
 // Owns: 512x512 procedural boss textures, 5 high-detail articulated 3D Raid Bosses
 //       (Kurogane, Leviathan, Solaris Titan, Dragon Nemesis, Aetherion),
 //       pooled 3D telegraphs/projectiles/beams/meteors/domes/fissures/hazards,
-//       Stagger (Phá Giáp) + Perfect Dodge detection + dedicated Raid Boss HUD.
+//       Stagger (Guard Break) + Perfect Dodge detection + dedicated Raid Boss HUD.
 
 /* ===== DEFAULT SAFE ARENA FALLBACK COORDINATES ===== */
 export const DEFAULT_BOSS_ARENAS = {
-  kurogane: { id: 'kurogane', bossId: 'kurogane', name: 'Rừng Bóng Đêm', biome: 1, x: -60, z: -290, radius: 22, floorY: 8.5 },
-  leviathan: { id: 'leviathan', bossId: 'leviathan', name: 'Hồ Ngọc Lam', biome: 2, x: 245, z: 185, radius: 22, floorY: -0.85 },
-  titan: { id: 'titan', bossId: 'titan', name: 'Đỉnh Núi Sao Đá', biome: 3, x: 360, z: -340, radius: 22, floorY: 28.0 },
-  ignis: { id: 'ignis', bossId: 'ignis', name: 'Vùng Đất Dung Nham', biome: 4, x: -360, z: 320, radius: 22, floorY: 14.0 },
-  aetherion: { id: 'aetherion', bossId: 'aetherion', name: 'Cấm Địa Thiên Đỉnh', biome: 5, x: -480, z: -540, radius: 22, floorY: 36.0 }
+  kurogane: { id: 'kurogane', bossId: 'kurogane', name: 'Shadow Woods', biome: 1, x: -60, z: -290, radius: 22, floorY: 8.5 },
+  leviathan: { id: 'leviathan', bossId: 'leviathan', name: 'Turquoise Lake', biome: 2, x: 245, z: 185, radius: 22, floorY: -0.85 },
+  titan: { id: 'titan', bossId: 'titan', name: 'Starstone Peak', biome: 3, x: 360, z: -340, radius: 22, floorY: 28.0 },
+  ignis: { id: 'ignis', bossId: 'ignis', name: 'Molten Badlands', biome: 4, x: -360, z: 320, radius: 22, floorY: 14.0 },
+  aetherion: { id: 'aetherion', bossId: 'aetherion', name: 'Zenith Forbidden Peak', biome: 5, x: -480, z: -540, radius: 22, floorY: 36.0 }
 };
 
 /* ===== 5 ULTRA-HARD WORLD BOSS DEFINITIONS ===== */
 const _BOSS_DEFS_LIST = [
   {
     id: 'kurogane',
-    name: 'KIẾM THÁNH HẮC ÁM · KUROGANE',
+    name: 'DARKBLADE · KUROGANE',
     shortName: 'Kurogane',
-    title: 'Ảnh Kiếm Rừng Bóng Đêm',
-    location: 'Rừng Bóng Đêm',
+    title: 'Shadowblade of the Dark Woods',
+    location: 'Shadow Woods',
     biome: 1,
     maxHp: 1150,
     staggerMax: 100,
@@ -42,15 +42,15 @@ const _BOSS_DEFS_LIST = [
     secondaryHex: 0x9b30ff,
     accentColor: '#ff3b6b',
     barGradient: 'linear-gradient(90deg,#8a0d2e 0%,#e61c4f 52%,#ff94a8 100%)',
-    rewards: { atk: 12, maxHp: 35, xp: 450, crystals: 6, blessing: 'Kiếm Ý Hắc Ám' },
+    rewards: { atk: 12, maxHp: 35, xp: 450, crystals: 6, blessing: 'Darkblade Intent' },
     defaultPos: { x: -60, z: -290 }
   },
   {
     id: 'leviathan',
-    name: 'HẢI LONG VƯƠNG',
-    shortName: 'Hải Long Vương',
-    title: 'Deep Sea King · Bạo Chúa Vực Sâu',
-    location: 'Hồ Ngọc Lam',
+    name: 'ABYSSAL SOVEREIGN · SEA KING',
+    shortName: 'Sea King',
+    title: 'Deep Sea King · Tyrant of the Abyss',
+    location: 'Turquoise Lake',
     biome: 2,
     maxHp: 1450,
     staggerMax: 120,
@@ -65,15 +65,15 @@ const _BOSS_DEFS_LIST = [
     secondaryHex: 0x9ef8ff,
     accentColor: '#4ee6ff',
     barGradient: 'linear-gradient(90deg,#0c52a8 0%,#26b8f2 55%,#c2fcff 100%)',
-    rewards: { atk: 15, maxHp: 45, xp: 650, crystals: 7, blessing: 'Hàn Băng Hải Vương' },
+    rewards: { atk: 15, maxHp: 45, xp: 650, crystals: 7, blessing: "Sea King's Permafrost" },
     defaultPos: { x: 245, z: 185 }
   },
   {
     id: 'titan',
-    name: 'CỰ THẦN THÁI CỔ · SOLARIS TITAN',
-    shortName: 'Solaris Titan',
-    title: 'Cổ Thần Đỉnh Sao Đá',
-    location: 'Đỉnh Núi Sao Đá',
+    name: 'ANCIENT COLOSSUS · SONAR TITAN',
+    shortName: 'Sonar Titan',
+    title: 'Ancient Deity of Starstone Peak',
+    location: 'Starstone Peak',
     biome: 3,
     maxHp: 1850,
     staggerMax: 145,
@@ -88,15 +88,15 @@ const _BOSS_DEFS_LIST = [
     secondaryHex: 0xfff0a0,
     accentColor: '#ffd452',
     barGradient: 'linear-gradient(90deg,#945208 0%,#e89e1a 52%,#fff2a8 100%)',
-    rewards: { atk: 18, maxHp: 55, xp: 850, crystals: 8, blessing: 'Ánh Dương Thái Cổ' },
+    rewards: { atk: 18, maxHp: 55, xp: 850, crystals: 8, blessing: 'Primordial Sunfire' },
     defaultPos: { x: 360, z: -340 }
   },
   {
     id: 'ignis',
-    name: 'Dragon Nemesis',
+    name: 'INFERNAL WYRM · DRAGON NEMESIS',
     shortName: 'Dragon Nemesis',
-    title: 'Kỵ Sĩ Hắc Hỏa',
-    location: 'Vùng Đất Dung Nham',
+    title: 'Darkfire Dragon Knight',
+    location: 'Molten Badlands',
     biome: 4,
     maxHp: 2150,
     staggerMax: 155,
@@ -111,15 +111,15 @@ const _BOSS_DEFS_LIST = [
     secondaryHex: 0xffae2b,
     accentColor: '#ff6428',
     barGradient: 'linear-gradient(90deg,#7a1004 0%,#e83c10 52%,#ffbf48 100%)',
-    rewards: { atk: 21, maxHp: 65, xp: 1100, crystals: 10, blessing: 'Hỏa Ngục Nemesis' },
+    rewards: { atk: 21, maxHp: 65, xp: 1100, crystals: 10, blessing: 'Nemesis Hellfire' },
     defaultPos: { x: -360, z: 320 }
   },
   {
     id: 'aetherion',
-    name: 'CỔ LONG VỰC THẲM · AETHERION',
+    name: 'ABYSSAL DEVOURER · AETHERION',
     shortName: 'Aetherion',
-    title: 'Đế Long Cấm Địa Thiên Đỉnh',
-    location: 'Cấm Địa Thiên Đỉnh',
+    title: 'Emperor Dragon of the Forbidden Zenith',
+    location: 'Zenith Forbidden Peak',
     biome: 5,
     maxHp: 2900,
     staggerMax: 185,
@@ -134,7 +134,7 @@ const _BOSS_DEFS_LIST = [
     secondaryHex: 0xffd25a,
     accentColor: '#d072ff',
     barGradient: 'linear-gradient(90deg,#4c0e8f 0%,#b824d8 48%,#ff4a7a 78%,#ffe27a 100%)',
-    rewards: { atk: 25, maxHp: 80, xp: 1500, crystals: 12, blessing: 'Thánh Long Vực Thẳm' },
+    rewards: { atk: 25, maxHp: 80, xp: 1500, crystals: 12, blessing: "Abyssal Dragon's Grace" },
     defaultPos: { x: -480, z: -540 }
   }
 ];
@@ -2188,7 +2188,7 @@ export function createBossSystem(ctx = {}) {
           <div class="awrb-sub"></div>
         </div>
         <div class="awrb-right">
-          <span class="awrb-phase">GIAI ĐOẠN I</span>
+          <span class="awrb-phase">PHASE I</span>
           <span class="awrb-hptxt">0 / 0</span>
         </div>
       </div>
@@ -2199,7 +2199,7 @@ export function createBossSystem(ctx = {}) {
       </div>
       <div class="awrb-stagwrap">
         <div class="awrb-stagtrack"><div class="awrb-stagfill"></div></div>
-        <span class="awrb-stagtxt">PHÁ GIÁP 0%</span>
+        <span class="awrb-stagtxt">STAGGER 0%</span>
       </div>
       <div class="awrb-warn"></div>
     `;
@@ -2248,9 +2248,9 @@ export function createBossSystem(ctx = {}) {
     const subTxt = `${b.title} · ${b.def.location}`;
     if (hud.lastTitle !== subTxt) { hud.lastTitle = subTxt; hud.titleEl.textContent = subTxt; }
 
-    const phaseTxt = b.phase === 3 ? 'GIAI ĐOẠN III · TUYỆT MỆNH'
-      : b.phase === 2 ? 'GIAI ĐOẠN II · CUỒNG NỘ'
-      : 'GIAI ĐOẠN I';
+    const phaseTxt = b.phase === 3 ? 'PHASE III · DESPERATION'
+      : b.phase === 2 ? 'PHASE II · ENRAGED'
+      : 'PHASE I';
     const phaseCls = b.phase === 3 ? 'awrb-phase p3' : b.phase === 2 ? 'awrb-phase p2' : 'awrb-phase';
     if (hud.lastPhaseText !== phaseTxt) { hud.lastPhaseText = phaseTxt; hud.phaseEl.textContent = phaseTxt; }
     if (hud.lastPhaseCls !== phaseCls) { hud.lastPhaseCls = phaseCls; hud.phaseEl.className = phaseCls; }
@@ -2266,8 +2266,8 @@ export function createBossSystem(ctx = {}) {
     const stagPct = broken ? clamp((b.staggeredT / 3.5) * 100, 0, 100) : clamp((b.stagger / b.staggerMax) * 100, 0, 100);
     const stagW = stagPct.toFixed(1) + '%';
     const stagTxt = broken
-      ? `💥 CHOÁNG ${b.staggeredT.toFixed(1)}s · x1.6 SÁT THƯƠNG!`
-      : `PHÁ GIÁP ${Math.round(stagPct)}%`;
+      ? `💥 STAGGERED ${b.staggeredT.toFixed(1)}s · x1.6 DAMAGE!`
+      : `STAGGER ${Math.round(stagPct)}%`;
     if (hud.lastStagW !== stagW) { hud.lastStagW = stagW; hud.stagFillEl.style.width = stagW; }
     if (hud.lastStagText !== stagTxt) { hud.lastStagText = stagTxt; hud.stagTextEl.textContent = stagTxt; }
     if (hud.lastStagBreak !== broken) { hud.lastStagBreak = broken; hud.stagTrackEl.classList.toggle('broken', broken); }
@@ -2306,7 +2306,7 @@ export function createBossSystem(ctx = {}) {
       return true;
     } catch(error) {
       if(asset)disposeSeaKingAsset(asset);
-      console.warn('Không nạp được Hải Long Vương, dùng mô hình dự phòng.',error);
+      console.warn('Failed to load Sea King, using fallback model.',error);
       return false;
     }
   }
@@ -2328,7 +2328,7 @@ export function createBossSystem(ctx = {}) {
       return true;
     } catch (error) {
       if (asset) disposeSonarTitanAsset(asset);
-      console.warn('Không nạp được Cự Thần Thái Cổ (Sonar Titan), dùng mô hình dự phòng.', error);
+      console.warn('Failed to load Ancient Colossus (Sonar Titan), using fallback model.', error);
       return false;
     }
   }
@@ -2351,7 +2351,7 @@ export function createBossSystem(ctx = {}) {
       return true;
     } catch (error) {
       if (asset) disposeKuroganeAsset(asset);
-      console.warn('Không nạp được Kiếm Thánh Hắc Ám (Kurogane), dùng mô hình dự phòng.', error);
+      console.warn('Failed to load Darkblade (Kurogane), using fallback model.', error);
       return false;
     }
   }
@@ -2373,7 +2373,7 @@ export function createBossSystem(ctx = {}) {
       return true;
     } catch (error) {
       if (asset) disposeAldrichAsset(asset);
-      console.warn('Không nạp được Cổ Long Vực Thẳm · Aetherion (Aldrich), dùng mô hình dự phòng.', error);
+      console.warn('Failed to load Abyssal Devourer · Aetherion (Aldrich), using fallback model.', error);
       return false;
     }
   }
@@ -2394,7 +2394,7 @@ export function createBossSystem(ctx = {}) {
       return true;
     } catch(error) {
       if(asset)disposeNemesisAsset(asset);
-      console.warn('Không nạp được Dragon Nemesis, dùng mô hình dự phòng.',error);
+      console.warn('Failed to load Dragon Nemesis, using fallback model.',error);
       return false;
     }
   }
@@ -2935,8 +2935,8 @@ export function createBossSystem(ctx = {}) {
     b.culled = false;
 
     burst(sx, sy + 1.2, sz, 42, b.def.colorHex, 9, 2.6);
-    toast(`⚔ ĐẤU TRƯỜNG BOSS: ${b.shortName.toUpperCase()}!`);
-    logMsg(`Dịch chuyển tới ${b.def.location} — đối đầu ${b.name} (${b.starText})!`);
+    toast(`⚔ BOSS ARENA: ${b.shortName.toUpperCase()}!`);
+    logMsg(`Teleported to ${b.def.location} — facing ${b.name} (${b.starText})!`);
     return b;
   }
 
@@ -2960,8 +2960,8 @@ export function createBossSystem(ctx = {}) {
       b.vortexActive = false;
       clearBossTelegraphs(b.id);
       b.castWarning = b.phase === 3
-        ? `☠ ${b.shortName.toUpperCase()} · GIAI ĐOẠN III TUYỆT MỆNH!`
-        : `🔥 ${b.shortName.toUpperCase()} · GIAI ĐOẠN II CUỒNG NỘ!`;
+        ? `☠ ${b.shortName.toUpperCase()} · PHASE III DESPERATION!`
+        : `🔥 ${b.shortName.toUpperCase()} · PHASE II ENRAGED!`;
       addShake(0.85);
       addHitStop(75);
       bossSkillVFX?.spawnCastCharge(b.pos.x, b.pos.y, b.pos.z, b.hitRadius * 1.75, 1.25, b.def.colorHex, b.def.secondaryHex, b.id, b);
@@ -2969,7 +2969,7 @@ export function createBossSystem(ctx = {}) {
       burst(b.pos.x, b.pos.y + 2.5, b.pos.z, 75, b.def.colorHex, 14, 3.6);
       burst(b.pos.x, b.pos.y + 3.0, b.pos.z, 45, b.def.secondaryHex, 12, 3.2);
       toast(b.castWarning);
-      logMsg(`${b.name} bước vào GIAI ĐOẠN ${b.phase === 3 ? 'III — TUYỆT MỆNH' : 'II — CUỒNG NỘ'}!`);
+      logMsg(`${b.name} enters PHASE ${b.phase === 3 ? 'III — DESPERATION' : 'II — ENRAGED'}!`);
     }
   }
 
@@ -2985,8 +2985,8 @@ export function createBossSystem(ctx = {}) {
     addHitStop(85);
     addShake(0.65);
     burst(b.pos.x, b.pos.y + 2.2, b.pos.z, 65, 0xffe26a, 13, 3.4);
-    toast('💥 PHÁ GIÁP! Sát thương x1.6!');
-    logMsg(`PHÁ GIÁP ${b.name}! Boss choáng 3.5s — sát thương x1.6!`);
+    toast('💥 GUARD BROKEN! Damage x1.6!');
+    logMsg(`STAGGERED ${b.name}! Boss stunned for 3.5s — x1.6 damage!`);
   }
 
   function triggerBossDeath(b) {
@@ -3025,12 +3025,12 @@ export function createBossSystem(ctx = {}) {
       P.atkBonus = (P.atkBonus || 0) + rw.atk;
       P.maxHp = (P.maxHp || 120) + rw.maxHp;
       P.hp = P.maxHp;
-      toast(`🏆 HẠ GỤC ${b.shortName.toUpperCase()}! +${rw.atk} ATK · +${rw.maxHp} MAX HP!`);
-      logMsg(`CHÚC PHÚC HUYỀN THOẠI [${rw.blessing}]: +${rw.atk} ATK, +${rw.maxHp} HP tối đa, +${rw.xp} XP & +${rw.crystals} Tinh thể Aether!`);
+      toast(`🏆 DEFEATED ${b.shortName.toUpperCase()}! +${rw.atk} ATK · +${rw.maxHp} MAX HP!`);
+      logMsg(`LEGENDARY BLESSING [${rw.blessing}]: +${rw.atk} ATK, +${rw.maxHp} Max HP, +${rw.xp} XP & +${rw.crystals} Aether Crystals!`);
     } else {
       P.hp = P.maxHp;
-      toast(`🏆 TÁI CHINH PHỤC ${b.shortName.toUpperCase()}! +${rw.xp} XP`);
-      logMsg(`Hạ gục ${b.name} +${rw.xp} XP & +${rw.crystals} Tinh thể Aether!`);
+      toast(`🏆 RECONQUERED ${b.shortName.toUpperCase()}! +${rw.xp} XP`);
+      logMsg(`Defeated ${b.name} +${rw.xp} XP & +${rw.crystals} Aether Crystals!`);
     }
     P.joyT = 3.2;
 
@@ -3067,7 +3067,7 @@ export function createBossSystem(ctx = {}) {
 
       // Brief phase-shift invulnerability feedback
       if (b.invulnT > 0) {
-        spawnDmg(b.pos.x, b.pos.y + 3.0, b.pos.z, 0, false, 'MIỄN NHIỄM');
+        spawnDmg(b.pos.x, b.pos.y + 3.0, b.pos.z, 0, false, 'IMMUNE');
         burst(b.pos.x, b.pos.y + 2.0, b.pos.z, 12, b.def.secondaryHex, 7, 2.0);
         continue;
       }
@@ -3085,7 +3085,7 @@ export function createBossSystem(ctx = {}) {
       if (G) G.score = (G.score || 0) + finalDmg;
 
       const label = isCounter
-        ? `⚡ PHẢN CÔNG ${finalDmg}!`
+        ? `⚡ COUNTER ${finalDmg}!`
         : staggered ? `💥 ${finalDmg}!` : null;
       const hitY = isTall ? clamp(pos.y - b.pos.y + 2, 2.5, b.hitHeight) : Math.min(4.6, b.hitHeight * 0.65);
       spawnDmg(b.pos.x, b.pos.y + hitY, b.pos.z, finalDmg, baseCrit, label);
@@ -3099,7 +3099,7 @@ export function createBossSystem(ctx = {}) {
       addHitStop(isCounter ? 55 : baseCrit ? 32 : 18);
       addShake(isCounter ? 0.52 : baseCrit ? 0.34 : 0.18);
 
-      // Build Phá Giáp (Stagger) from combo finishers, skills & Perfect Dodge counters!
+      // Build Stagger (Guard Break) from combo finishers, skills & Perfect Dodge counters!
       if (!staggered && b.hp > 0) {
         const isFinisher = pow >= 12 || P.combo === 2;
         const stagGain = Math.max(5, pow * 0.9) * (isFinisher ? 1.4 : 1.0) * (full ? 1.45 : 1.0) * (isCounter ? 2.2 : 1.0);
@@ -3252,27 +3252,27 @@ export function createBossSystem(ctx = {}) {
 
   /* ===== BOSS ATTACK PATTERNS (5 DISTINCT ULTRA-HARD MOVESETS!) ===== */
   const BOSS_ATTACK_WARNINGS = {
-    shadow_blink: '⚡ ẢNH BỘ TRẢM!',
-    crescent_combo: '⚔ NGUYỆT ĐẠO LIÊN TRẢM!',
-    judgment_cut: '⚠ NHẤT KIẾM ĐOẠN KHÔNG!',
-    crimson_cyclone: '🔥 HUYẾT BÃO KIẾM VỰC!',
-    tidal_geysers: '🌊 THỦY TRỤ BĂNG HÀ!',
-    frost_breath: '❄ HƠI THỞ BĂNG GIÁ!',
-    tidal_ring: '⚠ TRIỀU CƯỜNG PHÁ LÃNG! (NHẢY SPACE!)',
-    ice_meteors: '❄ MƯA THIÊN THẠCH BĂNG TINH!',
-    triple_slam: '💥 ĐỊA CHẤN TAM LIÊN! (NHẢY SPACE!)',
-    solar_beam: '☀ QUANG HẠCH THIÊN ĐỈNH!',
-    boulder_barrage: '☄ THIÊN THẠCH SAO ĐÁ!',
-    solar_cross: '⚠ THẬP TỰ THÁI DƯƠNG HỦY DIỆT!',
-    hellfire_fissures: '🔥 ĐỊA NGỤC TAM LIỆT!',
-    meteor_leap: '☄ THIÊN GIÁNG HỎA NGỤC!',
-    inferno_nova: '⚠ ĐẠI BẠO VIÊM HỦY DIỆT!',
-    magma_cleave: '⚔ MA KIẾM LIÊN TRẢM!',
-    void_starfall: '☄ TINH VỰC VẪN LẠC!',
-    astral_breath: '⚡ LONG TỨC HƯ KHÔNG!',
-    gravity_supernova: '⚠ HỐ ĐEN TRỌNG LỰC · SIÊU TÂN TINH!',
-    dive_bomb: '🌌 THIÊN LONG GIÁNG THẾ!',
-    void_cataclysm: '☠ TUYỆT MỆNH HƯ KHÔNG TRẢM!'
+    shadow_blink: '⚡ SHADOW BLINK SLASH!',
+    crescent_combo: '⚔ CRESCENT BLADE FLURRY!',
+    judgment_cut: '⚠ JUDGMENT CUT · DIMENSION SLASH!',
+    crimson_cyclone: '🔥 CRIMSON BLADE CYCLONE!',
+    tidal_geysers: '🌊 GLACIAL TIDAL GEYSERS!',
+    frost_breath: '❄ FREEZING ABYSSAL BREATH!',
+    tidal_ring: '⚠ ABYSSAL TIDAL SURGE! (JUMP SPACE!)',
+    ice_meteors: '❄ GLACIAL METEOR SHOWER!',
+    triple_slam: '💥 TRIPLE SEISMIC SLAM! (JUMP SPACE!)',
+    solar_beam: '☀ ZENITH SOLAR BEAM!',
+    boulder_barrage: '☄ STARSTONE METEOR BARRAGE!',
+    solar_cross: '⚠ ANNIHILATION SOLAR CROSS!',
+    hellfire_fissures: '🔥 TRIPLE HELLFIRE FISSURES!',
+    meteor_leap: '☄ INFERNAL METEOR LEAP!',
+    inferno_nova: '⚠ CATACLYSMIC INFERNO NOVA!',
+    magma_cleave: '⚔ MAGMA BLADE CLEAVE!',
+    void_starfall: '☄ ASTRAL VOID STARFALL!',
+    astral_breath: '⚡ VOID DRAGON BREATH!',
+    gravity_supernova: '⚠ GRAVITY SINGULARITY · SUPERNOVA!',
+    dive_bomb: '🌌 CELESTIAL DRAGON DIVE!',
+    void_cataclysm: '☠ VOID CATACLYSM CLEAVE!'
   };
 
   function pickNextAttack(b) {
@@ -5277,8 +5277,8 @@ export function createBossSystem(ctx = {}) {
           b.cooldown = 0.9;
           addShake(0.5);
           burst(b.pos.x, b.pos.y + 2.2, b.pos.z, 45, b.def.colorHex, 11, 2.8);
-          toast(`⚔ ${b.name} XUẤT CHIẾN!`);
-          logMsg(`Bước vào đấu trường ${b.def.location} — ${b.name} (${b.starText}) nổi giận!`);
+          toast(`⚔ ${b.name} ENTERS BATTLE!`);
+          logMsg(`Entered ${b.def.location} arena — ${b.name} (${b.starText}) awakens in fury!`);
         }
       } else if (b.state === 'phase_shift') {
         brakeBossVel(b, safeDt, true);

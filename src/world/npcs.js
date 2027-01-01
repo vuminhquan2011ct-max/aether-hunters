@@ -10,19 +10,19 @@
  *  - Sculpted Multi-Layered 3D Anime Hairstyles (curved diamond-ribbon locks with
  *    angel-ring specular highlights — zero primitive cones!)
  *  - 11 Tailored Anime Characters with Signature 3D Outfits & Props:
- *      1. ayaka   — Vu Nữ Ayaka (Shrine Maiden + sacred Gohei wand)
- *      2. renji   — Thợ Rèn Renji (Master Blacksmith + glowing War-Hammer & hot billet)
- *      3. sora    — Giả Kim Sora (Alchemist Girl + beret/goggles, potion belt & elixir flask)
- *      4. haku    — Kiếm Khách Haku (Silver-Moonlight Swordsman + active AI Companion!)
- *      5. elder   — Trưởng Làng Genkei (Village Elder + braided beard & Dragon-Head Staff)
- *      6. takeshi — Lính Gác Takeshi (Armored Guard + red-tasseled Yari spear)
- *      7. mei     — Chủ Quán Trà Mei (Tea House Keeper + tea tray, pot & hanami dango)
- *      8. hana    — Cô Gái Hoa Hana (Strolling Flower Girl + woven blossom basket)
- *      9. ken     — Ngư Phủ Ken (Straw-hat Fisherman + bamboo rod, line & bobber)
- *     10. haru    — Cậu Bé Haru (Energetic Village Kid running happily along the plaza)
- *     11. daiki   — Thợ Đốn Gỗ Daiki (Forester + strapped firewood bundle & felling axe)
+ *      1. ayaka   — Shrine Maiden Ayaka (Shrine Maiden + sacred Gohei wand)
+ *      2. renji   — Master Blacksmith Renji (Master Blacksmith + glowing War-Hammer & hot billet)
+ *      3. sora    — Alchemist Sora (Alchemist Girl + beret/goggles, potion belt & elixir flask)
+ *      4. haku    — Companion Haku (Silver-Moonlight Swordsman + active AI Companion!)
+ *      5. elder   — Village Elder Genkei (Village Elder + braided beard & Dragon-Head Staff)
+ *      6. takeshi — Captain Takeshi (Armored Guard + red-tasseled Yari spear)
+ *      7. mei     — Tea Master Mei (Tea House Keeper + tea tray, pot & hanami dango)
+ *      8. hana    — Flower Girl Hana (Strolling Flower Girl + woven blossom basket)
+ *      9. ken     — Fisherman Ken (Straw-hat Fisherman + bamboo rod, line & bobber)
+ *     10. haru    — Young Haru (Energetic Village Kid running happily along the plaza)
+ *     11. daiki   — Woodcutter Daiki (Forester + strapped firewood bundle & felling axe)
  *  - World-Space Projected Floating Nameplates (<18m), Quest/Shop Badges (`!`, `?`, `shop`),
- *    and Interactive `[E] Trò chuyện với <Tên>` Prompt (<3.2m).
+ *    and Interactive `[E] Talk to <Name>` Prompt (<3.2m).
  */
 
 const TAU = Math.PI * 2;
@@ -149,9 +149,9 @@ export function normalizeNPCId(rawId) {
 export const NPC_CAST_DEFS = [
   {
     id: 'ayaka',
-    name: 'Vu Nữ Ayaka',
+    name: 'Shrine Maiden Ayaka',
     shortName: 'Ayaka',
-    title: 'Vu Nữ Đền Anh Đào',
+    title: 'Shrine Maiden of Sakura Shrine',
     role: 'story',
     isMainCast: true,
     bodyType: 'female',
@@ -183,9 +183,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'renji',
-    name: 'Thợ Rèn Renji',
+    name: 'Master Blacksmith Renji',
     shortName: 'Renji',
-    title: 'Thợ Rèn Huyền Thoại',
+    title: 'Legendary Blacksmith',
     role: 'story',
     isMainCast: true,
     bodyType: 'muscular',
@@ -216,9 +216,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'sora',
-    name: 'Giả Kim Sora',
+    name: 'Alchemist Sora',
     shortName: 'Sora',
-    title: 'Giả Kim Thuật Sư & Thương Nhân',
+    title: 'Alchemist & Merchant',
     role: 'shop',
     isMainCast: true,
     isShop: true,
@@ -251,9 +251,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'haku',
-    name: 'Kiếm Khách Haku',
+    name: 'Swordsman Haku',
     shortName: 'Haku',
-    title: 'Kiếm Khách Bạc · Thợ Săn Bóng Đêm',
+    title: 'Silver Swordsman · Shadow Hunter',
     role: 'companion',
     isMainCast: true,
     bodyType: 'swordsman',
@@ -285,9 +285,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'elder',
-    name: 'Trưởng Làng Genkei',
+    name: 'Village Elder Genkei',
     shortName: 'Genkei',
-    title: 'Trưởng Làng Anh Đào',
+    title: 'Elder of Sakura Village',
     role: 'story',
     isMainCast: true,
     bodyType: 'elder',
@@ -318,9 +318,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'takeshi',
-    name: 'Lính Gác Takeshi',
+    name: 'Captain Takeshi',
     shortName: 'Takeshi',
-    title: 'Đội Trưởng Tuần Phòng',
+    title: 'Patrol Captain',
     role: 'villager',
     isMainCast: false,
     bodyType: 'swordsman',
@@ -350,9 +350,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'mei',
-    name: 'Chủ Quán Trà Mei',
+    name: 'Tea Master Mei',
     shortName: 'Mei',
-    title: 'Quán Trà Anh Đào',
+    title: 'Sakura Teahouse',
     role: 'villager',
     isMainCast: false,
     bodyType: 'female',
@@ -383,9 +383,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'hana',
-    name: 'Cô Gái Hoa Hana',
+    name: 'Flower Girl Hana',
     shortName: 'Hana',
-    title: 'Thiếu Nữ Trồng Hoa',
+    title: 'Village Florist',
     role: 'villager',
     isMainCast: false,
     bodyType: 'female',
@@ -418,9 +418,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'ken',
-    name: 'Ngư Phủ Ken',
+    name: 'Fisherman Ken',
     shortName: 'Ken',
-    title: 'Người Giữ Bến Nước',
+    title: 'Lakeside Keeper',
     role: 'villager',
     isMainCast: false,
     bodyType: 'swordsman',
@@ -452,9 +452,9 @@ export const NPC_CAST_DEFS = [
     id: 'haru',
     vrmPath: 'models/npcs/haru.vrm',
     vrmScale: 1.18,
-    name: 'Cậu Bé Haru',
+    name: 'Young Haru',
     shortName: 'Haru',
-    title: 'Đứa Trẻ Làng Anh Đào',
+    title: 'Sakura Village Kid',
     role: 'villager',
     isMainCast: false,
     bodyType: 'kid',
@@ -486,9 +486,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'daiki',
-    name: 'Thợ Đốn Gỗ Daiki',
+    name: 'Woodcutter Daiki',
     shortName: 'Daiki',
-    title: 'Tiều Phu Bìa Rừng',
+    title: 'Forest Woodsman',
     role: 'villager',
     isMainCast: false,
     bodyType: 'muscular',
@@ -518,9 +518,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'guildmaster',
-    name: 'Hội Trưởng Aurel',
+    name: 'Guildmaster Aurel',
     shortName: 'Aurel',
-    title: 'Hội Trưởng Thương Hội Ánh Sao',
+    title: 'Starlight Merchant Guildmaster',
     role: 'villager',
     isMainCast: false,
     bodyType: 'swordsman',
@@ -550,9 +550,9 @@ export const NPC_CAST_DEFS = [
   },
   {
     id: 'portmerchant',
-    name: 'Thương Nhân Lyra',
+    name: 'Merchant Lyra',
     shortName: 'Lyra',
-    title: 'Tiểu Thương Cảng Ánh Sao',
+    title: 'Starlight Port Trader',
     role: 'villager',
     isMainCast: false,
     bodyType: 'female',
@@ -3670,7 +3670,7 @@ function attachCharacterOutfitAndProps(B, def, spec, rig, mats) {
     addMesh(sayaG, mats.dark, 0, -0.32, 0, saya, OUT_C).scale.z = 1.45;
     addMesh(sanitizeGeo(new THREE.CylinderGeometry(0.022, 0.022, 0.045, 8)), mats.fabricObi, 0, 0.04, 0, saya, OUT_C);
 
-    // Right Hand: Gleaming Silver-Violet Nodachi ("Nguyệt Ảnh Kiếm")!
+    // Right Hand: Gleaming Silver-Violet Nodachi ("Moonshadow Blade")!
     const nodachi = addJoint(rig.arm[0].hand, 0, -0.042, 0.018);
     nodachi.rotation.set(Math.PI / 2 + 0.42, 0, -0.14);
     const hiltG = sanitizeGeo(new THREE.CylinderGeometry(0.015, 0.017, 0.26, 8));
@@ -4319,7 +4319,7 @@ function createNPCFloatingUI(npcs, onPromptClick) {
 
   const promptEl = document.createElement('div');
   promptEl.id = 'awNpcPrompt';
-  promptEl.innerHTML = '<kbd>E</kbd><span id="awNpcPromptTxt">Trò chuyện</span>';
+  promptEl.innerHTML = '<kbd>E</kbd><span id="awNpcPromptTxt">Talk</span>';
   const promptTxt = promptEl.querySelector('#awNpcPromptTxt');
   document.body.appendChild(promptEl);
 
@@ -4464,7 +4464,7 @@ function createNPCFloatingUI(npcs, onPromptClick) {
       const isComp = !!(npc.id === 'haku' && npc.companionActive);
       if (isComp !== ent.lastCompanion) {
         ent.lastCompanion = isComp;
-        ent.subEl.textContent = isComp ? '⚔ Kiếm Khách Đồng Hành' : npc.title;
+        ent.subEl.textContent = isComp ? '⚔ Companion Swordsman' : npc.title;
         ent.subEl.className = isComp ? 'aw-npc-sub companion' : 'aw-npc-sub';
       }
 
@@ -4481,7 +4481,7 @@ function createNPCFloatingUI(npcs, onPromptClick) {
           ent.badge.textContent = '?';
         } else if (marker === 'shop') {
           ent.badge.className = 'aw-npc-badge q-shop';
-          ent.badge.textContent = '⚗ Giả Kim';
+          ent.badge.textContent = '⚗ Alchemy';
         } else {
           ent.badge.className = 'aw-npc-badge';
           ent.badge.textContent = '';
@@ -4523,7 +4523,7 @@ function createNPCFloatingUI(npcs, onPromptClick) {
       const pKey = isShop ? (nearestNpc.id + ':s') : nearestNpc.id;
       if (pKey !== lastPromptKey) {
         lastPromptKey = pKey;
-        const verb = isShop ? 'Trò chuyện & Giả Kim với' : 'Trò chuyện với';
+        const verb = isShop ? 'Talk & Alchemy with' : 'Talk to';
         promptTxt.innerHTML = `${verb} <b>${nearestNpc.name}</b>`;
       }
       if (!lastPromptVis) {

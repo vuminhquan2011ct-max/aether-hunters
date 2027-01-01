@@ -45,7 +45,7 @@ function buildCircuitDefs(METROPOLIS, PORT_CITY) {
       id: 'metro_gp',
       name: 'Aether Metropolis Grand Prix',
       shortName: 'Metropolis GP',
-      desc: '12 cổng neon tốc độ cao vòng quanh đại lộ 6 làn Thành Phố Aether.',
+      desc: '12 high-speed neon gates looping around the 6-lane boulevards of Aether Metropolis.',
       colorHex: 0x3cf0ff,
       accentHex: 0xffd54f,
       cssColor: '#48f0ff',
@@ -73,9 +73,9 @@ function buildCircuitDefs(METROPOLIS, PORT_CITY) {
     },
     {
       id: 'port_sprint',
-      name: 'Đường Đua Cầu Cảng Ánh Sao',
-      shortName: 'Cầu Cảng Sprint',
-      desc: '10 cổng siêu tốc từ Thành Phố Aether qua cầu nối sang Thương Cảng Ánh Sao.',
+      name: 'Starlight Port Bridge Sprint',
+      shortName: 'Port Sprint',
+      desc: '10 high-speed gates from Aether Metropolis across the causeway to Starlight Port.',
       colorHex: 0xffb84d,
       accentHex: 0x52f2ff,
       cssColor: '#ffc45e',
@@ -101,9 +101,9 @@ function buildCircuitDefs(METROPOLIS, PORT_CITY) {
     },
     {
       id: 'overworld_rally',
-      name: 'Siêu Giải Đua Thảo Nguyên',
-      shortName: 'Thảo Nguyên Rally',
-      desc: '12 cổng địa hình xuyên Đồng Hoa Anh Đào, rìa Rừng Bóng Đêm đến Thương Cảng Ánh Sao.',
+      name: 'Sakura Meadow Grand Rally',
+      shortName: 'Meadow Rally',
+      desc: '12 off-road gates sweeping through Sakura Blossom Vale and Shadow Woods to Starlight Port.',
       colorHex: 0xff72b8,
       accentHex: 0x6ef7ff,
       cssColor: '#ff8cc8',
@@ -227,12 +227,12 @@ function createRaceHud(onAbortClick) {
     el.innerHTML = `
       <div class="sr-title" data-sr="title">STREET RACING</div>
       <div class="sr-main">
-        <span data-sr="counter">Cổng 1/12 · 00:00.00</span>
+        <span data-sr="counter">Gate 1/12 · 00:00.00</span>
         <span class="sr-medal" data-sr="pace">S</span>
       </div>
       <div class="sr-sub">
-        <span data-sr="dist">Còn 120 m</span>
-        <button type="button" class="sr-abort" data-sr="abort">Hủy đua</button>
+        <span data-sr="dist">120 m left</span>
+        <button type="button" class="sr-abort" data-sr="abort">Abort Race</button>
       </div>
     `;
     document.body.appendChild(el);
@@ -252,9 +252,9 @@ function createRaceHud(onAbortClick) {
 
   function update(circuitName, gateNum, totalGates, elapsed, paceRank, distMeters) {
     if (titleEl && titleEl.textContent !== circuitName) titleEl.textContent = circuitName;
-    if (counterEl) counterEl.textContent = `Cổng ${gateNum}/${totalGates} · ${formatRaceTime(elapsed)}`;
-    if (paceEl && paceEl.textContent !== `Hạng ${paceRank}`) paceEl.textContent = `Hạng ${paceRank}`;
-    if (distEl) distEl.textContent = `Cổng kế: ${Math.round(distMeters)} m`;
+    if (counterEl) counterEl.textContent = `Gate ${gateNum}/${totalGates} · ${formatRaceTime(elapsed)}`;
+    if (paceEl && paceEl.textContent !== `Rank ${paceRank}`) paceEl.textContent = `Rank ${paceRank}`;
+    if (distEl) distEl.textContent = `Next Gate: ${Math.round(distMeters)} m`;
   }
 
   function dispose() {
@@ -475,7 +475,7 @@ export function createStreetRacing({
     passFlashMesh.visible = false;
     raceActiveGroup.visible = false;
     hud.setVisible(false);
-    if (!silent) onToast?.(`Đã hủy chặng đua ${name}`);
+    if (!silent) onToast?.(`Aborted race: ${name}`);
     return true;
   }
 
@@ -508,7 +508,7 @@ export function createStreetRacing({
     hud.update(circuit.name, 1, activeGates.length, 0, 'S', startDist);
 
     playRaceChime('start', 0);
-    onToast?.(`🏁 Bắt đầu: ${circuit.name} (${activeGates.length} cổng)!`);
+    onToast?.(`🏁 Start: ${circuit.name} (${activeGates.length} gates)!`);
     return true;
   }
 
@@ -551,7 +551,7 @@ export function createStreetRacing({
       };
 
       onToast?.(
-        `🏆 Hạng ${rank} · ${circuit.name} · ${formatRaceTime(finalTime)} · +${reward.coins} 🪙 +${reward.xp} XP${isNewBest ? ' (Kỷ lục mới!)' : ''}`
+        `🏆 Rank ${rank} · ${circuit.name} · ${formatRaceTime(finalTime)} · +${reward.coins} 🪙 +${reward.xp} XP${isNewBest ? ' (New Record!)' : ''}`
       );
       abortCircuit(true);
       onFinish?.(result);
@@ -559,7 +559,7 @@ export function createStreetRacing({
     }
 
     playRaceChime('gate', passedNum);
-    onToast?.(`✦ Cổng ${passedNum}/${total} · ${formatRaceTime(elapsed)}`);
+    onToast?.(`✦ Gate ${passedNum}/${total} · ${formatRaceTime(elapsed)}`);
     positionGates();
     return false;
   }

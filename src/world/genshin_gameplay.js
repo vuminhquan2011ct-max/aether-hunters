@@ -14,10 +14,10 @@
  * ============================================================================ */
 
 export const ELEMENTS = {
-  pyro:    { id: 'pyro',    label: 'Hỏa',     icon: '🔥', color: 0xff6838, css: '#ff7a4a' },
-  cryo:    { id: 'cryo',    label: 'Băng',    icon: '❄️', color: 0x7ce8ff, css: '#8ceeff' },
-  electro: { id: 'electro', label: 'Lôi',     icon: '⚡', color: 0xb878ff, css: '#c892ff' },
-  aether:  { id: 'aether',  label: 'Tinh Tú', icon: '✦',  color: 0xffe07a, css: '#ffe48a' },
+  pyro:    { id: 'pyro',    label: 'Pyro',    icon: '🔥', color: 0xff6838, css: '#ff7a4a' },
+  cryo:    { id: 'cryo',    label: 'Cryo',    icon: '❄️', color: 0x7ce8ff, css: '#8ceeff' },
+  electro: { id: 'electro', label: 'Electro', icon: '⚡', color: 0xb878ff, css: '#c892ff' },
+  aether:  { id: 'aether',  label: 'Aether',  icon: '✦',  color: 0xffe07a, css: '#ffe48a' },
 };
 
 const TAU = Math.PI * 2;
@@ -325,7 +325,7 @@ function buildSeelieCourtGeometry(T) {
 
 const RARITY_CFG = {
   common: {
-    label: 'Rương Thường',
+    label: 'Common Chest',
     tint: 0xd8a878,
     beacon: 0xffb84d,
     xp: 45,
@@ -333,7 +333,7 @@ const RARITY_CFG = {
     atk: 0,
   },
   exquisite: {
-    label: 'Rương Tinh Xảo',
+    label: 'Exquisite Chest',
     tint: 0x76d4ee,
     beacon: 0x5eeeff,
     xp: 80,
@@ -341,7 +341,7 @@ const RARITY_CFG = {
     atk: 0,
   },
   precious: {
-    label: 'Rương Quý Hiếm',
+    label: 'Precious Chest',
     tint: 0xf27868,
     beacon: 0xff6850,
     xp: 135,
@@ -421,20 +421,20 @@ const UPDRAFT_SPECS = [
 ];
 
 const RANK_TIERS = [
-  { rank: 'SSS', minHits: 28, minScore: 420, title: 'THẦN THOẠI', col: '#ffdf76', glow: 'rgba(255,142,68,.75)' },
-  { rank: 'SS',  minHits: 20, minScore: 290, title: 'VÔ SONG',    col: '#ffe48a', glow: 'rgba(255,198,82,.70)' },
-  { rank: 'S',   minHits: 14, minScore: 195, title: 'XUẤT CHÚNG', col: '#ffbe66', glow: 'rgba(255,172,72,.62)' },
-  { rank: 'A',   minHits: 9,  minScore: 120, title: 'BẬC THẦY',   col: '#d29aff', glow: 'rgba(184,120,255,.60)' },
-  { rank: 'B',   minHits: 5,  minScore: 65,  title: 'KIẾM KHÁCH', col: '#7ceeff', glow: 'rgba(104,232,255,.55)' },
-  { rank: 'C',   minHits: 2,  minScore: 24,  title: 'THỢ SĂN',    col: '#8cf4a8', glow: 'rgba(122,238,158,.48)' },
-  { rank: 'D',   minHits: 1,  minScore: 1,   title: 'KHỞI ĐẦU',   col: '#f2ead8', glow: 'rgba(232,212,162,.40)' },
+  { rank: 'SSS', minHits: 28, minScore: 420, title: 'MYTHIC',      col: '#ffdf76', glow: 'rgba(255,142,68,.75)' },
+  { rank: 'SS',  minHits: 20, minScore: 290, title: 'PEERLESS',    col: '#ffe48a', glow: 'rgba(255,198,82,.70)' },
+  { rank: 'S',   minHits: 14, minScore: 195, title: 'SUPREME',     col: '#ffbe66', glow: 'rgba(255,172,72,.62)' },
+  { rank: 'A',   minHits: 9,  minScore: 120, title: 'MASTER',      col: '#d29aff', glow: 'rgba(184,120,255,.60)' },
+  { rank: 'B',   minHits: 5,  minScore: 65,  title: 'BLADEDANCER', col: '#7ceeff', glow: 'rgba(104,232,255,.55)' },
+  { rank: 'C',   minHits: 2,  minScore: 24,  title: 'HUNTER',      col: '#8cf4a8', glow: 'rgba(122,238,158,.48)' },
+  { rank: 'D',   minHits: 1,  minScore: 1,   title: 'INITIATE',    col: '#f2ead8', glow: 'rgba(232,212,162,.40)' },
 ];
 
 const REACTION_META = {
   melt: {
     id: 'melt',
-    label: '🔥 TAN CHẢY',
-    short: 'TAN CHẢY x2.0',
+    label: '🔥 MELT',
+    short: 'MELT x2.0',
     ringHex: 0xff6238,
     sparkHex: 0xffc864,
     css: '#ff8a54',
@@ -442,8 +442,8 @@ const REACTION_META = {
   },
   overloaded: {
     id: 'overloaded',
-    label: '💥 QUÁ TẢI',
-    short: 'QUÁ TẢI!',
+    label: '💥 OVERLOADED',
+    short: 'OVERLOADED!',
     ringHex: 0xff5a2a,
     sparkHex: 0xc878ff,
     css: '#ff7068',
@@ -451,8 +451,8 @@ const REACTION_META = {
   },
   superconduct: {
     id: 'superconduct',
-    label: '⚡ SIÊU DẪN',
-    short: 'SIÊU DẪN (-35% GIÁP)',
+    label: '⚡ SUPERCONDUCT',
+    short: 'SUPERCONDUCT (-35% DEF)',
     ringHex: 0x8ae8ff,
     sparkHex: 0xc488ff,
     css: '#9ceeff',
@@ -460,8 +460,8 @@ const REACTION_META = {
   },
   swirl: {
     id: 'swirl',
-    label: '🌀 KHUẾCH TÁN',
-    short: 'KHUẾCH TÁN!',
+    label: '🌀 SWIRL',
+    short: 'SWIRL!',
     ringHex: 0x5ef8d8,
     sparkHex: 0x9cf8ff,
     css: '#72ffe0',
@@ -1008,7 +1008,7 @@ export function createGenshinGameplay(ctx) {
     comboHudEl.id = 'genshinComboHud';
     comboHudEl.innerHTML =
       '<div class="gc-top"><span class="gc-rank">D</span><span class="gc-hits">1 HIT</span></div>' +
-      '<div class="gc-sub">✦ KHỞI ĐẦU</div>' +
+      '<div class="gc-sub">✦ INITIATE</div>' +
       '<div class="gc-track"><div class="gc-fill"></div></div>';
     document.body.appendChild(comboHudEl);
     comboRankEl = comboHudEl.querySelector('.gc-rank');
@@ -1200,10 +1200,10 @@ export function createGenshinGameplay(ctx) {
         safeBurst(P.pos.x, P.pos.y + 1.15, P.pos.z, 24, 0xffe07a, 7.2, 2.2);
       }
       if (typeof toast === 'function') {
-        toast('✦ CỘNG HƯỞNG TINH TÚ! (+22 Thể lực · -1.5s Hồi chiêu)');
+        toast('✦ ASTRAL RESONANCE! (+22 Stamina · -1.5s Cooldowns)');
       }
       if (typeof logMsg === 'function') {
-        logMsg('✦ Cộng Hưởng Tinh Tú: +22 Thể lực & giảm 1.5s hồi chiêu');
+        logMsg('✦ Astral Resonance: +22 Stamina & -1.5s skill cooldowns');
       }
     }
 
@@ -1255,7 +1255,7 @@ export function createGenshinGameplay(ctx) {
     if (!c || c.opened) return false;
     if (c.locked) {
       if (typeof toast === 'function') {
-        toast('✦ Dẫn Tinh Linh gần đó về Đài để mở khóa Rương Quý!');
+        toast('✦ Guide the nearby Seelie back to its Court to unlock the Precious Chest!');
       }
       return true;
     }
@@ -1305,7 +1305,7 @@ export function createGenshinGameplay(ctx) {
       safeBurst(statueAnchor.x, statueAnchor.y + 1.8, statueAnchor.z, 36, 0xffe07a, 8.5, 3.0);
       safeBurst(statueAnchor.x, statueAnchor.y + 1.8, statueAnchor.z, 26, 0x7ce8ff, 7.2, 2.6);
       if (typeof addShake === 'function') addShake(0.28);
-      const lvlMsg = '✦ THẦN TƯỢNG TINH TÚ LV ' + statueLvl + '! (+18 Max HP · +3 ATK · Hồi Đầy)';
+      const lvlMsg = '✦ STATUE OF THE SEVEN LV ' + statueLvl + '! (+18 Max HP · +3 ATK · Full Restore)';
       if (typeof toast === 'function') toast(lvlMsg);
       if (typeof logMsg === 'function') logMsg(lvlMsg);
       return true;
@@ -1321,8 +1321,8 @@ export function createGenshinGameplay(ctx) {
     safeBurst(statueAnchor.x, statueAnchor.y + 1.4, statueAnchor.z, 20, 0x8ef8dc, 5.2, 2.2);
     const need = Math.max(0, OCULI_PER_STATUE_LVL - availOculi);
     const healMsg = statueLvl >= MAX_STATUE_LVL
-      ? '✦ Ân Phúc Thần Tượng (Tối Đa Lv 5) · Đã hồi đầy HP & Thể lực!'
-      : ('✦ Ân Phúc Thần Tượng · Hồi đầy HP & Thể lực! (Cần thêm ' + need + ' Tinh Hạch để nâng Lv ' + (statueLvl + 1) + ')');
+      ? '✦ Statue Blessing (Max Lv 5) · HP & Stamina fully restored!'
+      : ('✦ Statue Blessing · HP & Stamina fully restored! (' + need + ' more Aetherculus needed for Lv ' + (statueLvl + 1) + ')');
     if (typeof toast === 'function') toast(healMsg);
     if (typeof logMsg === 'function') logMsg(healMsg);
     return true;
@@ -1341,17 +1341,17 @@ export function createGenshinGameplay(ctx) {
     const nearChest = findInteractableChest();
     if (nearChest) {
       if (nearChest.locked) {
-        return { text: 'Đài Tinh Linh · Dẫn Tinh Linh về để mở Rương Quý', kind: 'chest' };
+        return { text: 'Seelie Court · Guide the Seelie home to unlock Precious Chest', kind: 'chest' };
       }
       const cfg = RARITY_CFG[nearChest.rarity] || RARITY_CFG.common;
-      return { text: 'Mở ' + cfg.label, kind: 'chest' };
+      return { text: 'Open ' + cfg.label, kind: 'chest' };
     }
     if (isNearStatue(STATUE_INTERACT_R)) {
       const avail = oculiFound - oculiOffered;
       if (statueLvl < MAX_STATUE_LVL && avail >= OCULI_PER_STATUE_LVL) {
-        return { text: 'Hiến tế 2 Tinh Hạch · Nâng Thần Tượng Lv ' + (statueLvl + 1), kind: 'statue' };
+        return { text: 'Offer 2 Aetherculi · Upgrade Statue to Lv ' + (statueLvl + 1), kind: 'statue' };
       }
-      return { text: 'Thần Tượng Tinh Tú · Hồi Phục & Hiến Tế (Lv ' + statueLvl + ')', kind: 'statue' };
+      return { text: 'Statue of the Seven · Heal & Offer (Lv ' + statueLvl + ')', kind: 'statue' };
     }
     return null;
   }
@@ -1626,7 +1626,7 @@ export function createGenshinGameplay(ctx) {
           spawnRing(o.x, o.y, o.z, 0x7ce8ff, 0.5, 4.6, 0.58, 0.48, 0.96);
           safeBurst(o.x, o.y, o.z, 26, 0x7ce8ff, 6.8, 2.2);
           safeBurst(o.x, o.y, o.z, 16, 0xffe07a, 5.4, 2.0);
-          const msg = '✦ NHẶT TINH HẠCH AETHER (' + oculiFound + '/' + oculi.length + ') · +10 Max HP · +55 XP!';
+          const msg = '✦ COLLECTED AETHERCULUS (' + oculiFound + '/' + oculi.length + ') · +10 Max HP · +55 XP!';
           onExplorationChange?.();
           if (typeof toast === 'function') toast(msg);
           if (typeof logMsg === 'function') logMsg(msg);
@@ -1671,7 +1671,7 @@ export function createGenshinGameplay(ctx) {
               s.moving = true;
               safeBurst(s.x, s.y, s.z, 12, 0x6ef8ff, 4.2, 1.8);
               if (s.wpIdx === 1 && typeof toast === 'function') {
-                toast('✦ Tinh Linh Dẫn Đường đang dẫn lối về Đài!');
+                toast('✦ Guiding Seelie is leading the way to its Court!');
               }
             }
           }
@@ -1706,7 +1706,7 @@ export function createGenshinGameplay(ctx) {
               spawnRing(s.x, s.y - 0.6, s.z, 0x6ef8ff, 0.6, 5.4, 0.72, 0.45, 0.96);
               safeBurst(s.x, s.y + 0.2, s.z, 26, 0x6ef8ff, 6.2, 2.4);
               safeBurst(s.x, s.y + 0.2, s.z, 18, 0xffe07a, 5.2, 2.2);
-              const sMsg = '✦ TINH LINH ĐÃ VỀ ĐÀI (' + seeliesHome + '/' + seelies.length + ') · MỞ KHÓA RƯƠNG QUÝ!';
+              const sMsg = '✦ SEELIE RETURNED TO COURT (' + seeliesHome + '/' + seelies.length + ') · PRECIOUS CHEST UNLOCKED!';
               if (typeof toast === 'function') toast(sMsg);
               if (typeof logMsg === 'function') logMsg(sMsg);
             }

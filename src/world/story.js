@@ -1,5 +1,5 @@
 /* ===== CINEMATIC ANIME MOVIE STORYLINE, CAMERA DIRECTOR & PORTRAIT DIALOGUE SYSTEM =====
- * "Biên Niên Sử Hoa Anh Đào & Khế Ước Rồng Thiêng"
+ * "Chronicles of the Sakura Blossom & Covenant of the Celestial Dragon"
  * Self-contained ES module for Aether Hunters open-world anime RPG.
  *
  * Owns:
@@ -7,9 +7,9 @@
  *  - High-Res 512x600 Painterly Anime Movie Bust Portraits (6 expressions + blink/lip-sync)
  *  - Sleek Anime Film Dialogue Box with Typewriter, Interactive Choices (1/2/3), & [Tab] Skip Cutscene
  *  - Sora's Alchemy & Blessing Menu (Aether Potion, Blade Tempering +ATK, Sakura Vitality +MaxHP)
- *  - 3D Golden Aether Story Beacon & HUD "Cốt Truyện Chính" Live Distance Tracker
+ *  - 3D Golden Aether Story Beacon & HUD "Main Story" Live Distance Tracker
  *  - Smooth Cutscene Camera Director with Seamless Handoff to Gameplay Camera
- *  - 5-Chapter Emotional Vietnamese Anime Storyline + Prologue + Grand Lantern Finale + Villager Lore
+ *  - 5-Chapter Emotional Anime Storyline + Prologue + Grand Lantern Finale + Villager Lore
  */
 
 const TAU = Math.PI * 2;
@@ -64,45 +64,45 @@ function sanitizeGeo(geo) {
 export const STORY_CHAPTERS = [
   {
     id: 0,
-    code: 'MỞ ĐẦU',
-    title: 'GIẤC MƠ DƯỚI TÁN ANH ĐÀO',
-    sub: 'Bảy năm sau Đêm Sao Rơi · Làng Anh Đào thức giấc'
+    code: 'PROLOGUE',
+    title: 'DREAM BENEATH THE SAKURA',
+    sub: 'Seven years after the Night of Falling Stars · Sakura Village awakens'
   },
   {
     id: 1,
-    code: 'CHƯƠNG I',
-    title: 'LỜI THỈNH CẦU CỦA VU NỮ',
-    sub: 'Thanh tẩy tà khí vườn thiêng & thu thập Gỗ Anh Đào'
+    code: 'CHAPTER I',
+    title: 'THE SHRINE MAIDEN’S PLEA',
+    sub: 'Purify the tainted shrine grounds & gather Sakura Wood'
   },
   {
     id: 2,
-    code: 'CHƯƠNG II',
-    title: 'NGỌN LỬA LÒ RÈN & THANH KIẾM KÝ ỨC',
-    sub: 'Thiên Vũ Kiếm thức tỉnh & Bí thuật Giả Kim của Sora'
+    code: 'CHAPTER II',
+    title: 'FORGE FLAME & BLADE OF MEMORIES',
+    sub: 'The Skyplume Blade awakens & Sora’s Alchemical Arts'
   },
   {
     id: 3,
-    code: 'CHƯƠNG III',
-    title: 'NGƯỜI HUYNH ĐỆ TRONG RỪNG ĐÊM',
-    sub: 'Sự thật về Hắc Tinh Đá & Kiếm khách bạc đồng hành'
+    code: 'CHAPTER III',
+    title: 'SWORN BROTHER OF THE SHADOW WOODS',
+    sub: 'The truth of the Darkstar Shard & the silver swordsman joins you'
   },
   {
     id: 4,
-    code: 'CHƯƠNG IV',
-    title: 'BÍ MẬT TRÁI TIM RỒNG',
-    sub: 'Lời thề dưới ánh hoàng hôn & một nửa sinh mệnh Aether'
+    code: 'CHAPTER IV',
+    title: 'SECRET OF THE DRAGON’S HEART',
+    sub: 'A twilight vow & half an Aether soul'
   },
   {
     id: 5,
-    code: 'CHƯƠNG V · CAO TRÀO',
-    title: 'ĐÔI CÁNH GIỮA BẦU TRỜI ANH ĐÀO',
-    sub: 'Trận chiến giải phóng Thiên Long khỏi xiềng xích Hắc Tinh'
+    code: 'CHAPTER V · CLIMAX',
+    title: 'WINGS ACROSS THE SAKURA SKY',
+    sub: 'The battle to free the Celestial Dragon from the Darkstar chains'
   },
   {
     id: 6,
-    code: 'KHÚC VĨ THANH',
-    title: 'LONG KỴ SĨ ANH ĐÀO',
-    sub: 'Bình minh rực rỡ trên ngôi làng bình yên'
+    code: 'EPILOGUE',
+    title: 'SAKURA DRAGON KNIGHT',
+    sub: 'A radiant dawn over a peaceful village'
   }
 ];
 
@@ -111,7 +111,7 @@ export const PORTRAIT_CAST = {
   kaito: {
     id: 'kaito',
     name: 'KAITO',
-    badge: 'Kiếm Sĩ Long Ấn',
+    badge: 'Dragon-Sealed Swordsman',
     gender: 'm',
     aura: ['#42d8ff', '#ff7aa8'],
     skin: '#ffe6d6',
@@ -130,8 +130,8 @@ export const PORTRAIT_CAST = {
   },
   ayaka: {
     id: 'ayaka',
-    name: 'VU NỮ AYAKA',
-    badge: 'Vu Nữ Đền Anh Đào',
+    name: 'SHRINE MAIDEN AYAKA',
+    badge: 'Sakura Shrine Maiden',
     gender: 'f',
     aura: ['#ff9ec7', '#ffd77a'],
     skin: '#ffece2',
@@ -150,8 +150,8 @@ export const PORTRAIT_CAST = {
   },
   renji: {
     id: 'renji',
-    name: 'THỢ RÈN RENJI',
-    badge: 'Bậc Thầy Lò Rèn',
+    name: 'MASTER BLACKSMITH RENJI',
+    badge: 'Master Blacksmith',
     gender: 'b',
     aura: ['#ff8538', '#ffd76a'],
     skin: '#f2c8ad',
@@ -170,8 +170,8 @@ export const PORTRAIT_CAST = {
   },
   sora: {
     id: 'sora',
-    name: 'GIẢ KIM SORA',
-    badge: 'Giả Kim Thuật Sư & Thương Nhân',
+    name: 'ALCHEMIST SORA',
+    badge: 'Alchemist & Merchant',
     gender: 'f',
     aura: ['#52f2b8', '#ff9ec7'],
     skin: '#ffede0',
@@ -190,8 +190,8 @@ export const PORTRAIT_CAST = {
   },
   haku: {
     id: 'haku',
-    name: 'KIẾM KHÁCH HAKU',
-    badge: 'Kiếm Khách Bạc · Hội Long Kỵ Sĩ',
+    name: 'SWORDSMAN HAKU',
+    badge: 'Silver Swordsman · Order of Dragon Knights',
     gender: 'm',
     aura: ['#8e7cff', '#70eeff'],
     skin: '#fbe4d8',
@@ -210,8 +210,8 @@ export const PORTRAIT_CAST = {
   },
   elder: {
     id: 'elder',
-    name: 'TRƯỞNG LÀNG GENKEI',
-    badge: 'Trưởng Làng Anh Đào',
+    name: 'VILLAGE ELDER GENKEI',
+    badge: 'Elder of Sakura Village',
     gender: 'e',
     aura: ['#ffd77a', '#7ce8ff'],
     skin: '#f5d8c4',
@@ -230,8 +230,8 @@ export const PORTRAIT_CAST = {
   },
   takeshi: {
     id: 'takeshi',
-    name: 'LÍNH GÁC TAKESHI',
-    badge: 'Đội Trưởng Tuần Phòng',
+    name: 'CAPTAIN TAKESHI',
+    badge: 'Patrol Captain',
     gender: 'm',
     aura: ['#ff7658', '#ffd77a'],
     skin: '#f6d2bc',
@@ -250,8 +250,8 @@ export const PORTRAIT_CAST = {
   },
   mei: {
     id: 'mei',
-    name: 'CHỦ QUÁN TRÀ MEI',
-    badge: 'Quán Trà Anh Đào',
+    name: 'TEA MASTER MEI',
+    badge: 'Sakura Teahouse',
     gender: 'f',
     aura: ['#ffa8cc', '#ffe298'],
     skin: '#ffece0',
@@ -270,8 +270,8 @@ export const PORTRAIT_CAST = {
   },
   hana: {
     id: 'hana',
-    name: 'CÔ GÁI HOA HANA',
-    badge: 'Thiếu Nữ Trồng Hoa',
+    name: 'FLOWER GIRL HANA',
+    badge: 'Village Florist',
     gender: 'f',
     aura: ['#ffb8dc', '#c8a8ff'],
     skin: '#ffeee4',
@@ -290,8 +290,8 @@ export const PORTRAIT_CAST = {
   },
   ken: {
     id: 'ken',
-    name: 'NGƯ PHỦ KEN',
-    badge: 'Người Giữ Bến Nước',
+    name: 'FISHERMAN KEN',
+    badge: 'Lakeside Keeper',
     gender: 'm',
     aura: ['#58d8ff', '#a6f4dc'],
     skin: '#f0caa8',
@@ -310,8 +310,8 @@ export const PORTRAIT_CAST = {
   },
   haru: {
     id: 'haru',
-    name: 'CẬU BÉ HARU',
-    badge: 'Đứa Trẻ Làng Anh Đào',
+    name: 'YOUNG HARU',
+    badge: 'Sakura Village Kid',
     gender: 'c',
     aura: ['#ffe066', '#7ce8ff'],
     skin: '#ffe8d6',
@@ -330,8 +330,8 @@ export const PORTRAIT_CAST = {
   },
   daiki: {
     id: 'daiki',
-    name: 'THỢ ĐỐN GỖ DAIKI',
-    badge: 'Tiều Phu Bìa Rừng',
+    name: 'WOODCUTTER DAIKI',
+    badge: 'Forest Woodsman',
     gender: 'b',
     aura: ['#84d86e', '#ffd278'],
     skin: '#eec2a2',
@@ -350,8 +350,8 @@ export const PORTRAIT_CAST = {
   },
   guildmaster: {
     id: 'guildmaster',
-    name: 'HỘI TRƯỞNG AUREL',
-    badge: 'Thương Hội Ánh Sao',
+    name: 'GUILDMASTER AUREL',
+    badge: 'Starlight Merchant Guild',
     gender: 'b',
     aura: ['#6fd8ff', '#f0c76a'],
     skin: '#f0ccb2',
@@ -370,8 +370,8 @@ export const PORTRAIT_CAST = {
   },
   portmerchant: {
     id: 'portmerchant',
-    name: 'THƯƠNG NHÂN LYRA',
-    badge: 'Tiểu Thương Cảng Ánh Sao',
+    name: 'MERCHANT LYRA',
+    badge: 'Starlight Port Trader',
     gender: 'f',
     aura: ['#3fb4a8', '#f0c76a'],
     skin: '#ffeade',
@@ -801,7 +801,7 @@ function createPortraitArtist() {
     g.restore();
   }
 
-  /* Helper: Ornate Glowing Genshin Elemental Vision Brooch ("Thần Nhãn") for Main Cast */
+  /* Helper: Ornate Glowing Genshin Elemental Vision Brooch for Main Cast */
   function drawElementalVisionBrooch(g, x, y, vision, expr = 'neutral') {
     if (!vision) return;
     const sc = vision.scale || 1;
@@ -2111,7 +2111,7 @@ function createPortraitArtist() {
       g.quadraticCurveTo(neckX - 4, 470, neckX + 58, 446);
       g.stroke();
 
-      // Luminous Azure-Gold Aether Dragon Seal (Long Ấn) shimmer!
+      // Luminous Azure-Gold Aether Dragon Seal shimmer!
       const gx = 132, gy = 516;
       const sealA = expr === 'determined' || expr === 'surprised' ? 0.92 : 0.42;
       drawSoftBokeh(g, gx, gy, 56, '#48dcff', sealA * 0.48);
@@ -5036,7 +5036,7 @@ function createCinemaDOM(portraitCanvas, handlers) {
       font-size: 10.5px; margin: 0 2px;
     }
 
-    /* HUD "Cốt Truyện Chính" Story Objective Tracker (Compact Default Collapsible Glass Pill under Minimap) */
+    /* HUD "Main Story" Objective Tracker (Compact Default Collapsible Glass Pill under Minimap) */
     #awStoryTracker {
       position: fixed; right: 14px; top: 144px; width: 214px; z-index: 15;
       padding: 8px 10px 8px 11px; border-radius: 8px;
@@ -5114,10 +5114,10 @@ function createCinemaDOM(portraitCanvas, handlers) {
     <div class="aw-cinema-vignette"></div>
     <div class="aw-dlg-floor"></div>
     <div class="aw-lb-bar aw-lb-top">
-      <div class="aw-cinema-tag" id="awCinemaTag">BIÊN NIÊN SỬ HOA ANH ĐÀO</div>
+      <div class="aw-cinema-tag" id="awCinemaTag">CHRONICLES OF THE SAKURA BLOSSOM</div>
       <div class="aw-top-controls">
-        <button type="button" class="aw-cinema-pill aw-auto-btn" id="awAutoBtn" title="Tự động chuyển lời thoại">▶ TỰ ĐỘNG</button>
-        <button type="button" class="aw-cinema-pill aw-skip-btn" id="awSkipBtn"><kbd>Tab</kbd> BỎ QUA ⏭</button>
+        <button type="button" class="aw-cinema-pill aw-auto-btn" id="awAutoBtn" title="Auto-advance dialogue">▶ AUTO</button>
+        <button type="button" class="aw-cinema-pill aw-skip-btn" id="awSkipBtn"><kbd>Tab</kbd> SKIP ⏭</button>
       </div>
     </div>
     <div class="aw-lb-bar aw-lb-bot"></div>
@@ -5148,7 +5148,7 @@ function createCinemaDOM(portraitCanvas, handlers) {
         </div>
         <div class="aw-dlg-footer" id="awDlgFooter">
           <span id="awDlgStats"></span>
-          <span id="awDlgHint">Nhấn <kbd>Space</kbd> / <kbd>E</kbd> hoặc <kbd>Click</kbd> để tiếp tục</span>
+          <span id="awDlgHint">Press <kbd>Space</kbd> / <kbd>E</kbd> or <kbd>Click</kbd> to continue</span>
         </div>
       </div>
     </div>
@@ -5158,9 +5158,9 @@ function createCinemaDOM(portraitCanvas, handlers) {
   const tracker = document.createElement('div');
   tracker.id = 'awStoryTracker';
   tracker.className = 'aw-st-compact';
-  tracker.title = 'Nhấn để mở rộng / thu gọn Cốt Truyện Chính';
+  tracker.title = 'Click to expand / collapse Main Story tracker';
   tracker.innerHTML = `
-    <div class="aw-st-head"><span>✦ CỐT TRUYỆN CHÍNH</span><span class="aw-st-head-r"><span id="awStCode"></span><span aria-hidden="true">▴</span></span></div>
+    <div class="aw-st-head"><span>✦ MAIN STORY</span><span class="aw-st-head-r"><span id="awStCode"></span><span aria-hidden="true">▴</span></span></div>
     <div class="aw-st-ch" id="awStTitle"></div>
     <div class="aw-st-obj-row"><div class="aw-st-obj" id="awStObj"></div><span class="aw-st-toggle" aria-hidden="true">▾</span></div>
   `;
@@ -5238,7 +5238,7 @@ function createCinemaDOM(portraitCanvas, handlers) {
   function setAutoState(on) {
     if (!autoBtn) return;
     autoBtn.classList.toggle('active', !!on);
-    autoBtn.textContent = on ? '⏸ ĐANG TỰ ĐỘNG' : '▶ TỰ ĐỘNG';
+    autoBtn.textContent = on ? '⏸ AUTO ON' : '▶ AUTO';
   }
 
   function setLetterbox(active, canSkip, tagText) {
@@ -5315,8 +5315,8 @@ function createCinemaDOM(portraitCanvas, handlers) {
     }
 
     const hHtml = hintHtml || (choices && choices.length
-      ? 'Nhấn phím <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> hoặc <kbd>Click</kbd> để chọn'
-      : 'Nhấn <kbd>Space</kbd> / <kbd>E</kbd> hoặc <kbd>Click</kbd> để tiếp tục');
+      ? 'Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Click</kbd> to choose'
+      : 'Press <kbd>Space</kbd> / <kbd>E</kbd> or <kbd>Click</kbd> to continue');
     if (hHtml !== lastHintHtml) {
       lastHintHtml = hHtml;
       hintEl.innerHTML = hHtml;
@@ -5415,185 +5415,185 @@ function getSideDialogue(npcId, chapter, state) {
     case 'takeshi':
       if (done) {
         return [
-          { speaker: 'takeshi', expr: 'smile', text: 'Ngài Long Kỵ Sĩ Kaito! Bầu trời Làng Anh Đào đã trong xanh trở lại rồi — đội tuần phòng chúng tôi đêm qua lần đầu tiên được ngủ ngon giấc sau bảy năm!' },
-          { speaker: 'kaito', expr: 'smile', text: 'Nhờ anh Takeshi và mọi người kiên cường giữ vững cổng làng suốt thời gian qua đấy. Từ nay cứ gọi tôi là Kaito như cũ nhé!' }
+          { speaker: 'takeshi', expr: 'smile', text: 'Sir Dragon Knight Kaito! The skies above Sakura Village are clear blue again—last night, our patrol squad got our first peaceful sleep in seven years!' },
+          { speaker: 'kaito', expr: 'smile', text: 'That is all thanks to you and your guards holding the village gates through it all, Takeshi. Just call me Kaito like before!' }
         ];
       }
       if (chapter >= 4) {
         return [
-          { speaker: 'takeshi', expr: 'determined', text: 'Kaito! Trưởng Làng Genkei vừa truyền lệnh cho đội lính gác sơ tán dân làng vào gần đền thiêng. Dù chuyện gì xảy ra trên bầu trời kia, mũi thương của Takeshi này vẫn luôn ở phía sau yểm trợ cậu!' }
+          { speaker: 'takeshi', expr: 'determined', text: 'Kaito! Village Elder Genkei just ordered the guards to escort the villagers near Sakura Shrine. No matter what happens in the skies above, my spear stands ready behind you!' }
         ];
       }
       if (chapter === 3) {
         return [
-          { speaker: 'takeshi', expr: 'serious', text: 'Con đường mòn hướng Bắc dẫn thẳng tới Đồn Gác Rừng Bóng Đêm. Gần đây lũ Sói Bóng Đêm lảng vảng rất đông, cậu nhớ cẩn thận khi đi tìm kiếm khách Haku!' }
+          { speaker: 'takeshi', expr: 'serious', text: 'The northern trail leads straight to the Shadow Woods Outpost. Packs of Shadow Wolves have been prowling thick lately—stay sharp while searching for Swordsman Haku!' }
         ];
       }
       return [
-        { speaker: 'takeshi', expr: 'serious', text: 'Chào cậu! Tôi là Takeshi, đội trưởng canh gác Làng Anh Đào. Dạo này tà khí rỉ ra từ Rừng Bóng Đêm khiến lũ Slime ngoài đồng cỏ trở nên hung hăng lạ thường.' },
-        { speaker: 'takeshi', expr: 'smile', text: 'Nhìn dáng cầm kiếm vững chãi của cậu, chắc hẳn cậu không phải lữ khách tầm thường. Nếu rảnh tay, hãy giúp Vu Nữ Ayaka một phen nhé!' }
+        { speaker: 'takeshi', expr: 'serious', text: 'Greetings! I am Takeshi, Patrol Captain of Sakura Village. Lately, dark miasma seeping from the Shadow Woods has turned the slimes out in the meadows unusually aggressive.' },
+        { speaker: 'takeshi', expr: 'smile', text: 'From the way you hold that sword, you are no ordinary traveler. If you can spare a hand, please help Shrine Maiden Ayaka!' }
       ];
 
     case 'mei':
       if (done) {
         return [
-          { speaker: 'mei', expr: 'smile', text: 'Mừng người hùng của Làng Anh Đào ghé quán! Hôm nay Mei làm bánh Dango ba màu và ủ trà cánh đào ngọt nhất mùa để đãi Kaito cùng kiếm khách Haku đây!' },
-          { speaker: 'kaito', expr: 'smile', text: 'Mùi trà thơm quá! Cảm ơn chị Mei, đi khắp thế gian cũng chẳng nơi nào ấm áp bằng quán trà nhỏ dưới tán hoa này.' }
+          { speaker: 'mei', expr: 'smile', text: 'Welcome back, hero of Sakura Village! Today I made tri-color hanami dango and steeped our sweetest spring sakura tea for you and Haku!' },
+          { speaker: 'kaito', expr: 'smile', text: 'This tea smells wonderful! Thank you, Mei—nowhere in the whole world feels as warm as this little teahouse beneath the blossoms.' }
         ];
       }
       if (chapter >= 3) {
         return [
-          { speaker: 'mei', expr: 'sad', text: 'Mỗi khi nghe tiếng rồng gầm trên mây, mấy chiếc đèn lồng trước hiên quán lại rung lên khe khẽ... Nghe Sora kể cậu đang tìm cách hóa giải tai ương, uống chén trà nóng lấy sức đi em!' }
+          { speaker: 'mei', expr: 'sad', text: 'Whenever the dragon roars above the clouds, the lanterns along my eaves tremble softly... Sora told me you are searching for a way to end this calamity. Have a warm cup of tea to keep your strength up!' }
         ];
       }
       return [
-        { speaker: 'mei', expr: 'smile', text: 'Hoan nghênh ghé Quán Trà Anh Đào! Ngồi dưới tán dù đỏ nhâm nhi chén trà xuân ấm nóng, bao nhiêu mỏi mệt trên đường phiêu lưu đều tan biến hết đấy.' },
-        { speaker: 'mei', expr: 'neutral', text: 'Quầy giả kim của cô bé Sora nằm ngay sát bên hiên quán. Con bé tuy hay bày lọ thuốc lấp lánh khắp bàn nhưng tài pha chế linh dược thì nhất vùng!' }
+        { speaker: 'mei', expr: 'smile', text: 'Welcome to Sakura Teahouse! Sit beneath the crimson parasol with a warm cup of spring tea, and every ounce of road weariness will melt away.' },
+        { speaker: 'mei', expr: 'neutral', text: 'Sora’s alchemy counter is right beside my veranda. She may scatter glowing flasks all over the desk, but her elixirs are unmatched in the entire valley!' }
       ];
 
     case 'hana':
       if (done) {
         return [
-          { speaker: 'hana', expr: 'smile', text: 'Nhìn kìa anh Kaito! Sáng nay những cành cây từng héo úa trên Thần Mộc Anh Đào đã đồng loạt bung nở rực rỡ như mưa hồng!' },
-          { speaker: 'hana', expr: 'smile', text: 'Người xưa nói hoa anh đào nở đẹp nhất khi trái tim của người bảo hộ và bầu trời hòa làm một. Thật giống như trong cổ tích vậy!' }
+          { speaker: 'hana', expr: 'smile', text: 'Look, Kaito! This morning, every withered branch on the Sacred Sakura Tree burst into full bloom like pink rain!' },
+          { speaker: 'hana', expr: 'smile', text: 'The old tales say cherry blossoms bloom brightest when the protector’s heart and the sky become one. It feels just like a fairy tale!' }
         ];
       }
       if (chapter >= 4) {
         return [
-          { speaker: 'hana', expr: 'sad', text: 'Chiều hoàng hôn buông xuống làm những cánh hoa rơi trông như những giọt nước mắt phát sáng... Xin hãy bình an trở về nhé, anh Kaito!' }
+          { speaker: 'hana', expr: 'sad', text: 'This twilight glow makes the falling petals look like shining tears... Please come back safely, Kaito!' }
         ];
       }
       return [
-        { speaker: 'hana', expr: 'smile', text: 'Em đang kết vòng hoa anh đào dâng lên đền thiêng cùng chị Ayaka. Chị ấy lúc nào cũng dịu dàng mỉm cười, nhưng em biết mỗi đêm chị đều thức trắng cầu nguyện dưới gốc Thần Mộc...' }
+        { speaker: 'hana', expr: 'smile', text: 'I am weaving sakura garlands with Ayaka to offer at the shrine. She always wears a gentle smile, yet I know she stays up every night praying beneath the Sacred Sakura Tree...' }
       ];
 
     case 'ken':
       if (done) {
         return [
-          { speaker: 'ken', expr: 'smile', text: 'Khà khà! Mặt hồ hôm nay phẳng lặng như gương ngọc, in bóng đôi cánh bạc xanh tuyệt đẹp của Thiên Long lướt qua mây trắng. Đúng là cảnh sắc ngàn năm có một!' }
+          { speaker: 'ken', expr: 'smile', text: 'Haha! The lake is smooth as a jade mirror today, reflecting the Celestial Dragon’s silver-azure wings gliding through white clouds. A once-in-a-millennium sight!' }
         ];
       }
       if (chapter >= 3) {
         return [
-          { speaker: 'ken', expr: 'serious', text: 'Nước sông chảy từ phía Rừng Bóng Đêm hôm nay ánh lên sắc tím kỳ lạ. Lão câu cá ở bến này bốn chục năm rồi, chưa bao giờ thấy dòng chảy Aether dậy sóng như thế.' }
+          { speaker: 'ken', expr: 'serious', text: 'The river flowing down from the Shadow Woods carries an eerie violet sheen today. I have fished this pier for forty years and never seen the Aether current stir like this.' }
         ];
       }
       return [
-        { speaker: 'ken', expr: 'smile', text: 'Suỵt... khẽ thôi chàng trai trẻ, đàn cá chép vảy vàng đang đớp bóng hoa đào rơi kìa! Khi nào mỏi chân cứ nhảy xuống làn nước mát bơi một vòng cho sảng khoái!' }
+        { speaker: 'ken', expr: 'smile', text: 'Shhh... easy now, young traveler—golden koi are rising to nibble the reflections of falling blossoms! Whenever your legs grow tired, dive in for a refreshing swim!' }
       ];
 
     case 'haru':
       if (done) {
         return [
-          { speaker: 'haru', expr: 'surprised', text: 'Oa!! Anh Kaito là Long Kỵ Sĩ Anh Đào thật ngoài đời luôn!! Lúc anh bật lên chém vỡ viên đá đen trên ngực Rồng Thần, ngầu y hệt trong truyện tranh huyền thoại!' },
-          { speaker: 'haru', expr: 'determined', text: 'Lớn lên em cũng sẽ rèn kiếm ở lò bác Renji để trở thành đệ tử số một của anh Kaito và anh Haku!' }
+          { speaker: 'haru', expr: 'surprised', text: 'Whoa!! Kaito is a real-life Sakura Dragon Knight!! When you leaped up and shattered that black crystal on the Dragon’s chest, it was cooler than any legend!' },
+          { speaker: 'haru', expr: 'determined', text: 'When I grow up, I’ll forge a sword at Uncle Renji’s smithy and become Kaito and Haku’s number-one apprentice!' }
         ];
       }
       if (chapter >= 3 && state.companionUnlocked) {
         return [
-          { speaker: 'haru', expr: 'surprised', text: 'Á chà! Kiếm khách tóc bạc đi cạnh anh Kaito nhìn ngầu bá cháy luôn! Hai anh song kiếm hợp bích thì lũ quái rừng chạy mất dép cho xem!' }
+          { speaker: 'haru', expr: 'surprised', text: 'Whoa! The silver-haired swordsman walking with you looks awesome! With the two of you fighting side by side, those forest monsters won’t stand a chance!' }
         ];
       }
       return [
-        { speaker: 'haru', expr: 'smile', text: 'Anh Kaito ơi! Chiếc khăn choàng của anh bay trong gió nhìn oai ghê! Bác Renji bảo hồi xưa ở làng mình từng có một kỵ sĩ cưỡi gió bay còn cao hơn cả mái đền đấy!' }
+        { speaker: 'haru', expr: 'smile', text: 'Hey, Kaito! Your scarf looks so cool flying in the wind! Uncle Renji says a knight in our village once rode the wind higher than the shrine roof!' }
       ];
 
     case 'daiki':
       if (done) {
         return [
-          { speaker: 'daiki', expr: 'smile', text: 'Khu rừng hết chướng khí rồi! Sáng nay tôi vác rìu ra bìa rừng mà chim chóc hót vang khắp lối, thớ gỗ thông lẫn anh đào đều thơm ngát nhựa non!' }
+          { speaker: 'daiki', expr: 'smile', text: 'The miasma has cleared from the forest! When I took my axe to the woods this morning, birds were singing down every trail and the pine and sakura timber smelled fresh with sap!' }
         ];
       }
       if (chapter === 1) {
         return [
-          { speaker: 'daiki', expr: 'smile', text: 'Cậu đang tìm Gỗ Anh Đào giúp Vu Nữ Ayaka phải không? Cứ bước ra rìa ngoài làng một chút, vung kiếm chém vài nhát dứt khoát vào thân cây lớn là thu được những khúc gỗ chắc nịch ngay!' }
+          { speaker: 'daiki', expr: 'smile', text: 'Looking for Sakura Wood to help Shrine Maiden Ayaka? Step just outside the village edge and swing your sword cleanly at the large trunks—you’ll gather sturdy timber in no time!' }
         ];
       }
       return [
-        { speaker: 'daiki', expr: 'neutral', text: 'Gỗ vùng đồng anh đào vừa dẻo vừa đượm linh khí Aether. Đem giao cho lò rèn của ông Renji hay đổi thuốc chỗ cô Sora đều quý như vàng cả đấy!' }
+        { speaker: 'daiki', expr: 'neutral', text: 'Timber from Sakura Blossom Vale is supple and steeped in Aether essence. Bring it to Renji’s forge or trade it with Sora for elixirs—it’s worth its weight in gold!' }
       ];
 
     case 'ayaka':
       if (done) {
         return [
-          { speaker: 'ayaka', expr: 'smile', text: 'Mỗi cánh hoa anh đào bay qua hiên đền hôm nay đều mang theo hơi ấm bình yên mà cậu đã trao trả cho bầu trời, Kaito ạ.' },
-          { speaker: 'ayaka', expr: 'smile', text: 'Dù cậu có tiếp tục rong ruổi khắp chân trời góc bể, ngọn đèn lồng dưới gốc Thần Mộc này sẽ mãi thắp sáng chờ bước chân cậu trở về.' }
+          { speaker: 'ayaka', expr: 'smile', text: 'Every sakura petal drifting past the shrine eaves today carries the peaceful warmth you returned to the sky, Kaito.' },
+          { speaker: 'ayaka', expr: 'smile', text: 'Even if your travels take you to the farthest horizons, the lantern beneath the Sacred Sakura Tree will forever burn bright awaiting your return.' }
         ];
       }
       if (chapter === 1) {
         return [
-          { speaker: 'ayaka', expr: 'serious', text: `Xin hãy cẩn trọng nhé Kaito. Chỉ cần thanh tẩy đủ 3 Slime Aether (${Math.min(3, state.slimeKills)}/3) và đốn 2 khúc Gỗ Anh Đào (${Math.min(2, state.woodGathered)}/2), chúng ta có thể thắp lại lửa thiêng tại lò rèn bác Renji rồi.` }
+          { speaker: 'ayaka', expr: 'serious', text: `Please be careful, Kaito. Once you purify 3 Aether Slimes (${Math.min(3, state.slimeKills)}/3) and gather 2 Sakura Wood (${Math.min(2, state.woodGathered)}/2), we can rekindle the sacred flames at Master Renji’s forge.` }
         ];
       }
       if (chapter >= 4) {
         return [
-          { speaker: 'ayaka', expr: 'sad', text: 'Trái tim nhân hậu của cậu bảy năm qua chưa từng thay đổi... Ta sẽ cầu nguyện dưới gốc Thần Mộc để ánh sáng hoa anh đào che chở cho cậu và Thiên Long!' }
+          { speaker: 'ayaka', expr: 'sad', text: 'Your kind heart has never changed in seven years... I will pray beneath the Sacred Sakura Tree so blossom light shields both you and the Celestial Dragon!' }
         ];
       }
       return [
-        { speaker: 'ayaka', expr: 'smile', text: 'Làn gió quanh cậu đã ấm áp và vững vàng hơn lúc mới tỉnh giấc rất nhiều. Nguyện xin Thần Mộc Anh Đào luôn dẫn lối cho lưỡi kiếm của cậu.' }
+        { speaker: 'ayaka', expr: 'smile', text: 'The breeze around you feels far warmer and steadier than when you first awoke. May the Sacred Sakura Tree always guide your blade.' }
       ];
 
     case 'renji':
       if (done) {
         return [
-          { speaker: 'renji', expr: 'smile', text: 'Hahaha! Nhìn thanh Thiên Vũ Kiếm tỏa hào quang rực rỡ trong tay cậu kìa! Cả đời cầm búa của lão Renji này không còn điều gì mãn nguyện hơn!' }
+          { speaker: 'renji', expr: 'smile', text: 'Hahaha! Look at the Skyplume Blade shining in your hands! In all my years swinging a hammer, old Renji could not ask for a prouder sight!' }
         ];
       }
       if (state.bladeReforged) {
         return [
-          { speaker: 'renji', expr: 'determined', text: 'Thép tinh vân đã thức tỉnh rồi đấy nhóc! Đừng làm hổ danh lưỡi kiếm của Long Kỵ Sĩ — gặp quái dữ hay đá hắc ám cứ bổ thẳng không chùn tay!' }
+          { speaker: 'renji', expr: 'determined', text: 'That nebula steel is awake now, kid! Don’t shame the Dragon Knight’s blade—cleave straight through fierce monsters and dark crystal without flinching!' }
         ];
       }
       return [
-        { speaker: 'renji', expr: 'serious', text: 'Lửa lò rèn hôm nay hơi yếu vì thiếu củi linh mộc. Đợi có gỗ anh đào khô đượm Aether, búa của lão mới phát huy hết uy lực!' }
+        { speaker: 'renji', expr: 'serious', text: 'The forge fire’s running weak without spirit timber. Once I have dry Aether-infused Sakura Wood, my hammer will strike at full power again!' }
       ];
 
     case 'haku':
       if (done) {
         return [
-          { speaker: 'haku', expr: 'smile', text: 'Bảy năm độc hành trong rừng tối cuối cùng cũng khép lại. Chừng nào cậu còn vung kiếm khám phá vùng đất này, thanh trường đao của Haku vẫn luôn đi bên cạnh cậu, người anh em!' }
+          { speaker: 'haku', expr: 'smile', text: 'Seven years walking alone in the dark woods have finally come to an end. As long as you raise your blade to explore these lands, my silver odachi stays right by your side, brother!' }
         ];
       }
       if (state.companionUnlocked) {
         return [
-          { speaker: 'haku', expr: 'determined', text: 'Đừng khách sáo, Kaito. Cứ tiến lên phía trước — bất kỳ con quái vật nào dám bén mảng lại gần, lưỡi đao bạc của tôi sẽ cùng cậu chém tan!' }
+          { speaker: 'haku', expr: 'determined', text: 'Don’t hold back, Kaito. Push forward—any monster foolish enough to close in will be cut down by my silver blade right alongside yours!' }
         ];
       }
       return [
-        { speaker: 'haku', expr: 'serious', text: 'Gió rừng đêm nay mang mùi khét của Hắc Tinh Đá... Hãy giữ chặt chuôi kiếm của mình.' }
+        { speaker: 'haku', expr: 'serious', text: 'Tonight’s forest wind reeks of scorched Darkstar Shard... Keep a firm grip on your hilt.' }
       ];
 
     case 'elder':
       if (done) {
         return [
-          { speaker: 'elder', expr: 'smile', text: 'Long Kỵ Sĩ Anh Đào Kaito... Lịch sử ngôi làng từ hôm nay sẽ khắc ghi tên cậu không phải bằng nỗi bi thương của Đêm Sao Rơi, mà bằng khúc ca rực rỡ của sự cứu rỗi!' }
+          { speaker: 'elder', expr: 'smile', text: 'Sakura Dragon Knight Kaito... From this day on, our village chronicle shall engrave your name not in the sorrow of the Night of Falling Stars, but in a radiant ballad of salvation!' }
         ];
       }
       if (chapter === 5) {
         return [
-          { speaker: 'elder', expr: 'determined', text: 'Thiên Long Aether đang chờ cậu trên bầu trời kia! Hãy dùng Thiên Vũ Kiếm giải thoát người bạn tri kỷ khỏi mảnh Hắc Tinh Đá, Kaito!' }
+          { speaker: 'elder', expr: 'determined', text: 'Celestial Dragon Aether awaits you in the sky above! Wield the Skyplume Blade and free your sworn companion from the Darkstar Shard, Kaito!' }
         ];
       }
       return [
-        { speaker: 'elder', expr: 'neutral', text: 'Ngôi làng nhỏ này đã đứng vững qua bao mùa bão tố nhờ sợi dây gắn kết giữa con người, rừng anh đào và bầu trời Aether.' }
+        { speaker: 'elder', expr: 'neutral', text: 'This small village has weathered countless storms through the unbreakable bond between its people, the sakura groves, and the Aether sky.' }
       ];
 
     case 'guildmaster':
       return [
-        { speaker: 'guildmaster', expr: 'smile', text: 'Chào mừng đến Thương Cảng Ánh Sao! Ta là Aurel, hội trưởng thương hội giữ nhịp cầu giao thương giữa làng Anh Đào và các hòn đảo phía Nam.' },
-        { speaker: 'guildmaster', expr: 'determined', text: 'Tháp tinh thể giữa quảng trường là ánh hải đăng dẫn thuyền về bến. Nếu ngươi cần vật phẩm hiếm, cứ ghé quầy của Lyra cạnh đài phun nước.' }
+        { speaker: 'guildmaster', expr: 'smile', text: 'Welcome to Starlight Port! I am Aurel, Guildmaster of the merchant guild bridging trade between Sakura Village and the southern islands.' },
+        { speaker: 'guildmaster', expr: 'determined', text: 'The crystal tower in the plaza serves as a lighthouse guiding ships home. If you need rare goods, stop by Lyra’s stall beside the fountain.' }
       ];
 
     case 'portmerchant':
       return [
-        { speaker: 'portmerchant', expr: 'smile', text: 'Hàng mới về cảng đây! Ngọc biển, vải lụa và cả linh dược chưng cất từ Sora nữa — anh xem thử món nào vừa mắt nhé!' },
-        { speaker: 'portmerchant', expr: 'neutral', text: 'Buổi tối nơi này đẹp nhất đấy: đèn lồng dọc phố bật sáng, cầu cảng in bóng xuống mặt nước. Anh nhớ ở lại ngắm thử một lần!' }
+        { speaker: 'portmerchant', expr: 'smile', text: 'Fresh cargo just reached the harbor! Sea pearls, fine silk, and even distilled elixirs from Sora—take a look and see what catches your eye!' },
+        { speaker: 'portmerchant', expr: 'neutral', text: 'This port shines brightest after dusk, when street lanterns ignite and the piers shimmer across the water. Be sure to stay and see it once!' }
       ];
 
     default:
       return [
-        { speaker: npcId, expr: 'smile', text: 'Cầu chúc chuyến hành trình của cậu dưới bầu trời hoa anh đào luôn tràn ngập ánh sáng!' }
+        { speaker: npcId, expr: 'smile', text: 'May your journey beneath the sakura skies always shine with starlight!' }
       ];
   }
 }
@@ -5760,7 +5760,7 @@ export function createStorySystem(ctx = {}) {
     cinemaCamera: false,
     canSkip: false,
     shopMode: false,
-    tagText: 'BIÊN NIÊN SỬ HOA ANH ĐÀO',
+    tagText: 'CHRONICLES OF THE SAKURA BLOSSOM',
     focusNpcId: null,
     beats: [],
     beatIdx: 0,
@@ -6054,10 +6054,10 @@ export function createStorySystem(ctx = {}) {
       isShop: false,
       footerStats: `<span style="color:#d3bc8e">✦ ${chMeta.code}</span>`,
       hintHtml: choices
-        ? 'Nhấn phím <kbd>1</kbd> <kbd>2</kbd> hoặc <kbd>Click</kbd> để trả lời'
+        ? 'Press <kbd>1</kbd> <kbd>2</kbd> or <kbd>Click</kbd> to reply'
         : (seq.canSkip
-          ? 'Nhấn <kbd>Space</kbd>/<kbd>E</kbd> tiếp tục · <kbd>Tab</kbd> bỏ qua'
-          : 'Nhấn <kbd>Space</kbd> / <kbd>E</kbd> hoặc <kbd>Click</kbd> để tiếp tục')
+          ? 'Press <kbd>Space</kbd>/<kbd>E</kbd> to continue · <kbd>Tab</kbd> to skip'
+          : 'Press <kbd>Space</kbd> / <kbd>E</kbd> or <kbd>Click</kbd> to continue')
     });
   }
 
@@ -6202,31 +6202,31 @@ export function createStorySystem(ctx = {}) {
   const SHOP_ITEMS = [
     {
       id: 'potion',
-      title: 'Thuốc Hồi Phục Aether Tinh Khiết',
-      desc: 'Hồi đầy 100% HP & Thể lực ngay lập tức',
+      title: 'Pure Aether Elixir',
+      desc: 'Instantly restores 100% HP & Stamina',
       crystals: 1,
       wood: 2,
       maxLv: 999
     },
     {
       id: 'atk',
-      title: 'Tinh Luyện Lưỡi Kiếm Aether (+5 Sát thương)',
-      desc: 'Cường hóa vĩnh viễn sát thương kiếm khí',
+      title: 'Aether Blade Tempering (+5 ATK)',
+      desc: 'Permanently boosts sword strike damage',
       crystals: 1,
       wood: 3,
       maxLv: 6
     },
     {
       id: 'hp',
-      title: 'Chúc Phúc Sinh Lực Anh Đào (+25 HP Tối đa)',
-      desc: 'Tăng giới hạn sinh lực vĩnh viễn & hồi máu',
+      title: 'Sakura Vitality Blessing (+25 Max HP)',
+      desc: 'Permanently raises Max HP & restores health',
       crystals: 1,
       wood: 3,
       maxLv: 6
     }
   ];
 
-  let shopStatusMsg = 'Chào mừng Kaito ghé Quầy Giả Kim! Cậu có thể dùng Tinh thể Aether hoặc Gỗ Anh Đào để điều chế linh dược và chúc phúc vũ khí nhé!';
+  let shopStatusMsg = 'Welcome to my Alchemy Counter, Kaito! You can use Aether Crystals or Sakura Wood to brew elixirs and bless your gear!';
   let shopStatusExpr = 'smile';
 
   function canAffordItem(item) {
@@ -6244,7 +6244,7 @@ export function createStorySystem(ctx = {}) {
     const curLv = itemId === 'atk' ? state.shopUpgrades.atk : itemId === 'hp' ? state.shopUpgrades.hp : state.shopUpgrades.potions;
     if (curLv >= item.maxLv && !opts.free) {
       shopStatusExpr = 'surprised';
-      shopStatusMsg = 'Ôi chà! Hạng mục chúc phúc này đã đạt tới cảnh giới tối đa rồi Kaito ơi!';
+      shopStatusMsg = 'Whoa! This blessing has already reached its maximum rank, Kaito!';
       if (seq.shopMode) renderSoraShopUI();
       return { ok: false, reason: 'max_level' };
     }
@@ -6252,7 +6252,7 @@ export function createStorySystem(ctx = {}) {
     let payMode = opts.free ? 'free' : canAffordItem(item);
     if (!payMode) {
       shopStatusExpr = 'sad';
-      shopStatusMsg = `Chưa đủ nguyên liệu rồi... Cậu cần ${item.crystals} Tinh thể Aether (hoặc ${item.wood} Gỗ Anh Đào). Hãy hạ quái hoặc đốn cây ngoài làng nhé!`;
+      shopStatusMsg = `Not enough materials... You need ${item.crystals} Aether Crystal (or ${item.wood} Sakura Wood). Hunt monsters or chop trees outside the village!`;
       if (seq.shopMode) renderSoraShopUI();
       return { ok: false, reason: 'insufficient_resources' };
     }
@@ -6266,27 +6266,27 @@ export function createStorySystem(ctx = {}) {
       P.hp = P.maxHp;
       P.st = 100;
       emitBurst(P.pos.x, P.pos.y + 1.1, P.pos.z, 42, 0x52f2c2, 7.5, 2.8);
-      notifyToast('HỒI PHỤC 100% HP & THỂ LỰC!');
-      notifyLog('Giả Kim Sora: Hồi đầy HP (' + P.maxHp + ') & Thể lực');
+      notifyToast('RESTORED 100% HP & STAMINA!');
+      notifyLog('Alchemist Sora: Restored full HP (' + P.maxHp + ') & Stamina');
       shopStatusExpr = 'smile';
-      shopStatusMsg = 'Linh dược hoa anh đào phát huy tác dụng ngay! Sắc mặt cậu hồng hào hẳn lên rồi kìa!';
+      shopStatusMsg = 'That sakura elixir kicked in right away! You already look full of energy again!';
     } else if (itemId === 'atk') {
       state.shopUpgrades.atk++;
       P.atkBonus = (P.atkBonus || 0) + 5;
       emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 48, 0x68e8ff, 8.5, 3.0);
-      notifyToast('CƯỜNG HÓA LƯỠI KIẾM: +5 SÁT THƯƠNG! (Tổng +' + P.atkBonus + ')');
-      notifyLog('Tinh luyện kiếm khí +5 ATK (Tổng cộng +' + P.atkBonus + ' ATK)');
+      notifyToast('BLADE TEMPERED: +5 ATK! (Total +' + P.atkBonus + ')');
+      notifyLog('Blade tempering +5 ATK (Total +' + P.atkBonus + ' ATK)');
       shopStatusExpr = 'determined';
-      shopStatusMsg = `Tuyệt vời! Tinh chất Aether đã thấm vào lưỡi kiếm — sát thương cộng thêm của cậu hiện là +${P.atkBonus}!`;
+      shopStatusMsg = `Amazing! Aether essence has infused your blade—your bonus attack is now +${P.atkBonus}!`;
     } else if (itemId === 'hp') {
       state.shopUpgrades.hp++;
       P.maxHp += 25;
       P.hp = Math.min(P.maxHp, P.hp + 25);
       emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 48, 0xff9ec7, 8.5, 3.0);
-      notifyToast('CHÚC PHÚC SINH LỰC: +25 HP TỐI ĐA! (' + P.maxHp + ' HP)');
-      notifyLog('Chúc phúc Anh Đào: HP tối đa tăng lên ' + P.maxHp);
+      notifyToast('VITALITY BLESSING: +25 MAX HP! (' + P.maxHp + ' HP)');
+      notifyLog('Sakura Blessing: Max HP increased to ' + P.maxHp);
       shopStatusExpr = 'smile';
-      shopStatusMsg = `Ánh sáng hoa anh đào đang bao bọc lấy cậu! Sinh lực tối đa đã tăng lên ${P.maxHp} HP!`;
+      shopStatusMsg = `Sakura light is embracing you! Your maximum vitality has grown to ${P.maxHp} HP!`;
     }
 
     if (seq.shopMode) renderSoraShopUI();
@@ -6302,10 +6302,10 @@ export function createStorySystem(ctx = {}) {
       const lv = it.id === 'atk' ? state.shopUpgrades.atk : it.id === 'hp' ? state.shopUpgrades.hp : 0;
       const maxed = lv >= it.maxLv;
       const afford = canAffordItem(it);
-      const lvTag = it.id === 'potion' ? '' : ` [ Bậc ${lv}/${it.maxLv} ]`;
+      const lvTag = it.id === 'potion' ? '' : ` [ Rank ${lv}/${it.maxLv} ]`;
       const costText = maxed
-        ? 'ĐÃ TỐI ĐA'
-        : `${it.crystals} Tinh thể  hoặc  ${it.wood} Gỗ`;
+        ? 'MAXED'
+        : `${it.crystals} Crystal  or  ${it.wood} Wood`;
       return {
         label: `${it.title}${lvTag}`,
         costText,
@@ -6313,7 +6313,7 @@ export function createStorySystem(ctx = {}) {
       };
     });
     choices.push({
-      label: 'Rời quầy Giả Kim & tiếp tục hành trình',
+      label: 'Leave Alchemy Counter & continue journey',
       costText: 'Esc / 4',
       disabled: false
     });
@@ -6321,15 +6321,15 @@ export function createStorySystem(ctx = {}) {
     dom.renderDialogue({
       speakerId: 'sora',
       speaker: PORTRAIT_CAST.sora.name,
-      badge: 'Quầy Giả Kim & Chúc Phúc Aether',
+      badge: 'Alchemy & Aether Blessings',
       auraColor: PORTRAIT_CAST.sora.aura[0],
       auraSecondary: PORTRAIT_CAST.sora.aura[1],
       visibleText: shopStatusMsg,
       isDone: true,
       choices,
       isShop: true,
-      footerStats: `<span style="color:#90ecff">◆ Tinh thể: <b>${cr}</b></span> &nbsp;·&nbsp; <span style="color:#f3cb6c">🪵 Gỗ: <b>${wd}</b></span> &nbsp;·&nbsp; <span style="color:#ece5d8">⚔ +${P.atkBonus || 0} ATK · ♥ ${P.maxHp} HP</span>`,
-      hintHtml: 'Nhấn <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> để điều chế · <kbd>4</kbd>/<kbd>Esc</kbd> đóng'
+      footerStats: `<span style="color:#90ecff">◆ Crystals: <b>${cr}</b></span> &nbsp;·&nbsp; <span style="color:#f3cb6c">🪵 Wood: <b>${wd}</b></span> &nbsp;·&nbsp; <span style="color:#ece5d8">⚔ +${P.atkBonus || 0} ATK · ♥ ${P.maxHp} HP</span>`,
+      hintHtml: 'Press <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> to brew · <kbd>4</kbd>/<kbd>Esc</kbd> to close'
     });
   }
 
@@ -6350,11 +6350,11 @@ export function createStorySystem(ctx = {}) {
     seq.canSkip = true;
     seq.openedAtMs = nowMs();
     shopStatusExpr = 'smile';
-    shopStatusMsg = 'Chào Kaito! Hôm nay cậu muốn pha chế Thuốc Hồi Phục, tinh luyện lưỡi kiếm hay nhận Chúc Phúc Hoa Anh Đào nào?';
+    shopStatusMsg = 'Hey Kaito! Today would you like a Healing Elixir, blade tempering, or a Sakura Vitality Blessing?';
 
     stagePlayerNearNPC('sora', 2.35);
     setDialogueNpcFocus('sora');
-    dom.setLetterbox(true, false, 'QUẦY GIẢ KIM & CHÚC PHÚC CỦA SORA');
+    dom.setLetterbox(true, false, 'SORA’S ALCHEMY & BLESSING COUNTER');
     applyBeatShot({ speaker: 'sora', shot: 'ots' });
     renderSoraShopUI();
     syncQuestMarkers();
@@ -6385,7 +6385,7 @@ export function createStorySystem(ctx = {}) {
 
   /* ===== 5-CHAPTER CINEMATIC STORY SCRIPTS & TRANSITIONS ===== */
 
-  // 0. MỞ ĐẦU — GIẤC MƠ DƯỚI TÁN ANH ĐÀO (Triggers automatically on BẮT ĐẦU!)
+  // 0. PROLOGUE — DREAM BENEATH THE SAKURA (Triggers automatically on Start!)
   function startPrologue(force = false) {
     if (state.started && !force) return false;
     state.started = true;
@@ -6407,12 +6407,12 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'ayaka',
-      tagText: 'MỞ ĐẦU — GIẤC MƠ DƯỚI TÁN ANH ĐÀO',
+      tagText: 'PROLOGUE — DREAM BENEATH THE SAKURA',
       beats: [
         {
           speaker: 'ayaka',
           expr: 'serious',
-          text: 'Bảy năm kể từ Đêm Sao Rơi định mệnh ấy... Cánh hoa anh đào nơi thánh địa vẫn rơi trong gió xuân, nhưng mạch nguồn Aether nuôi dưỡng ngôi làng đang lặng lẽ lụi tàn.',
+          text: 'Seven years since that fateful Night of Falling Stars... Sakura petals still drift across the sanctuary on the spring breeze, yet the Aether ley lines nourishing our village are quietly fading.',
           shot: () => ({
             cut: true,
             dur: 6.2,
@@ -6427,7 +6427,7 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'ayaka',
           expr: 'sad',
-          text: 'Trên tầng mây cao thẳm kia, Thiên Long Aether — vị thần hộ mệnh từng sưởi ấm cả vùng đất — giờ đây gầm vang trong nỗi thống khổ khôn nguôi, khiến phong ấn cổ xưa rung chuyển từng đêm.',
+          text: 'High above the clouds, Celestial Dragon Aether—the guardian deity who once warmed these lands—now roars in endless agony, shaking the ancient seals night after night.',
           shot: () => {
             const dPos = getCelestialDragonPos(new THREE.Vector3());
             return {
@@ -6448,7 +6448,7 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             emitBurst(P.pos.x, P.pos.y + 1.15, P.pos.z, 32, 0x68eeff, 5.5, 2.4);
           },
-          text: '(Mình... đang đứng ở đâu thế này? Mọi ký ức trước khoảnh khắc này đều phủ sương trắng xóa... Chỉ còn vết Long Ấn đang tỏa sáng ấm áp nơi lòng bàn tay và thanh kiếm lạ bên hông.)',
+          text: '(Where... am I? Every memory before this moment is lost in white mist... All that remains is the Dragon Seal glowing warmly on my palm and this strange sword at my hip.)',
           shot: () => ({
             cut: true,
             dur: 5.4,
@@ -6463,24 +6463,24 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'ayaka',
           expr: 'smile',
-          text: 'Cậu đã tỉnh lại rồi ư, người lữ khách mang Long Ấn? Thần Mộc Anh Đào vừa khẽ ngân vang... như thể ngôi làng này đã đợi khoảnh khắc cậu mở mắt suốt bảy mùa hoa rụng.',
+          text: 'You have finally awakened, bearer of the Dragon Seal? The Sacred Sakura Tree just chimed softly... as if this village had waited seven seasons of falling petals for you to open your eyes.',
           shot: () => buildTwoShot('ayaka', 'wide'),
           choices: [
             {
-              label: 'Dù chưa nhớ ra quá khứ, tôi nhất định sẽ giúp cô bảo vệ ngôi làng này.',
+              label: 'Even without my memories, I promise to help you protect this village.',
               reply: {
                 speaker: 'ayaka',
                 expr: 'smile',
-                text: 'Cảm ơn cậu, Kaito! Ánh mắt kiên định ấy khiến lòng ta an tâm lạ kỳ. Khi đã sẵn sàng, xin hãy bước qua cổng Torii đến gặp ta dưới gốc Thần Mộc nhé!',
+                text: 'Thank you, Kaito! That steady gaze puts my heart at ease. Whenever you are ready, step through the Torii gate and meet me beneath the Sacred Sakura Tree!',
                 shot: 'closeup'
               }
             },
             {
-              label: 'Long Ấn trên tay tôi đang cộng hưởng... Hãy kể cho tôi nghe chuyện gì đang xảy ra!',
+              label: 'The Dragon Seal on my hand is resonating... Tell me what is happening here!',
               reply: {
                 speaker: 'ayaka',
                 expr: 'determined',
-                text: 'Quả nhiên Long Ấn đang dẫn lối cho cậu! Hãy đến gặp ta tại Đền Anh Đào ngay phía sau cổng Torii đỏ kia — mọi manh mối đều bắt đầu từ đó.',
+                text: 'Just as I thought—the Dragon Seal is guiding you! Come meet me at Sakura Shrine just beyond that crimson Torii gate; every clue begins there.',
                 shot: 'closeup'
               }
             }
@@ -6497,7 +6497,7 @@ export function createStorySystem(ctx = {}) {
     return true;
   }
 
-  // 1. CHƯƠNG I — LỜI THỈNH CẦU CỦA VU NỮ
+  // 1. CHAPTER I — THE SHRINE MAIDEN'S PLEA
   function enterChapter1() {
     state.chapter = 1;
     state.step = 'meet_ayaka';
@@ -6510,41 +6510,41 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'ayaka',
-      tagText: 'CHƯƠNG I — LỜI THỈNH CẦU CỦA VU NỮ',
+      tagText: 'CHAPTER I — THE SHRINE MAIDEN’S PLEA',
       beats: [
         {
           speaker: 'ayaka',
           expr: 'sad',
-          text: 'Kaito, hãy nhìn những rễ cây cổ thụ quanh đền... Sương mù hắc ám rỉ ra từ Rừng Bóng Đêm đã làm biến chất tinh linh Aether, khiến lũ Slime ngoài đồng cỏ nổi loạn vây quanh vườn thiêng.',
+          text: 'Kaito, look at the ancient roots around the shrine... Dark mist seeping from the Shadow Woods has corrupted the Aether spirits, driving the meadow slimes into a frenzy around our sacred grounds.',
           shot: 'ots'
         },
         {
           speaker: 'ayaka',
           expr: 'serious',
-          text: 'Hơn nữa, thanh kiếm cổ bên hông cậu dường như đang ngủ say dưới một lớp phong ấn mờ. Chỉ có ngọn lửa thiêng tại Lò Rèn của bác Renji mới đánh thức được chân diện mục của nó.',
+          text: 'Moreover, the ancient blade at your side seems to slumber beneath a dim seal. Only the sacred flames at Master Renji’s Forge can awaken its true form.',
           shot: 'closeup'
         },
         {
           speaker: 'kaito',
           expr: 'determined',
-          text: 'Tôi hiểu rồi! Tôi sẽ ra ngoài bìa làng thanh tẩy lũ Slime Aether và đốn về những khúc Gỗ Anh Đào đượm linh khí để tiếp lửa cho lò rèn!',
+          text: 'Understood! I’ll head beyond the village border to purify the Aether Slimes and chop Aether-rich Sakura Wood to stoke the forge fire!',
           shot: 'wide',
           choices: [
             {
-              label: 'Cô cứ yên tâm giữ kết giới tại đền, tôi đi một lát sẽ hoàn thành ngay!',
+              label: 'Focus on holding the shrine barrier—I’ll be back with everything soon!',
               reply: {
                 speaker: 'ayaka',
                 expr: 'smile',
-                text: 'Xin hãy bảo trọng nhé! Khi gom đủ 2 khúc Gỗ Anh Đào và thanh tẩy 3 Slime Aether, hãy mang thẳng gỗ tới Lò Rèn của bác Renji ở phía Tây làng!',
+                text: 'Please take care! Once you gather 2 Sakura Wood and purify 3 Aether Slimes, bring the timber straight to Master Renji’s Forge on the west side of the village!',
                 shot: 'closeup'
               }
             },
             {
-              label: 'Thanh kiếm này cũng đang nóng lòng muốn thử sức. Cứ tin ở tôi, Ayaka!',
+              label: 'This blade is itching to be tested anyway. Count on me, Ayaka!',
               reply: {
                 speaker: 'ayaka',
                 expr: 'smile',
-                text: 'Cầu xin gió xuân anh đào chở che từng đường kiếm của cậu! Bác Renji ở Lò Rèn phía Tây làng sẽ rất bất ngờ khi thấy thanh kiếm ấy đấy.',
+                text: 'May the spring sakura breeze watch over every swing of your sword! Master Renji at the west forge will be stunned when he lays eyes on that blade.',
                 shot: 'closeup'
               }
             }
@@ -6563,7 +6563,7 @@ export function createStorySystem(ctx = {}) {
     if (typeof ctx.spawnMon === 'function') {
       for (let i = 0; i < 4; i++) ctx.spawnMon(true, 0);
     }
-    notifyToast('NHIỆM VỤ: THANH TẨY 3 SLIME & CHẶT 2 GỖ ANH ĐÀO');
+    notifyToast('QUEST: PURIFY 3 SLIMES & GATHER 2 SAKURA WOOD');
     checkChapter1Completion();
     syncQuestMarkers();
     updateHUDTracker();
@@ -6578,12 +6578,12 @@ export function createStorySystem(ctx = {}) {
     return false;
   }
 
-  // 2. CHƯƠNG II — NGỌN LỬA LÒ RÈN & THANH KIẾM KÝ ỨC
+  // 2. CHAPTER II — FORGE FLAME & BLADE OF MEMORIES
   function enterChapter2() {
     state.chapter = 2;
     state.step = 'meet_renji';
     emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 45, 0xffd77a, 8, 3);
-    notifyToast('HOÀN THÀNH CHƯƠNG I! HÃY TỚI LÒ RÈN GẶP BÁC RENJI');
+    notifyToast('CHAPTER I COMPLETE! VISIT MASTER RENJI AT THE FORGE');
     announceChapter(2);
   }
 
@@ -6602,8 +6602,8 @@ export function createStorySystem(ctx = {}) {
     shakeCam(0.55);
     audio.anvil();
     dom.flashScreen('#fff2cc', 0.82, 130);
-    notifyToast('THỨC TỈNH THIÊN VŨ KIẾM: +8 ATK · +20 HP TỐI ĐA!');
-    notifyLog('Thợ Rèn Renji rèn thức tỉnh Thiên Vũ Kiếm: +8 Sát thương cơ bản & +20 HP tối đa!');
+    notifyToast('SKYPLUME BLADE AWAKENED: +8 ATK · +20 MAX HP!');
+    notifyLog('Master Blacksmith Renji awakened the Skyplume Blade: +8 Base ATK & +20 Max HP!');
   }
 
   function playChapter2RenjiScene() {
@@ -6612,30 +6612,30 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'renji',
-      tagText: 'CHƯƠNG II — NGỌN LỬA LÒ RÈN & THANH KIẾM KÝ ỨC',
+      tagText: 'CHAPTER II — FORGE FLAME & BLADE OF MEMORIES',
       beats: [
         {
           speaker: 'renji',
           expr: 'smile',
-          text: 'Ồ! Những thớ Gỗ Anh Đào đượm linh khí chuẩn xác lắm nhóc con! Có củi thiêng này tiếp vào bễ lò, ngọn lửa rèn của lão Renji lại bùng cháy như thuở trai tráng rồi!',
+          text: 'Whoa! That’s prime Aether-infused Sakura Wood, kid! With sacred timber feeding the bellows, old Renji’s forge burns just as fierce as it did in my youth!',
           shot: 'ots'
         },
         {
           speaker: 'renji',
           expr: 'surprised',
-          text: 'Khoan đã... Đưa thanh kiếm bên hông cậu lại đây cho lão nhìn kỹ xem nào! Đường vân vảy rồng khắc chìm trên sống thép tinh vân này... Không thể nào lầm được!!',
+          text: 'Hold on... Hand me that sword at your hip for a closer look! Those dragon-scale veins etched deep into nebula steel... There’s no mistaking it!!',
           shot: 'closeup'
         },
         {
           speaker: 'renji',
           expr: 'serious',
-          text: 'Đây chính là « Thiên Vũ Kiếm » — tuyệt tác cả đời mà chính tay lão đã rèn cho vị Long Kỵ Sĩ huyền thoại bảy năm trước! Cậu... cậu chính là người thiếu niên năm ấy sao, Kaito?!',
+          text: 'This is the « Skyplume Blade »—my life’s masterpiece, forged by my own hands for the legendary Dragon Knight seven years ago! You... are you really that boy from back then, Kaito?!',
           shot: 'ots'
         },
         {
           speaker: 'kaito',
           expr: 'surprised',
-          text: 'Long Kỵ Sĩ ư?! Ký ức trong đầu tôi vẫn nhòe đi... nhưng ngay khi bước gần lò rèn của bác, thanh kiếm này bỗng ngân lên từng hồi như tìm lại cố nhân!',
+          text: 'Dragon Knight?! My memories are still a blur... yet the moment I stepped near your hearth, this sword began humming as if greeting an old friend!',
           shot: 'wide'
         },
         {
@@ -6644,20 +6644,20 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             grantRenjiReforgeReward();
           },
-          text: 'HAHAHA! Đặt kiếm lên đe sắt! Hỡi ngọn lửa anh đào ngàn độ — hãy đập tan lớp sương phong ấn, trả lại hào quang cho Thiên Vũ Kiếm!! (KENG — +8 Sát thương & +20 HP Tối đa!)',
+          text: 'HAHAHA! Lay it on the anvil! Thousand-degree sakura flame—shatter this mist of slumber and return the Skyplume Blade’s radiance!! (CLANG — +8 ATK & +20 Max HP!)',
           shot: 'closeup'
         },
         {
           speaker: 'renji',
           expr: 'serious',
-          text: 'Lưỡi kiếm đã thức tỉnh bước đầu rồi! Giờ cậu hãy ghé Quán Trà & Quầy Giả Kim ở phía Đông làng gặp con bé Sora — nó vừa nhận được mật báo khẩn từ biên giới Rừng Bóng Đêm đấy!',
+          text: 'The blade’s first awakening is done! Now head over to the Teahouse & Alchemy Counter on the east side of the village and talk to Sora—she just received an urgent report from the Shadow Woods border!',
           shot: 'ots'
         }
       ],
       onComplete: () => {
         grantRenjiReforgeReward();
         state.step = 'meet_sora';
-        notifyToast('TIẾP THEO: GẶP GIẢ KIM SORA TẠI QUÁN TRÀ ANH ĐÀO');
+        notifyToast('NEXT: MEET ALCHEMIST SORA AT SAKURA TEAHOUSE');
         syncQuestMarkers();
         updateHUDTracker();
       },
@@ -6675,7 +6675,7 @@ export function createStorySystem(ctx = {}) {
       state.soraUnlocked = true;
       // Welcome pouch of 2 Aether Crystals so Kaito can craft right away!
       G.crystals = (G.crystals || 0) + 2;
-      notifyLog('Sora tặng túi quà khởi hành: +2 Tinh thể Aether! (Đã mở khóa Quầy Giả Kim)');
+      notifyLog('Sora gifted a starter pouch: +2 Aether Crystals! (Alchemy Counter unlocked)');
     }
     state.chapter = 3;
     state.step = 'meet_haku';
@@ -6692,12 +6692,12 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'sora',
-      tagText: 'BÍ THUẬT GIẢ KIM & MẬT BÁO RỪNG ĐÊM',
+      tagText: 'ALCHEMICAL ARTS & SHADOW WOODS DISPATCH',
       beats: [
         {
           speaker: 'sora',
           expr: 'surprised',
-          text: 'Áaa! Hào quang xanh biếc tỏa ra từ thanh kiếm của anh... Bác Renji thực sự đã đánh thức được Thiên Vũ Kiếm rồi! Chào anh Kaito, em là Sora — giả kim thuật sư của làng!',
+          text: 'Whoa! That azure aura shining off your sword... Uncle Renji really awakened the Skyplume Blade! Nice to meet you, Kaito—I’m Sora, the village alchemist!',
           shot: 'ots'
         },
         {
@@ -6706,32 +6706,32 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 30, 0x52f2c2, 6, 2.4);
           },
-          text: 'Từ giờ bất cứ lúc nào cần Thuốc Hồi Phục Aether, tinh luyện lưỡi kiếm hay nhận Chúc Phúc Sinh Lực, anh cứ ghé quầy của em nhé! Em tặng anh 2 viên Tinh thể Aether làm quà ra mắt nè!',
+          text: 'From now on, whenever you need Pure Aether Elixirs, blade tempering, or a Vitality Blessing, just stop by my counter! Here—take 2 Aether Crystals as a welcome gift!',
           shot: 'closeup'
         },
         {
           speaker: 'sora',
           expr: 'serious',
-          text: 'Nhưng có chuyện rất gấp anh Kaito ơi! Trinh sát vừa báo về rằng tại Đồn Gác Rừng Bóng Đêm ở phía Bắc, một kiếm khách tóc bạc đang đơn độc cầm chân cả bầy quái thú nhiễm hắc khí!',
+          text: 'Wait—we have an emergency, Kaito! Scouts just reported that at the Shadow Woods Outpost to the north, a lone silver-haired swordsman is holding back a whole pack of corrupted beasts!',
           shot: 'ots',
           choices: [
             {
-              label: 'Cảm ơn Sora! Tôi sẽ lên đường tới Đồn Gác Rừng Bóng Đêm tiếp ứng anh ấy ngay!',
+              label: 'Thanks, Sora! I’ll head straight to Shadow Woods Outpost to back him up!',
               onPick: () => { wantShop = false; },
               reply: {
                 speaker: 'sora',
                 expr: 'determined',
-                text: 'Chúc anh thượng lộ bình an! Ngôi sao dẫn đường màu vàng đã chỉ thẳng hướng Đồn Gác Rừng Đêm rồi đấy!',
+                text: 'Safe travels! The golden guiding star is already pointing straight toward Shadow Woods Outpost!',
                 shot: 'closeup'
               }
             },
             {
-              label: 'Cho tôi ghé xem Quầy Giả Kim chuẩn bị trang bị một chút trước khi vào rừng nhé!',
+              label: 'Let me check your Alchemy Counter first to gear up before heading into the woods!',
               onPick: () => { wantShop = true; },
               reply: {
                 speaker: 'sora',
                 expr: 'smile',
-                text: 'Được luôn ạ! Chuẩn bị kỹ càng trước trận đánh lớn mới là phong thái của bậc cao thủ chứ!',
+                text: 'You got it! Preparing well before a big fight is the hallmark of a true master!',
                 shot: 'closeup'
               }
             }
@@ -6743,7 +6743,7 @@ export function createStorySystem(ctx = {}) {
     });
   }
 
-  // 3. CHƯƠNG III — NGƯỜI HUYNH ĐỆ TRONG RỪNG ĐÊM (Plot Twist & Haku Companion!)
+  // 3. CHAPTER III — SWORN BROTHER OF THE SHADOW WOODS (Plot Twist & Haku Companion!)
   function activateHakuCompanion() {
     if (!state.companionUnlocked) {
       state.companionUnlocked = true;
@@ -6753,8 +6753,8 @@ export function createStorySystem(ctx = {}) {
       }
       const hPos = getNPCPos('haku', _vB);
       emitBurst(hPos.x, hPos.y + 1.2, hPos.z, 55, 0x9e8cff, 9, 3.0);
-      notifyToast('KIẾM KHÁCH HAKU ĐÃ GIA NHẬP ĐỘI HÌNH CHIẾN ĐẤU!');
-      notifyLog('✦ Kiếm Khách Haku gia nhập tổ đội, sát cánh chiến đấu cùng Kaito!');
+      notifyToast('COMPANION HAKU HAS JOINED YOUR PARTY!');
+      notifyLog('✦ Swordsman Haku joined your party, fighting alongside Kaito!');
     }
     state.chapter = 3;
     state.step = 'hunt_corrupted';
@@ -6774,7 +6774,7 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'haku',
-      tagText: 'CHƯƠNG III — NGƯỜI HUYNH ĐỆ TRONG RỪNG ĐÊM',
+      tagText: 'CHAPTER III — SWORN BROTHER OF THE SHADOW WOODS',
       beats: [
         {
           speaker: 'haku',
@@ -6785,54 +6785,54 @@ export function createStorySystem(ctx = {}) {
             shakeCam(0.32);
             dom.flashScreen('#e6ebff', 0.65, 90);
           },
-          text: 'Đứng lại! Giữa rừng sâu ngập tràn tà khí thế này mà bước chân không một tiếng động... Ngươi là kẻ nào?!',
+          text: 'Halt! Moving silently through woods thick with corruption... Who goes there?!',
           shot: 'wide'
         },
         {
           speaker: 'haku',
           expr: 'surprised',
-          text: 'Khoan đã... Thanh Thiên Vũ Kiếm kia, và vết Long Ấn tỏa sáng trên bàn tay phải... Kaito?! Là cậu thật sao Kaito?! Cậu vẫn còn sống sau đêm định mệnh ấy ư?!',
+          text: 'Wait... That Skyplume Blade, and the Dragon Seal shining on your right hand... Kaito?! Is that really you, Kaito?! You survived that fateful night?!',
           shot: 'closeup'
         },
         {
           speaker: 'kaito',
           expr: 'surprised',
-          text: 'Anh biết tên tôi sao?! Khoảnh khắc nhìn thấy lưỡi trường đao bạc của anh, trong tâm trí tôi bỗng hiện lên bóng lưng một người đồng đội từng kề vai sát cánh giữa biển lửa...',
+          text: 'You know my name?! The instant I saw your silver odachi, a flash of memory surfaced—a comrade standing back-to-back with me amidst a sea of fire...',
           shot: 'ots'
         },
         {
           speaker: 'haku',
           expr: 'sad',
-          text: 'Tôi là Haku — huynh đệ kết nghĩa cùng cậu trong Hội Long Kỵ Sĩ bảy năm trước! Nghe kỹ đây Kaito: cả thế gian đang lầm tưởng Thiên Long Aether nổi điên muốn hủy diệt Làng Anh Đào, nhưng sự thật hoàn toàn ngược lại!',
+          text: 'I am Haku—your sworn brother in the Order of Dragon Knights seven years ago! Listen closely, Kaito: the whole world thinks Celestial Dragon Aether went mad to destroy Sakura Village, but the truth is the exact opposite!',
           shot: 'closeup'
         },
         {
           speaker: 'haku',
           expr: 'determined',
-          text: 'Đêm Sao Rơi năm ấy, một mảnh « Hắc Tinh Đá » từ khe nứt hư không đã găm sâu vào lồng ngực Thiên Long! Suốt bảy năm ròng, nó gồng mình bay tít trên tầng mây cao chỉ để giam giữ độc tố hắc ám, không cho tà khí rơi xuống ngôi làng nó yêu thương!',
+          text: 'On the Night of Falling Stars, a « Darkstar Shard » from a void rift pierced deep into the Celestial Dragon’s chest! For seven long years, it has forced itself to soar high above the clouds solely to contain the dark venom, keeping the taint from falling upon the village it loves!',
           shot: 'ots'
         },
         {
           speaker: 'kaito',
           expr: 'determined',
-          text: 'Thì ra tiếng gầm xé lòng mỗi đêm không phải cơn thịnh nộ... mà là lời cầu cứu của vị thần đang một mình chịu đựng nỗi đau! Haku, hãy cùng tôi giải cứu Thiên Long!',
+          text: 'So those heart-rending roars every night were never wrath... they were cries for help from a guardian enduring the agony alone! Haku, help me save the Celestial Dragon!',
           shot: 'wide',
           choices: [
             {
-              label: 'Chào mừng trở lại, người anh em! Cùng quét sạch bầy quái hắc hóa quanh đồn trước!',
+              label: 'Welcome back, brother! Let’s clear out the corrupted beasts around this outpost first!',
               reply: {
                 speaker: 'haku',
                 expr: 'smile',
-                text: 'Khà, vẫn câu nói đầy nhiệt huyết năm nào! Thanh đao bạc của Haku từ giây phút này xin giao phó sau lưng cậu — cùng xông lên nào!',
+                text: 'Heh, still the same fiery spirit after all these years! From this moment on, my silver blade guards your back—let’s charge in!',
                 shot: 'closeup'
               }
             },
             {
-              label: 'Song kiếm Hội Long Kỵ Sĩ tái hợp! Đừng để con quái thú nào vượt qua phòng tuyến!',
+              label: 'Twin blades of the Order of Dragon Knights reunited! Let nothing break our line!',
               reply: {
                 speaker: 'haku',
                 expr: 'determined',
-                text: 'Rõ! Hạ gục 3 con quái thú bị Hắc Tinh kích động ngoài bìa rừng để mở đường máu trở về gặp Trưởng Làng Genkei!',
+                text: 'Roger! Cut down 3 Darkstar-crazed beasts along the forest edge to carve a path back to Village Elder Genkei!',
                 shot: 'closeup'
               }
             }
@@ -6853,12 +6853,12 @@ export function createStorySystem(ctx = {}) {
     return false;
   }
 
-  // 4. CHƯƠNG IV — BÍ MẬT TRÁI TIM RỒNG (Golden Sunset & Emotional Revelation!)
+  // 4. CHAPTER IV — SECRET OF THE DRAGON'S HEART (Golden Sunset & Emotional Revelation!)
   function enterChapter4() {
     state.chapter = 4;
     state.step = 'meet_elder';
     emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 48, 0x9ef2ff, 8.5, 2.8);
-    notifyToast('ĐÃ ĐẨY LÙI BẦY QUÁI! HÃY VỀ GẶP TRƯỞNG LÀNG GENKEI');
+    notifyToast('BEASTS REPELLED! RETURN TO VILLAGE ELDER GENKEI');
     announceChapter(4);
   }
 
@@ -6869,7 +6869,7 @@ export function createStorySystem(ctx = {}) {
       P.hp = P.maxHp;
       P.st = 100;
       grantXp(130);
-      notifyLog('Chúc phúc Cổ Ngữ của Trưởng Làng Genkei: +20 HP tối đa & hồi đầy sinh lực!');
+      notifyLog('Village Elder Genkei’s Ancient Blessing: +20 Max HP & full recovery!');
     }
     enterChapter5BossClimax();
   }
@@ -6883,18 +6883,18 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'elder',
-      tagText: 'CHƯƠNG IV — BÍ MẬT TRÁI TIM RỒNG',
+      tagText: 'CHAPTER IV — SECRET OF THE DRAGON’S HEART',
       beats: [
         {
           speaker: 'elder',
           expr: 'sad',
-          text: 'Ánh hoàng hôn màu hổ phách nhuộm đỏ mái ngói chiều nay... giống hệt buổi chiều bảy năm về trước, khi cậu một mình đứng trước cổng Torii đỡ trọn luồng thiên thạch Hắc Tinh để che chở cho dân làng.',
+          text: 'The amber sunset painting these rooftops crimson... it mirrors that evening seven years ago, when you stood alone before the Torii gate to shield our villagers from a falling torrent of Darkstar meteors.',
           shot: 'wide'
         },
         {
           speaker: 'elder',
           expr: 'serious',
-          text: 'Kaito... Đã đến lúc cậu được biết toàn bộ sự thật. Đêm ấy, lồng ngực cậu đã vỡ nát, hơi thở tắt lịm dưới gốc anh đào nhuốm máu. Không một phương thuốc nhân gian nào cứu nổi cậu nữa.',
+          text: 'Kaito... It is time you learned the whole truth. That night, your chest was shattered and your breath faded beneath the blood-stained sakura tree. No mortal medicine could save you.',
           shot: 'closeup'
         },
         {
@@ -6904,13 +6904,13 @@ export function createStorySystem(ctx = {}) {
             emitBurst(P.pos.x, P.pos.y + 1.15, P.pos.z, 45, 0xffd77a, 6.5, 2.6);
             dom.flashScreen('#ffe8b8', 0.55, 110);
           },
-          text: 'Chính khoảnh khắc đó, Thiên Long Aether dù đang trọng thương bởi mảnh Hắc Tinh vẫn đáp xuống bên cậu... Nó tự xé đôi « Trái Tim Aether » của chính mình, đặt một nửa vào lòng bàn tay phải của cậu để giữ mạng sống cho người bạn tri kỷ!',
+          text: 'At that very moment, though gravely wounded by the Darkstar Shard itself, Celestial Dragon Aether descended to your side... It tore its own « Heart of Aether » in half and placed one half into your right palm to keep its sworn friend alive!',
           shot: 'ots'
         },
         {
           speaker: 'kaito',
           expr: 'sad',
-          text: 'Một nửa trái tim của Thiên Long... đang đập trong lồng ngực tôi suốt bảy năm qua sao?! Thảo nào mỗi lần ngước nhìn lên bầu trời, tim tôi lại nhói buốt như cùng chung một vết thương...',
+          text: 'Half of the Celestial Dragon’s heart... has been beating inside me for seven years?! No wonder my chest ached whenever I looked up at the sky, as though we shared the very same wound...',
           shot: () => ({
             cut: true,
             dur: 5.5,
@@ -6925,24 +6925,24 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'elder',
           expr: 'determined',
-          text: 'Phải! Sinh mệnh hai người vốn hòa làm một. Kiếm sĩ bình thường nếu chém vỡ Hắc Tinh sẽ hủy diệt luôn linh hồn thần long — nhưng « Thiên Vũ Kiếm » mang nhịp đập nửa trái tim rồng của cậu có thể chém đứt lời nguyền mà trả lại tự do nguyên vẹn cho nó!',
+          text: 'Yes! Your two lives beat as one. Were any ordinary swordsman to shatter the Darkstar Shard, the dragon’s spirit would perish too—only your « Skyplume Blade », resonating with its other half, can sever the curse and restore its freedom intact!',
           shot: 'closeup',
           choices: [
             {
-              label: 'Bảy năm trước người đã trao tôi sinh mệnh... Hôm nay tôi sẽ trả lại bầu trời cho Thiên Long!',
+              label: 'Seven years ago it gave me life... Today I will give back the sky to the Celestial Dragon!',
               reply: {
                 speaker: 'elder',
                 expr: 'smile',
-                text: 'Đi đi, Long Kỵ Sĩ Kaito! Hãy bước ra Quảng Trường Đền Thiêng và giơ cao Long Ấn — Thiên Long Aether đang chờ cậu giải thoát!',
+                text: 'Go forth, Dragon Knight Kaito! Step into Sanctuary Plaza and raise the Dragon Seal—Celestial Dragon Aether is waiting for you to set it free!',
                 shot: 'wide'
               }
             },
             {
-              label: 'Tôi đã nhớ ra tất cả rồi! Haku, cùng tôi tiến ra quảng trường nghênh đón Thiên Long!',
+              label: 'I remember everything now! Haku, come with me to the plaza to greet the Celestial Dragon!',
               reply: {
                 speaker: 'haku',
                 expr: 'determined',
-                text: 'Đến lúc viết nốt chương cuối của bảy năm trước rồi, Kaito! Tiến lên!',
+                text: 'Time to write the final chapter we started seven years ago, Kaito! Let’s move!',
                 shot: 'ots'
               }
             }
@@ -6954,7 +6954,7 @@ export function createStorySystem(ctx = {}) {
     });
   }
 
-  // 5. CHƯƠNG V (CAO TRÀO ĐIỆN ẢNH) — ĐÔI CÁNH GIỮA BẦU TRỜI ANH ĐÀO
+  // 5. CHAPTER V (CINEMATIC CLIMAX) — WINGS ACROSS THE SAKURA SKY
   function enterChapter5BossClimax() {
     state.chapter = 5;
     state.step = 'boss_fight';
@@ -6986,7 +6986,7 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: null,
-      tagText: 'CHƯƠNG V — ĐÔI CÁNH GIỮA BẦU TRỜI ANH ĐÀO',
+      tagText: 'CHAPTER V — WINGS ACROSS THE SAKURA SKY',
       beats: [
         {
           speaker: 'kaito',
@@ -6996,7 +6996,7 @@ export function createStorySystem(ctx = {}) {
             dom.flashScreen('#bef8ff', 0.72, 120);
             emitBurst(P.pos.x, P.pos.y + 1.5, P.pos.z, 65, 0x62f2ff, 11, 3.6);
           },
-          text: 'Hỡi người bạn tri kỷ trên chín tầng mây — Thiên Long Aether! Nhịp đập nơi lòng bàn tay này vẫn luôn nhớ tên người! Hãy đáp xuống đây!!',
+          text: 'O sworn friend above the nine heavens—Celestial Dragon Aether! The pulse within my palm still remembers your name! Descend to me!!',
           shot: () => {
             const dPos = spawnedDragon && spawnedDragon.pos
               ? spawnedDragon.pos.clone()
@@ -7016,7 +7016,7 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'ayaka',
           expr: 'surprised',
-          text: 'Nhìn lên bầu trời kìa! Sải cánh khổng lồ ánh ngọc lưu ly đang xé toạc tầng mây đáp xuống! Mảnh Hắc Tinh Đá nơi ngực Thiên Long đang phát ra tia chớp tím dữ dội!',
+          text: 'Look to the sky! Massive cerulean wings are tearing right through the clouds! The Darkstar Shard embedded in its chest is crackling with violent violet lightning!',
           shot: () => {
             const dPos = getCelestialDragonPos(new THREE.Vector3());
             return {
@@ -7034,7 +7034,7 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'haku',
           expr: 'determined',
-          text: 'Kaito! Khi nó sà thấp hoặc đáp xuống đất sau luồng hơi thở Aether, hãy dồn toàn lực vung Thiên Vũ Kiếm chém vỡ xiềng xích Hắc Tinh! Tôi sẽ yểm trợ sát cánh bên cậu!',
+          text: 'Kaito! When it swoops low or lands after unleashing its Aether breath, strike with all your might using the Skyplume Blade to shatter the Darkstar chains! I’ll cover your flank!',
           shot: () => ({
             cut: true,
             dur: 4.5,
@@ -7049,7 +7049,7 @@ export function createStorySystem(ctx = {}) {
       ],
       onComplete: () => {
         if (P) P.inv = 2.2;
-        notifyToast('TRẬN CHIẾN CUỐI: THANH TẨY THIÊN LONG AETHER!');
+        notifyToast('FINAL BATTLE: PURIFY CELESTIAL DRAGON AETHER!');
         syncQuestMarkers();
         updateHUDTracker();
       },
@@ -7061,7 +7061,7 @@ export function createStorySystem(ctx = {}) {
     });
   }
 
-  // 6. KHÚC VĨ THANH — GRAND ANIME ENDING CUTSCENE & LEGENDARY TITLE REWARD!
+  // 6. EPILOGUE — GRAND ANIME ENDING CUTSCENE & LEGENDARY TITLE REWARD!
   function grantFinaleTitleReward() {
     if (state.titleUnlocked) return;
     state.titleUnlocked = true;
@@ -7078,8 +7078,8 @@ export function createStorySystem(ctx = {}) {
     audio.victory();
     emitBurst(P.pos.x, P.pos.y + 1.5, P.pos.z, 95, 0xffd77a, 13, 4.0);
     emitBurst(P.pos.x, P.pos.y + 1.8, P.pos.z, 85, 0xff9ec7, 11, 3.5);
-    notifyToast('DANH HIỆU MỚI: « LONG KỴ SĨ ANH ĐÀO » (+50 HP · +15 ATK)!');
-    notifyLog('✦ Mở khóa danh hiệu huyền thoại « Long Kỵ Sĩ Anh Đào »: +50 HP tối đa & +15 Sát thương!');
+    notifyToast('NEW TITLE: « SAKURA DRAGON KNIGHT » (+50 HP · +15 ATK)!');
+    notifyLog('✦ Unlocked legendary title « Sakura Dragon Knight »: +50 Max HP & +15 ATK!');
   }
 
   function syncHeroTitle() {
@@ -7093,7 +7093,7 @@ export function createStorySystem(ctx = {}) {
       const span = document.createElement('span');
       span.className = 'aw-hero-title';
       span.style.cssText = 'font-size:11px;color:#ffb8d8;letter-spacing:.08em;font-weight:700';
-      span.textContent = '· Long Kỵ Sĩ Anh Đào';
+      span.textContent = '· Sakura Dragon Knight';
       nameDiv.appendChild(span);
     }
   }
@@ -7127,7 +7127,7 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'ayaka',
-      tagText: 'KHÚC VĨ THANH — LONG KỴ SĨ ANH ĐÀO',
+      tagText: 'EPILOGUE — SAKURA DRAGON KNIGHT',
       beats: [
         {
           speaker: 'ayaka',
@@ -7136,7 +7136,7 @@ export function createStorySystem(ctx = {}) {
             emitBurst(0, groundY(0, -10.5) + 4.5, -10.5, 80, 0xffb2d6, 10, 3.2);
             emitBurst(-9.8, groundY(-9.8, -13.2) + 5.0, -13.2, 80, 0x72f4ff, 10, 3.2);
           },
-          text: 'Mảnh Hắc Tinh Đá đã tan thành ngàn hạt bụi sáng rồi! Nhìn kìa... Đôi mắt Thiên Long Aether đã trong veo sắc ngọc hiền hòa như thuở ban sơ!',
+          text: 'The Darkstar Shard has dissolved into a thousand motes of light! Look... Celestial Dragon Aether’s eyes shine with gentle jade clarity once again!',
           shot: () => ({
             cut: true,
             dur: 6.5,
@@ -7151,25 +7151,25 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'elder',
           expr: 'smile',
-          text: 'Thiên Long đang cúi đầu chào từ biệt cậu trước khi vỗ cánh bay lên bầu trời quang đãng... Lời thề bảy năm giữa người và rồng, hôm nay đã viên mãn vẹn toàn!',
+          text: 'The Celestial Dragon bows its head in farewell before spreading its wings into the clear sky... The seven-year vow between human and dragon is fulfilled at last!',
           shot: () => buildTwoShot('elder', 'wide')
         },
         {
           speaker: 'renji',
           expr: 'smile',
-          text: 'HAHAHA! Làng Anh Đào thoát nạn rồi! Tối nay lão Renji cùng con bé Sora và quán trà cô Mei sẽ thắp sáng toàn bộ đèn lồng mở đại tiệc ăn mừng tới sáng!',
+          text: 'HAHAHA! Sakura Village is saved! Tonight, Sora, Mei’s teahouse, and old Renji are lighting every lantern in town for a grand feast until dawn!',
           shot: () => buildTwoShot('renji', 'ots')
         },
         {
           speaker: 'sora',
           expr: 'smile',
-          text: 'Pháo hoa giả kim bảy sắc của em cũng chuẩn bị sẵn sàng rồi nhé! Quầy Giả Kim của Sora sẽ luôn mở cửa tiếp sức cho mọi chuyến phiêu lưu mới của anh Kaito!',
+          text: 'My seven-color alchemy fireworks are ready to launch too! Sora’s Alchemy Counter will always be open to fuel every new adventure you set out on, Kaito!',
           shot: () => buildTwoShot('sora', 'closeup')
         },
         {
           speaker: 'haku',
           expr: 'smile',
-          text: 'Thế giới bao la ngoài Đỉnh Núi Sao Đá kia vẫn còn biết bao vùng đất chưa ai đặt chân tới. Đi thôi người anh em — truyền thuyết mới của hai chúng ta giờ mới thực sự bắt đầu!',
+          text: 'Beyond Starstone Peak stretches a vast world full of uncharted realms. Come on, brother—our new legend has only just begun!',
           shot: () => buildTwoShot('haku', 'ots')
         },
         {
@@ -7178,7 +7178,7 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             grantFinaleTitleReward();
           },
-          text: 'Cảm ơn Ayaka, Haku, bác Renji, Sora, cụ Genkei và tất cả mọi người... Nơi nào còn sắc hoa anh đào nở dưới bầu trời tự do, nơi đó mãi mãi là quê hương mà thanh kiếm này bảo vệ!',
+          text: 'Thank you, Ayaka, Haku, Renji, Sora, Elder Genkei, and everyone... Wherever cherry blossoms bloom beneath an open sky, that will forever be the home my blade protects!',
           shot: () => ({
             cut: true,
             dur: 6.8,
@@ -7269,12 +7269,12 @@ export function createStorySystem(ctx = {}) {
         cinemaCamera: true,
         canSkip: true,
         focusNpcId: 'sora',
-        tagText: 'QUÁN TRÀ & QUẦY GIẢ KIM ANH ĐÀO',
+        tagText: 'SAKURA TEAHOUSE & ALCHEMY COUNTER',
         beats: [
           {
             speaker: 'sora',
             expr: 'smile',
-            text: 'Chào anh Kaito! Em đang đun mẻ linh dược hoa anh đào mới đây! Nghe nói chị Ayaka và bác thợ rèn Renji đang mong gặp anh lắm — xong việc ghé lại quầy em mở khóa Giả Kim nhé!',
+            text: 'Hey Kaito! I’m brewing a fresh batch of sakura elixirs right now! I heard Ayaka and Master Blacksmith Renji have been eager to see you—stop back by once you’re done to unlock my Alchemy Counter!',
             shot: 'ots'
           }
         ]
@@ -7326,13 +7326,13 @@ export function createStorySystem(ctx = {}) {
       if (isSlime) {
         state.slimeKills++;
         if (state.step === 'purify_gather') {
-          notifyLog(`Thanh tẩy Slime Aether: ${Math.min(3, state.slimeKills)}/3`);
+          notifyLog(`Purified Aether Slimes: ${Math.min(3, state.slimeKills)}/3`);
           checkChapter1Completion();
         }
       }
     } else if (state.chapter === 3 && state.step === 'hunt_corrupted') {
       state.forestKills++;
-      notifyLog(`Hạ quái hắc hóa cùng Haku: ${Math.min(3, state.forestKills)}/3`);
+      notifyLog(`Defeated corrupted monsters with Haku: ${Math.min(3, state.forestKills)}/3`);
       checkChapter3Completion();
     }
     updateHUDTracker();
@@ -7343,7 +7343,7 @@ export function createStorySystem(ctx = {}) {
     if (state.chapter === 1) {
       state.woodGathered += gain;
       if (state.step === 'purify_gather') {
-        notifyLog(`Thu thập Gỗ Anh Đào: ${Math.min(2, state.woodGathered)}/2`);
+        notifyLog(`Gathered Sakura Wood: ${Math.min(2, state.woodGathered)}/2`);
         checkChapter1Completion();
       }
     } else if (typeof total === 'number' && state.woodGathered === 0) {
@@ -7374,7 +7374,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 1,
         chapterCode: STORY_CHAPTERS[1].code,
         chapterTitle: STORY_CHAPTERS[1].title,
-        label: 'Gặp Vu Nữ Ayaka tại Đền Anh Đào',
+        label: 'Meet Shrine Maiden Ayaka at Sakura Shrine',
         active: true
       };
     }
@@ -7387,7 +7387,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 0,
         chapterCode: STORY_CHAPTERS[0].code,
         chapterTitle: STORY_CHAPTERS[0].title,
-        label: 'Đang phát Mở Đầu điện ảnh...',
+        label: 'Playing cinematic Prologue...',
         active: true
       };
     }
@@ -7401,7 +7401,7 @@ export function createStorySystem(ctx = {}) {
           chapter: 1,
           chapterCode: STORY_CHAPTERS[1].code,
           chapterTitle: STORY_CHAPTERS[1].title,
-          label: 'Gặp Vu Nữ Ayaka tại Đền Anh Đào',
+          label: 'Meet Shrine Maiden Ayaka at Sakura Shrine',
           active: true
         };
       }
@@ -7422,7 +7422,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 1,
         chapterCode: STORY_CHAPTERS[1].code,
         chapterTitle: STORY_CHAPTERS[1].title,
-        label: `Thanh tẩy Slime (${Math.min(3, state.slimeKills)}/3) & Chặt Gỗ (${Math.min(2, state.woodGathered)}/2)`,
+        label: `Purify Slimes (${Math.min(3, state.slimeKills)}/3) & Gather Wood (${Math.min(2, state.woodGathered)}/2)`,
         active: true
       };
     }
@@ -7437,8 +7437,8 @@ export function createStorySystem(ctx = {}) {
         chapterCode: STORY_CHAPTERS[2].code,
         chapterTitle: STORY_CHAPTERS[2].title,
         label: targetNpc === 'renji'
-          ? 'Mang Gỗ Anh Đào tới Thợ Rèn Renji tại Lò Rèn'
-          : 'Gặp Giả Kim Sora tại Quán Trà Anh Đào',
+          ? 'Bring Sakura Wood to Master Blacksmith Renji at the Forge'
+          : 'Meet Alchemist Sora at Sakura Teahouse',
         active: true
       };
     }
@@ -7452,7 +7452,7 @@ export function createStorySystem(ctx = {}) {
           chapter: 3,
           chapterCode: STORY_CHAPTERS[3].code,
           chapterTitle: STORY_CHAPTERS[3].title,
-          label: 'Tìm Kiếm Khách Haku tại Đồn Gác Rừng Bóng Đêm',
+          label: 'Find Swordsman Haku at Shadow Woods Outpost',
           active: true
         };
       }
@@ -7472,7 +7472,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 3,
         chapterCode: STORY_CHAPTERS[3].code,
         chapterTitle: STORY_CHAPTERS[3].title,
-        label: `Cùng Haku hạ quái rừng hắc hóa (${Math.min(3, state.forestKills)}/3)`,
+        label: `Defeat corrupted forest beasts with Haku (${Math.min(3, state.forestKills)}/3)`,
         active: true
       };
     }
@@ -7485,7 +7485,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 4,
         chapterCode: STORY_CHAPTERS[4].code,
         chapterTitle: STORY_CHAPTERS[4].title,
-        label: 'Trở về Phủ Trưởng Làng gặp Trưởng Làng Genkei',
+        label: 'Return to Village Elder’s Hall to meet Elder Genkei',
         active: true
       };
     }
@@ -7498,7 +7498,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 5,
         chapterCode: STORY_CHAPTERS[5].code,
         chapterTitle: STORY_CHAPTERS[5].title,
-        label: 'Thanh tẩy Hắc Tinh trên Thiên Long Aether!',
+        label: 'Purify the Darkstar Shard on Celestial Dragon Aether!',
         active: true
       };
     }
@@ -7516,9 +7516,9 @@ export function createStorySystem(ctx = {}) {
       // Completed main story: sleek epilogue free-roam badge
       dom.updateTracker(
         true,
-        'HOÀN TẤT',
-        '« LONG KỴ SĨ ANH ĐÀO »',
-        '✔ Đã giải phóng Thiên Long Aether<br><span style="color:#9ef2ff">Tự do phiêu lưu cùng Haku &amp; ghé Quầy Giả Kim Sora</span>'
+        'COMPLETE',
+        '« SAKURA DRAGON KNIGHT »',
+        '✔ Celestial Dragon Aether Freed<br><span style="color:#9ef2ff">Explore freely with Haku &amp; visit Sora’s Alchemy Counter</span>'
       );
       return;
     }
@@ -7527,9 +7527,9 @@ export function createStorySystem(ctx = {}) {
     if (state.chapter === 1 && state.step === 'purify_gather') {
       const sDone = state.slimeKills >= 3 ? '✔' : '○';
       const wDone = state.woodGathered >= 2 ? '✔' : '○';
-      html = `${sDone} Thanh tẩy Slime Aether: <b>${Math.min(3, state.slimeKills)}/3</b><br>${wDone} Chặt Gỗ Anh Đào: <b>${Math.min(2, state.woodGathered)}/2</b> <span class="aw-st-dist">· ${dist}m</span>`;
+      html = `${sDone} Purify Aether Slimes: <b>${Math.min(3, state.slimeKills)}/3</b><br>${wDone} Chop Sakura Wood: <b>${Math.min(2, state.woodGathered)}/2</b> <span class="aw-st-dist">· ${dist}m</span>`;
     } else if (state.chapter === 3 && state.step === 'hunt_corrupted') {
-      html = `⚔ Hạ quái rừng hắc hóa: <b>${Math.min(3, state.forestKills)}/3</b> <span class="aw-st-dist">· ${dist}m</span><br><span style="color:#b8e8ff;font-size:11.5px">Đồng hành: Kiếm Khách Haku đang trợ chiến</span>`;
+      html = `⚔ Defeat corrupted beasts: <b>${Math.min(3, state.forestKills)}/3</b> <span class="aw-st-dist">· ${dist}m</span><br><span style="color:#b8e8ff;font-size:11.5px">Companion: Swordsman Haku assisting</span>`;
     }
     dom.updateTracker(true, obj.chapterCode, `« ${obj.chapterTitle} »`, html);
   }

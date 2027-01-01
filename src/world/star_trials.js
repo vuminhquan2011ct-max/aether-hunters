@@ -159,13 +159,13 @@ export function createStarTrials({ THREE: T, scene, P, groundY, spawnGuardian, c
       const a = TAU * i / enemies.length + 0.7 * wave;
       const m = spawnGuardian(enemies[i], site.x + Math.sin(a) * 9, site.z + Math.cos(a) * 9);
       if (!m) {
-        cancel('Không đủ chỗ triệu hồi · Quay lại đài để thử lại');
+        cancel('Not enough space to summon · Return to the shrine to retry');
         return false;
       }
       guardians.push(m);
     }
     active.marks = markGuardians(T, scene, guardians, site.color);
-    toast(site.id === 'ember' ? 'Đợt tấn công ' + (wave + 1) + ' / 2' : 'Vệ binh đã thức tỉnh!');
+    toast(site.id === 'ember' ? 'Wave ' + (wave + 1) + ' / 2' : 'Guardians have awakened!');
     return true;
   }
 
@@ -175,7 +175,7 @@ export function createStarTrials({ THREE: T, scene, P, groundY, spawnGuardian, c
     active.seconds = durations[site.id];
     active.course.update(0, 0);
     last.copy(P.pos);
-    toast(site.id === 'tide' ? 'Chạm 4 giọt sáng theo thứ tự' : 'F · Bay qua các vòng sáng');
+    toast(site.id === 'tide' ? 'Touch 4 light droplets in order' : 'F · Fly through the starlight rings');
   }
 
   function start(site) {
@@ -193,7 +193,7 @@ export function createStarTrials({ THREE: T, scene, P, groundY, spawnGuardian, c
     for (let i = guardians.length - 1; i >= 0; i--) {
       const m = guardians[i];
       if (m.guardian === false || (!m.active && !(m.dying > 0 || m.hp <= 0))) {
-        cancel('Vệ binh đã rút lui · Quay lại đài để thử lại');
+        cancel('Guardians retreated · Return to the shrine to retry');
         return;
       }
       if (m.dying > 0 || m.hp <= 0) guardians.splice(i, 1);
@@ -228,13 +228,13 @@ export function createStarTrials({ THREE: T, scene, P, groundY, spawnGuardian, c
     const { site, course, index } = active;
     if (P.dead) { cancel(); return; }
     if (Math.hypot(P.pos.x - site.x, P.pos.y - site.y, P.pos.z - site.z) > (course ? 108 : 45)) {
-      cancel('Đã rời thử thách · Quay lại đài để thử lại');
+      cancel('Left the trial · Return to the shrine to retry');
       return;
     }
     if (!course) { updateCombat(dt); return; }
     active.seconds -= dt;
     if (active.seconds <= 0) {
-      cancel('Hết giờ · Quay lại đài để thử lại');
+      cancel('Time’s up · Return to the shrine to retry');
       return;
     }
     const gate = course.gates[index];
@@ -254,17 +254,17 @@ export function createStarTrials({ THREE: T, scene, P, groundY, spawnGuardian, c
     if (course) {
       const target = course.gates[index].pos;
       const dy = Math.round(target.y - P.pos.y - 0.95);
-      const hint = id === 'tide' ? 'Giọt sáng' : !P.flying ? 'F · Bay' :
-        dy > 2 ? 'Space ↑ ' + dy + ' m' : dy < -2 ? 'Ctrl ↓ ' + (-dy) + ' m' : 'Vòng sao';
+      const hint = id === 'tide' ? 'Light Droplet' : !P.flying ? 'F · Fly' :
+        dy > 2 ? 'Space ↑ ' + dy + ' m' : dy < -2 ? 'Ctrl ↓ ' + (-dy) + ' m' : 'Star Ring';
       return { id, text: hint + ' · ' + index + '/' + course.gates.length + ' · ' + Math.ceil(seconds) + ' s', target };
     }
     const total = waves[id][wave].length;
-    const prefix = id === 'ember' ? 'Đợt ' + (wave + 1) + '/2 · ' : '';
+    const prefix = id === 'ember' ? 'Wave ' + (wave + 1) + '/2 · ' : '';
     let target = guardians[0].pos;
     for (const m of guardians) {
       if (P.pos.distanceToSquared(m.pos) < P.pos.distanceToSquared(target)) target = m.pos;
     }
-    return { id, text: prefix + 'Vệ binh ' + (total - guardians.length) + '/' + total, target };
+    return { id, text: prefix + 'Guardians ' + (total - guardians.length) + '/' + total, target };
   }
 
   return { start, update, getActive, cancel, dispose: () => cancel() };

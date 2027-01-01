@@ -92,7 +92,7 @@ for (const door of metro.entrances) {
   const { x, z, side } = door;
   p.set(x, city.y, z + 2 * side);
   tick();
-  assert.match(metro.getInteractPrompt(p), /^Mở cửa/);
+  assert.match(metro.getInteractPrompt(p), /^Open Door/);
   for (let i = 0; i < 20; i++) {
     p.z -= 0.15 * side;
     metro.collideWalls(p);
@@ -117,7 +117,7 @@ for (const door of metro.entrances) {
   }
   assert.ok(metro.isIndoor(p));
   assert.ok(metro.floorAt(p.x, p.z) > city.y);
-  assert.match(metro.getInteractPrompt(p), /^Đóng cửa/);
+  assert.match(metro.getInteractPrompt(p), /^Close Door/);
   const focus = p.clone();
   focus.y += 1.4;
   const eye = focus.clone();
@@ -180,12 +180,12 @@ for (let i = 0; i < metro.entrances.length; i += 2) {
   p.set(x + 2.5, base + 4.8, center);
   for (let j = 0; j < 25; j++) { p.x += 0.1; metro.collideWalls(p); }
   assert.ok(p.x < x + 4);
-  assert.match(metro.getInteractPrompt(p), /Gọi thang máy · Tầng 2/);
+  assert.match(metro.getInteractPrompt(p), /Call Elevator · Floor 2/);
   assert.ok(metro.interact(p));
   for (let j = 0; j < 7; j++) tick();
   for (let j = 0; j < 26; j++) { p.x += 0.1; metro.collideWalls(p); }
   assert.ok(metro.inLift(p));
-  assert.match(metro.getInteractPrompt(p), floors > 2 ? /Chọn tầng/ : /Xuống tầng 1/);
+  assert.match(metro.getInteractPrompt(p), floors > 2 ? /Select Floor/ : /Go down to Floor 1/);
   assert.ok(metro.interact(p, null, 1));
   assert.ok(!metro.interact(p), 'busy lift ignores duplicate input');
   let prev = p.y;
@@ -198,7 +198,7 @@ for (let i = 0; i < metro.entrances.length; i += 2) {
   assert.equal(p.y, base);
   const cp = metro.checkpoint(p);
   assert.ok(cp.x < x + 4 && cp.storey === 1, 'resume safely outside cabin');
-  assert.match(metro.getInteractPrompt(p), floors > 2 ? /Chọn tầng/ : /Lên tầng 2/);
+  assert.match(metro.getInteractPrompt(p), floors > 2 ? /Select Floor/ : /Go up to Floor 2/);
   served++;
   if (floors === 2) continue;
   const panel = metro.liftPanelAt(p);
@@ -214,7 +214,7 @@ for (let i = 0; i < metro.entrances.length; i += 2) {
     assert.ok(Math.abs(p.y - expected) < 1e-6);
     for (let j = 0; j < 38; j++) { p.x -= 0.1; metro.collideWalls(p); }
     assert.ok(!metro.inLift(p) && metro.isIndoor(p));
-    assert.ok(metro.shopAt(p).startsWith(`Tầng ${f}/${floors}`));
+    assert.ok(metro.shopAt(p).startsWith(`Floor ${f}/${floors}`));
     assert.equal(metro.floorAt(p.x, p.z, p.y + 1.8), p.y);
     assert.equal(metro.checkpoint(p).storey, f);
     assert.equal(metro.restoreFloor(p.x, p.z, f), p.y);

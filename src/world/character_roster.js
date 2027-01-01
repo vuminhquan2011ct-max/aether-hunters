@@ -20,111 +20,111 @@ const purpleMerge = purpleTiming.mergeAt / purpleTiming.dur;
  * ============================================================================ */
 
 export const CHARACTER_ROSTER = [
-  { id: 'kaito-vrm',   name: 'Kaito',    title: 'Kiếm Sĩ Tinh Tú',       format: 'vrm', url: './models/kaito.vrm',                         element: 'Tinh Tú',  accent: '#5ef4ff', badge: '✦', stats: { atk: 90, spd: 92, mag: 88 }, desc: 'Kiếm sĩ trẻ tuổi mang Ấn Tinh Tú Aether, tinh thông 9 tuyệt kỹ kiếm thuật.' },
+  { id: 'kaito-vrm',   name: 'Kaito',    title: 'Astral Swordsman',       format: 'vrm', url: './models/kaito.vrm',                         element: 'Astral',  accent: '#5ef4ff', badge: '✦', stats: { atk: 90, spd: 92, mag: 88 }, desc: 'Young swordsman bearing the Astral Mark of Aether, master of 9 sword arts.' },
   {
-    id: 'gojo-glb', name: 'Gojo Satoru', title: 'Lục Nhãn · Vô Hạn Chú Thuật', format: 'glb',
-    url: './models/freefire_new_gojo_coal_model.glb', element: 'Vô Hạn', accent: '#4ce8ff', badge: '∞',
+    id: 'gojo-glb', name: 'Gojo Satoru', title: 'Six Eyes · Limitless Cursed Technique', format: 'glb',
+    url: './models/freefire_new_gojo_coal_model.glb', element: 'Limitless', accent: '#4ce8ff', badge: '∞',
     stats: { atk: 98, spd: 97, mag: 100 }, targetHeight: 1.84,
     hideKaitoGear: true, autoRig: true, winglessFlight: true, skillProfile: 'gojo', featured: true,
-    formPairId: 'gojo-shinjuku-glb', formTier: 1, formLabel: 'Dạng 1',
-    signatureMoves: ['🔵 Thương (Blue)', '🔴 Hách (Red)', '🟣 Hư Thức: Tử', '🌌 Vô Lượng Không Xứ', '⚡ Vô Hạ Hạn Thuấn Bộ', '🌀 Thuấn Di Không Gian'],
-    desc: 'Chú thuật sư mạnh nhất sở hữu Lục Nhãn, Vô Hạ Hạn và Bành Trướng Lãnh Địa: Vô Lượng Không Xứ.'
+    formPairId: 'gojo-shinjuku-glb', formTier: 1, formLabel: 'Form 1',
+    signatureMoves: ['🔵 Cursed Technique Lapse: Blue', '🔴 Cursed Technique Reversal: Red', '🟣 Hollow Purple', '🌌 Domain Expansion: Unlimited Void', '⚡ Limitless Rush', '🌀 Spatial Teleport'],
+    desc: 'The strongest jujutsu sorcerer wielding the Six Eyes, Limitless, and Domain Expansion: Unlimited Void.'
   },
   {
-    id: 'gojo-shinjuku-glb', name: 'Gojo Satoru (Shinjuku)', title: 'Dạng 2 · Trận Chiến Shinjuku', format: 'glb',
-    url: './models/satoru_gojo_shinjuku_battle_version__jjk.glb', element: 'Vô Hạn', accent: '#68f0ff', badge: '∞Ⅱ',
+    id: 'gojo-shinjuku-glb', name: 'Gojo Satoru (Shinjuku)', title: 'Form 2 · Shinjuku Showdown', format: 'glb',
+    url: './models/satoru_gojo_shinjuku_battle_version__jjk.glb', element: 'Limitless', accent: '#68f0ff', badge: '∞Ⅱ',
     stats: { atk: 100, spd: 99, mag: 100 }, targetHeight: 1.86,
     hideKaitoGear: true, rigifyRig: true, winglessFlight: true, skillProfile: 'gojo', featured: true,
     combatStyle: 'brawler', basicOrbIcon: '👊',
-    basicOrbTitle: 'Lục Nhãn Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)',
-    formPairId: 'gojo-glb', formTier: 2, formLabel: 'Dạng 2',
-    signatureMoves: ['🔵 Thương (Blue)', '🔴 Hách (Red)', '🟣 Hư Thức: Tử', '🌌 Vô Lượng Không Xứ', '⚡ Vô Hạ Hạn Thuấn Bộ', '🌀 Thuấn Di Không Gian'],
-    desc: 'Gojo Satoru phiên bản Quyết Chiến Shinjuku — Lục Nhãn khai phóng toàn phần, Vô Hạ Hạn tuyệt đối cùng hai khối chú lực Thương · Hách rực sáng nơi lòng bàn tay.'
+    basicOrbTitle: 'Six Eyes Martial Arts · 6-Hit Black Flash Punch & Kick Combo (LMB / J)',
+    formPairId: 'gojo-glb', formTier: 2, formLabel: 'Form 2',
+    signatureMoves: ['🔵 Cursed Technique Lapse: Blue', '🔴 Cursed Technique Reversal: Red', '🟣 Hollow Purple', '🌌 Domain Expansion: Unlimited Void', '⚡ Limitless Rush', '🌀 Spatial Teleport'],
+    desc: 'Shinjuku Showdown Gojo Satoru — Six Eyes fully unleashed, absolute Limitless mastery with twin Lapse Blue and Reversal Red orbs blazing in his palms.'
   },
   {
-    id: 'sukuna-glb', name: 'Ryomen Sukuna', title: 'Vua Lời Nguyền', format: 'glb',
-    url: './models/sukuna.glb', element: 'Lời Nguyền', accent: '#ff3248', badge: '⛩',
+    id: 'sukuna-glb', name: 'Ryomen Sukuna', title: 'King of Curses', format: 'glb',
+    url: './models/sukuna.glb', element: 'Cursed Energy', accent: '#ff3248', badge: '⛩',
     stats: { atk: 100, spd: 95, mag: 99 }, targetHeight: 1.88,
     hideKaitoGear: true, autoRig: true, winglessFlight: true, skillProfile: 'sukuna', featured: true,
     combatStyle: 'brawler', basicOrbIcon: '👊',
-    basicOrbTitle: 'Ma Vương Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)',
-    formPairId: 'sukuna-form2-glb', formTier: 1, formLabel: 'Dạng 1',
-    signatureMoves: ['🩸 Giải (Dismantle)', '⚔️ Bát (Cleave)', '🔥 Khai: Thần Hỏa Tiễn', '⛩️ Phục Ma Ngự Trù Tử', '🌑 Trảm Giới Đoạn Không', '⚡ Ám Ảnh Thuấn Sát'],
-    desc: 'Vua Lời Nguyền với trảm kích vô hình, Thần Hỏa Khai và Lãnh Địa không rào chắn Phục Ma Ngự Trù Tử.'
+    basicOrbTitle: 'King of Curses Martial Arts · 6-Hit Black Flash Punch & Kick Combo (LMB / J)',
+    formPairId: 'sukuna-form2-glb', formTier: 1, formLabel: 'Form 1',
+    signatureMoves: ['🩸 Dismantle', '⚔️ Cleave', '🔥 Divine Flame (Fuga)', '⛩️ Domain Expansion: Malevolent Shrine', '🌑 World Cutting Slash', '⚡ Shadow Blitz Teleport'],
+    desc: 'The King of Curses commanding invisible slashes, Divine Flame (Fuga), and the barrierless Domain Expansion: Malevolent Shrine.'
   },
   {
-    id: 'sukuna-form2-glb', name: 'Ryomen Sukuna (Chân Hình)', title: 'Dạng 2 · Vua Lời Nguyền Thức Tỉnh', format: 'glb',
-    url: './models/ryomen_sukuna_from_jujutsu_kaisen.glb', element: 'Lời Nguyền', accent: '#ff1e3c', badge: '⛩Ⅱ',
+    id: 'sukuna-form2-glb', name: 'Ryomen Sukuna (Heian Form)', title: 'Form 2 · Awakened King of Curses', format: 'glb',
+    url: './models/ryomen_sukuna_from_jujutsu_kaisen.glb', element: 'Cursed Energy', accent: '#ff1e3c', badge: '⛩Ⅱ',
     stats: { atk: 100, spd: 98, mag: 100 }, targetHeight: 1.90,
     hideKaitoGear: true, autoRig: true, winglessFlight: true, skillProfile: 'sukuna', featured: true,
-    formPairId: 'sukuna-glb', formTier: 2, formLabel: 'Dạng 2',
-    signatureMoves: ['🩸 Giải (Dismantle)', '⚔️ Bát (Cleave)', '🔥 Khai: Thần Hỏa Tiễn', '⛩️ Phục Ma Ngự Trù Tử', '🌑 Trảm Giới Đoạn Không', '⚡ Ám Ảnh Thuấn Sát'],
-    desc: 'Chân hình thức tỉnh của Vua Lời Nguyền khoác kimono truyền thống và chú ấn dày đặc — uy áp tuyệt đối với Giải, Bát, Khai Thần Hỏa và Phục Ma Ngự Trù Tử.'
+    formPairId: 'sukuna-glb', formTier: 2, formLabel: 'Form 2',
+    signatureMoves: ['🩸 Dismantle', '⚔️ Cleave', '🔥 Divine Flame (Fuga)', '⛩️ Domain Expansion: Malevolent Shrine', '🌑 World Cutting Slash', '⚡ Shadow Blitz Teleport'],
+    desc: 'The awakened Heian form of the King of Curses clad in traditional kimono and dense cursed markings — supreme dominion with Dismantle, Cleave, Divine Flame, and Malevolent Shrine.'
   },
   {
-    id: 'shanks-glb', name: 'Shanks Tứ Hoàng', title: 'Tóc Đỏ · Haki Bá Vương', format: 'glb',
-    url: './models/one_piece_bounty_rush_shanks_yonko.glb', element: 'Bá Vương', accent: '#ff2840', badge: '👑',
+    id: 'shanks-glb', name: 'Shanks · Emperor of the Sea', title: "Red-Haired · Conqueror's Haki", format: 'glb',
+    url: './models/one_piece_bounty_rush_shanks_yonko.glb', element: 'Conqueror', accent: '#ff2840', badge: '👑',
     stats: { atk: 100, spd: 96, mag: 95 }, targetHeight: 1.88,
     hideKaitoGear: true, shanksRig: true, winglessFlight: true, skillProfile: 'shanks', featured: true,
-    signatureMoves: ['⚡ Thần Tỵ (Kamusari)', '🦅 Sư Thứu Hỏa Trảm', '👑 Bá Vương Khí Chấn Thiên', '🌊 Huyết Lôi Thiên Phạt', '👁️ Kiến Văn Sát Khí'],
-    desc: 'Tứ Hoàng Tóc Đỏ sử dụng danh kiếm Gryphon cùng Haki Bá Vương xé toạc bầu trời.'
+    signatureMoves: ['⚡ Divine Departure', '🦅 Gryphon Flame Slash', "👑 Conqueror's Haki", '🌊 Crimson Thunder Domain', '👁️ Red-Hair Barrage'],
+    desc: "Red-Haired Emperor of the Sea wielding his legendary blade Gryphon and Conqueror's Haki strong enough to split the heavens."
   },
   {
-    id: 'young-gojo-glb', name: 'Gojo Trẻ · Hoài Ngọc', title: 'Lục Nhãn Thức Tỉnh · Thiên Thượng Thiên Hạ', format: 'glb',
-    url: './models/young_gojo_satoru_-_jujutsu_kaisen_ridho.mnf.glb', element: 'Vô Hạ Hạn', accent: '#68e2ff', badge: '∞',
+    id: 'young-gojo-glb', name: 'Young Gojo · Hidden Inventory', title: 'Awakened Six Eyes · The Honored One', format: 'glb',
+    url: './models/young_gojo_satoru_-_jujutsu_kaisen_ridho.mnf.glb', element: 'Limitless', accent: '#68e2ff', badge: '∞',
     stats: { atk: 98, spd: 99, mag: 100 }, targetHeight: 1.90, scaleH: 1.90,
     hideKaitoGear: true, youngGojoRig: true, winglessFlight: true, skillProfile: 'young_gojo', featured: true,
     combatStyle: 'brawler', basicOrbIcon: '👊',
-    basicOrbTitle: 'Lục Nhãn Hoài Ngọc · Đấm + Đá Vô Hạ Hạn 6 đòn (Chuột trái / J)',
+    basicOrbTitle: 'Hidden Inventory Six Eyes · 6-Hit Limitless Punch & Kick Combo (LMB / J)',
     signatureMoves: [
-      '🌀 Thương Cực Đại · Maximum Blue',
-      '🔴 Phản Chuyển · Xích',
-      '✨ Thiên Thượng Thiên Hạ · Vô Hạ Hạn',
-      '🟣 Hư Thức Tử · Sơ Khai',
-      '💛 Phản Chuyển Trị Liệu (RCT)',
-      '⚡ Thuấn Di · Vô Hạ Hạn',
+      '🌀 Maximum Output: Blue',
+      '🔴 Cursed Technique Reversal: Red',
+      '✨ The Honored One · Limitless',
+      '🟣 Hollow Purple · Awakening',
+      '💛 Reverse Cursed Technique (RCT)',
+      '⚡ Spatial Teleport · Limitless',
     ],
-    desc: 'Gojo Satoru thời Cao chuyên Chú thuật (Hoài Ngọc) — Lục Nhãn thức tỉnh toàn phần với Phản Chuyển Trị Liệu, Xích, Thương Cực Đại và Hư Thức Tử sơ khai.'
+    desc: 'Gojo Satoru during his Jujutsu High days (Hidden Inventory) — Six Eyes newly awakened with Reverse Cursed Technique, Reversal Red, Maximum Blue, and his first Hollow Purple.'
   },
   {
-    id: 'goku-glb', name: 'Son Goku · Saiyan', title: 'Dragon Ball · Kamehameha & Nguyên Khí Cầu', format: 'glb',
-    url: './models/dbsz_cc_goku_base.glb', element: 'Khí Công', accent: '#ff9d2e', badge: '龍',
+    id: 'goku-glb', name: 'Son Goku · Saiyan', title: 'Dragon Ball · Kamehameha & Spirit Bomb', format: 'glb',
+    url: './models/dbsz_cc_goku_base.glb', element: 'Ki', accent: '#ff9d2e', badge: '龍',
     stats: { atk: 100, spd: 100, mag: 98 }, targetHeight: 1.82, scaleH: 1.82,
     hideKaitoGear: true, gokuRig: true, winglessFlight: true, skillProfile: 'goku', featured: true,
     combatStyle: 'brawler', basicOrbIcon: '👊',
-    basicOrbTitle: 'Saiyan Võ Đạo · Liên Hoàn Đấm Đá 6 đòn (Chuột trái / J)',
+    basicOrbTitle: 'Saiyan Martial Arts · 6-Hit Punch & Kick Combo (LMB / J)',
     signatureMoves: [
-      '🌊 Kamehameha · Quy Phái Khí Công Ba',
-      '🔥 Kaio-Ken ×20 · Liên Hoàn Quyền',
-      '⚡ Siêu Saiyan Bộc Phát',
-      '🌐 Nguyên Khí Cầu · Genki Dama',
-      '✨ Liên Hoàn Đạn Khí',
-      '💫 Dịch Chuyển Tức Thời (Shunkan Idō)',
+      '🌊 Kamehameha',
+      '🔥 Kaio-Ken ×20 · Dragon Fist',
+      '⚡ Super Saiyan Awakening',
+      '🌐 Spirit Bomb',
+      '✨ Rapid Ki Barrage',
+      '💫 Instant Transmission',
     ],
-    desc: 'Chiến binh Saiyan huyền thoại Son Goku (Dragon Ball Sparking! ZERO) — bùng nổ Khí Công với Kamehameha, Kaio-Ken ×20, Siêu Saiyan, Nguyên Khí Cầu và Dịch Chuyển Tức Thời.'
+    desc: 'Legendary Saiyan warrior Son Goku (Dragon Ball Sparking! ZERO) — unleashing overwhelming Ki with Kamehameha, Kaio-Ken ×20, Super Saiyan, Spirit Bomb, and Instant Transmission.'
   },
-  { id: 'crimson-vrm', name: 'Crimson',  title: 'Huyết Ảnh Kiếm Khách',  format: 'vrm', url: './models/100Avatars_001_Crimsom.vrm',        element: 'Hỏa Viêm', accent: '#ff5d7a', badge: '🔥', stats: { atk: 95, spd: 89, mag: 80 }, desc: 'Sát thủ huyền ảnh với bước chân chớp nhoáng và đường kiếm rực lửa.' },
-  { id: 'lemon-vrm',   name: 'Lemon',    title: 'Tinh Linh Ánh Dương',   format: 'vrm', url: './models/AwesomeLemon.vrm',                    element: 'Quang Minh', accent: '#ffd85e', badge: '☀', stats: { atk: 82, spd: 94, mag: 95 }, desc: 'Lữ khách rực rỡ mang nguồn sáng rạng đông và tốc độ cực linh hoạt.' },
-  { id: 'sora-vrm',    name: 'Sora',     title: 'Lữ Khách Rừng Xanh',    format: 'vrm', url: './models/SnailKid.vrm',                        element: 'Phong Linh', accent: '#62f2a6', badge: '🍃', stats: { atk: 80, spd: 96, mag: 86 }, desc: 'Nhà thám hiểm tinh nghịch băng qua mọi thảo nguyên và rừng thẳm.' },
-  { id: 'fenrir-vrm',  name: 'Fenrir',   title: 'Chiến Lang Bão Táp',    format: 'vrm', url: './models/Buffedwolf.vrm',                      element: 'Lôi Điện', accent: '#78b8ff', badge: '⚡', stats: { atk: 98, spd: 85, mag: 76 }, desc: 'Chiến binh sói uy mãnh với sức mạnh cận chiến và cú đấm sấm sét.' },
-  { id: 'drake-vrm',   name: 'Drake',    title: 'Thương Nhân Đế Đô',     format: 'vrm', url: './models/DrakeTheTrader%20(1).vrm',            element: 'Thổ Kim',  accent: '#f0b868', badge: '◈', stats: { atk: 86, spd: 84, mag: 90 }, desc: 'Bậc thầy cổ vật tinh thông ma đạo và kiếm pháp phòng ngự.' },
-  { id: 'haru-vrm',    name: 'Haru',     title: 'Kiếm Sĩ Anh Đào',       format: 'vrm', url: './models/npcs/haru.vrm',                       element: 'Anh Đào',  accent: '#ff9ec8', badge: '🌸', stats: { atk: 88, spd: 93, mag: 91 }, desc: 'Đệ tử đền Anh Đào với kiếm vũ mềm mại như cánh hoa rơi.' },
+  { id: 'crimson-vrm', name: 'Crimson',  title: 'Crimson Shadow Bladesman', format: 'vrm', url: './models/100Avatars_001_Crimsom.vrm',        element: 'Pyro', accent: '#ff5d7a', badge: '🔥', stats: { atk: 95, spd: 89, mag: 80 }, desc: 'Phantom assassin with lightning footwork and blazing crimson sword strikes.' },
+  { id: 'lemon-vrm',   name: 'Lemon',    title: 'Sunburst Sprite',          format: 'vrm', url: './models/AwesomeLemon.vrm',                    element: 'Light', accent: '#ffd85e', badge: '☀', stats: { atk: 82, spd: 94, mag: 95 }, desc: 'Radiant traveler channeling the light of dawn with dazzling agility.' },
+  { id: 'sora-vrm',    name: 'Sora',     title: 'Verdant Forest Wanderer',  format: 'vrm', url: './models/SnailKid.vrm',                        element: 'Anemo', accent: '#62f2a6', badge: '🍃', stats: { atk: 80, spd: 96, mag: 86 }, desc: 'Spirited explorer roaming effortlessly across meadows and ancient woods.' },
+  { id: 'fenrir-vrm',  name: 'Fenrir',   title: 'Stormfang Direwolf',       format: 'vrm', url: './models/Buffedwolf.vrm',                      element: 'Electro', accent: '#78b8ff', badge: '⚡', stats: { atk: 98, spd: 85, mag: 76 }, desc: 'Mighty lupine warrior dominating close combat with thunderous strikes.' },
+  { id: 'drake-vrm',   name: 'Drake',    title: 'Imperial Merchant',        format: 'vrm', url: './models/DrakeTheTrader%20(1).vrm',            element: 'Geo',  accent: '#f0b868', badge: '◈', stats: { atk: 86, spd: 84, mag: 90 }, desc: 'Master of ancient relics well-versed in arcane arts and defensive bladework.' },
+  { id: 'haru-vrm',    name: 'Haru',     title: 'Sakura Swordsman',         format: 'vrm', url: './models/npcs/haru.vrm',                       element: 'Sakura',  accent: '#ff9ec8', badge: '🌸', stats: { atk: 88, spd: 93, mag: 91 }, desc: 'Disciple of Sakura Shrine whose graceful sword dance drifts like falling petals.' },
   {
-    id: 'igris-glb', name: 'Igris · Huyết Kỵ Sĩ', title: 'Huyết Kỵ Sĩ · Chỉ Huy Quân Đoàn Bóng Tối', format: 'glb',
-    url: './models/igris-bosssolo_leveling_arsie.glb', element: 'Huyết Ảnh', accent: '#ff2c48', badge: '⚔',
+    id: 'igris-glb', name: 'Igris · Blood-Red Commander', title: 'Blood-Red Commander · Shadow Legion Vanguard', format: 'glb',
+    url: './models/igris-bosssolo_leveling_arsie.glb', element: 'Blood Shadow', accent: '#ff2c48', badge: '⚔',
     stats: { atk: 100, spd: 95, mag: 94 }, targetHeight: 1.88, scaleH: 1.88,
     igrisRig: true, legendModule: 'igris', hideKaitoGear: true,
     signatureMoves: [
-      '⚔️ Huyết Trảm Đột Kích',
-      '🌪️ Bão Kiếm Điều Khí',
-      '👑 TRỖI DẬY · ARISE!',
-      '🌌 Lãnh Địa Quân Vương Bóng Tối',
-      '⚡ Bước Nhảy Huyết Ảnh',
+      '⚔️ Crimson Lunge Slash',
+      '🌪️ Telekinetic Blade Tempest',
+      '👑 ARISE · SHADOW MONARCH',
+      "🌌 Monarch's Shadow Domain",
+      '⚡ Blood-Shadow Blink',
     ],
-    desc: 'Huyết Kỵ Sĩ Igris (Solo Leveling) — Chỉ huy tiên phong của Quân Vương Bóng Tối, vung trọng kiếm huyết sắc và triệu hồi Quân Đoàn Bóng Tối với tuyệt kỹ TRỖI DẬY · ARISE!'
+    desc: 'Blood-Red Commander Igris (Solo Leveling) — Vanguard of the Shadow Monarch, sweeping foes with his crimson greatsword and summoning Shadow Soldiers with ARISE · SHADOW MONARCH!'
   },
-  { id: 'kurogane-glb',name: 'Kurogane', title: 'Võ Sĩ Hắc Viêm',        format: 'glb', url: './models/bosses/shadowflame_samurai.glb',      element: 'Hắc Viêm', accent: '#b478ff', badge: '☾', stats: { atk: 97, spd: 88, mag: 92 }, targetHeight: 1.84, desc: 'Võ sĩ bóng đêm khoác giáp hắc viêm, chém nát không gian.' },
-  { id: 'kaito-proc',  name: 'Kaito 3D', title: 'Kiếm Sĩ Anime 3D',      format: 'proc', url: null,                                          element: 'Aether',   accent: '#78e6ff', badge: '✧', stats: { atk: 90, spd: 92, mag: 88 }, desc: 'Mô hình Anime 3D dựng sẵn siêu nhẹ, tải tức thì không cần chờ.' },
+  { id: 'kurogane-glb',name: 'Kurogane', title: 'Darkflame Samurai',        format: 'glb', url: './models/bosses/shadowflame_samurai.glb',      element: 'Darkflame', accent: '#b478ff', badge: '☾', stats: { atk: 97, spd: 88, mag: 92 }, targetHeight: 1.84, desc: 'Shadow warrior clad in darkflame armor whose blade cleaves through space.' },
+  { id: 'kaito-proc',  name: 'Kaito 3D', title: '3D Anime Swordsman',       format: 'proc', url: null,                                          element: 'Aether',   accent: '#78e6ff', badge: '✧', stats: { atk: 90, spd: 92, mag: 88 }, desc: 'Ultra-lightweight procedural 3D anime hero model that loads instantaneously.' },
 ];
 
 /* ============================================================================
@@ -455,7 +455,7 @@ export function createCustomCharacterEntry({ name, url, format, fileSize } = {})
       .trim();
   }
   if (!cleanName) {
-    cleanName = fmt === 'vrm' ? 'VRM Tùy Chỉnh' : (fmt === 'glb' ? 'GLB Tùy Chỉnh' : 'Kaito 3D');
+    cleanName = fmt === 'vrm' ? 'Custom VRM' : (fmt === 'glb' ? 'Custom GLB' : 'Kaito 3D');
   }
   if (cleanName.length > 24) {
     cleanName = cleanName.slice(0, 24).trim();
@@ -471,17 +471,17 @@ export function createCustomCharacterEntry({ name, url, format, fileSize } = {})
   return {
     id: `custom-${_customEntrySeq}-${Date.now().toString(36)}`,
     name: cleanName,
-    title: isVrm ? 'Nhân Vật VRM Tải Lên' : (isGlb ? 'Chiến Binh 3D GLB' : 'Nhân Vật 3D Tùy Chỉnh'),
+    title: isVrm ? 'Uploaded VRM Hero' : (isGlb ? '3D GLB Warrior' : 'Custom 3D Hero'),
     format: fmt,
     url: url || null,
-    element: isVrm ? 'Tải Lên · VRM' : (isGlb ? 'Tải Lên · GLB' : 'Aether'),
+    element: isVrm ? 'Uploaded · VRM' : (isGlb ? 'Uploaded · GLB' : 'Aether'),
     accent: isVrm ? '#62f2ff' : (isGlb ? '#ff945c' : '#78e6ff'),
     badge: isVrm ? '✦' : (isGlb ? '⚔' : '✧'),
     stats: { atk: 92, spd: 90, mag: 90 },
     targetHeight: isGlb ? 1.78 : 1.74,
     desc: sizeLabel
-      ? `Mô hình ${fmt.toUpperCase()} tải lên từ máy (${sizeLabel}), hỗ trợ xem trước 3D & chiến đấu trực tiếp.`
-      : `Mô hình ${fmt.toUpperCase()} tải lên từ máy, hỗ trợ xem trước 3D & chiến đấu trực tiếp.`,
+      ? `Locally uploaded ${fmt.toUpperCase()} model (${sizeLabel}), ready for 3D preview & live combat.`
+      : `Locally uploaded ${fmt.toUpperCase()} model, ready for 3D preview & live combat.`,
     custom: true,
     fileSize: finite(fileSize, 0),
   };
@@ -1794,7 +1794,7 @@ function calibrateGLBMaterials(model, THREE, entry) {
         }
       }
 
-      // Special material & mesh repair for Young Gojo Satoru (Hidden Inventory / Hoài Ngọc)
+      // Special material & mesh repair for Young Gojo Satoru (Hidden Inventory)
       if (isYoungGojo) {
         if (mName === 'glasses' || mName.includes('glasses')) {
           // Sleek translucent cobalt lenses + opaque brushed silver-titanium frame (NEVER dark-crushed!)
@@ -3024,7 +3024,7 @@ function isShanksHiddenDuplicateMesh(mesh, shanksCtrl) {
 }
 
 /**
- * Enhance Gojo Satoru (F1 & Shinjuku F2), Ryomen Sukuna (F1 & Chân Hình F2), and Yonko Shanks visuals:
+ * Enhance Gojo Satoru (F1 & Shinjuku F2), Ryomen Sukuna (F1 & Heian Form F2), and Yonko Shanks visuals:
  *  1) MAPPA JJK 3-Band Anime Cel + Subsurface Terminator + Per-Surface Bespoke Color Grading
  *     (`anime_hero_cel_v6`, pure multiplication, 0 pow(), anisotropy=8)
  *  2) Distance-Compensated Tinted Inverted-Hull Anime Line-Art (`anime_ink_outline_v2`,
@@ -5189,7 +5189,7 @@ function sampleAutoRigTargetPose(autoRig, P, t, previewPoseName, dt = 0) {
     AUTO_RIG_META.handSignR = 'relax';
     AUTO_RIG_META.handSignL = 'relax';
   } else {
-    // Gojo Satoru (Adult & Young Hoài Ngọc) cool, relaxed Six Eyes poise (smooth natural arm drape, soft elbows)
+    // Gojo Satoru (Adult & Young Hidden Inventory) cool, relaxed Six Eyes poise (smooth natural arm drape, soft elbows)
     T.hipRy = 0.15 + br2 * 0.026;
     T.chRy = -0.084; T.spRz = -0.024; T.hdRy -= 0.064;
     T.hdRz = -0.032 + Math.sin(t * 0.88) * 0.018;
@@ -6129,7 +6129,7 @@ function sampleAutoRigTargetPose(autoRig, P, t, previewPoseName, dt = 0) {
         ? 'gojo_martial'
         : (isSukunaF1Brawler ? 'sukuna_brawler' : (fierce ? 'sukuna_standard' : 'gojo_standard')));
 
-    // --- KICK 1 (hitIdx === 2): High Spinning Roundhouse Kick (Đá xoay vòng cầu) ---
+    // --- KICK 1 (hitIdx === 2): High Spinning Roundhouse Kick ---
     if (hitIdx === 2) {
       AUTO_RIG_META.activePosture = 'kick';
       AUTO_RIG_META.strikeKind = 'roundhouse_kick';
@@ -6199,7 +6199,7 @@ function sampleAutoRigTargetPose(autoRig, P, t, previewPoseName, dt = 0) {
       return 0.017 + 0.016 * retract;
     }
 
-    // --- KICK 2 (hitIdx === 4): Acrobatic Jumping Axe / Snap Kick (Phi cước / Đá búa) ---
+    // --- KICK 2 (hitIdx === 4): Acrobatic Jumping Axe / Snap Kick ---
     if (hitIdx === 4) {
       AUTO_RIG_META.activePosture = 'kick';
       AUTO_RIG_META.strikeKind = 'jump_axe_kick';

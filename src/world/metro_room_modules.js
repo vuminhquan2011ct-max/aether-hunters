@@ -1,4 +1,4 @@
-// Thành Phố Aether — Reusable Partitioned 3D Room Modules & 20-Category Top Sky Floors
+// Aether Metropolis — Reusable Partitioned 3D Room Modules & 20-Category Top Sky Floors
 // Shared by metro_shop_interiors.js (1F / 2F) and metro_storeys.js (Top Sky Floor N).
 // Every room module validates bounds, corridor/stair/lift clearances, and inter-room
 // collisions via canPlaceRoom() BEFORE emitting any geometry or solid() collision boxes.
@@ -563,8 +563,8 @@ export function buildBathroomSuite(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation !== false) {
     L.station(0, 0.52, {
-      prompt: opts.stationPrompt || '[E] Rửa Mặt & Thư Giãn (+10 HP)',
-      toast: opts.stationToast || 'Nước ấm và hương tinh dầu giúp bạn sảng khoái tức thì! (+10 HP)',
+      prompt: opts.stationPrompt || '[E] Wash Face & Relax (+10 HP)',
+      toast: opts.stationToast || 'Warm water and calming essential oils refresh you instantly! (+10 HP)',
       heal: opts.heal ?? 10,
     });
   }
@@ -611,8 +611,8 @@ export function buildPublicRestroom(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation) {
     L.station(0, 0.42, {
-      prompt: opts.stationPrompt || '[E] Rửa Tay Sạch Sẽ (+5 HP)',
-      toast: opts.stationToast || 'Sạch sẽ và sảng khoái! (+5 HP)',
+      prompt: opts.stationPrompt || '[E] Wash Hands (+5 HP)',
+      toast: opts.stationToast || 'Clean and refreshed! (+5 HP)',
       heal: opts.heal ?? 5,
     });
   }
@@ -680,7 +680,7 @@ export function buildHotelBedroomSuite(R, cx, cz, turn = 0, opts = {}) {
   L.b(-1.24, 1.48, 2.36, 1.54, 0.88, 0.07, INK, 'metal');
   L.glow(-1.24, 1.48, 2.31, 1.44, 0.78, 0.02, 0x3b6ca8);
   if (opts.withTvScreen) {
-    L.screen(-1.24, 1.48, 2.29, 1.42, 0.76, 'hotel_suite_tv', opts.roomLabel || 'PHÒNG SUITE', Math.PI);
+    L.screen(-1.24, 1.48, 2.29, 1.42, 0.76, 'hotel_suite_tv', opts.roomLabel || 'SUITE ROOM', Math.PI);
   }
   L.solid(-1.24, 2.16, 1.92, 0.5, 1.1);
 
@@ -729,8 +729,8 @@ export function buildHotelBedroomSuite(R, cx, cz, turn = 0, opts = {}) {
 
   // Interactive [E] Rest Station beside the bed (open floor!)
   L.station(0.22, 0.28, {
-    prompt: opts.stationPrompt || '[E] Nghỉ Ngơi Tại Phòng Khách Sạn (+50 HP)',
-    toast: opts.stationToast || `Giấc ngủ êm ái tại ${opts.roomLabel || 'Phòng Suite 5 sao'}! (+50 HP)`,
+    prompt: opts.stationPrompt || '[E] Rest in Hotel Suite (+50 HP)',
+    toast: opts.stationToast || `Restful sleep in ${opts.roomLabel || '5-Star Suite'}! (+50 HP)`,
     heal: opts.heal ?? 50,
   });
   return true;
@@ -757,7 +757,7 @@ export function buildFittingRoomPair(R, cx, cz, turn = 0, opts = {}) {
   L.wall(rw / 2 - wallT / 2, 0, wallT, rd - wallT, wallH, wallCol, trimCol);
   L.wall(0, -0.05, wallT, rd - 0.22, wallH, wallCol, trimCol);
 
-  // Overhead brass header fascia & glowing PHÒNG THỬ ĐỒ accent strip
+  // Overhead brass header fascia & glowing FITTING ROOM accent strip
   const doorH = Math.min(2.38, wallH - 0.28);
   L.b(0, doorH + (wallH - doorH) / 2, rd / 2 - 0.06, rw, Math.max(0.22, wallH - doorH), 0.12, wallCol, 'matte');
   L.b(0, doorH, rd / 2 - 0.06, rw, 0.05, 0.14, trimCol, 'metal');
@@ -801,8 +801,8 @@ export function buildFittingRoomPair(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation !== false) {
     L.station(0, 0.72, {
-      prompt: opts.stationPrompt || '[E] Thử Trang Phục Mới Trước Gương',
-      toast: opts.stationToast || 'Trang phục tôn dáng hoàn hảo dưới ánh đèn phòng thử đồ!',
+      prompt: opts.stationPrompt || '[E] Try On New Outfits in the Mirror',
+      toast: opts.stationToast || 'Tailored attire looks immaculate under the fitting room lights!',
     });
   }
   return true;
@@ -888,8 +888,8 @@ export function buildPrepKitchen(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation) {
     L.station(0.2, 0.35, {
-      prompt: opts.stationPrompt || '[E] Quan Sát Khu Bếp Sơ Chế Chuyên Nghiệp',
-      toast: opts.stationToast || 'Khu bếp sáng bóng, chuẩn vệ sinh an toàn thực phẩm!',
+      prompt: opts.stationPrompt || '[E] Inspect the Commercial Prep Kitchen',
+      toast: opts.stationToast || 'Spotless stainless kitchen meeting top culinary standards!',
       ...(opts.heal ? { heal: opts.heal } : {}),
     });
   }
@@ -977,8 +977,8 @@ export function buildHospitalWardRoom(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation !== false) {
     L.station(-0.18, 0.48, {
-      prompt: opts.stationPrompt || '[E] Nghỉ Dưỡng & Kiểm Tra Sức Khỏe (+60 HP)',
-      toast: opts.stationToast || 'Chỉ số sinh tồn 99% ổn định — thể lực hồi phục mạnh mẽ! (+60 HP)',
+      prompt: opts.stationPrompt || '[E] Rest & Health Checkup (+60 HP)',
+      toast: opts.stationToast || 'Vitals 99% steady — stamina strongly restored! (+60 HP)',
       heal: opts.heal ?? 60,
     });
   }
@@ -1051,8 +1051,8 @@ export function buildLockerChangingRoom(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation !== false) {
     L.station(0.45, 0.65, {
-      prompt: opts.stationPrompt || '[E] Thay Võ Phục & Rửa Tay Thanh Tịnh (+15 HP)',
-      toast: opts.stationToast || 'Khí thế tràn đầy, tâm trí thanh tịnh sẵn sàng luyện tập! (+15 HP)',
+      prompt: opts.stationPrompt || '[E] Change Into Gi & Purify Hands (+15 HP)',
+      toast: opts.stationToast || 'Focused mind and renewed spirit, ready to train! (+15 HP)',
       heal: opts.heal ?? 15,
     });
   }
@@ -1154,8 +1154,8 @@ export function buildOfficeOrBoardroom(R, cx, cz, turn = 0, opts = {}) {
 
   if (opts.withStation) {
     L.station(0.55, 0.95, {
-      prompt: opts.stationPrompt || '[E] Họp Điều Hành & Thưởng Thức Espresso (+15 HP)',
-      toast: opts.stationToast || 'Kế hoạch chiến lược hoàn tất cùng tách Espresso đậm đà! (+15 HP)',
+      prompt: opts.stationPrompt || '[E] Executive Briefing & Espresso (+15 HP)',
+      toast: opts.stationToast || 'Strategic briefing complete over a rich cup of Espresso! (+15 HP)',
       heal: opts.heal ?? 15,
     });
   }
@@ -1319,8 +1319,8 @@ export function buildMiddleFloor(R) {
   // Close the unusable gap behind the information cabinet against the window.
   R.solid(xMin + 0.32, 0, 0.64, 2.55, 2.2);
   emitScreen(R, { x: xMin + 0.565, y: 1.44, z: 0, w: 2.42, h: 1.29, yaw: Math.PI / 2, role, title: label });
-  emitStation(R, { x: xMin + 1.65, z: 0, prompt: '[E] Xem màn hình thông tin',
-    toast: `Tầng ${floorNum} · ${label}`, screenRole: role });
+  emitStation(R, { x: xMin + 1.65, z: 0, prompt: '[E] View Floor Info Display',
+    toast: `Floor ${floorNum} · ${label}`, screenRole: role });
 
   function displayBay(x, z, turn) {
     const L = localRoom(R, x, z, turn);
@@ -1480,7 +1480,7 @@ export function buildCategorySkyFloor(R) {
 
   if (cat === 'hotel') {
     // OPEN-CONCEPT 360° PANORAMIC PRESIDENTIAL PENTHOUSE SKY SUITE
-    // Zero opaque 4-wall box blocking panoramic windows or West TẦNG 20/20 plaque!
+    // Zero opaque 4-wall box blocking panoramic windows or West FLOOR 20/20 plaque!
     // 1) Corner Luxury Marble Spa Bathroom tucked cleanly in NW or SW corner (out of plaque & skyline center!)
     const placedSpa = tryPlaceSkyWC(R, true);
 
@@ -1488,7 +1488,7 @@ export function buildCategorySkyFloor(R) {
     const bedX = Math.max(xMin + 3.25, Math.min(midX + 0.65, 0.15));
     const bedZ = 0;
     if (canPlaceSkyProp(R, bedX, bedZ, 2.8, 3.6)) {
-      const Lbed = localRoom(R, bedX, bedZ, 3); // local +z faces -x (West panoramic glass & TẦNG 20/20 plaque!)
+      const Lbed = localRoom(R, bedX, bedZ, 3); // local +z faces -x (West panoramic glass & FLOOR 20/20 plaque!)
       drawKingBed(Lbed, 0, 0, 0x355c7d, 0, true);
     }
 
@@ -1548,10 +1548,10 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, bedX - 1.65, 0.95);
     emitStation(R, {
       ...st,
-      prompt: '[E] Nghỉ Dưỡng Tại Penthouse Tổng Thống (+60 HP)',
+      prompt: '[E] Rest in the Presidential Penthouse (+60 HP)',
       toast: placedSpa
-        ? 'Trải nghiệm Penthouse 360° & phòng tắm Spa cẩm thạch đỉnh tháp! (+60 HP)'
-        : 'Giấc ngủ trên mây giữa khung cảnh toàn thành phố! (+60 HP)',
+        ? 'Enjoyed the 360° Penthouse & rooftop marble spa bath! (+60 HP)'
+        : 'Cloud-high slumber overlooking the entire city skyline! (+60 HP)',
       heal: 60,
     });
   } else if (cat === 'tech') {
@@ -1583,8 +1583,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 1.35, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Kích Hoạt Lõi Lượng Tử Aether AI',
-      toast: 'Hệ thống AI lượng tử đồng bộ 99.9% trên toàn thành phố!',
+      prompt: '[E] Activate Aether AI Quantum Core',
+      toast: 'Quantum AI Core synchronized at 99.9% citywide!',
       screenRole: 'tech_holo',
     });
   } else if (cat === 'karaoke') {
@@ -1616,8 +1616,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 1.1, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Hát Karaoke VIP Penthouse Đỉnh Tháp',
-      toast: 'Ánh đèn disco rực rỡ — điểm số 100 tuyệt đối trên đỉnh mây!',
+      prompt: '[E] Sing at the Rooftop VIP Karaoke Penthouse',
+      toast: 'Dazzling disco lights — a perfect 100 score above the clouds!',
       screenRole: 'karaoke_tv',
       discoBoost: true,
     });
@@ -1626,8 +1626,8 @@ export function buildCategorySkyFloor(R) {
     let placedWard = false;
     if (canPlaceRoom(R, xMin + 3.05, 0, 5.2, 4.2, 1)) {
       placedWard = buildHospitalWardRoom(R, xMin + 3.05, 0, 1, {
-        stationPrompt: '[E] Liệu Trình Phục Hồi Đỉnh Tháp (+80 HP)',
-        stationToast: 'Không khí trong lành đỉnh tháp & thiết bị y khoa cao cấp (+80 HP)!',
+        stationPrompt: '[E] Rooftop Wellness Recovery Therapy (+80 HP)',
+        stationToast: 'Crisp sky-deck air and advanced medical care restore you! (+80 HP)',
         heal: 80,
       });
     }
@@ -1643,8 +1643,8 @@ export function buildCategorySkyFloor(R) {
       const st = pickSafeSkyStationPos(R, midX + 0.9, 0);
       emitStation(R, {
         ...st,
-        prompt: '[E] Liệu Trình Phục Hồi Đỉnh Tháp (+80 HP)',
-        toast: 'Thể lực hồi phục hoàn toàn giữa vườn trị liệu trên mây! (+80 HP)',
+        prompt: '[E] Rooftop Wellness Recovery Therapy (+80 HP)',
+        toast: 'Full vitality restored in the cloud-top healing garden! (+80 HP)',
         heal: 80,
         screenRole: 'clinic_xray',
       });
@@ -1672,8 +1672,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 0.7, 1.8);
     emitStation(R, {
       ...st,
-      prompt: '[E] Thưởng Thức Suất Chiếu VIP Starlight',
-      toast: 'Âm thanh Dolby Atmos sống động giữa bầu trời sao!',
+      prompt: '[E] Watch the Starlight VIP Screening',
+      toast: 'Immersive Dolby Atmos sound beneath the starlit sky!',
       screenRole: 'cinema_screen',
     });
   } else if (cat === 'bank') {
@@ -1704,8 +1704,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, vx + 1.1, vz);
     emitStation(R, {
       ...st,
-      prompt: '[E] Kiểm Tra Kho Dự Trữ Vàng 24K Đỉnh Tháp',
-      toast: 'Kho dự trữ vàng Aether 9999 được bảo vệ tối mật 24/7!',
+      prompt: '[E] Inspect the Rooftop 24K Gold Reserve Vault',
+      toast: 'Aether 9999 Gold Reserve secured under 24/7 vault protection!',
       screenRole: 'bank_rates',
     });
   } else if (cat === 'arcade') {
@@ -1738,8 +1738,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Thi Đấu Chung Kết Esports Đỉnh Tháp',
-      toast: 'Chiến thắng áp đảo — cúp vô địch Esports Aether thuộc về bạn!',
+      prompt: '[E] Compete in the Sky Esports Finals',
+      toast: 'Decisive victory — the Aether Esports Championship trophy is yours!',
       screenRole: 'arcade_screen',
       discoBoost: true,
     });
@@ -1767,8 +1767,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 1.15, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Thưởng Trà Hoa Giữa Vườn Kính Đỉnh Tháp (+35 HP)',
-      toast: 'Hương hoa lan & anh đào thanh mát giúp bạn thư thái tuyệt đối! (+35 HP)',
+      prompt: '[E] Sip Floral Tea in the Glass Sky Conservatory (+35 HP)',
+      toast: 'Fragrant orchids and cherry blossoms bring total serenity! (+35 HP)',
       heal: 35,
     });
   } else if (cat === 'fashion') {
@@ -1798,8 +1798,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Sải Bước Trên Sàn Runway Đỉnh Tháp',
-      toast: 'Ánh đèn flash rực sáng — màn trình diễn Haute Couture đỉnh cao!',
+      prompt: '[E] Walk the Rooftop Couture Runway',
+      toast: 'Camera flashes dazzle — a show-stopping Haute Couture runway walk!',
       screenRole: 'fashion_board',
     });
   } else if (cat === 'jewelry') {
@@ -1832,8 +1832,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 1.05, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Chiêm Ngưỡng Vương Miện Kim Cương Hoàng Gia',
-      toast: 'Viên kim cương 24K lấp lánh dưới ánh sáng đỉnh tháp!',
+      prompt: '[E] Admire the Royal Diamond Crown',
+      toast: 'The 24K royal diamond gleams brilliantly beneath the skyline!',
       screenRole: 'jewelry_showcase',
     });
   } else if (cat === 'media') {
@@ -1865,19 +1865,19 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 0.8, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Lên Sóng Bản Tin Trực Tiếp Đỉnh Tháp',
-      toast: '● ON AIR — Bản tin toàn cảnh Thành Phố Aether đang phát sóng!',
+      prompt: '[E] Go Live from the Skyline Broadcast Studio',
+      toast: '● ON AIR — Live panoramic broadcast across Aether Metropolis!',
       screenRole: 'media_onair',
     });
   } else if (cat === 'bakery' || cat === 'patisserie' || cat === 'cafe' || cat === 'ramen' || cat === 'izakaya') {
     // PANORAMIC SKY BISTRO / PATISSERIE / ROASTERY / LANTERN RAMEN / IZAKAYA GRILL
     tryPlaceSkyWC(R, false);
     const cfg = {
-      bakery:     { screen: 'bakery_menu', barCol: 0x7c4a28, glowCol: GOLD, prompt: '[E] Thưởng Thức Bánh Bơ Pháp Đỉnh Tháp (+40 HP)', toast: 'Bánh croissant nóng giòn thơm lừng bơ Pháp! (+40 HP)' },
-      patisserie: { screen: 'patisserie_menu', barCol: 0xb87692, glowCol: 0xffa8cc, prompt: '[E] Thưởng Thức Tiệc Trà Chiều & Macaron (+40 HP)', toast: 'Hương trà hoa & bánh ngọt Pháp tinh tế trên mây! (+40 HP)' },
-      cafe:       { screen: 'cafe_menu', barCol: 0x5c3826, glowCol: WARM_LIGHT, prompt: '[E] Thưởng Thức Cà Phê Pour-Over Đỉnh Tháp (+40 HP)', toast: 'Hương cà phê rang mộc nồng nàn giữa trời mây! (+40 HP)' },
-      ramen:      { screen: 'ramen_menu', barCol: 0x6e261d, glowCol: 0xff7a38, prompt: '[E] Thưởng Thức Mì Ramen Nóng Hổi Đỉnh Tháp (+40 HP)', toast: 'Nước dùng Tonkotsu đậm đà ấm bụng giữa gió trời! (+40 HP)' },
-      izakaya:    { screen: 'izakaya_menu', barCol: 0x4f2a20, glowCol: 0xffa642, prompt: '[E] Thưởng Thức Yakitori & Sake Ấm Đỉnh Tháp (+40 HP)', toast: 'Xiên nướng thơm lừng cùng chén sake ấm tuyệt hảo! (+40 HP)' },
+      bakery:     { screen: 'bakery_menu', barCol: 0x7c4a28, glowCol: GOLD, prompt: '[E] Savor Rooftop French Butter Croissant (+40 HP)', toast: 'Warm flaky croissant rich with French butter! (+40 HP)' },
+      patisserie: { screen: 'patisserie_menu', barCol: 0xb87692, glowCol: 0xffa8cc, prompt: '[E] Enjoy Sky Afternoon Tea & Macarons (+40 HP)', toast: 'Delicate floral tea and French pastries above the clouds! (+40 HP)' },
+      cafe:       { screen: 'cafe_menu', barCol: 0x5c3826, glowCol: WARM_LIGHT, prompt: '[E] Savor Rooftop Pour-Over Coffee (+40 HP)', toast: 'Aromatic artisan roast savored high above the skyline! (+40 HP)' },
+      ramen:      { screen: 'ramen_menu', barCol: 0x6e261d, glowCol: 0xff7a38, prompt: '[E] Enjoy Steaming Rooftop Ramen (+40 HP)', toast: 'Rich Tonkotsu broth warms your soul in the sky breeze! (+40 HP)' },
+      izakaya:    { screen: 'izakaya_menu', barCol: 0x4f2a20, glowCol: 0xffa642, prompt: '[E] Savor Rooftop Yakitori & Warm Sake (+40 HP)', toast: 'Charcoal-grilled skewers paired with smooth warm sake! (+40 HP)' },
     }[cat];
 
     // Signature display counter / ramen & grill bar along West skyline
@@ -1924,8 +1924,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 1.3, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Đọc Sách Giữa Thư Viện Trên Mây (+25 HP)',
-      toast: 'Trang sách hay giữa bầu trời yên tĩnh giúp tâm trí thư thái! (+25 HP)',
+      prompt: '[E] Read in the Cloud-Top Glass Library (+25 HP)',
+      toast: 'A captivating book in serene sky-high quiet refreshes your mind! (+25 HP)',
       heal: 25,
     });
   } else if (cat === 'vinyl') {
@@ -1954,8 +1954,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 0.1, 1.2);
     emitStation(R, {
       ...st,
-      prompt: '[E] Thưởng Thức Đĩa Than Hi-Fi Đỉnh Tháp (+25 HP)',
-      toast: 'Âm thanh analog ấm áp vang vọng giữa tầng mây! (+25 HP)',
+      prompt: '[E] Listen to Rooftop Hi-Fi Vinyl (+25 HP)',
+      toast: 'Warm analog sound resonates softly above the clouds! (+25 HP)',
       heal: 25,
     });
   } else if (cat === 'dojo') {
@@ -1983,8 +1983,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 0.4, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Thiền Định & Rèn Kiếm Đạo Trên Mây (+35 HP)',
-      toast: 'Tâm tĩnh như nước, nội lực dồi dào trên đỉnh tháp! (+35 HP)',
+      prompt: '[E] Meditate & Practice Swordsmanship in the Clouds (+35 HP)',
+      toast: 'Still mind like water, overflowing inner focus atop the tower! (+35 HP)',
       heal: 35,
     });
   } else {
@@ -2018,8 +2018,8 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, midX + 0.45, 0);
     emitStation(R, {
       ...st,
-      prompt: '[E] Chiêm Ngưỡng Bộ Sưu Tập Điêu Khắc Ánh Sáng',
-      toast: 'Tác phẩm nghệ thuật đương đại bừng sáng giữa tầng mây Aether!',
+      prompt: '[E] Admire the Sky Light-Sculpture Collection',
+      toast: 'Contemporary light sculptures illuminate the Aether skyline!',
       screenRole: 'gallery_board',
     });
   }

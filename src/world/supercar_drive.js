@@ -381,7 +381,7 @@ function createSupercarHud() {
         <div class="sc-track"><div class="sc-fill-nitro" data-sc="nitro"></div></div>
       </div>
       <div class="sc-state">
-        <span>[Y] Xuống xe · [Shift] Nitro · [Space] Drift</span>
+        <span>[Y] Exit Car · [Shift] Nitro · [Space] Drift</span>
         <span class="sc-tag" data-sc="tag">AMG GT3</span>
       </div>
     `;
@@ -836,7 +836,7 @@ export function createSupercarSystem({
       playerPos.set(carPos.x, carPos.y + 0.45, carPos.z);
     }
     onDriveChange?.(true);
-    onToast?.('🏎️ Lên xe Mercedes-AMG GT3 · [Shift] Nitro · [Space] Drift · [Y] Xuống xe');
+    onToast?.('🏎️ Driving Mercedes-AMG GT3 · [Shift] Nitro · [Space] Drift · [Y] Exit');
     return true;
   }
 
@@ -849,7 +849,7 @@ export function createSupercarSystem({
     const face = safeNum(playerFace, 0);
 
     if (isSpotIndoor(px, py, pz)) {
-      onToast?.('Không thể triệu hồi siêu xe trong tòa nhà!');
+      onToast?.('Cannot summon supercar indoors!');
       return false;
     }
 
@@ -879,7 +879,7 @@ export function createSupercarSystem({
     }
 
     if (!chosen) {
-      onToast?.('Cần đứng trên mặt đất khô ráo ngoài trời để triệu hồi AMG GT3!');
+      onToast?.('Stand on dry outdoor ground to summon the AMG GT3!');
       return false;
     }
 
@@ -900,7 +900,7 @@ export function createSupercarSystem({
     spawnFxGroup.position.copy(carPos);
     spawnFxGroup.visible = true;
     syncCarTransform();
-    onToast?.('⚡ Đã triệu hồi siêu xe Mercedes-AMG GT3 Red Bull!');
+    onToast?.('⚡ Summoned Mercedes-AMG GT3 Red Bull Supercar!');
     return true;
   }
 
@@ -945,7 +945,7 @@ export function createSupercarSystem({
     }
 
     onDriveChange?.(false);
-    onToast?.('Đã xuống xe Mercedes-AMG GT3');
+    onToast?.('Exited Mercedes-AMG GT3');
     return true;
   }
 
@@ -1184,7 +1184,7 @@ export function createSupercarSystem({
         speed = -Math.sign(speed || 1) * Math.min(Math.max(Math.abs(speed) * 0.3, 3.5), 8.5);
         lateralVel = 0;
         if (driving && Math.abs(prevSpeed) > 6) {
-          onToast?.('🌊 Không thể lái siêu xe xuống nước!');
+          onToast?.('🌊 Cannot drive supercar into water!');
         }
       } else {
         _tmpVec.set(nextX, nextGround, nextZ);

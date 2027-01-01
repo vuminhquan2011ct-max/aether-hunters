@@ -14,7 +14,7 @@ export function createAdventureSave({
   const key = testMode ? 'aw_adventure_test' : 'aw_adventure';
   let delay = 0;
   let lastStep;
-  let message = 'Tự động lưu sau màn mở đầu';
+  let message = 'Auto-saves after the prologue';
 
   function valid(data) {
     if (data?.version !== 1 || !inRange(data.time, 1, 8.64e15)) return false;
@@ -37,9 +37,9 @@ export function createAdventureSave({
       if (!raw) return null;
       const data = JSON.parse(raw);
       if (valid(data)) return data;
-      message = 'Bản lưu không hợp lệ';
+      message = 'Invalid save file';
     } catch (error) {
-      message = error instanceof SyntaxError ? 'Bản lưu không hợp lệ' : 'Không đọc được bộ nhớ trình duyệt';
+      message = error instanceof SyntaxError ? 'Invalid save file' : 'Unable to read browser storage';
     }
     return null;
   }
@@ -56,7 +56,7 @@ export function createAdventureSave({
     if (!G.run || P.dead) return false;
     const story = storySys.snapshot();
     if (!story) {
-      message = 'Chờ kết thúc hội thoại để lưu';
+      message = 'Wait until dialogue finishes to save';
       return false;
     }
     const data = {
@@ -68,18 +68,18 @@ export function createAdventureSave({
     };
     // An invalid frame or failed write must not destroy the last good save.
     if (!valid(data)) {
-      message = 'Chưa thể lưu tại thời điểm này';
+      message = 'Cannot save right now';
       return false;
     }
     try {
       globalThis.localStorage.setItem(key, JSON.stringify(data));
     } catch {
-      message = 'Không lưu được · Kiểm tra bộ nhớ trình duyệt';
+      message = 'Unable to save · Check browser storage';
       return false;
     }
     lastStep = story.step;
     delay = 10;
-    message = 'Đã lưu lúc ' + new Date(data.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    message = 'Saved at ' + new Date(data.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     return true;
   }
 
@@ -113,7 +113,7 @@ export function createAdventureSave({
     storySys.restore(story);
     lastStep = story.step;
     delay = 10;
-    message = 'Đã tải hành trình';
+    message = 'Journey loaded';
     return true;
   }
 

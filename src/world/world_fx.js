@@ -2206,20 +2206,20 @@ const GLB_TREE_SPECIES = new Set([
 function getSpeciesChopProfile(kind) {
   switch (kind) {
     case 'ancient_tree':
-      return { maxHp: 115, woodYield: 6, label: 'Đốn hạ Cổ Thụ Ngàn Năm!' };
+      return { maxHp: 115, woodYield: 6, label: 'Felled Ancient Great Tree!' };
     case 'realistic_tree':
-      return { maxHp: 90, woodYield: 4, label: 'Đốn hạ Đại Thụ Rừng Xanh!' };
+      return { maxHp: 90, woodYield: 4, label: 'Felled Forest Giant Tree!' };
     case 'pine_tree':
-      return { maxHp: 90, woodYield: 4, label: 'Đốn hạ cây Thông Bóng Đêm!' };
+      return { maxHp: 90, woodYield: 4, label: 'Felled Shadow Pine!' };
     case 'banana_tree':
-      return { maxHp: 60, woodYield: 3, label: 'Đốn hạ cây Chuối Nhiệt Đới!' };
+      return { maxHp: 60, woodYield: 3, label: 'Felled Tropical Banana Tree!' };
     case 'lowpoly_a':
     case 'lowpoly_b':
-      return { maxHp: 60, woodYield: 3, label: 'Đốn hạ cây Anh Đào!' };
+      return { maxHp: 60, woodYield: 3, label: 'Felled Sakura Tree!' };
     case 'pine':
-      return { maxHp: 75, woodYield: 3, label: 'Đốn hạ cây Thông Bóng Đêm!' };
+      return { maxHp: 75, woodYield: 3, label: 'Felled Shadow Pine!' };
     default:
-      return { maxHp: 60, woodYield: 2, label: 'Đốn hạ cây Anh Đào!' };
+      return { maxHp: 60, woodYield: 2, label: 'Felled Sakura Tree!' };
   }
 }
 

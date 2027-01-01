@@ -49,9 +49,9 @@ export const IGRIS_SKILLS = [
     id: 'igris_blood_dash',
     slot: 0,
     key: '1',
-    name: 'Huyết Trảm Đột Kích',
+    name: 'Crimson Lunge Slash',
     enName: 'Blood-Red Dash Slash',
-    shortName: 'Huyết Trảm',
+    shortName: 'Crimson Lunge',
     icon: '⚔️',
     color: '#ff2442',
     cd: 3.5,
@@ -60,15 +60,15 @@ export const IGRIS_SKILLS = [
     radius: 5.5,
     dmg: 48,
     element: 'aether',
-    desc: 'Lướt huyết ảnh siêu tốc 13m để lại tàn ảnh đỏ tím và quét sóng xung kích trọng kiếm.',
+    desc: 'High-speed 13m blood-shadow lunge leaving crimson-violet afterimages and a greatsword shockwave.',
   },
   {
     id: 'igris_blade_tempest',
     slot: 1,
     key: '2',
-    name: 'Bão Kiếm Điều Khí',
+    name: 'Telekinetic Blade Tempest',
     enName: 'Telekinetic Blade Tempest',
-    shortName: 'Bão Kiếm',
+    shortName: 'Blade Tempest',
     icon: '🌪️',
     color: '#ff3860',
     cd: 6.5,
@@ -78,13 +78,13 @@ export const IGRIS_SKILLS = [
     dur: 2.35,
     dmg: 32,
     element: 'aether',
-    desc: 'Phóng trọng kiếm xoay tròn tạo lốc xoáy điều khí bán kính 9m xé nát kẻ địch rồi thu kiếm về tay.',
+    desc: 'Hurls the greatsword in a 9m telekinetic vortex that shreds enemies before returning to hand.',
   },
   {
     id: 'igris_arise',
     slot: 2,
     key: '3',
-    name: 'TRỖI DẬY · ARISE!',
+    name: 'ARISE · SHADOW MONARCH',
     enName: 'Shadow Soldier Legion',
     shortName: 'ARISE!',
     icon: '👑',
@@ -96,16 +96,16 @@ export const IGRIS_SKILLS = [
     soldierCount: 2,
     dmg: 26,
     element: 'electro',
-    callout: '「 TRỖI DẬY · ARISE 」',
-    desc: 'Sóng bóng tối tím đen bùng nổ, triệu hồi 2 Kỵ Sĩ Bóng Tối truy sát và chém kẻ địch trong 25 giây!',
+    callout: '「 ARISE · SHADOW MONARCH 」',
+    desc: 'Unleashes a dark violet shockwave, summoning 2 Shadow Knights to hunt and slash enemies for 25s!',
   },
   {
     id: 'igris_shadow_domain',
     slot: 3,
     key: '4',
-    name: 'Lãnh Địa Quân Vương Bóng Tối',
+    name: "Monarch's Shadow Domain",
     enName: "Monarch's Shadow Domain",
-    shortName: 'Lãnh Địa Bóng Tối',
+    shortName: 'Shadow Domain',
     icon: '🌌',
     color: '#8b2cff',
     cd: 18.0,
@@ -114,15 +114,15 @@ export const IGRIS_SKILLS = [
     dur: 10.0,
     dmg: 95,
     element: 'aether',
-    desc: 'Bành trướng Lãnh Địa Quân Vương (r=26m): vòm trời hắc huyết, ấn chú bóng tối, cột trụ trỗi dậy và bão trảm hủy diệt.',
+    desc: "Expands the Shadow Monarch's Domain (r=26m): blood-dark sky dome, shadow runes, rising pillars, and a cataclysmic slash storm.",
   },
   {
     id: 'igris_shadow_blink',
     slot: 4,
     key: '5',
-    name: 'Bước Nhảy Huyết Ảnh',
+    name: 'Blood-Shadow Blink',
     enName: 'Shadow Blink Execution',
-    shortName: 'Huyết Ảnh Bộ',
+    shortName: 'Shadow Blink',
     icon: '⚡',
     color: '#ff1e56',
     cd: 4.5,
@@ -132,7 +132,7 @@ export const IGRIS_SKILLS = [
     radius: 5.2,
     dmg: 68,
     element: 'pyro',
-    desc: 'Thuấn di tức thì 18m (hoặc ra ngay sau lưng kẻ địch trong 26m) kết liễu bằng nhát trảm huyết ảnh.',
+    desc: 'Instantly blinks 18m forward (or directly behind an enemy within 26m) to execute a crimson cross-slash.',
   },
 ];
 
@@ -1074,7 +1074,7 @@ export function createIgrisSkillSystem({
         'background:linear-gradient(90deg,rgba(14,4,28,0.12),rgba(42,10,74,0.88),rgba(14,4,28,0.12));' +
         'border:1px solid rgba(168,108,255,0.68);box-shadow:0 0 32px rgba(139,44,255,0.52);' +
         'opacity:0;transition:opacity 0.22s ease,transform 0.26s ease;';
-      bannerEl.textContent = '「 TRỖI DẬY · ARISE 」';
+      bannerEl.textContent = '「 ARISE · SHADOW MONARCH 」';
       document.body.appendChild(bannerEl);
     }
     bannerEl.style.opacity = '1';
@@ -1322,7 +1322,7 @@ export function createIgrisSkillSystem({
       P.igrisSkillT = Math.max(finite(P.igrisSkillT, 0), 0.72);
     }
 
-    // ---- SKILL 1 [slot 0]: HUYẾT TRẢM ĐỘT KÍCH (Blood-Red Dash Slash, 13m) ----
+    // ---- SKILL 1 [slot 0]: CRIMSON LUNGE SLASH (Blood-Red Dash Slash, 13m) ----
     if (idx === 0) {
       const ex = px + fx * skill.dashDist;
       const ez = pz + fz * skill.dashDist;
@@ -1344,7 +1344,7 @@ export function createIgrisSkillSystem({
       pulseLight(px + fx * 4, py + 1.4, pz + fz * 4, 0xff2442, 6.2, 0.45);
       safeBurst(px, py + 0.9, pz, 18, 0xff2442, 7.5, 2.4);
       safeShake(0.36);
-      safeToast('⚔️ Huyết Trảm Đột Kích!');
+      safeToast('⚔️ Crimson Lunge Slash!');
 
       // Mid-dash cleave hit
       applyDamageToArea(px + fx * 6.5, py + 1.0, pz + fz * 6.5, 5.2, skill.dmg * 0.55, {
@@ -1360,7 +1360,7 @@ export function createIgrisSkillSystem({
       };
     }
 
-    // ---- SKILL 2 [slot 1]: BÃO KIẾM ĐIỀU KHÍ (Telekinetic Blade Tempest, r=9m) ----
+    // ---- SKILL 2 [slot 1]: TELEKINETIC BLADE TEMPEST (r=9m) ----
     if (idx === 1) {
       const cx = px + fx * skill.throwDist;
       const cz = pz + fz * skill.throwDist;
@@ -1382,7 +1382,7 @@ export function createIgrisSkillSystem({
       pulseLight(cx, cy + 1.8, cz, 0xff2c58, 7.5, 1.9);
       safeBurst(cx, cy + 1.2, cz, 24, 0xff3058, 8.5, 3.2);
       safeShake(0.42);
-      safeToast('🌪️ Bão Kiếm Điều Khí!');
+      safeToast('🌪️ Telekinetic Blade Tempest!');
 
       return {
         ok: true,
@@ -1392,7 +1392,7 @@ export function createIgrisSkillSystem({
       };
     }
 
-    // ---- SKILL 3 [slot 2]: TRỖI DẬY · ARISE! (Summon 2 Shadow Knight Soldiers for 25s) ----
+    // ---- SKILL 3 [slot 2]: ARISE · SHADOW MONARCH (Summon 2 Shadow Knight Soldiers for 25s) ----
     if (idx === 2) {
       // Dark purple-black shockwave eruption from the ground
       spawnRing(px, py + 0.12, pz, 1.0, 12.5, 0.72, 0.54, 0.14, 1.0);
@@ -1451,7 +1451,7 @@ export function createIgrisSkillSystem({
       safeBurst(px, py + 0.6, pz, 36, 0x8c3aff, 9.5, 4.2);
       safeShake(0.62);
       showAriseCalloutDOM();
-      safeToast('「 TRỖI DẬY · ARISE 」 — Triệu hồi 2 Kỵ Sĩ Bóng Tối chiến đấu 25s!');
+      safeToast('「 ARISE · SHADOW MONARCH 」 — Summoned 2 Shadow Knights for 25s!');
 
       return {
         ok: true,
@@ -1462,7 +1462,7 @@ export function createIgrisSkillSystem({
       };
     }
 
-    // ---- SKILL 4 [slot 3]: LÃNH ĐỊA QUÂN VƯƠNG BÓNG TỐI (Monarch's Shadow Domain, r=26m) ----
+    // ---- SKILL 4 [slot 3]: MONARCH'S SHADOW DOMAIN (r=26m) ----
     if (idx === 3) {
       domainState.active = true;
       domainState.t = 0;
@@ -1501,7 +1501,7 @@ export function createIgrisSkillSystem({
       pulseLight(px, py + 3.2, pz, 0x9b28ff, 11.0, 1.4);
       safeBurst(px, py + 1.2, pz, 48, 0xff2448, 13.0, 5.2);
       safeShake(0.82);
-      safeToast('🌌 Lãnh Địa Quân Vương Bóng Tối · Monarch Domain!');
+      safeToast("🌌 Monarch's Shadow Domain!");
 
       return {
         ok: true,
@@ -1512,7 +1512,7 @@ export function createIgrisSkillSystem({
       };
     }
 
-    // ---- SKILL 5 [slot 4]: BƯỚC NHẢY HUYẾT ẢNH (Shadow Blink Execution, 18m or behind enemy in 26m) ----
+    // ---- SKILL 5 [slot 4]: BLOOD-SHADOW BLINK (Shadow Blink Execution, 18m or behind enemy in 26m) ----
     if (idx === 4) {
       let tx = px + fx * skill.blinkDist;
       let tz = pz + fz * skill.blinkDist;
@@ -1587,7 +1587,7 @@ export function createIgrisSkillSystem({
       pulseLight(tx, ty + 1.6, tz, 0xff1e56, 7.6, 0.46);
       safeBurst(tx, ty + 1.0, tz, 26, 0xff1e56, 9.5, 3.0);
       safeShake(0.46);
-      safeToast(backstabTarget ? '⚡ Bước Nhảy Huyết Ảnh · Ám Sát Sau Lưng!' : '⚡ Bước Nhảy Huyết Ảnh!');
+      safeToast(backstabTarget ? '⚡ Blood-Shadow Blink · Backstab Execution!' : '⚡ Blood-Shadow Blink!');
 
       return {
         ok: true,

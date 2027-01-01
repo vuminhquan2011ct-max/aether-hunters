@@ -9,19 +9,19 @@
  * ============================================================================ */
 
 export const PHOTO_FILTERS = [
-  { id: 'natural', label: 'Tự Nhiên',   css: 'none' },
-  { id: 'shinkai', label: 'Shinkai',    css: 'saturate(1.24) contrast(1.08) brightness(1.04) hue-rotate(-4deg)' },
-  { id: 'golden',  label: 'Hoàng Hôn',  css: 'sepia(0.22) saturate(1.28) contrast(1.06) brightness(1.04)' },
-  { id: 'cyber',   label: 'Cyber Neon', css: 'contrast(1.18) saturate(1.38) hue-rotate(12deg) brightness(1.02)' },
-  { id: 'noir',    label: 'Noir Phim',  css: 'grayscale(1) contrast(1.28) brightness(0.98)' },
+  { id: 'natural', label: 'Natural',     css: 'none' },
+  { id: 'shinkai', label: 'Shinkai',     css: 'saturate(1.24) contrast(1.08) brightness(1.04) hue-rotate(-4deg)' },
+  { id: 'golden',  label: 'Golden Hour', css: 'sepia(0.22) saturate(1.28) contrast(1.06) brightness(1.04)' },
+  { id: 'cyber',   label: 'Cyber Neon',  css: 'contrast(1.18) saturate(1.38) hue-rotate(12deg) brightness(1.02)' },
+  { id: 'noir',    label: 'Film Noir',   css: 'grayscale(1) contrast(1.28) brightness(0.98)' },
 ];
 
 const WEATHER_PRESETS = [
-  { id: 'clear',       label: '☀ Nắng' },
-  { id: 'golden_mist', label: '🌅 Sương' },
-  { id: 'overcast',    label: '☁ Mây' },
-  { id: 'light_rain',  label: '🌦 Mưa nhẹ' },
-  { id: 'rain_shower', label: '🌧 Mưa rào' },
+  { id: 'clear',       label: '☀ Sunny' },
+  { id: 'golden_mist', label: '🌅 Mist' },
+  { id: 'overcast',    label: '☁ Cloudy' },
+  { id: 'light_rain',  label: '🌦 Light Rain' },
+  { id: 'rain_shower', label: '🌧 Rain Shower' },
 ];
 
 const FILTER_MAP = Object.fromEntries(PHOTO_FILTERS.map((f) => [f.id, f]));
@@ -732,24 +732,24 @@ export function createPhotoMode({
     panelEl.id = 'awPhotoPanel';
     panelEl.innerHTML = [
       '<div class="awp-head">',
-      '  <span class="awp-title">📸 STUDIO CHỤP ẢNH</span>',
-      '  <button type="button" class="awp-close" data-act="close">Đóng (O)</button>',
+      '  <span class="awp-title">📸 PHOTO STUDIO</span>',
+      '  <button type="button" class="awp-close" data-act="close">Close (O)</button>',
       '</div>',
-      '<div class="awp-sec"><span>☀ GIỜ TRONG NGÀY</span><span class="awp-val" id="awpTimeVal">10:00</span></div>',
+      '<div class="awp-sec"><span>☀ TIME OF DAY</span><span class="awp-val" id="awpTimeVal">10:00</span></div>',
       '<input class="awp-range" id="awpTimeRange" type="range" min="0" max="24" step="0.1" value="10">',
-      '<div class="awp-sec"><span>🌦 THỜI TIẾT</span></div>',
+      '<div class="awp-sec"><span>🌦 WEATHER</span></div>',
       '<div class="awp-pills" id="awpWeatherPills"></div>',
-      '<div class="awp-sec"><span>🔭 GÓC NHÌN (FOV)</span><span class="awp-val" id="awpFovVal">50°</span></div>',
+      '<div class="awp-sec"><span>🔭 FIELD OF VIEW (FOV)</span><span class="awp-val" id="awpFovVal">50°</span></div>',
       '<input class="awp-range" id="awpFovRange" type="range" min="25" max="90" step="1" value="50">',
-      '<div class="awp-sec"><span>🎞 NGHIÊNG KHUNG (ROLL)</span><span class="awp-val" id="awpRollVal">0°</span></div>',
+      '<div class="awp-sec"><span>🎞 CAMERA ROLL</span><span class="awp-val" id="awpRollVal">0°</span></div>',
       '<input class="awp-range" id="awpRollRange" type="range" min="-30" max="30" step="1" value="0">',
-      '<div class="awp-sec"><span>🎨 BỘ LỌC ĐIỆN ẢNH</span></div>',
+      '<div class="awp-sec"><span>🎨 CINEMATIC FILTERS</span></div>',
       '<div class="awp-pills" id="awpFilterPills"></div>',
       '<div class="awp-actions">',
-      '  <button type="button" class="awp-snap" data-act="snap">📸 Chụp PNG</button>',
-      '  <button type="button" class="awp-reset" data-act="reset" title="Đặt lại góc máy">↺</button>',
+      '  <button type="button" class="awp-snap" data-act="snap">📸 Capture PNG</button>',
+      '  <button type="button" class="awp-reset" data-act="reset" title="Reset camera angle">↺</button>',
       '</div>',
-      '<div class="awp-help">WASD: Bay tự do · Q/E: Lên/Xuống · Shift: Nhanh · Kéo chuột: Xoay · Lăn: Zoom · H: Ẩn bảng · O: Thoát</div>',
+      '<div class="awp-help">WASD: Free Fly · Q/E: Up/Down · Shift: Fast · Drag: Rotate · Scroll: Zoom · H: Hide UI · O: Exit</div>',
     ].join('');
 
     const stopProp = (ev) => ev.stopPropagation();
@@ -809,7 +809,7 @@ export function createPhotoMode({
     peekBtn = document.createElement('button');
     peekBtn.id = 'awPhotoPeekBtn';
     peekBtn.type = 'button';
-    peekBtn.textContent = '📸 Hiện bảng (H)';
+    peekBtn.textContent = '📸 Show Panel (H)';
     peekBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       uiHidden = false;

@@ -4,15 +4,15 @@
  * 9 richly crafted procedural low-DC 3D props (ZERO external GLB loads,
  * strictly 0 raw power calls, 0 DC when idle, 0 GC in update(), 0 NaN,
  * 100% headless Node safe, clean full GPU/DOM disposal):
- *   1. lantern     — Đèn Lồng Anh Đào (1H right, damped pendulum swing + night glow)
- *   2. coffee      — Cà Phê Đá Aether (1H right, smooth sip-to-mouth animation)
- *   3. croissant   — Bánh Sừng Bò Bơ Vàng (1H right, sculpted crescent + bite arc)
- *   4. umbrella    — Ô Giấy Wagasa Anh Đào (1H right, octagonal sakura parasol + twirl)
- *   5. torch       — Đuốc Lửa Thám Hiểm (1H right, animated layered flame + embers)
- *   6. bokken      — Kiếm Gỗ Võ Đạo (1H right, curved oak katana + flourish)
- *   7. crate       — Thùng Gỗ Hàng Hóa (2H both, chest-safe midpoint cradle + inertia)
- *   8. barrel      — Thùng Rượu Cảng Ánh Sao (2H both, coopered oak cask + iron hoops)
- *   9. crystal_orb — Quả Cầu Pha Lê Tinh Tú (2H both, faceted crystal + orbiting halos)
+ *   1. lantern     — Sakura Lantern (1H right, damped pendulum swing + night glow)
+ *   2. coffee      — Aether Iced Coffee (1H right, smooth sip-to-mouth animation)
+ *   3. croissant   — Golden Butter Croissant (1H right, sculpted crescent + bite arc)
+ *   4. umbrella    — Sakura Wagasa Parasol (1H right, octagonal sakura parasol + twirl)
+ *   5. torch       — Explorer Torch (1H right, animated layered flame + embers)
+ *   6. bokken      — Martial Wooden Katana (1H right, curved oak katana + flourish)
+ *   7. crate       — Wooden Supply Crate (2H both, chest-safe midpoint cradle + inertia)
+ *   8. barrel      — Starlight Port Barrel (2H both, coopered oak cask + iron hoops)
+ *   9. crystal_orb — Astral Crystal Orb (2H both, faceted crystal + orbiting halos)
  *
  * Coordinates seamlessly with:
  *   - Track 1 (character_roster.js): reads P.holdPose / P.handSignR / P.handSignL,
@@ -34,8 +34,8 @@ const HEAL_COOLDOWN = 4.0;
 export const HOLDABLE_PROPS = Object.freeze([
   Object.freeze({
     id: 'lantern',
-    name: 'Đèn Lồng Anh Đào',
-    shortName: 'Đèn Lồng',
+    name: 'Sakura Lantern',
+    shortName: 'Lantern',
     icon: '🏮',
     hand: 'right',
     poseKind: 'lantern',
@@ -48,8 +48,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'coffee',
-    name: 'Cà Phê Đá Aether',
-    shortName: 'Cà Phê',
+    name: 'Aether Iced Coffee',
+    shortName: 'Iced Coffee',
     icon: '☕',
     hand: 'right',
     poseKind: 'sip',
@@ -62,8 +62,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'croissant',
-    name: 'Bánh Sừng Bò Bơ Vàng',
-    shortName: 'Bánh Sừng Bò',
+    name: 'Golden Butter Croissant',
+    shortName: 'Croissant',
     icon: '🥐',
     hand: 'right',
     poseKind: 'sip',
@@ -76,8 +76,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'umbrella',
-    name: 'Ô Giấy Wagasa Anh Đào',
-    shortName: 'Ô Anh Đào',
+    name: 'Sakura Wagasa Parasol',
+    shortName: 'Parasol',
     icon: '☂️',
     hand: 'right',
     poseKind: 'umbrella',
@@ -90,8 +90,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'torch',
-    name: 'Đuốc Lửa Thám Hiểm',
-    shortName: 'Đuốc Lửa',
+    name: 'Explorer Torch',
+    shortName: 'Torch',
     icon: '🔥',
     hand: 'right',
     poseKind: 'grip',
@@ -104,8 +104,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'bokken',
-    name: 'Kiếm Gỗ Võ Đạo',
-    shortName: 'Kiếm Gỗ',
+    name: 'Martial Wooden Katana',
+    shortName: 'Bokken',
     icon: '🗡️',
     hand: 'right',
     poseKind: 'grip',
@@ -118,8 +118,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'crate',
-    name: 'Thùng Gỗ Hàng Hóa',
-    shortName: 'Thùng Gỗ',
+    name: 'Wooden Supply Crate',
+    shortName: 'Crate',
     icon: '📦',
     hand: 'both',
     poseKind: 'carry',
@@ -133,8 +133,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'barrel',
-    name: 'Thùng Rượu Cảng Ánh Sao',
-    shortName: 'Thùng Rượu',
+    name: 'Starlight Port Barrel',
+    shortName: 'Barrel',
     icon: '🛢️',
     hand: 'both',
     poseKind: 'carry',
@@ -148,8 +148,8 @@ export const HOLDABLE_PROPS = Object.freeze([
   }),
   Object.freeze({
     id: 'crystal_orb',
-    name: 'Quả Cầu Pha Lê Tinh Tú',
-    shortName: 'Pha Lê',
+    name: 'Astral Crystal Orb',
+    shortName: 'Crystal Orb',
     icon: '🔮',
     hand: 'both',
     poseKind: 'orb',
@@ -180,12 +180,12 @@ for (let i = 0; i < HOLDABLE_PROPS.length; i++) {
 const GESTURE_SET = new Set(HAND_GESTURE_PRESETS);
 
 const GESTURE_LABELS = Object.freeze({
-  relax: '✋ Thả Lỏng',
-  fist: '✊ Nắm Tay',
-  open: '🖐️ Mở Tay',
-  spread: '🖖 Xòe Ngón',
-  point: '☝️ Chỉ Tay',
-  void: '🤞 Ấn Vô Lượng'
+  relax: '✋ Relax',
+  fist: '✊ Fist',
+  open: '🖐️ Open Hand',
+  spread: '🖖 Spread Fingers',
+  point: '☝️ Point',
+  void: '🤞 Unlimited Void'
 });
 
 /* ============================================================================
@@ -613,7 +613,7 @@ export function createHandGripSystem(opts = {}) {
       disposablesTex
     );
 
-    // 1. LANTERN — Đèn Lồng Anh Đào (carved wood cap/base, glowing sakura paper, brass ring, pendulum group)
+    // 1. LANTERN — Sakura Lantern (carved wood cap/base, glowing sakura paper, brass ring, pendulum group)
     {
       const g = new THREE.Group();
       g.name = 'prop_lantern';
@@ -712,7 +712,7 @@ export function createHandGripSystem(opts = {}) {
       });
     }
 
-    // 2. COFFEE — Cà Phê Đá Aether (frosted iced latte cup, swirl, sleeve, domed lid & straw)
+    // 2. COFFEE — Aether Iced Coffee (frosted iced latte cup, swirl, sleeve, domed lid & straw)
     {
       const g = new THREE.Group();
       g.name = 'prop_coffee';
@@ -767,7 +767,7 @@ export function createHandGripSystem(opts = {}) {
       propNodes.set('coffee', { group: g });
     }
 
-    // 3. CROISSANT — Bánh Sừng Bò Bơ Vàng (sculpted layered golden French crescent + napkin wrap)
+    // 3. CROISSANT — Golden Butter Croissant (sculpted layered golden French crescent + napkin wrap)
     {
       const g = new THREE.Group();
       g.name = 'prop_croissant';
@@ -794,7 +794,7 @@ export function createHandGripSystem(opts = {}) {
       propNodes.set('croissant', { group: g });
     }
 
-    // 4. UMBRELLA — Ô Giấy Wagasa Anh Đào (bamboo pole + ribbed crimson-sakura-gold octagonal parasol)
+    // 4. UMBRELLA — Sakura Wagasa Parasol (bamboo pole + ribbed crimson-sakura-gold octagonal parasol)
     {
       const g = new THREE.Group();
       g.name = 'prop_umbrella';
@@ -852,7 +852,7 @@ export function createHandGripSystem(opts = {}) {
       propNodes.set('umbrella', { group: g, spinGroup });
     }
 
-    // 5. TORCH — Đuốc Lửa Thám Hiểm (iron-banded torch + flickering layered flame & rising embers)
+    // 5. TORCH — Explorer Torch (iron-banded torch + flickering layered flame & rising embers)
     {
       const g = new THREE.Group();
       g.name = 'prop_torch';
@@ -951,7 +951,7 @@ export function createHandGripSystem(opts = {}) {
       });
     }
 
-    // 6. BOKKEN — Kiếm Gỗ Võ Đạo (carved oak wooden katana, cord tsuka & tsuba)
+    // 6. BOKKEN — Martial Wooden Katana (carved oak wooden katana, cord tsuka & tsuba)
     {
       const g = new THREE.Group();
       g.name = 'prop_bokken';
@@ -997,7 +997,7 @@ export function createHandGripSystem(opts = {}) {
       propNodes.set('bokken', { group: g });
     }
 
-    // 7. CRATE — Thùng Gỗ Hàng Hóa (2H banded timber supply crate)
+    // 7. CRATE — Wooden Supply Crate (2H banded timber supply crate)
     {
       const g = new THREE.Group();
       g.name = 'prop_crate';
@@ -1040,7 +1040,7 @@ export function createHandGripSystem(opts = {}) {
       propNodes.set('crate', { group: g });
     }
 
-    // 8. BARREL — Thùng Rượu Cảng Ánh Sao (2H curved coopered oak barrel + iron hoops)
+    // 8. BARREL — Starlight Port Barrel (2H curved coopered oak barrel + iron hoops)
     {
       const g = new THREE.Group();
       g.name = 'prop_barrel';
@@ -1095,7 +1095,7 @@ export function createHandGripSystem(opts = {}) {
       propNodes.set('barrel', { group: g });
     }
 
-    // 9. CRYSTAL ORB — Quả Cầu Pha Lê Tinh Tú (2H luminous cyan-gold Aether orb + orbiting starlight halo)
+    // 9. CRYSTAL ORB — Astral Crystal Orb (2H luminous cyan-gold Aether orb + orbiting starlight halo)
     {
       const g = new THREE.Group();
       g.name = 'prop_crystal_orb';
@@ -1272,11 +1272,11 @@ export function createHandGripSystem(opts = {}) {
       pillIcoEl.textContent = isHeld ? selectedProp.icon : '✋';
     }
     if (pillLblEl) {
-      pillLblEl.textContent = isHeld ? selectedProp.shortName : 'Cầm Nắm';
+      pillLblEl.textContent = isHeld ? selectedProp.shortName : 'Hold Prop';
     }
     pillBtn.title = isHeld
-      ? `${selectedProp.name} — Click / [\`] đổi món · Chuột phải / [0] thả`
-      : 'Cầm Nắm & Vật Phẩm (` / [ / ] đổi món · 0 thả)';
+      ? `${selectedProp.name} — Click / [\`] cycle prop · Right-click / [0] drop`
+      : 'Hold Props & Gestures (` / [ / ] cycle · 0 drop)';
   }
 
   if (typeof document !== 'undefined' && document.body) {
@@ -1292,7 +1292,7 @@ export function createHandGripSystem(opts = {}) {
     pillBtn = document.createElement('button');
     pillBtn.type = 'button';
     pillBtn.id = 'gripPropBtn';
-    pillBtn.setAttribute('aria-label', 'Cầm nắm vật phẩm 3D');
+    pillBtn.setAttribute('aria-label', 'Hold 3D prop');
 
     pillIcoEl = document.createElement('span');
     pillIcoEl.className = 'gp-ico';
@@ -1300,7 +1300,7 @@ export function createHandGripSystem(opts = {}) {
 
     pillLblEl = document.createElement('span');
     pillLblEl.className = 'gp-lbl';
-    pillLblEl.textContent = 'Cầm Nắm';
+    pillLblEl.textContent = 'Hold Prop';
 
     const kbdEl = document.createElement('kbd');
     kbdEl.textContent = '`';
@@ -1531,7 +1531,7 @@ export function createHandGripSystem(opts = {}) {
     syncPlayerHandSigns(def, false, Math.max(rawBlend, 0.30), yielded);
 
     if (typeof onToast === 'function' && !wasSame) {
-      onToast(`${def.icon} Cầm ${def.name}`);
+      onToast(`${def.icon} Equipped ${def.name}`);
     }
 
     uiDirty = true;
@@ -1586,7 +1586,7 @@ export function createHandGripSystem(opts = {}) {
     }
 
     if (typeof onToast === 'function' && !silent) {
-      onToast('✋ Đã thả vật phẩm');
+      onToast('✋ Dropped prop');
     }
 
     uiDirty = true;
@@ -1604,29 +1604,29 @@ export function createHandGripSystem(opts = {}) {
     if (selectedProp.id === 'lantern') {
       pendVelRoll += 2.8;
       pendVelPitch += 1.6;
-      if (typeof onToast === 'function') onToast('🏮 Đung đưa Đèn Lồng Anh Đào');
+      if (typeof onToast === 'function') onToast('🏮 Swinging Sakura Lantern');
     } else if (selectedProp.id === 'coffee') {
       if (typeof onHeal === 'function' && (clockT - lastHealT) >= HEAL_COOLDOWN) {
         lastHealT = clockT;
         onHeal(selectedProp.healRatio || 0.08);
       }
-      if (typeof onToast === 'function') onToast('☕ Nhấp ngụm Cà Phê Đá Aether!');
+      if (typeof onToast === 'function') onToast('☕ Sipping Aether Iced Coffee!');
     } else if (selectedProp.id === 'croissant') {
       if (typeof onHeal === 'function' && (clockT - lastHealT) >= HEAL_COOLDOWN) {
         lastHealT = clockT;
         onHeal(selectedProp.healRatio || 0.10);
       }
-      if (typeof onToast === 'function') onToast('🥐 Thưởng thức Bánh Sừng Bò Bơ Vàng!');
+      if (typeof onToast === 'function') onToast('🥐 Enjoying Golden Butter Croissant!');
     } else if (selectedProp.id === 'umbrella') {
-      if (typeof onToast === 'function') onToast('☂️ Xoay nhẹ Ô Giấy Wagasa');
+      if (typeof onToast === 'function') onToast('☂️ Twirling Sakura Wagasa Parasol');
     } else if (selectedProp.id === 'torch') {
-      if (typeof onToast === 'function') onToast('🔥 Nâng cao Đuốc Lửa Thám Hiểm!');
+      if (typeof onToast === 'function') onToast('🔥 Raising Explorer Torch high!');
     } else if (selectedProp.id === 'bokken') {
-      if (typeof onToast === 'function') onToast('🗡️ Múa nhẹ Kiếm Gỗ Võ Đạo!');
+      if (typeof onToast === 'function') onToast('🗡️ Flourishing Martial Wooden Katana!');
     } else if (selectedProp.id === 'crystal_orb') {
-      if (typeof onToast === 'function') onToast('🔮 Quả Cầu Pha Lê Tinh Tú cộng hưởng!');
+      if (typeof onToast === 'function') onToast('🔮 Astral Crystal Orb resonates!');
     } else if (selectedProp.id === 'crate' || selectedProp.id === 'barrel') {
-      if (typeof onToast === 'function') onToast(`${selectedProp.icon} Xốc lại ${selectedProp.shortName}`);
+      if (typeof onToast === 'function') onToast(`${selectedProp.icon} Shifting ${selectedProp.shortName}`);
     }
 
     return true;
@@ -1651,7 +1651,7 @@ export function createHandGripSystem(opts = {}) {
     syncPlayerHandSigns(visualProp, dropping, cubicEase(rawBlend), yielded);
 
     if (typeof onToast === 'function' && GESTURE_LABELS[gestureId]) {
-      onToast(`Cử chỉ tay: ${GESTURE_LABELS[gestureId]}`);
+      onToast(`Hand gesture: ${GESTURE_LABELS[gestureId]}`);
     }
     return true;
   }

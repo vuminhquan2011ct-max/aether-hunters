@@ -3,7 +3,7 @@ import { createVillageCraft, roofHeight } from './village_craft.js';
 import { buildVillageDetailPack } from './village_detail_pack.js';
 
 /* ============================================================================
- * AETHER HUNTERS — Làng Anh Đào (Sakura Village) & Shadow Forest Outpost
+ * AETHER HUNTERS — Sakura Village & Shadow Woods Outpost
  * Studio Ghibli / Makoto Shinkai 3D Traditional Japanese-Anime Village
  * ============================================================================ */
 
@@ -50,26 +50,26 @@ function get2d(canvas) {
 
 export const VILLAGE_SPOTS = {
   // Core Story Cast
-  ayaka: { x: -5.4, z: -11.6, rotY: 0.58, label: 'Vu Nữ Ayaka (Đền Anh Đào)' },
-  renji: { x: -15.5, z: -5.1, rotY: 0.52, label: 'Thợ Rèn Renji (Lò Rèn)' },
-  sora: { x: 12.0, z: 2.6, rotY: -1.45, label: 'Giả Kim Sora (Quầy Giả Kim)' },
-  elder: { x: -13.2, z: -16.2, rotY: 0.785, label: 'Trưởng Làng Genkei (Phủ Trưởng Làng)' },
-  haku: { x: 0.0, z: -153.2, rotY: 0.0, label: 'Kiếm Khách Haku (Tiền Đồn Rừng Đêm)' },
+  ayaka: { x: -5.4, z: -11.6, rotY: 0.58, label: 'Shrine Maiden Ayaka (Sakura Shrine)' },
+  renji: { x: -15.5, z: -5.1, rotY: 0.52, label: 'Master Blacksmith Renji (Forge)' },
+  sora: { x: 12.0, z: 2.6, rotY: -1.45, label: 'Alchemist Sora (Alchemy Counter)' },
+  elder: { x: -13.2, z: -16.2, rotY: 0.785, label: 'Village Elder Genkei (Elder\'s Hall)' },
+  haku: { x: 0.0, z: -153.2, rotY: 0.0, label: 'Companion Haku (Shadow Woods Outpost)' },
 
   // Aliases & Townsfolk Villagers
-  genkei: { x: -13.2, z: -16.2, rotY: 0.785, label: 'Trưởng Làng Genkei' },
-  guard: { x: -2.4, z: -33.4, rotY: 0.14, label: 'Lính Gác Takeshi (Tháp Canh Bắc)' },
-  takeshi: { x: -2.4, z: -33.4, rotY: 0.14, label: 'Lính Gác Takeshi' },
-  teaKeeper: { x: 12.2, z: 6.5, rotY: -1.75, label: 'Chủ Quán Trà Mei (Quán Trà Anh Đào)' },
-  mei: { x: 12.2, z: 6.5, rotY: -1.75, label: 'Chủ Quán Trà Mei' },
-  hana: { x: -8.6, z: 5.4, rotY: 1.12, label: 'Cô Gái Hoa Hana' },
-  flowerGirl: { x: -8.6, z: 5.4, rotY: 1.12, label: 'Cô Gái Hoa Hana' },
-  fisher: { x: -21.2, z: 38.4, rotY: -2.28, label: 'Ngư Phủ Ken (Bến Hồ Anh Đào)' },
-  ken: { x: -21.2, z: 38.4, rotY: -2.28, label: 'Ngư Phủ Ken' },
-  kid: { x: -4.6, z: 7.2, rotY: 0.88, label: 'Cậu Bé Haru' },
-  haru: { x: -4.6, z: 7.2, rotY: 0.88, label: 'Cậu Bé Haru' },
-  woodcutter: { x: 9.4, z: -30.5, rotY: -0.42, label: 'Thợ Đốn Gỗ Daiki' },
-  daiki: { x: 9.4, z: -30.5, rotY: -0.42, label: 'Thợ Đốn Gỗ Daiki' },
+  genkei: { x: -13.2, z: -16.2, rotY: 0.785, label: 'Village Elder Genkei' },
+  guard: { x: -2.4, z: -33.4, rotY: 0.14, label: 'Captain Takeshi (North Watchtower)' },
+  takeshi: { x: -2.4, z: -33.4, rotY: 0.14, label: 'Captain Takeshi' },
+  teaKeeper: { x: 12.2, z: 6.5, rotY: -1.75, label: 'Tea Master Mei (Sakura Teahouse)' },
+  mei: { x: 12.2, z: 6.5, rotY: -1.75, label: 'Tea Master Mei' },
+  hana: { x: -8.6, z: 5.4, rotY: 1.12, label: 'Flower Girl Hana' },
+  flowerGirl: { x: -8.6, z: 5.4, rotY: 1.12, label: 'Flower Girl Hana' },
+  fisher: { x: -21.2, z: 38.4, rotY: -2.28, label: 'Fisherman Ken (Sakura Lake Pier)' },
+  ken: { x: -21.2, z: 38.4, rotY: -2.28, label: 'Fisherman Ken' },
+  kid: { x: -4.6, z: 7.2, rotY: 0.88, label: 'Young Haru' },
+  haru: { x: -4.6, z: 7.2, rotY: 0.88, label: 'Young Haru' },
+  woodcutter: { x: 9.4, z: -30.5, rotY: -0.42, label: 'Woodcutter Daiki' },
+  daiki: { x: 9.4, z: -30.5, rotY: -0.42, label: 'Woodcutter Daiki' },
 
   // Cutscene Props & Focal Anchors
   kaitoStart: { x: 0.0, z: 0.0, rotY: Math.PI },
@@ -113,24 +113,24 @@ export const VILLAGE_SPOTS = {
 
 const VILLAGE_ZONES = [
   // Central Plaza & Sanctuary heart
-  { x: 0.0, z: -3.0, r: 21.5, kind: 'plaza', name: 'Quảng Trường Anh Đào' },
+  { x: 0.0, z: -3.0, r: 21.5, kind: 'plaza', name: 'Sakura Plaza' },
   // Functional Story Landmarks
-  { x: -18.5, z: -4.0, r: 7.8, kind: 'forge', name: 'Lò Rèn Renji' },
-  { x: 17.5, z: 4.0, r: 8.2, kind: 'teahouse', name: 'Quán Trà & Giả Kim Sora' },
-  { x: -19.5, z: -22.5, r: 9.2, kind: 'hall', name: 'Phủ Trưởng Làng' },
-  { x: -10.5, z: 9.5, r: 5.2, kind: 'well', name: 'Giếng Đá Cổ' },
-  { x: -5.6, z: -35.5, r: 6.8, kind: 'watchtower', name: 'Tháp Canh Gỗ' },
-  { x: 0.0, z: -35.5, r: 5.2, kind: 'gate', name: 'Cổng Đường Bắc' },
+  { x: -18.5, z: -4.0, r: 7.8, kind: 'forge', name: 'Renji\'s Forge' },
+  { x: 17.5, z: 4.0, r: 8.2, kind: 'teahouse', name: 'Sora\'s Teahouse & Alchemy' },
+  { x: -19.5, z: -22.5, r: 9.2, kind: 'hall', name: 'Village Elder\'s Hall' },
+  { x: -10.5, z: 9.5, r: 5.2, kind: 'well', name: 'Ancient Stone Well' },
+  { x: -5.6, z: -35.5, r: 6.8, kind: 'watchtower', name: 'Timber Watchtower' },
+  { x: 0.0, z: -35.5, r: 5.2, kind: 'gate', name: 'North Road Gate' },
   // 5 Traditional Minka / Machiya Houses
-  { x: -26.5, z: -12.5, r: 7.4, kind: 'house', name: 'Nhà Minka Tây Bắc' },
-  { x: -22.5, z: 11.5, r: 7.4, kind: 'house', name: 'Nhà Machiya Tây Nam' },
-  { x: 22.5, z: -22.5, r: 7.4, kind: 'house', name: 'Nhà Minka Đông Bắc' },
-  { x: 26.5, z: -7.5, r: 7.4, kind: 'house', name: 'Nhà Machiya Đông' },
-  { x: 20.5, z: 18.5, r: 7.4, kind: 'house', name: 'Nhà Minka Đông Nam' },
+  { x: -26.5, z: -12.5, r: 7.4, kind: 'house', name: 'Northwest Minka House' },
+  { x: -22.5, z: 11.5, r: 7.4, kind: 'house', name: 'Southwest Machiya House' },
+  { x: 22.5, z: -22.5, r: 7.4, kind: 'house', name: 'Northeast Minka House' },
+  { x: 26.5, z: -7.5, r: 7.4, kind: 'house', name: 'East Machiya House' },
+  { x: 20.5, z: 18.5, r: 7.4, kind: 'house', name: 'Southeast Minka House' },
   // Lakeside Pier Shore & Shadow Forest Outpost
-  { x: -22.2, z: 39.5, r: 5.8, kind: 'pier', name: 'Bến Thuyền Hồ Anh Đào' },
-  { x: -31.5, z: 48.2, r: 6.2, kind: 'pierWater', name: 'Mặt Nước Bến Thuyền' },
-  { x: 0.0, z: -155.0, r: 8.5, kind: 'outpost', name: 'Tiền Đồn Rừng Bóng Đêm' },
+  { x: -22.2, z: 39.5, r: 5.8, kind: 'pier', name: 'Sakura Lake Pier' },
+  { x: -31.5, z: 48.2, r: 6.2, kind: 'pierWater', name: 'Pier Waters' },
+  { x: 0.0, z: -155.0, r: 8.5, kind: 'outpost', name: 'Shadow Woods Outpost' },
 ];
 
 const COBBLESTONE_LANES = [
@@ -1860,7 +1860,7 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /**
-   * 2F Machiya study/art accents differentiating Machiya Tây Nam (Scholar) vs Đông (Painter)
+   * 2F Machiya study/art accents differentiating Southwest Machiya (Scholar) vs East Machiya (Painter)
    */
   function addMachiyaStudyAccent(parent, x, y, z, rotY, isPainter) {
     const g = new T.Group();
@@ -2418,7 +2418,7 @@ export function buildAnimeVillage(ctx = {}) {
         addIntBox(interior2F, M.cedarDark, px, tatami2LocalY + 0.32, stZMax + 0.03, 0.07, 0.64, 0.07);
       }
 
-      // Differentiate Machiya 2F personalities (Tây Nam = Scholar/Indigo, Đông = Sakura Painter/Crimson)
+      // Differentiate Machiya 2F personalities (Southwest = Scholar/Indigo, East = Sakura Painter/Crimson)
       const isEastMachiya = houseVariantIdx >= 3;
       const masterQuilt = isEastMachiya ? M.futonQuilt : M.futonIndigo;
       const masterCushion = isEastMachiya ? M.zabutonCrimson : M.zabutonIndigo;
@@ -2596,27 +2596,27 @@ export function buildAnimeVillage(ctx = {}) {
 
   const houseConfigs = [
     {
-      name: 'Nhà Minka Tây Bắc',
+      name: 'Northwest Minka House',
       x: -26.5, z: -12.5, rotY: 1.25, w: 6.4, d: 4.8, twoStory: false,
       roofMat: M.roofSlate, norenMat: M.norenSakura, flowerMat: M.flowerCoral,
     },
     {
-      name: 'Nhà Machiya Tây Nam',
+      name: 'Southwest Machiya House',
       x: -22.5, z: 11.5, rotY: 2.22, w: 6.8, d: 5.0, twoStory: true,
       roofMat: M.roofSlate, norenMat: M.norenIndigo, flowerMat: M.flowerHydrangea,
     },
     {
-      name: 'Nhà Minka Đông Bắc',
+      name: 'Northeast Minka House',
       x: 22.5, z: -22.5, rotY: -0.85, w: 6.4, d: 4.8, twoStory: false,
       roofMat: M.roofCrimson, norenMat: M.norenMatcha, flowerMat: M.flowerGold,
     },
     {
-      name: 'Nhà Machiya Đông',
+      name: 'East Machiya House',
       x: 26.5, z: -7.5, rotY: -1.35, w: 6.8, d: 5.0, twoStory: true,
       roofMat: M.roofSlate, norenMat: M.norenAmber, flowerMat: M.flowerCoral,
     },
     {
-      name: 'Nhà Minka Đông Nam',
+      name: 'Southeast Minka House',
       x: 20.5, z: 18.5, rotY: -2.38, w: 6.4, d: 4.8, twoStory: false,
       roofMat: M.roofSlate, norenMat: M.norenSakura, flowerMat: M.flowerHydrangea,
     },
@@ -2650,7 +2650,7 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /* --------------------------------------------------------------------------
-   * 5C. LÒ RÈN CỦA THỢ RÈN RENJI (Blacksmith Forge Workshop at (-18.5, -4.0))
+   * 5C. RENJI'S FORGE (Blacksmith Forge Workshop at (-18.5, -4.0))
    * -------------------------------------------------------------------------- */
   let forgeChimneyTopWorld = new T.Vector3(-20.2, 8.2, -5.2);
   let forgeAnvilWorld = new T.Vector3(-16.25, 2.8, -4.3);
@@ -2816,16 +2816,16 @@ export function buildAnimeVillage(ctx = {}) {
     addCol(b2x, b2z, 2.0);
     addCol(anvWX, anvWZ, 0.55);
     buildingsMeta.push({
-      name: 'Lò Rèn Renji', kind: 'forge', x: fx, z: fz, baseY: fp.baseY, rotY: fRot,
+      name: 'Renji\'s Forge', kind: 'forge', x: fx, z: fz, baseY: fp.baseY, rotY: fRot,
       w, d, verandaD: 0, deckY, floor1LocalY: deckY, wallH1: postH,
       topRoofBaseY: deckY + postH, topW: w + 1.5, topD: d + 1.7, topZOff: 0.15,
       roofRise: 1.55, curveLift: 0.28, extClosedGroup: null, interior1F: null,
     });
-    buildings.push({ name: 'Lò Rèn Renji', kind: 'forge', x: fx, z: fz, r: 4.2 });
+    buildings.push({ name: 'Renji\'s Forge', kind: 'forge', x: fx, z: fz, r: 4.2 });
   }
 
   /* --------------------------------------------------------------------------
-   * 5D. QUÁN TRÀ ANH ĐÀO & QUẦY GIẢ KIM CỦA SORA (at (17.5, 4.0))
+   * 5D. SAKURA TEAHOUSE & SORA'S ALCHEMY COUNTER (at (17.5, 4.0))
    * -------------------------------------------------------------------------- */
   {
     const tx = 17.5, tz = 4.0, tRot = -Math.PI * 0.5; // Opens West (-X) toward Plaza!
@@ -2969,7 +2969,7 @@ export function buildAnimeVillage(ctx = {}) {
     const teaYMin = fp.baseY + plinthBottom;
     const teaYMax = fp.baseY + floorTeaY + wallH + 1.0;
     createHouseRecord({
-      name: 'Quán Trà & Giả Kim Sora',
+      name: 'Sora\'s Teahouse & Alchemy',
       kind: 'teahouse',
       cx: tx,
       cz: tz,
@@ -3023,12 +3023,12 @@ export function buildAnimeVillage(ctx = {}) {
       doorRef: null,
     });
     buildingsMeta.push({
-      name: 'Quán Trà & Giả Kim Sora', kind: 'teahouse', x: tx, z: tz, baseY: fp.baseY, rotY: tRot,
+      name: 'Sora\'s Teahouse & Alchemy', kind: 'teahouse', x: tx, z: tz, baseY: fp.baseY, rotY: tRot,
       w, d, verandaD: 0, deckY, floor1LocalY: floorTeaY, wallH1: wallH,
       topRoofBaseY: deckY + wallH, topW: w + 1.55, topD: d + 1.75, topZOff: 0.15,
       roofRise: 1.52, curveLift: 0.32, extClosedGroup: teaRoofGroup, interior1F: null,
     });
-    buildings.push({ name: 'Quán Trà & Giả Kim Sora', kind: 'teahouse', x: tx, z: tz, r: 4.1 });
+    buildings.push({ name: 'Sora\'s Teahouse & Alchemy', kind: 'teahouse', x: tx, z: tz, r: 4.1 });
 
     // OUTDOOR NODATE-GASA CRIMSON PARASOL & RED TEA BENCHES (with 3D Teapot & Hanami Dango!)
     const px = 13.8, pz = 7.8;
@@ -3112,7 +3112,7 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /* --------------------------------------------------------------------------
-   * 5E. PHỦ TRƯỞNG LÀNG (Grand 2-Tier Village Elder Hall at (-19.5, -22.5))
+   * 5E. VILLAGE ELDER'S HALL (Grand 2-Tier Village Elder Hall at (-19.5, -22.5))
    * -------------------------------------------------------------------------- */
   {
     const ex = -19.5, ez = -22.5, eRot = Math.PI * 0.25; // Faces SE toward Sacred Sakura & Torii!
@@ -3262,7 +3262,7 @@ export function buildAnimeVillage(ctx = {}) {
     const [eDoorWX, eDoorWZ] = localToWorldXZ(ex, ez, eRot, 0, eDoorLocalZ);
     const elderDoor = {
       houseIdx: elderHouseIdx,
-      houseName: 'Phủ Trưởng Làng',
+      houseName: 'Village Elder\'s Hall',
       cx: ex,
       cz: ez,
       baseY: fp.baseY,
@@ -3412,7 +3412,7 @@ export function buildAnimeVillage(ctx = {}) {
     dynamicBatchGroups.push(eExtClosed, eInterior, eCutWalls.F, eCutWalls.B, eCutWalls.L, eCutWalls.R);
 
     createHouseRecord({
-      name: 'Phủ Trưởng Làng',
+      name: 'Village Elder\'s Hall',
       kind: 'hall',
       cx: ex,
       cz: ez,
@@ -3500,17 +3500,17 @@ export function buildAnimeVillage(ctx = {}) {
       doorRef: elderDoor,
     });
     buildingsMeta.push({
-      name: 'Phủ Trưởng Làng', kind: 'hall', x: ex, z: ez, baseY: fp.baseY, rotY: eRot,
+      name: 'Village Elder\'s Hall', kind: 'hall', x: ex, z: ez, baseY: fp.baseY, rotY: eRot,
       w, d, verandaD, deckY, floor1LocalY: floorE1, wallH1: h1,
       lowerRoofY: floorE1 + h1,
       topRoofBaseY: base2 + h2, topW: w2 + 2.1, topD: d2 + 2.0, topZOff: 0,
       roofRise: 1.68, curveLift: 0.38, extClosedGroup: eExtClosed, interior1F: eInterior,
     });
-    buildings.push({ name: 'Phủ Trưởng Làng', kind: 'hall', x: ex, z: ez, r: 5.4 });
+    buildings.push({ name: 'Village Elder\'s Hall', kind: 'hall', x: ex, z: ez, r: 5.4 });
   }
 
   /* --------------------------------------------------------------------------
-   * 5F. GIẾNG ĐÁ CỔ MÁI NGÓI (Roofed Stone Village Well at (-10.5, 9.5))
+   * 5F. ANCIENT STONE WELL (Roofed Stone Village Well at (-10.5, 9.5))
    * -------------------------------------------------------------------------- */
   {
     const wx = -10.5, wz = 9.5;
@@ -3554,11 +3554,11 @@ export function buildAnimeVillage(ctx = {}) {
 
     villageGroup.add(wg);
     addCol(wx, wz, 1.35);
-    buildings.push({ name: 'Giếng Đá Cổ', kind: 'well', x: wx, z: wz, r: 1.6 });
+    buildings.push({ name: 'Ancient Stone Well', kind: 'well', x: wx, z: wz, r: 1.6 });
   }
 
   /* --------------------------------------------------------------------------
-   * 5G. THÁP CANH GỖ (Timber Watchtower at (-5.6, -35.5) Guarding North Road)
+   * 5G. TIMBER WATCHTOWER (Timber Watchtower at (-5.6, -35.5) Guarding North Road)
    * -------------------------------------------------------------------------- */
   {
     const tx = -5.6, tz = -35.5, tRot = 0.18;
@@ -3640,12 +3640,12 @@ export function buildAnimeVillage(ctx = {}) {
     villageGroup.add(tg);
     addCol(tx, tz, 2.05);
     buildingsMeta.push({
-      name: 'Tháp Canh Gỗ', kind: 'watchtower', x: tx, z: tz, baseY: fp.baseY, rotY: tRot,
+      name: 'Timber Watchtower', kind: 'watchtower', x: tx, z: tz, baseY: fp.baseY, rotY: tRot,
       w: 3.55, d: 3.55, verandaD: 0, deckY: deckH, floor1LocalY: deckH, wallH1: roofH - deckH,
       topRoofBaseY: roofH, topW: 4.5, topD: 4.5, topZOff: 0,
       roofRise: 1.45, curveLift: 0.32, extClosedGroup: null, interior1F: null,
     });
-    buildings.push({ name: 'Tháp Canh Gỗ', kind: 'watchtower', x: tx, z: tz, r: 2.5 });
+    buildings.push({ name: 'Timber Watchtower', kind: 'watchtower', x: tx, z: tz, r: 2.5 });
 
     // Flanking North Road Wooden Gate-Posts & Palisade Logs
     for (const gx of [-2.8, 2.8]) {
@@ -3895,7 +3895,7 @@ export function buildAnimeVillage(ctx = {}) {
     prowPost.scale.set(0.06, 0.65, 0.06);
 
     villageGroup.add(rowboatGroup);
-    buildings.push({ name: 'Bến Thuyền Hồ Anh Đào', kind: 'pier', x: midX, z: midZ, r: 4.5 });
+    buildings.push({ name: 'Sakura Lake Pier', kind: 'pier', x: midX, z: midZ, r: 4.5 });
   }
 
   /* --------------------------------------------------------------------------
@@ -3952,7 +3952,7 @@ export function buildAnimeVillage(ctx = {}) {
     addCol(ox + fxOff, oz + fzOff, 0.65);
 
     outpostGroup.add(og);
-    buildings.push({ name: 'Tiền Đồn Rừng Bóng Đêm', kind: 'outpost', x: ox, z: oz, r: 4.2 });
+    buildings.push({ name: 'Shadow Woods Outpost', kind: 'outpost', x: ox, z: oz, r: 4.2 });
   }
 
   /* --------------------------------------------------------------------------
@@ -4653,14 +4653,14 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /**
-   * Returns localized Vietnamese prompt string for the nearest sliding door within 2.2m, or null.
+   * Returns localized English prompt string for the nearest sliding door within 2.2m, or null.
    */
   function getInteractPrompt(pos, face) {
     const door = findNearestDoor(pos, face);
     if (!door) return null;
     return door.isOpen
-      ? `[E] Đóng cửa — ${door.houseName}`
-      : `[E] Mở cửa — ${door.houseName}`;
+      ? `[E] Close Door — ${door.houseName}`
+      : `[E] Open Door — ${door.houseName}`;
   }
 
   /**

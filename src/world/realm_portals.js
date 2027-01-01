@@ -1,13 +1,13 @@
 // Unified manager for the dimensional portals & explorable 1,300m × 1,300m realms
 // Pocket realms (radius = 650m; non-overlapping centers at x = -4000, -7200, -10400; z = -4000, -7200, -10400; min separation >= 3,200m):
-//   1. 'snow'     — Vương Quốc Băng Tuyết Frostveil       (Overworld Gate: (76, -62))
-//   2. 'egypt'    — Sa Mạc Kim Tự Tháp Pharaoh            (Overworld Gate: (-76, 48))
-//   3. 'ocean'    — Đáy Đại Dương Atlantis                (Overworld Gate: (135, 165))
-//   4. 'forest'   — Rừng Núi Đại Ngàn                     (Overworld Gate: (-68, -92))
-//   5. 'rice'     — Cánh Đồng Lúa Chín Vàng               (Overworld Gate: (112, 24))
-//   6. 'meadow'   — Thảo Nguyên Xanh Bất Tận              (Overworld Gate: (-118, -8))
-//   7. 'celestia' — Thiên Giới Đảo Bay Aetheria           (Overworld Door: (42, 56), interactive double-leaf door)
-//   8. 'pirate'   — Biển Ngàn Buồm                         (Overworld Gate: (-64, 144))
+//   1. 'snow'     — Frostveil Snow Kingdom                (Overworld Gate: (76, -62))
+//   2. 'egypt'    — Pharaoh's Pyramid Desert              (Overworld Gate: (-76, 48))
+//   3. 'ocean'    — Atlantis Ocean Depths                 (Overworld Gate: (135, 165))
+//   4. 'forest'   — Ancient Primeval Forest & Crags       (Overworld Gate: (-68, -92))
+//   5. 'rice'     — Golden Rice Terraces                  (Overworld Gate: (112, 24))
+//   6. 'meadow'   — Endless Emerald Meadow                (Overworld Gate: (-118, -8))
+//   7. 'celestia' — Aetheria Floating Sky Isles           (Overworld Door: (42, 56), interactive double-leaf door)
+//   8. 'pirate'   — Sea of a Thousand Sails               (Overworld Gate: (-64, 144))
 // Owns: realm lifecycle, walk-in & [E] portal / interactive physical door flow, dimensional transition FX,
 //       top-left exit button, floor/collision/atmosphere routing, minimap markers & clean disposal.
 
@@ -34,13 +34,14 @@ export const DIMENSIONAL_REALMS = {
 export const REALM_ORDER = Object.keys(DIMENSIONAL_REALMS);
 
 const DEFAULT_MAP_LABELS = {
-  snow: 'TUYẾT',
-  egypt: 'AI CẬP',
-  ocean: 'ĐẠI DƯƠNG',
-  forest: 'RỪNG NÚI',
-  rice: 'ĐỒNG LÚA',
-  meadow: 'THẢO NGUYÊN',
-  celestia: 'THIÊN GIỚI',
+  snow: 'SNOW',
+  egypt: 'EGYPT',
+  ocean: 'OCEAN',
+  forest: 'FOREST',
+  rice: 'RICE',
+  meadow: 'MEADOW',
+  celestia: 'CELESTIA',
+  pirate: 'PIRATE',
 };
 
 /**
@@ -231,8 +232,8 @@ export function createRealmPortalSystem(ctx = {}) {
     exitBtnEl = document.createElement('button');
     exitBtnEl.id = 'awRealmExitBtn';
     exitBtnEl.type = 'button';
-    exitBtnEl.textContent = '↩ Rời Thế Giới';
-    exitBtnEl.title = 'Rời thế giới hiện tại và trở về Thế Giới Mở';
+    exitBtnEl.textContent = '↩ Leave Realm';
+    exitBtnEl.title = 'Leave the current realm and return to the Overworld';
     exitBtnEl.addEventListener('click', (ev) => {
       ev.stopPropagation();
       exitRealm();
@@ -330,7 +331,7 @@ export function createRealmPortalSystem(ctx = {}) {
     exitBtnEl.classList.toggle('show', show);
     if (show) {
       const r = realmMap.get(activeRealmId);
-      const label = r && r.def ? `↩ Rời ${r.def.shortName}` : '↩ Rời Thế Giới';
+      const label = r && r.def ? `↩ Leave ${r.def.shortName}` : '↩ Leave Realm';
       if (exitBtnEl.textContent !== label) exitBtnEl.textContent = label;
     }
   }
@@ -495,12 +496,12 @@ export function createRealmPortalSystem(ctx = {}) {
     }
     if (toast) {
       if (hasDoor(r) && !isRealmDoorOpen(r, 'overworld')) {
-        toast(`✦ ${r.def.portalTitle} — Bấm [E] để mở cánh cửa!`);
+        toast(`✦ ${r.def.portalTitle} — Press [E] to open the door!`);
       } else {
-        toast(`✦ ${r.def.portalTitle} — Bấm [E] hoặc bước vào cổng!`);
+        toast(`✦ ${r.def.portalTitle} — Press [E] or step into the portal!`);
       }
     }
-    if (logMsg) logMsg(`Dịch chuyển tới ${r.def.portalTitle} (${r.def.name})`);
+    if (logMsg) logMsg(`Teleported to ${r.def.portalTitle} (${r.def.name})`);
 
     return r;
   }
@@ -539,7 +540,7 @@ export function createRealmPortalSystem(ctx = {}) {
     syncExitButton();
 
     triggerDimensionalFlash(
-      '✦ BƯỚC VÀO THẾ GIỚI MỚI ✦',
+      '✦ ENTERING NEW REALM ✦',
       d.name,
       d.subtitle,
       d.hexCss
@@ -547,7 +548,7 @@ export function createRealmPortalSystem(ctx = {}) {
     if (burst) burst(sx, sy + 1.5, sz, 56, d.color, 8.6, 2.8);
     if (addShake) addShake(0.32);
     if (toast) toast(`✦ ${d.shortName.toUpperCase()} · ${d.name}`);
-    if (logMsg) logMsg(`Đã bước vào ${d.shortName}: ${d.name}`);
+    if (logMsg) logMsg(`Entered ${d.shortName}: ${d.name}`);
     if (onEnterRealm) onEnterRealm(d.id, d);
 
     return d;
@@ -589,14 +590,14 @@ export function createRealmPortalSystem(ctx = {}) {
 
       if (!opts.silent) {
         triggerDimensionalFlash(
-          '✦ TRỞ VỀ THẾ GIỚI MỞ ✦',
-          opts.toVillage ? 'Làng Khởi Đầu' : 'Thế Giới Mở Aether',
-          `Đã rời ${r.def.shortName} an toàn`,
+          '✦ RETURN TO OVERWORLD ✦',
+          opts.toVillage ? 'Sakura Village' : 'Aether Overworld',
+          `Safely left ${r.def.shortName}`,
           '#42f8cc'
         );
         if (burst) burst(tx, ty + 1.3, tz, 42, 0x42f8cc, 7.6, 2.5);
-        if (toast) toast(`✦ ĐÃ RỜI ${r.def.shortName.toUpperCase()} · TRỞ VỀ THẾ GIỚI MỞ`);
-        if (logMsg) logMsg(`Đã rời ${r.def.shortName}, trở về thế giới mở.`);
+        if (toast) toast(`✦ LEFT ${r.def.shortName.toUpperCase()} · RETURNED TO OVERWORLD`);
+        if (logMsg) logMsg(`Left ${r.def.shortName}, returned to the Overworld.`);
       }
     }
 
@@ -627,13 +628,13 @@ export function createRealmPortalSystem(ctx = {}) {
       if (hasDoor(r)) {
         if (d <= 8.5) {
           if (!isRealmDoorOpen(r, 'return')) {
-            return '[E] Mở Cánh Cửa · Trở Về Thế Giới Mở';
+            return '[E] Open Door · Return to Overworld';
           }
-          return '[E] Bước qua Cánh Cửa · Trở Về Thế Giới Mở';
+          return '[E] Step Through Door · Return to Overworld';
         }
         return null;
       }
-      if (d <= 7.5) return `[E] Rời ${r.def.shortName} · Trở Về Thế Giới Mở`;
+      if (d <= 7.5) return `[E] Leave ${r.def.shortName} · Return to Overworld`;
       return r.getInteractPrompt?.(pos) ?? null;
     }
     let best = null;
@@ -653,11 +654,11 @@ export function createRealmPortalSystem(ctx = {}) {
     if (!best) return null;
     if (hasDoor(best)) {
       if (!isRealmDoorOpen(best, 'overworld')) {
-        return `[E] Mở Cánh Cửa · ${best.def.shortName} (${best.def.name})`;
+        return `[E] Open Door · ${best.def.shortName} (${best.def.name})`;
       }
-      return `[E] Bước qua Cánh Cửa · ${best.def.shortName}`;
+      return `[E] Step Through Door · ${best.def.shortName}`;
     }
-    return `[E] Bước vào ${best.def.shortName} · ${best.def.name}`;
+    return `[E] Enter ${best.def.shortName} · ${best.def.name}`;
   }
 
   function interact(pos) {
@@ -676,8 +677,8 @@ export function createRealmPortalSystem(ctx = {}) {
             const rp = r.returnPos;
             if (burst) burst(rp.x, rp.y + 3.6, rp.z, 48, r.def.secondary || r.def.color, 7.6, 2.4);
             if (addShake) addShake(0.20);
-            if (toast) toast('🚪 CÁNH CỬA TRỞ VỀ ĐÃ MỞ — BƯỚC QUA ĐỂ VỀ THẾ GIỚI MỞ!');
-            if (logMsg) logMsg(`Đã mở cánh cửa trở về từ ${r.def.shortName}`);
+            if (toast) toast('🚪 RETURN DOOR OPENED — STEP THROUGH TO RETURN TO OVERWORLD!');
+            if (logMsg) logMsg(`Opened return door from ${r.def.shortName}`);
           }
           return true;
         }
@@ -709,8 +710,8 @@ export function createRealmPortalSystem(ctx = {}) {
           const op = best.overworldPos;
           if (burst && op) burst(op.x, op.y + 3.6, op.z, 48, best.def.color, 7.6, 2.4);
           if (addShake) addShake(0.20);
-          if (toast) toast(`🚪 CÁNH CỬA ${best.def.shortName.toUpperCase()} ĐÃ MỞ — BƯỚC QUA ĐỂ SANG THẾ GIỚI MỚI!`);
-          if (logMsg) logMsg(`Đã mở cánh cửa ${best.def.shortName} (${best.def.name})`);
+          if (toast) toast(`🚪 ${best.def.shortName.toUpperCase()} DOOR OPENED — STEP THROUGH TO ENTER NEW REALM!`);
+          if (logMsg) logMsg(`Opened ${best.def.shortName} door (${best.def.name})`);
         }
         return true;
       }

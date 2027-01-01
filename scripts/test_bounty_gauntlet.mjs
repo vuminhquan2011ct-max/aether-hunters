@@ -269,7 +269,7 @@ assert.ok(gauntlet.getState().boss.hp < w1HpBefore, 'Witch HP must decrease');
 gauntlet.damageActiveBoss(P.pos, Math.PI, 4.5, Math.PI, 9999);
 assert.equal(rewards.length, 1, 'Wave 1 clear must fire onReward');
 assert.equal(rewards[0].wave, 1);
-assert.equal(rewards[0].bossName, 'Huyết Ma Nữ Elaina');
+assert.equal(rewards[0].bossName, 'Blood Witch Elaina');
 assert.ok(rewards[0].coins > 0 && rewards[0].xp > 0);
 assert.equal(rewards[0].bestWave, 1);
 console.log(`PASS Wave 1 Crimson Witch clear: +${rewards[0].coins} coins, +${rewards[0].xp} XP`);
@@ -289,7 +289,7 @@ P.pos.set(w2BossPos.x, 120, w2BossPos.z + 2.6);
 assert.equal(gauntlet.damageActiveBoss(P.pos, Math.PI, 5.0, Math.PI, 9999), 1, 'slash must defeat Minotaur');
 assert.equal(rewards.length, 2, 'Wave 2 clear must fire onReward');
 assert.equal(rewards[1].wave, 2);
-assert.equal(rewards[1].bossName, 'Ngưu Ma Vương Vực Thẳm');
+assert.equal(rewards[1].bossName, 'Abyssal Minotaur King');
 assert.equal(rewards[1].bestWave, 2);
 console.log(`PASS Wave 2 Abyssal Minotaur clear: +${rewards[1].coins} coins, +${rewards[1].xp} XP (bursts=${burstCount}, shakes=${shakeCount}, playerHits=${playerHitCount})`);
 

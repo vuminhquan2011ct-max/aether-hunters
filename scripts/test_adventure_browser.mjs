@@ -40,7 +40,7 @@ try {
     return {hidden,valid, sources:[...new Set(batches.filter(d=>d.im.visible).map(d=>d.im.userData.source))].sort()};
   });
   assert.deepEqual(grass,{hidden:true,valid:true,sources:['grass.glb','simple_grass_chunks.glb']});
-  assert.equal(await page.locator('#startBtn').textContent(), 'Bắt đầu hành trình');
+  assert.equal(await page.locator('#startBtn').textContent(), 'Start Journey');
   await page.click('#showControls');
   await page.keyboard.press('Escape');
   await page.focus('#startBtn');
@@ -78,11 +78,11 @@ try {
   await shot('map');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#loading', { state: 'hidden' });
-  assert.equal(await page.innerText('#startBtn').then(s=>s.toLowerCase()), 'tiếp tục hành trình');
+  assert.equal(await page.innerText('#startBtn').then(s=>s.toLowerCase()), 'continue journey');
   await page.click('#freshStart');
   await page.keyboard.press('Escape');
   await page.click('#startBtn');
-  await page.waitForFunction(() => window.__aw.G.run && document.querySelector('#guide').innerText.includes('hải lưu'));
+  await page.waitForFunction(() => window.__aw.G.run && document.querySelector('#guide').innerText.toLowerCase().includes('ocean current'));
   const restored = await page.evaluate(() => {
     const { P, G, storySys } = window.__aw;
     return [P.lvl, G.crystals, Math.round(P.pos.x), Math.round(P.pos.z), storySys.getState().step];

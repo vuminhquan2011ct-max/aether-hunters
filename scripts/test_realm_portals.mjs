@@ -27,14 +27,14 @@ hooks.deregister();
 
 const REALM_IDS = ['snow', 'egypt', 'ocean', 'forest', 'rice', 'meadow', 'celestia', 'pirate'];
 const EXPECTED_MAP_LABELS = {
-  snow: 'TUYẾT',
-  egypt: 'AI CẬP',
-  ocean: 'ĐẠI DƯƠNG',
-  forest: 'RỪNG NÚI',
-  rice: 'ĐỒNG LÚA',
-  meadow: 'THẢO NGUYÊN',
-  celestia: 'THIÊN GIỚI',
-  pirate: 'HẢI TẶC',
+  snow: 'SNOW',
+  egypt: 'EGYPT',
+  ocean: 'OCEAN',
+  forest: 'FOREST',
+  rice: 'RICE',
+  meadow: 'MEADOW',
+  celestia: 'CELESTIA',
+  pirate: 'PIRATE',
 };
 const REALM_CONTENT_FILES = [
   '../src/world/realm_snow.js',
@@ -421,7 +421,7 @@ for (const id of REALM_IDS) {
     const openPrompt = realmPortals.getInteractPrompt(P.pos);
     assert.equal(
       openPrompt,
-      `[E] Mở Cánh Cửa · ${def.shortName} (${def.name})`,
+      `[E] Open Door · ${def.shortName} (${def.name})`,
       `unexpected closed-door enter prompt for ${id}: ${openPrompt}`
     );
     assert.equal(realmPortals.interact(P.pos), true, `first interact() at ${id} must open door`);
@@ -431,7 +431,7 @@ for (const id of REALM_IDS) {
     const stepThroughPrompt = realmPortals.getInteractPrompt(P.pos);
     assert.equal(
       stepThroughPrompt,
-      `[E] Bước qua Cánh Cửa · ${def.shortName}`,
+      `[E] Step Through Door · ${def.shortName}`,
       `unexpected open-door enter prompt for ${id}: ${stepThroughPrompt}`
     );
     assert.equal(realmPortals.interact(P.pos), true, `second interact() at open ${id} door must enter realm`);
@@ -439,7 +439,7 @@ for (const id of REALM_IDS) {
     const enterPrompt = realmPortals.getInteractPrompt(P.pos);
     assert.equal(
       enterPrompt,
-      `[E] Bước vào ${def.shortName} · ${def.name}`,
+      `[E] Enter ${def.shortName} · ${def.name}`,
       `unexpected enter prompt for ${id}: ${enterPrompt}`
     );
     assert.equal(realmPortals.interact(P.pos), true, `interact() at ${id} overworld gate must enter realm`);
@@ -617,7 +617,7 @@ for (const id of REALM_IDS) {
     const openRetPrompt = realmPortals.getInteractPrompt(P.pos);
     assert.equal(
       openRetPrompt,
-      '[E] Mở Cánh Cửa · Trở Về Thế Giới Mở',
+      '[E] Open Door · Return to Overworld',
       `unexpected closed return-door prompt for ${id}: ${openRetPrompt}`
     );
     assert.equal(realmPortals.interact(P.pos), true, `first interact() at ${id} return door must open it`);
@@ -627,7 +627,7 @@ for (const id of REALM_IDS) {
     const stepOutPrompt = realmPortals.getInteractPrompt(P.pos);
     assert.equal(
       stepOutPrompt,
-      '[E] Bước qua Cánh Cửa · Trở Về Thế Giới Mở',
+      '[E] Step Through Door · Return to Overworld',
       `unexpected open return-door prompt for ${id}: ${stepOutPrompt}`
     );
     assert.equal(realmPortals.interact(P.pos), true, `second interact() at open ${id} return door must exit realm`);
@@ -635,7 +635,7 @@ for (const id of REALM_IDS) {
     const exitPrompt = realmPortals.getInteractPrompt(P.pos);
     assert.equal(
       exitPrompt,
-      `[E] Rời ${def.shortName} · Trở Về Thế Giới Mở`,
+      `[E] Leave ${def.shortName} · Return to Overworld`,
       `unexpected exit prompt for ${id}: ${exitPrompt}`
     );
     assert.equal(realmPortals.interact(P.pos), true, `interact() at ${id} return portal must exit realm`);
@@ -683,21 +683,21 @@ for (const id of REALM_IDS) {
     for(const code of Object.keys(input)) keys[code]=false;
   }
   sail(4,{KeyW:true,ShiftLeft:true},30);
-  assert.match(realmPortals.getInteractPrompt(P.pos),/Cập bờ/);
+  assert.match(realmPortals.getInteractPrompt(P.pos),/Go Ashore/);
   assert.ok(sea.getStats().ship.z > -25, 'ship stops short of port beach');
   assert.ok(realmPortals.interact(P.pos) && !sea.sailing && P.pos.y > y, 'land on dry sand');
   assert.equal(sea.snapshot(),0);
   const treasurePositions=[];
   sea.realmGroup.updateWorldMatrix(true,true);
   sea.realmGroup.traverse(obj=>{
-    if(obj.name==='Rương hải tặc')treasurePositions.push(obj.getWorldPosition(new THREE.Vector3()));
+    if(obj.name==='Pirate Chest')treasurePositions.push(obj.getWorldPosition(new THREE.Vector3()));
   });
   assert.equal(treasurePositions.length,6);
   const before=G.crystals||0;
   for (const pos of treasurePositions){
     P.pos.copy(pos); P.pos.z+=2;
     assert.ok(sea.floorAt(P.pos.x,P.pos.z)>y);
-    assert.match(realmPortals.getInteractPrompt(P.pos),/Mở rương/);
+    assert.match(realmPortals.getInteractPrompt(P.pos),/Open Chest/);
     assert.ok(realmPortals.interact(P.pos));
     assert.equal(realmPortals.interact(P.pos),false,'cannot collect twice');
   }
@@ -720,7 +720,7 @@ for (const id of REALM_IDS) {
   assert.ok(sea.walkDeck() && sea.walking && !sea.sailing);
   const anchored = sea.getStats().ship;
   assert.equal(anchored.speed,0);
-  assert.match(realmPortals.getInteractPrompt(P.pos),/Cầm bánh lái/);
+  assert.match(realmPortals.getInteractPrompt(P.pos),/Take the Helm/);
   advanceSim(.25);
   assert.deepEqual(sea.getStats().ship,anchored);
   assert.ok(Math.abs(P.pos.y-sea.floorAt(P.pos.x,P.pos.z))<1e-6,'feet follow the swell');
@@ -742,7 +742,7 @@ for (const id of REALM_IDS) {
   }
   assert.ok(sea.collide(onShip(0,-.55)),'solid main mast');
   assert.ok(sea.collide(onShip(7,2)),'solid rail');
-  assert.match(realmPortals.getInteractPrompt(P.pos),/Xuống biển|Cập bờ/);
+  assert.match(realmPortals.getInteractPrompt(P.pos),/Set Sail|Go Ashore/);
   assert.ok(realmPortals.interact(P.pos) && !sea.walking && !sea.sailing, 'leave over bow');
   assert.ok(sea.board() && sea.walkDeck());
   assert.ok(realmPortals.interact(P.pos) && sea.sailing, 'take wheel on foot');
@@ -772,7 +772,7 @@ for (const id of REALM_IDS) {
   const owRightPivot = cel.portalGroup.getObjectByName('celestia_ow_right_door_pivot');
   assert.ok(owLeftPivot && owRightPivot, 'celestia overworld hinged door leaf pivots must exist');
 
-  // 7a. Overworld door starts CLOSED, blocks walk-through, blocks auto walk-in, prompts 'Mở Cánh Cửa',
+  // 7a. Overworld door starts CLOSED, blocks walk-through, blocks auto walk-in, prompts 'Open Door',
   //     and first interact() opens door WITHOUT entering immediately.
   assert.equal(cel.isDoorOpen('overworld'), false, 'celestia overworld door must start CLOSED');
   const owClosedSt = realmPortals.getRealmDoorState('celestia', 'overworld');
@@ -793,12 +793,12 @@ for (const id of REALM_IDS) {
   advanceSim(0.5);
   assert.equal(realmPortals.isInRealm(), false, 'update() auto walk-in must NOT enter celestia while door is closed');
 
-  // Prompt while closed says 'Mở Cánh Cửa'; first interact opens door without entering immediately
+  // Prompt while closed says 'Open Door'; first interact opens door without entering immediately
   P.pos.set(cel.overworldPos.x, cel.overworldPos.y, cel.overworldPos.z + 5.2);
   const closedPrompt = realmPortals.getInteractPrompt(P.pos);
   assert.ok(
-    typeof closedPrompt === 'string' && closedPrompt.includes('Mở Cánh Cửa'),
-    `expected overworld closed-door prompt containing 'Mở Cánh Cửa', got: ${closedPrompt}`
+    typeof closedPrompt === 'string' && closedPrompt.includes('Open Door'),
+    `expected overworld closed-door prompt containing 'Open Door', got: ${closedPrompt}`
   );
   assert.equal(realmPortals.interact(P.pos), true, 'first interact() near closed celestia door must trigger door open');
   assert.equal(realmPortals.isInRealm(), false, 'first interact() must NOT enter celestia immediately');
@@ -806,7 +806,7 @@ for (const id of REALM_IDS) {
   assert.equal(openingSt.opening, true, 'door state should report opening === true right after first interact');
 
   // 7b. Advance update() ~1.3s -> door fully open (progress >= 0.99), hinged leaves swung open,
-  //     central opening walkable while stone jambs remain solid, prompt says 'Bước qua Cánh Cửa',
+  //     central opening walkable while stone jambs remain solid, prompt says 'Step Through Door',
   //     and walking to threshold enters celestia automatically!
   advanceSim(1.3);
   const owOpenSt = realmPortals.getRealmDoorState('celestia', 'overworld');
@@ -837,8 +837,8 @@ for (const id of REALM_IDS) {
 
   const openPrompt = realmPortals.getInteractPrompt(P.pos);
   assert.ok(
-    typeof openPrompt === 'string' && openPrompt.includes('Bước qua Cánh Cửa'),
-    `expected open-door prompt containing 'Bước qua Cánh Cửa', got: ${openPrompt}`
+    typeof openPrompt === 'string' && openPrompt.includes('Step Through Door'),
+    `expected open-door prompt containing 'Step Through Door', got: ${openPrompt}`
   );
 
   // Walking to threshold auto-enters 'celestia' (no interact() call!)
@@ -944,8 +944,8 @@ for (const id of REALM_IDS) {
   P.pos.set(cel.returnPos.x, cel.returnPos.y, cel.returnPos.z - 5.2);
   const retClosedPrompt = realmPortals.getInteractPrompt(P.pos);
   assert.ok(
-    typeof retClosedPrompt === 'string' && retClosedPrompt.includes('Mở Cánh Cửa'),
-    `expected return closed-door prompt containing 'Mở Cánh Cửa', got: ${retClosedPrompt}`
+    typeof retClosedPrompt === 'string' && retClosedPrompt.includes('Open Door'),
+    `expected return closed-door prompt containing 'Open Door', got: ${retClosedPrompt}`
   );
   assert.equal(realmPortals.interact(P.pos), true, 'interact() must open closed return door');
   assert.equal(realmPortals.isInRealm(), true, 'opening return door must NOT exit celestia immediately');
@@ -963,8 +963,8 @@ for (const id of REALM_IDS) {
   assert.equal(realmPortals.collide(retPassProbe, 0.45), false, 'open return door central opening must be walkable');
   const retOpenPrompt = realmPortals.getInteractPrompt(P.pos);
   assert.ok(
-    typeof retOpenPrompt === 'string' && retOpenPrompt.includes('Bước qua Cánh Cửa'),
-    `expected return open-door prompt containing 'Bước qua Cánh Cửa', got: ${retOpenPrompt}`
+    typeof retOpenPrompt === 'string' && retOpenPrompt.includes('Step Through Door'),
+    `expected return open-door prompt containing 'Step Through Door', got: ${retOpenPrompt}`
   );
 
   // Walk across return threshold -> auto-exits cleanly back to Overworld!

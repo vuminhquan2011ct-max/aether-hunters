@@ -669,12 +669,12 @@ function paintWayfindingPlaque(g, idx) {
   }
 
   const names = [
-    'CẦU THANG', 'THANG MÁY', 'THANG MÁY',
-    'KHÔNG GIAN TẦNG 2', 'PHÒNG ĐỌC', 'SẢNH NGHỈ', 'PHÒNG TRƯNG BÀY', 'SẢNH TRÊN CAO',
+    'STAIRS', 'ELEVATOR', 'ELEVATOR',
+    'SECOND FLOOR', 'READING ROOM', 'GUEST LOUNGE', 'GALLERY', 'SKY LOUNGE',
   ];
   const subs = [
-    '01   ↕   02', 'SẢNH THANG MÁY', 'SẢNH THANG MÁY',
-    'T Ầ N G    0 2', 'T Ầ N G    0 2', 'T Ầ N G    0 2', 'T Ầ N G    0 2', 'Đ À I   Q U A N   S Á T',
+    '01   ↕   02', 'ELEVATOR LOBBY', 'ELEVATOR LOBBY',
+    'F L O O R   0 2', 'F L O O R   0 2', 'F L O O R   0 2', 'F L O O R   0 2', 'O B S E R V A T O R Y',
   ];
 
   // Center brushed-gold divider with diamond motif
@@ -690,15 +690,15 @@ function paintWayfindingPlaque(g, idx) {
   // Crisp dark drop shadow + luminous ivory-gold typography
   g.font = '900 54px "Segoe UI", sans-serif';
   g.fillStyle = 'rgba(4, 8, 18, 0.72)';
-  g.fillText(names[idx] || 'THANG MÁY', 258, 102, 444);
+  g.fillText(names[idx] || 'ELEVATOR', 258, 102, 444);
   g.fillStyle = '#fff4d4';
-  g.fillText(names[idx] || 'THANG MÁY', 256, 99, 444);
+  g.fillText(names[idx] || 'ELEVATOR', 256, 99, 444);
 
   g.font = 'bold 38px "Segoe UI", sans-serif';
   g.fillStyle = 'rgba(4, 8, 18, 0.65)';
-  g.fillText(subs[idx] || 'T Ầ N G    0 2', 258, 183, 440);
+  g.fillText(subs[idx] || 'F L O O R   0 2', 258, 183, 440);
   g.fillStyle = '#8af4dd';
-  g.fillText(subs[idx] || 'T Ầ N G    0 2', 256, 180, 440);
+  g.fillText(subs[idx] || 'F L O O R   0 2', 256, 180, 440);
   g.restore();
 }
 

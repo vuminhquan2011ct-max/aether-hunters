@@ -16,11 +16,11 @@ import { createForestVegetation } from './forest_vegetation.js';
 
 export const FOREST_REALM_DEF = {
   id: 'forest',
-  name: 'Rừng Nguyên Sinh & Núi Đá Cổ',
-  shortName: 'Rừng Núi Đá',
-  subtitle: 'Vách Núi Đá Cổ, Thác Bạc & Rừng Già Xanh Thẳm',
-  portalTitle: 'CỔNG RỪNG NÚI ĐÁ',
-  mapLabel: 'RỪNG NÚI',
+  name: 'Ancient Primeval Forest & Crags',
+  shortName: 'Primeval Forest',
+  subtitle: 'Ancient Cliffs, Silver Falls & Deep Woods',
+  portalTitle: 'PRIMEVAL FOREST PORTAL',
+  mapLabel: 'FOREST',
   overworldX: -68,
   overworldZ: -92,
   overworldFacing: 0,
@@ -1912,9 +1912,9 @@ export function createForestRealm(ctx = {}) {
   const owBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG KHÔNG GIAN NGUYÊN SINH ✦',
+      '✦ PRIMEVAL DIMENSIONAL PORTAL ✦',
       FOREST_REALM_DEF.portalTitle,
-      'Vách Núi Đá Cổ · Thác Bạc · [E]',
+      'Ancient Cliffs · Silver Falls · [E]',
       FOREST_REALM_DEF.hexCss,
       FOREST_REALM_DEF.secCss
     )
@@ -3387,9 +3387,9 @@ export function createForestRealm(ctx = {}) {
   const retBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG TRỞ VỀ THẾ GIỚI MỞ ✦',
-      'RỜI RỪNG NÚI ĐÁ',
-      'Bước vào cổng hoặc bấm [E] để trở về',
+      '✦ RETURN TO OVERWORLD PORTAL ✦',
+      'LEAVE PRIMEVAL FOREST',
+      'Step into the portal or press [E] to return',
       '#48ffd0',
       '#ffe896'
     )

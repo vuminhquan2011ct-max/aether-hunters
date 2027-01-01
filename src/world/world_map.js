@@ -4,7 +4,7 @@ import * as THREE from 'three';
  * AETHER HUNTERS — Expanded 6-Biome Open World (1,200m+ Realm),
  * 5 Monumental Carved Boss Colosseum Arenas, 8 Fast-Travel Aether Waypoints,
  * Distance-Culled Static-Batched Biome Landmarks & Interactive World Map (M)
- * + Thành Phố Aether (Aether Metropolis): walled island glass district in the
+ * + Aether Metropolis: walled island glass district in the
  *   Azure Lagoon, fast-travel shrine, causeway to Starlight Port City.
  * ============================================================================ */
 
@@ -86,9 +86,9 @@ export const BIOMES = [
   {
     id: 0,
     key: 'sakura',
-    name: 'ĐỒNG HOA ANH ĐÀO',
-    shortName: 'Đồng Anh Đào',
-    subtitle: 'Làng Khởi Đầu & Thảo Nguyên Hoa',
+    name: 'SAKURA BLOSSOM VALE',
+    shortName: 'Sakura Vale',
+    subtitle: 'Starting Village & Blossom Meadows',
     color: '#ffa4cc',
     hex: 0xffa4cc,
     mapColor: '#6fb85e',
@@ -100,14 +100,14 @@ export const BIOMES = [
     danger: 1,
     stars: '★☆☆☆☆',
     recommendedLvl: 'Lv 1–5',
-    desc: 'Thảo nguyên anh đào yên bình quanh Làng Anh Đào và Thánh Địa Khởi Đầu.',
+    desc: 'Peaceful sakura meadows surrounding Sakura Village and the Starting Sanctuary.',
   },
   {
     id: 1,
     key: 'shadow_forest',
-    name: 'RỪNG BÓNG ĐÊM CỔ THỤ',
-    shortName: 'Rừng Bóng Đêm',
-    subtitle: 'Cổ Thụ Hoàng Hôn & Kiếm Thánh Kurogane',
+    name: 'ANCIENT SHADOW WOODS',
+    shortName: 'Shadow Woods',
+    subtitle: 'Twilight Ancient Trees & Darkblade Kurogane',
     color: '#b48cff',
     hex: 0xb48cff,
     mapColor: '#2d5e66',
@@ -119,14 +119,14 @@ export const BIOMES = [
     danger: 2,
     stars: '★★★☆☆',
     recommendedLvl: 'Lv 6–12',
-    desc: 'Rừng cổ thụ tím lục huyền bí nơi Kiếm Thánh Hắc Ám Kurogane ẩn cư.',
+    desc: 'Mystic twilight woods where Darkblade Kurogane dwells in seclusion.',
   },
   {
     id: 2,
     key: 'azure_lagoon',
-    name: 'HỒ NGỌC LAM & ĐẢO SAN HÔ',
-    shortName: 'Hồ Ngọc Lam',
-    subtitle: 'Vịnh San Hô & Hải Long Vương',
+    name: 'AZURE LAGOON & CORAL ISLES',
+    shortName: 'Azure Lagoon',
+    subtitle: 'Coral Bay & Abyssal Sovereign Sea King',
     color: '#52efff',
     hex: 0x52efff,
     mapColor: '#2aaec8',
@@ -138,14 +138,14 @@ export const BIOMES = [
     danger: 3,
     stars: '★★★☆☆',
     recommendedLvl: 'Lv 8–14',
-    desc: 'Quần đảo san hô, bãi cát trắng và đầm phá ngọc lam tuyệt đẹp để bơi lội.',
+    desc: 'Coral archipelagos, white sand beaches, and sparkling turquoise lagoons for swimming.',
   },
   {
     id: 3,
     key: 'starstone_peaks',
-    name: 'ĐỈNH NÚI SAO ĐÁ',
-    shortName: 'Đỉnh Sao Đá',
-    subtitle: 'Cao Nguyên Tuyết & Cự Thần Solaris Titan',
+    name: 'STARSTONE PEAKS',
+    shortName: 'Starstone Peaks',
+    subtitle: 'Snowy Highlands & Ancient Colossus Solaris Titan',
     color: '#ffd97d',
     hex: 0xffd97d,
     mapColor: '#8ea2c2',
@@ -157,14 +157,14 @@ export const BIOMES = [
     danger: 4,
     stars: '★★★★☆',
     recommendedLvl: 'Lv 12–18',
-    desc: 'Những đỉnh núi tuyết vươn cao cùng cột đá sao vàng thời thái cổ.',
+    desc: 'Soaring snow-capped peaks crowned with primeval golden starstone monoliths.',
   },
   {
     id: 4,
     key: 'obsidian_caldera',
-    name: 'VÙNG ĐẤT DUNG NHAM HẮC HỎA',
-    shortName: 'Đất Dung Nham',
-    subtitle: 'Miệng Núi Lửa & Dragon Nemesis',
+    name: 'OBSIDIAN VOLCANIC CALDERA',
+    shortName: 'Volcanic Caldera',
+    subtitle: 'Volcanic Crater & Dragon Nemesis',
     color: '#ff7043',
     hex: 0xff7043,
     mapColor: '#482832',
@@ -176,14 +176,14 @@ export const BIOMES = [
     danger: 5,
     stars: '★★★★★',
     recommendedLvl: 'Lv 16–22',
-    desc: 'Miệng núi lửa hắc diện thạch rực cháy với các mạch dung nham đỏ rực.',
+    desc: 'Blazing obsidian caldera crisscrossed by glowing crimson magma veins.',
   },
   {
     id: 5,
     key: 'abyssal_citadel',
-    name: 'CẤM ĐỊA THIÊN ĐỈNH',
-    shortName: 'Cấm Địa Thiên Đỉnh',
-    subtitle: 'Thành Trì Vực Thẳm & Cổ Long Aetherion',
+    name: 'ABYSSAL CELESTIAL CITADEL',
+    shortName: 'Abyssal Citadel',
+    subtitle: 'Abyssal Stronghold & Elder Dragon Aetherion',
     color: '#da7cff',
     hex: 0xda7cff,
     mapColor: '#2e2256',
@@ -195,7 +195,7 @@ export const BIOMES = [
     danger: 6,
     stars: '★★★★★★★',
     recommendedLvl: 'Lv 20+',
-    desc: 'Cao nguyên vực thẳm lơ lửng cổ ngữ, nơi Cổ Long Tối Thượng Aetherion ngự trị.',
+    desc: 'Floating runic abyssal plateau ruled by the Abyssal Devourer Aetherion.',
   },
 ];
 
@@ -203,8 +203,8 @@ export const BOSS_ARENAS = [
   {
     id: 'kurogane',
     bossId: 'kurogane',
-    name: 'Đấu Trường Rừng Bóng Đêm',
-    bossName: 'Kiếm Thánh Hắc Ám · Kurogane',
+    name: 'Shadow Woods Arena',
+    bossName: 'Darkblade · Kurogane',
     biome: 1,
     x: -60,
     z: -290,
@@ -218,8 +218,8 @@ export const BOSS_ARENAS = [
   {
     id: 'leviathan',
     bossId: 'leviathan',
-    name: 'Thánh Điện Hồ Ngọc Lam',
-    bossName: 'Hải Long Vương · Deep Sea King',
+    name: 'Azure Lagoon Sanctum',
+    bossName: 'Abyssal Sovereign · Sea King',
     biome: 2,
     x: 245,
     z: 185,
@@ -233,8 +233,8 @@ export const BOSS_ARENAS = [
   {
     id: 'titan',
     bossId: 'titan',
-    name: 'Đấu Trường Đỉnh Sao Đá',
-    bossName: 'Cự Thần Thái Cổ · Solaris Titan',
+    name: 'Starstone Peaks Arena',
+    bossName: 'Ancient Colossus · Solaris Titan',
     biome: 3,
     x: 360,
     z: -340,
@@ -248,8 +248,8 @@ export const BOSS_ARENAS = [
   {
     id: 'ignis',
     bossId: 'ignis',
-    name: 'Đấu Trường Hắc Hỏa Dung Nham',
-    bossName: 'Dragon Nemesis',
+    name: 'Obsidian Caldera Arena',
+    bossName: 'Infernal Wyrm · Dragon Nemesis',
     biome: 4,
     x: -360,
     z: 320,
@@ -263,8 +263,8 @@ export const BOSS_ARENAS = [
   {
     id: 'aetherion',
     bossId: 'aetherion',
-    name: 'Thành Trì Cấm Địa Thiên Đỉnh',
-    bossName: 'Cổ Long Vực Thẳm · Aetherion',
+    name: 'Abyssal Citadel Keep',
+    bossName: 'Abyssal Devourer · Aetherion',
     biome: 5,
     x: -480,
     z: -540,
@@ -277,15 +277,15 @@ export const BOSS_ARENAS = [
   },
 ];
 
-// Thương Cảng Ánh Sao (Starlight Port City): raised coastal plateau in the Azure Lagoon
+// Starlight Port City: raised coastal plateau in the Azure Lagoon
 export const PORT_CITY = { x: 52, z: 290, r: 58, y: 1.2, roadFrom: [30, 150], roadTo: [50, 234] };
 
-// Thành Phố Aether (Aether Metropolis): walled island district in the Azure Lagoon,
+// Aether Metropolis: walled island district in the Azure Lagoon,
 // linked to the Starlight Port west quay by a raised causeway. Stays inside biome 2
 // (Azure Lagoon) so no biome-weight / zone-index rebalancing is needed.
 export const METROPOLIS = {
   id: 'aether_metro',
-  name: 'THÀNH PHỐ AETHER',
+  name: 'AETHER METROPOLIS',
   x: -1098,
   z: 290,
   r: 1000,
@@ -302,8 +302,8 @@ export const METROPOLIS = {
 export const WAYPOINTS = [
   {
     id: 'wp_village',
-    name: 'Làng Hoa Anh Đào',
-    shortName: 'Làng Anh Đào',
+    name: 'Sakura Blossom Village',
+    shortName: 'Sakura Village',
     biome: 0,
     x: 8.6,
     z: -8.2,
@@ -316,8 +316,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_shadow',
-    name: 'Cổng Rừng Bóng Đêm',
-    shortName: 'Rừng Bóng Đêm',
+    name: 'Shadow Woods Gate',
+    shortName: 'Shadow Woods',
     biome: 1,
     x: -60,
     z: -246,
@@ -330,8 +330,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_lagoon',
-    name: 'Bến Bờ Hồ Ngọc Lam',
-    shortName: 'Hồ Ngọc Lam',
+    name: 'Azure Lagoon Shore',
+    shortName: 'Azure Lagoon',
     biome: 2,
     x: 208,
     z: 157,
@@ -346,8 +346,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_peaks',
-    name: 'Trạm Đỉnh Sao Đá',
-    shortName: 'Đỉnh Sao Đá',
+    name: 'Starstone Peaks Outpost',
+    shortName: 'Starstone Peaks',
     biome: 3,
     x: 328,
     z: -308,
@@ -360,8 +360,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_volcano',
-    name: 'Đài Quan Sát Hắc Hỏa',
-    shortName: 'Đất Dung Nham',
+    name: 'Obsidian Caldera Overlook',
+    shortName: 'Volcanic Caldera',
     biome: 4,
     x: -328,
     z: 288,
@@ -375,8 +375,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_port',
-    name: 'Thương Cảng Ánh Sao',
-    shortName: 'Cảng Ánh Sao',
+    name: 'Starlight Port City',
+    shortName: 'Starlight Port',
     biome: 2,
     x: 52,
     z: 278,
@@ -389,8 +389,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_metro',
-    name: 'Cổng Thành Phố Aether',
-    shortName: 'TP Aether',
+    name: 'Aether Metropolis Gate',
+    shortName: 'Aether Metro',
     biome: 2,
     x: -106,
     z: 290,
@@ -403,8 +403,8 @@ export const WAYPOINTS = [
   },
   {
     id: 'wp_citadel',
-    name: 'Bậc Thềm Cấm Địa Thiên Đỉnh',
-    shortName: 'Cấm Địa',
+    name: 'Abyssal Citadel Steps',
+    shortName: 'Abyssal Citadel',
     biome: 5,
     x: -450,
     z: -506,
@@ -1988,13 +1988,14 @@ export function createWorldMapUI(ctx = {}) {
   const getRelics = () => ctx.getRelics?.() ?? [];
   const getRealmPortals = () => ctx.getRealmPortals?.() ?? [];
   const REALM_SHORT_LABELS = {
-    snow: 'TUYẾT',
-    egypt: 'AI CẬP',
-    ocean: 'ĐẠI DƯƠNG',
-    forest: 'RỪNG NÚI',
-    rice: 'ĐỒNG LÚA',
-    meadow: 'THẢO NGUYÊN',
-    celestia: 'THIÊN GIỚI',
+    snow: 'SNOW',
+    egypt: 'EGYPT',
+    ocean: 'OCEAN',
+    forest: 'FOREST',
+    rice: 'RICE',
+    meadow: 'MEADOW',
+    celestia: 'CELESTIA',
+    pirate: 'PIRATE',
   };
   const REALM_LABEL_OFFSETS = {
     snow:     { dx: 4,   dy: -19, align: 'center' },
@@ -2075,24 +2076,24 @@ body.on-sea .wm-sea-foot{display:flex}
           <div id="worldMapTooltip"></div>
         </div>
         <div class="wm-foot">
-          <span>◆ Cổng / ☠ Boss: dịch chuyển</span>
-          ${ctx.getRealmPortals ? '<span><b>⛩ Thế Giới Mới</b>: dịch chuyển</span>' : ''}
-          ${ctx.getRelics ? '<span><b>✦ Ấn tinh tú</b>: theo dõi</span>' : ''}
-          <span>M / Esc: đóng</span>
+          <span>◆ Waypoint / ☠ Boss: fast travel</span>
+          ${ctx.getRealmPortals ? '<span><b>⛩ Realms</b>: fast travel</span>' : ''}
+          ${ctx.getRelics ? '<span><b>✦ Star Seals</b>: track</span>' : ''}
+          <span>M / Esc: close</span>
         </div>
-        <div class="wm-foot wm-sea-foot"><b>Chọn đảo để dẫn đường</b><span>Chọn lại để bỏ đánh dấu</span><span>M / Esc để đóng</span></div>
+        <div class="wm-foot wm-sea-foot"><b>Select an island to chart course</b><span>Click again to clear</span><span>M / Esc to close</span></div>
       </div>
       <div class="wm-side">
         <div class="wm-head">
-          <span class="wm-title">BẢN ĐỒ THẾ GIỚI</span>
-          <button class="wm-close" id="wmCloseBtn" title="Đóng bản đồ (M)">✕</button>
+          <span class="wm-title">WORLD MAP</span>
+          <button class="wm-close" id="wmCloseBtn" title="Close World Map (M)">✕</button>
         </div>
-        <div class="wm-loc" id="wmLocInfo">Vị trí: ĐỒNG HOA ANH ĐÀO (0, 0)</div>
-        ${ctx.setPin ? '<div id="wmRoute"><span></span><button type="button" hidden>Bỏ ghim</button></div>' : ''}
-        ${ctx.getRealmPortals ? `<div class="wm-sec">⛩ ${initRealms.length} CỔNG THẾ GIỚI MỚI</div><div class="wm-realm-grid" id="wmRealmGrid"></div>` : ''}
-        <div class="wm-sec">⚡ DỊCH CHUYỂN NHANH (${WAYPOINTS.length} CỔNG)</div>
+        <div class="wm-loc" id="wmLocInfo">Location: SAKURA BLOSSOM VALE (0, 0)</div>
+        ${ctx.setPin ? '<div id="wmRoute"><span></span><button type="button" hidden>Clear Pin</button></div>' : ''}
+        ${ctx.getRealmPortals ? `<div class="wm-sec">⛩ ${initRealms.length} DIMENSIONAL REALM PORTALS</div><div class="wm-realm-grid" id="wmRealmGrid"></div>` : ''}
+        <div class="wm-sec">⚡ FAST TRAVEL (${WAYPOINTS.length} WAYPOINTS)</div>
         <div class="wm-wp-grid" id="wmWpGrid"></div>
-        <div class="wm-sec">☠ 5 ĐẠI BOSS THẾ GIỚI</div>
+        <div class="wm-sec">☠ 5 WORLD BOSSES</div>
         <div class="wm-boss-list" id="wmBossList"></div>
       </div>
     </div>
@@ -2126,11 +2127,11 @@ body.on-sea .wm-sea-foot{display:flex}
       btn.style.borderColor = accent;
       btn.style.boxShadow = `inset 0 0 12px ${accent}26, 0 2px 8px rgba(0,0,0,0.35)`;
       btn.innerHTML = isWide && isDoor
-        ? `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span><span class="wm-realm-sub">· Cánh Cửa [E]</span>`
+        ? `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span><span class="wm-realm-sub">· Door [E]</span>`
         : `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span>`;
       btn.title = isDoor
-        ? `Dịch chuyển tới ${rp.portalTitle || rp.shortName} (${rp.name}) — Bấm [E] để mở cánh cửa!`
-        : `Dịch chuyển tới ${rp.portalTitle || rp.shortName} (${rp.name})`;
+        ? `Teleport to ${rp.portalTitle || rp.shortName} (${rp.name}) — Press [E] to open the door!`
+        : `Teleport to ${rp.portalTitle || rp.shortName} (${rp.name})`;
       btn.addEventListener('click', () => {
         if (typeof ctx.onFastTravelRealmPortal === 'function') ctx.onFastTravelRealmPortal(rp.id);
         toggle(false);
@@ -2145,7 +2146,7 @@ body.on-sea .wm-sea-foot{display:flex}
     const btn = document.createElement('button');
     btn.className = 'wm-wp-btn';
     btn.innerHTML = `<span class="wm-wp-dot" style="background:${wp.hexStr}"></span><span>${wp.shortName}</span>`;
-    btn.title = `Dịch chuyển nhanh đến ${wp.name}`;
+    btn.title = `Fast travel to ${wp.name}`;
     btn.addEventListener('click', () => fastTravelTo(wp));
     wpGrid.appendChild(btn);
   }
@@ -2160,14 +2161,14 @@ body.on-sea .wm-sea-foot{display:flex}
     card.innerHTML = `
       <div class="wm-boss-row">
         <span class="wm-bname" style="color:${ar.hexStr}">${ar.bossName.split('·')[1] ? ar.bossName.split('·')[1].trim() : ar.bossName}</span>
-        <span class="wm-bstat" style="color:#ffd77a">☠ Đang chờ</span>
+        <span class="wm-bstat" style="color:#ffd77a">☠ Awaiting</span>
       </div>
       <div class="wm-boss-sub">
         <span>${BIOMES[ar.biome].shortName}</span>
         <span style="color:#ffd77a">${ar.stars}</span>
       </div>
     `;
-    card.title = `Dịch chuyển tới Cổng Aether gần ${ar.bossName}`;
+    card.title = `Teleport to nearest Aether Waypoint to ${ar.bossName}`;
     card.addEventListener('click', () => {
       const wp = WAYPOINTS.find((w) => w.id === ar.waypointId);
       if (wp) fastTravelTo(wp);
@@ -2305,7 +2306,7 @@ body.on-sea .wm-sea-foot{display:flex}
     }
     cg.setLineDash([]);
 
-    // Elegant glowing Vietnamese Biome Territory Labels
+    // Elegant glowing Biome Territory Labels
     const labelSpecs = [
       { biome: 0, x: 0, z: 58 },
       { biome: 1, x: -175, z: -210 },
@@ -2337,12 +2338,12 @@ body.on-sea .wm-sea-foot{display:flex}
     cg.beginPath(); cg.arc(rx, ry, 22, 0, Math.PI * 2); cg.fill(); cg.stroke();
     cg.fillStyle = '#ffd77a';
     cg.font = '800 11px "Segoe UI", sans-serif';
-    cg.fillText('B', rx, ry - 11);
+    cg.fillText('N', rx, ry - 11);
     cg.fillStyle = '#cfe0ff';
     cg.font = '700 9px "Segoe UI", sans-serif';
-    cg.fillText('N', rx, ry + 13);
-    cg.fillText('Đ', rx + 13, ry + 1);
-    cg.fillText('T', rx - 13, ry + 1);
+    cg.fillText('S', rx, ry + 13);
+    cg.fillText('E', rx + 13, ry + 1);
+    cg.fillText('W', rx - 13, ry + 1);
     cg.restore();
 
     baseCanvas = c;
@@ -2391,8 +2392,8 @@ body.on-sea .wm-sea-foot{display:flex}
         ctx.burst(tx, ty + 1.2, tz, 65, 0x5ef4ff, 9.5, 3.2);
         ctx.burst(tx, ty + 0.6, tz, 35, 0xffd77a, 6.5, 2.4);
       }
-      if (typeof ctx.toast === 'function') ctx.toast('⚡ DỊCH CHUYỂN: ' + wp.name.toUpperCase());
-      if (typeof ctx.logMsg === 'function') ctx.logMsg('Dịch chuyển nhanh đến ' + wp.name);
+      if (typeof ctx.toast === 'function') ctx.toast('⚡ FAST TRAVEL: ' + wp.name.toUpperCase());
+      if (typeof ctx.logMsg === 'function') ctx.logMsg('Fast traveled to ' + wp.name);
     }
 
     toggle(false);
@@ -2453,16 +2454,16 @@ body.on-sea .wm-sea-foot{display:flex}
       const relic = hoveredItem.data;
       const pos = ctx.P?.pos;
       const distance = pos ? ' · ' + Math.round(Math.hypot(pos.x - relic.x, pos.z - relic.z)) + ' m' : '';
-      const action = relic.claimed ? '✓ Đã thu thập'
-        : relic.trialActive ? (relic.tracked ? 'Đang thử thách' : 'Dừng thử thách trong nhật ký (N) để đổi mục tiêu')
-        : relic.tracked ? 'Đang theo dõi · Nhấp để bỏ theo dõi' : 'Nhấp để theo dõi';
+      const action = relic.claimed ? '✓ Collected'
+        : relic.trialActive ? (relic.tracked ? 'Trial in progress' : 'Cancel active trial in Journal (N) to switch target')
+        : relic.tracked ? 'Tracking · Click to untrack' : 'Click to track';
       const gateDistance = wp => Math.hypot(wp.spawnX - relic.x, wp.spawnZ - relic.z);
       const gate = WAYPOINTS.reduce((a,b) => gateDistance(a) < gateDistance(b) ? a : b);
       tooltip.innerHTML = `
         <div style="font-weight:800;color:#ffda79"></div>
         <div style="color:#d1defa;font-size:11px"></div>
-        ${relic.locked ? '<div style="color:#ffbf92">Cần mở 5 ấn còn lại</div>' : ''}
-        ${!relic.claimed && !relic.trialActive ? `<div style="color:#8cf2ff">◆ ${gate.shortName} · cách ấn ${Math.round(gateDistance(gate))} m</div>` : ''}
+        ${relic.locked ? '<div style="color:#ffbf92">Requires the other 5 seals</div>' : ''}
+        ${!relic.claimed && !relic.trialActive ? `<div style="color:#8cf2ff">◆ ${gate.shortName} · ${Math.round(gateDistance(gate))} m from seal</div>` : ''}
         <div style="color:${relic.claimed ? '#91efc5' : '#ffda79'};margin-top:3px">${action}</div>
       `;
       tooltip.children[0].textContent = '✦ ' + relic.name;
@@ -2472,8 +2473,8 @@ body.on-sea .wm-sea-foot{display:flex}
       const isDoor = rp.id === 'celestia' || !!rp.requiresDoorOpen;
       const ico = isDoor ? '🚪' : '⛩';
       const cta = isDoor
-        ? '⚡ Nhấp để Dịch Chuyển tới Cánh Cửa (Bấm [E] để mở)!'
-        : '⚡ Nhấp để Dịch Chuyển tới Cổng Thế Giới!';
+        ? '⚡ Click to Teleport to the Door (Press [E] to open)!'
+        : '⚡ Click to Teleport to the Realm Portal!';
       tooltip.innerHTML = `
         <div style="font-weight:800;color:${rp.hexCss || '#62e8ff'}">${ico} ${rp.portalTitle || rp.shortName}</div>
         <div style="color:${rp.secCss || '#e2f8ff'};font-size:11px;font-weight:700">${rp.name || ''}</div>
@@ -2486,7 +2487,7 @@ body.on-sea .wm-sea-foot{display:flex}
       tooltip.innerHTML = `
         <div style="font-weight:800;color:#6ef4ff">◆ ${wp.name}</div>
         <div style="color:${b.color};font-size:11px">${b.name} (${b.recommendedLvl})</div>
-        <div style="color:#ffd77a;margin-top:4px;font-weight:700">⚡ Nhấp để Dịch Chuyển Nhanh!</div>
+        <div style="color:#ffd77a;margin-top:4px;font-weight:700">⚡ Click to Fast Travel!</div>
       `;
     } else {
       const ar = hoveredItem.data;
@@ -2494,14 +2495,14 @@ body.on-sea .wm-sea-foot{display:flex}
       const defeated = !!(bs && (bs.dead || bs.defeated || bs.hp <= 0));
       const hpLine = bs && bs.maxHp
         ? (defeated
-            ? `<span style="color:#7affb2">♛ ĐÃ HẠ GỤC</span>`
+            ? `<span style="color:#7affb2">♛ DEFEATED</span>`
             : `<span style="color:#ff8080">HP: ${Math.ceil(bs.hp)} / ${bs.maxHp}</span>`)
-        : `<span style="color:#ffd77a">☠ Đang chờ khiêu chiến</span>`;
+        : `<span style="color:#ffd77a">☠ Awaiting challenger</span>`;
       tooltip.innerHTML = `
         <div style="font-weight:800;color:${ar.hexStr}">${ar.bossName}</div>
-        <div style="color:#ffd77a;font-size:11px">Độ khó: ${ar.stars} · ${ar.name}</div>
+        <div style="color:#ffd77a;font-size:11px">Difficulty: ${ar.stars} · ${ar.name}</div>
         <div style="margin-top:3px">${hpLine}</div>
-        <div style="color:#9eeeff;font-size:11px;margin-top:3px">⚡ Nhấp để dịch chuyển tới Cổng gần nhất</div>
+        <div style="color:#9eeeff;font-size:11px;margin-top:3px">⚡ Click to teleport to nearest Waypoint</div>
       `;
     }
     // Keep the hovered marker visible when the tooltip would overrun the right edge.
@@ -2595,7 +2596,7 @@ body.on-sea .wm-sea-foot{display:flex}
     cachedBossList = Array.isArray(bosses) ? bosses : [];
     if (ctx.sea?.active) {
       ctx.sea.drawChart(g,SIZE);
-      const label = '⚓ Hải đồ · Biển Ngàn Buồm';
+      const label = '⚓ Sea Chart · Sea of a Thousand Sails';
       if (locInfo.textContent !== label) locInfo.textContent = label;
       return;
     }
@@ -2638,7 +2639,7 @@ body.on-sea .wm-sea-foot{display:flex}
     g.stroke();
     g.restore();
 
-    // 1B. Thành Phố Aether Crest — walled glass-district island in the Azure Lagoon
+    // 1B. Aether Metropolis Crest — walled glass-district island in the Azure Lagoon
     {
       const mc = METROPOLIS;
       const [mx, my] = worldToMapPx(Math.max(mc.x, -520), mc.z, SIZE);
@@ -2770,7 +2771,7 @@ body.on-sea .wm-sea-foot{display:flex}
       g.arc(0, -7.2, 1.9, 0, Math.PI * 2);
       g.fill();
 
-      // Non-overlapping Vietnamese short label with crisp dark outline
+      // Non-overlapping short label with crisp dark outline
       g.font = '800 10px "Segoe UI", Tahoma, sans-serif';
       g.textAlign = lo.align;
       g.textBaseline = 'middle';
@@ -2794,10 +2795,10 @@ body.on-sea .wm-sea-foot{display:flex}
       const cardRef = bossCardEls[i];
       if (cardRef) {
         const statusTxt = defeated
-          ? '♛ Đã hạ gục'
+          ? '♛ Defeated'
           : bs && bs.engaged && bs.maxHp
             ? `⚔ ${Math.round((bs.hp / bs.maxHp) * 100)}% HP`
-            : '☠ Đang chờ';
+            : '☠ Awaiting';
         if (cardRef.lastText !== statusTxt) {
           cardRef.lastText = statusTxt;
           cardRef.statEl.textContent = statusTxt;
@@ -2883,12 +2884,12 @@ body.on-sea .wm-sea-foot{display:flex}
 
     if (routeBox) {
       const route = ctx.getRoute?.();
-      let label = 'Bấm vùng trống để ghim. Giữ Shift và bấm để ghim lên biểu tượng.';
+      let label = 'Click open ground to place a pin. Hold Shift + Click to pin on a marker.';
       if (route) {
         const outside = Math.max(Math.abs(route.x),Math.abs(route.z)) > MAP_WORLD_HALF;
-        const dist = playerPos && !route.away ? Math.round(Math.hypot(route.x-playerPos.x,route.z-playerPos.z))+' m' : 'Đất liền';
-        label = route.name+' · '+(route.ready?'Nhận thưởng bằng F2':dist);
-        if (outside && !route.ready) label += ' · Ngoài bản đồ, chọn TP Aether';
+        const dist = playerPos && !route.away ? Math.round(Math.hypot(route.x-playerPos.x,route.z-playerPos.z))+' m' : 'Mainland';
+        label = route.name+' · '+(route.ready?'Claim reward with F2':dist);
+        if (outside && !route.ready) label += ' · Outside map bounds, pick Aether Metro';
         if (!route.ready) {
           const [rx,ry] = worldToMapPx(route.x,route.z,SIZE);
           const x=clamp(rx,15,SIZE-15),y=clamp(ry,15,SIZE-15);
@@ -2919,8 +2920,8 @@ body.on-sea .wm-sea-foot{display:flex}
       const zIdx = expandedZoneAt(playerPos.x, playerPos.z);
       const b = BIOMES[zIdx] || BIOMES[0];
       const nextLoc = activeRealm
-        ? `Vị trí: ${(activeRealm.shortName || activeRealm.id).toUpperCase()} · ${activeRealm.name}`
-        : `Vị trí: ${b.name} (${Math.round(playerPos.x)}m, ${Math.round(playerPos.z)}m)`;
+        ? `Location: ${(activeRealm.shortName || activeRealm.id).toUpperCase()} · ${activeRealm.name}`
+        : `Location: ${b.name} (${Math.round(playerPos.x)}m, ${Math.round(playerPos.z)}m)`;
       if (locInfo.textContent !== nextLoc) locInfo.textContent = nextLoc;
 
       // In Three.js: face=0 faces +Z (South/Down on map), face=PI faces -Z (North/Up on map),

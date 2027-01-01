@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang='vi'>
+<html lang='en'>
 <head>
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<title>Aether Hunters · Dấu Ấn Tinh Tú</title>
-<meta name="description" content="Aether Hunters · Dấu Ấn Tinh Tú — Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt với hệ thống chiến đấu, đại boss, phương tiện và nhiều cõi giới kỳ ảo.">
+<title>Aether Hunters · Astral Mark</title>
+<meta name="description" content="Aether Hunters · Astral Mark — Browser-playable 3D anime open-world action RPG featuring dynamic combat, raid bosses, vehicles, and mystical realms.">
 <meta name="theme-color" content="#0d1428">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cdefs%3E%3CradialGradient%20id='b'%20cx='50%25'%20cy='35%25'%20r='70%25'%3E%3Cstop%20offset='0%25'%20stop-color='%231d3566'/%3E%3Cstop%20offset='100%25'%20stop-color='%230d1428'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='c'%20x1='0%25'%20y1='0%25'%20x2='100%25'%20y2='100%25'%3E%3Cstop%20offset='0%25'%20stop-color='%2376f0ff'/%3E%3Cstop%20offset='52%25'%20stop-color='%23ffe692'/%3E%3Cstop%20offset='100%25'%20stop-color='%23e8d4a2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='url(%23b)'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='24'%20fill='none'%20stroke='%23e8d4a2'%20stroke-opacity='.48'%20stroke-width='1.8'/%3E%3Cpath%20d='M32%207L38.2%2025.8L57%2032L38.2%2038.2L32%2057L25.8%2038.2L7%2032L25.8%2025.8Z'%20fill='url(%23c)'/%3E%3Cpath%20d='M32%2018L36%2028L46%2032L36%2036L32%2046L28%2036L18%2032L28%2028Z'%20fill='%230d1428'%20fill-opacity='.35'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='3.4'%20fill='%23fff'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Aether Hunters · Dấu Ấn Tinh Tú">
-<meta property="og:description" content="Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt — khám phá đa cõi giới, săn đại boss và tung tuyệt kỹ tinh tú.">
+<meta property="og:title" content="Aether Hunters · Astral Mark">
+<meta property="og:description" content="Browser-playable 3D anime open-world action RPG — explore mystical realms, hunt raid bosses, and unleash astral ultimates.">
 <meta property="og:image" content="./src/art/starfall.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Aether Hunters · Dấu Ấn Tinh Tú">
-<meta name="twitter:description" content="Game nhập vai hành động thế giới mở 3D phong cách anime chơi trực tiếp trên trình duyệt.">
+<meta name="twitter:title" content="Aether Hunters · Astral Mark">
+<meta name="twitter:description" content="Browser-playable 3D anime open-world action RPG.">
 <meta name="twitter:image" content="./src/art/starfall.webp">
 <script type="importmap">
 {"imports":{
@@ -250,6 +250,7 @@ body.aw-hud-zen #quest,body.aw-hud-zen #awStoryTracker,body.aw-hud-zen #guide,bo
 </style>
 <link rel="stylesheet" href="./src/world/adventure.css">
 <link rel="stylesheet" href="./src/world/starweave.css">
+<link rel="stylesheet" href="./src/world/sky_parkour.css">
 <link rel="stylesheet" href="./src/world/hunter_guild.css">
 <style>
 /* Character Selection Studio Entry Points (Title Screen & Compact Top-Left HUD Strip) */
@@ -326,79 +327,80 @@ body.at-helm #doorPrompt{bottom:89px}
 </head>
 <body class="at-title">
 <canvas id='game'></canvas>
-<div id="worldWarmup" role="status" hidden>Đang chuẩn bị cảnh 3D…</div>
+<div id="worldWarmup" role="status" hidden>Preparing 3D scene…</div>
 <div id='hud'>
 <div id="seaHud">
-  <div class="sea-place"><small>BIỂN NGÀN BUỒM <b>Rương <em data-sea="loot"></em></b></small><strong data-sea="place"></strong><i id="seaBearing">▲</i><span data-sea="range"></span></div>
+  <div class="sea-place"><small>SEA OF A THOUSAND SAILS <b>Chests <em data-sea="loot"></em></b></small><strong data-sea="place"></strong><i id="seaBearing">▲</i><span data-sea="range"></span></div>
   <div class="sea-speed"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v14h8L12 2ZM9 6v10H3l6-10ZM2 19h20l-4 3H6Z"/></svg><b data-sea="speed"></b></div>
   <div class="sea-controls">
-    <span class="sea-drive"><kbd>W</kbd><kbd>S</kbd> Tiến / lùi</span><span class="sea-drive"><kbd>A</kbd><kbd>D</kbd> Rẽ</span>
-    <span class="sea-drive"><kbd>Shift</kbd> Tăng tốc</span><span class="sea-drive"><kbd>E</kbd> Rời tàu</span><span class="sea-drive"><kbd>T</kbd> Nhìn trước</span>
-    <span class="sea-foot"><kbd>WASD</kbd> Đi lại</span><span class="sea-foot"><kbd>Space</kbd> Nhảy</span><span class="sea-foot"><kbd>E</kbd> Rời tàu ở lan can</span>
-    <button type="button" class="sea-board" id="seaBoard"><kbd>Y</kbd> <span class="sea-drive">Đi trên boong</span><span class="sea-foot">Cầm lái</span></button>
+    <span class="sea-drive"><kbd>W</kbd><kbd>S</kbd> Sail / Reverse</span><span class="sea-drive"><kbd>A</kbd><kbd>D</kbd> Steer</span>
+    <span class="sea-drive"><kbd>Shift</kbd> Boost</span><span class="sea-drive"><kbd>E</kbd> Leave Ship</span><span class="sea-drive"><kbd>T</kbd> Look Ahead</span>
+    <span class="sea-foot"><kbd>WASD</kbd> Move</span><span class="sea-foot"><kbd>Space</kbd> Jump</span><span class="sea-foot"><kbd>E</kbd> Disembark at Rail</span>
+    <button type="button" class="sea-board" id="seaBoard"><kbd>Y</kbd> <span class="sea-drive">Walk Deck</span><span class="sea-foot">Take Helm</span></button>
   </div>
-  <div class="sea-recall"><kbd>Y</kbd> Trở lại tàu</div>
+  <div class="sea-recall"><kbd>Y</kbd> Return to Ship</div>
 </div>
 <div class='panel'><div class='name'><span id='heroHudName'>KAITO</span> <b id='lvl'>Lv 1</b></div><div class='bar'><i id='hpFill'></i><span id='hpText'>120 / 120</span></div><div class='bar mini'><i id='stFill'></i></div><div class='bar mini xp-bar'><i id='xpFill' style='width:0'></i></div></div>
-<div id='mapWrap' title='Mở Bản Đồ Thế Giới (M)'><canvas id='mini' width='170' height='170'></canvas><span id='mapKeyBadge'>M</span></div>
-<div id='quest' class='q-collapsed' title='Nhấn để mở rộng / thu gọn Ủy Thác'></div>
+<div id='mapWrap' title='Open World Map (M)'><canvas id='mini' width='170' height='170'></canvas><span id='mapKeyBadge'>M</span></div>
+<div id='quest' class='q-collapsed' title='Click to expand / collapse Commissions'></div>
 <div id="journeyHud">
-  <button id="openJournal"><kbd>N</kbd> Nhật ký <span id="pendingPoints"></span></button>
-  <button id="useFlask" title="Uống bình hồi phục"><kbd>H</kbd> <span id="flaskCount"></span></button>
-  <button type="button" id="openCharSelectHud" title="Phòng chọn nhân vật 3D VRM / GLB (P)">👤 Nhân vật <kbd>P</kbd></button>
-  <button type="button" id="explorePill" title="Khám phá thế giới · Nhấn để xem Thần Tượng & Kho báu gần nhất">✦ 0/10 · 🎁 0/12</button>
-  <button type="button" id="hudCleanBtn" title="Thu gọn / Hiện giao diện (U)" aria-label="Thu gọn hoặc hiện giao diện" aria-pressed="false">👁</button>
+  <button id="openJournal"><kbd>N</kbd> Journal <span id="pendingPoints"></span></button>
+  <button id="useFlask" title="Drink Healing Potion"><kbd>H</kbd> <span id="flaskCount"></span></button>
+  <button type="button" id="openCharSelectHud" title="3D Character Studio (P)">👤 Characters <kbd>P</kbd></button>
+  <button type="button" id="explorePill" title="World Exploration · Click for nearest Statue &amp; Treasure">✦ 0/10 · 🎁 0/12</button>
+  <button type="button" id="hudCleanBtn" title="Toggle Minimal HUD (U)" aria-label="Toggle minimal or full HUD" aria-pressed="false">👁</button>
   <button id="guide"><i>➤</i><span></span></button>
-  <button type="button" id="bountyQuick" title="Bảng săn thưởng (F2)">Săn thưởng <kbd>F2</kbd></button>
+  <button type="button" id="bountyQuick" title="Bounty Board (F2)">Bounties <kbd>F2</kbd></button>
 </div>
-<button type="button" id="awExpLauncher" title="Dệt sao, siêu xe, săn thưởng, đấu trường và chụp ảnh" aria-expanded="false" aria-controls="awExpDrawer">✦ Mở Rộng ▾</button>
-<div id="awExpDrawer" aria-label="Hoạt động mở rộng">
-  <button type="button" class="aw-exp-btn" data-exp="weave"><span>✧ Dệt sao</span><kbd>Bướm tinh linh</kbd></button>
-  <button type="button" class="aw-exp-btn shop-ctx" id="awExpShopCtx" style="display:none"><span>🛍 Mua sắm tại cửa hàng</span><kbd>E</kbd></button>
-  <button type="button" class="aw-exp-btn" data-exp="car"><span>🏎 Siêu Xe AMG GT3</span><kbd>Y</kbd></button>
+<button type="button" id="awExpLauncher" title="Starweave, supercar, bounties, arenas, and photo mode" aria-expanded="false" aria-controls="awExpDrawer">✦ Expand ▾</button>
+<div id="awExpDrawer" aria-label="Expanded activities">
+  <button type="button" class="aw-exp-btn" data-exp="parkour"><span>☁ Sky Parkour</span><kbd>Cloud City</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="weave"><span>✧ Starweave</span><kbd>Astral Butterfly</kbd></button>
+  <button type="button" class="aw-exp-btn shop-ctx" id="awExpShopCtx" style="display:none"><span>🛍 Shop at Store</span><kbd>E</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="car"><span>🏎 AMG GT3 Supercar</span><kbd>Y</kbd></button>
   <div class="aw-exp-races">
     <button type="button" class="aw-exp-race" data-race="metro_gp" title="Aether Metropolis Grand Prix">🏁 Metro GP</button>
-    <button type="button" class="aw-exp-race" data-race="port_sprint" title="Đường Đua Cầu Cảng Ánh Sao">🏁 Cầu Cảng</button>
-    <button type="button" class="aw-exp-race" data-race="overworld_rally" title="Siêu Giải Đua Thảo Nguyên">🏁 Thảo Nguyên</button>
+    <button type="button" class="aw-exp-race" data-race="port_sprint" title="Starlight Port Bridge Sprint">🏁 Port Sprint</button>
+    <button type="button" class="aw-exp-race" data-race="overworld_rally" title="Sakura Meadow Grand Rally">🏁 Meadow Rally</button>
   </div>
-  <button type="button" class="aw-exp-btn" data-exp="bounty"><span>📜 Bảng Săn Thưởng</span><kbd>F2</kbd></button>
-  <button type="button" class="aw-exp-btn" data-exp="gauntlet"><span>⚔ Đấu Trường Bóng Tối</span><kbd>E</kbd></button>
-  <button type="button" class="aw-exp-btn" data-exp="training"><span>🥋 Đấu Trường Huấn Luyện</span><kbd>Tập</kbd></button>
-  <button type="button" class="aw-exp-btn" data-exp="bag"><span>🎒 Hành Trang &amp; Trang Bị</span><kbd>I</kbd></button>
-  <button type="button" class="aw-exp-btn" data-exp="photo"><span>📸 Chụp Ảnh Studio</span><kbd>O</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="bounty"><span>📜 Bounty Board</span><kbd>F2</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="gauntlet"><span>⚔ Shadow Gauntlet</span><kbd>E</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="training"><span>🥋 Training Arena</span><kbd>Train</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="bag"><span>🎒 Inventory &amp; Gear</span><kbd>I</kbd></button>
+  <button type="button" class="aw-exp-btn" data-exp="photo"><span>📸 Photo Studio</span><kbd>O</kbd></button>
 </div>
 <button id="sealPrompt" hidden><kbd>E</kbd> <span></span></button>
 <div id='zone'></div>
 <div id='bossBar'><div id='bossHead'><div id='bossTitleWrap'><span id='bossName'></span><span id='bossSub'></span></div><span id='bossHpText'></span></div><div id='bossTrack'><i id='bossFill'></i></div></div>
 <div id='target'><div id='tName'></div><div class='bar'><i id='tFill'></i></div></div>
-<div id='counterBadge'>✦ NÉ HOÀN HẢO · PHẢN CÔNG x2.2 SẴN SÀNG</div>
-<div id='doorPrompt'><kbd>E</kbd><span id='doorPromptTxt'>Mở cửa</span></div>
-<div id='swimBadge'>✦ ĐANG BƠI · Shift: Bơi nhanh · Space: Lên bờ</div>
-<div id='flyBadge'>✦ ĐANG BAY · 0m · Space: Lên · Ctrl/X: Xuống · Shift: Tăng tốc · F: Hạ cánh</div>
-<div id='glideBadge'>✦ ĐANG LƯỢN · Space: Gấp cánh · Chuột trái: Đòn Lao Xuống</div>
+<div id='counterBadge'>✦ PERFECT DODGE · COUNTER x2.2 READY</div>
+<div id='doorPrompt'><kbd>E</kbd><span id='doorPromptTxt'>Open Door</span></div>
+<div id='swimBadge'>✦ SWIMMING · Shift: Fast Swim · Space: Surface</div>
+<div id='flyBadge'>✦ FLYING · 0m · Space: Ascend · Ctrl/X: Descend · Shift: Boost · F: Land</div>
+<div id='glideBadge'>✦ GLIDING · Space: Fold Wings · Left Click: Plunge Attack</div>
 <div id='log'></div>
-<button type='button' id='swordToggleBtn' title='Rút / Cất Kiếm (R hoặc Z)' aria-label='Rút hoặc cất kiếm'><span class='sw-ico' id='swordToggleIco'></span><span id='swordToggleTxt'>RÚT KIẾM</span><kbd>R</kbd></button>
-<button type='button' id='formToggleBtn' style='display:none' title='Biến hình Dạng 2 (K)' aria-label='Biến hình Dạng 2 (K)'><span id='formToggleTxt'>⚡ DẠNG 2</span><kbd>K</kbd></button>
-<div id='skillsExtra' aria-label='Tuyệt kỹ nguyên tố'>
-<div class='skill ex ex-blink ready' id='sk6' title='Thuấn Bộ Nhất Thiểm (5) · 26 ST · 7s'><span class='ex-ico'>⚡</span><span class='key'>5</span><div class='cd'></div></div>
-<div class='skill ex ex-phoenix ready' id='sk7' title='Phượng Hoàng Viêm Vũ (6) · 32 ST · 8.5s'><span class='ex-ico'>🔥</span><span class='key'>6</span><div class='cd'></div></div>
-<div class='skill ex ex-frost ready' id='sk8' title='Băng Nguyệt Loạn Vũ (7) · 30 ST · 9s'><span class='ex-ico'>❄️</span><span class='key'>7</span><div class='cd'></div></div>
-<div class='skill ex ex-rain ready' id='sk9' title='Vạn Kiếm Quy Tông (8) · 38 ST · 11s'><span class='ex-ico'>⚔️</span><span class='key'>8</span><div class='cd'></div></div>
-<div class='skill ex ex-astral ready' id='sk10' title='Tinh Thần Phá Giới (9 / G) · 52 ST · 16s'><span class='ex-ico'>🌌</span><span class='key'>9/G</span><div class='cd'></div></div>
+<button type='button' id='swordToggleBtn' title='Draw / Sheathe Sword (R or Z)' aria-label='Draw or sheathe sword'><span class='sw-ico' id='swordToggleIco'></span><span id='swordToggleTxt'>DRAW SWORD</span><kbd>R</kbd></button>
+<button type='button' id='formToggleBtn' style='display:none' title='Transform to Form 2 (K)' aria-label='Transform to Form 2 (K)'><span id='formToggleTxt'>⚡ FORM 2</span><kbd>K</kbd></button>
+<div id='skillsExtra' aria-label='Elemental skills'>
+<div class='skill ex ex-blink ready' id='sk6' title='Flash Step Slash (5) · 26 ST · 7s'><span class='ex-ico'>⚡</span><span class='key'>5</span><div class='cd'></div></div>
+<div class='skill ex ex-phoenix ready' id='sk7' title='Phoenix Flame Dance (6) · 32 ST · 8.5s'><span class='ex-ico'>🔥</span><span class='key'>6</span><div class='cd'></div></div>
+<div class='skill ex ex-frost ready' id='sk8' title='Frost Moon Waltz (7) · 30 ST · 9s'><span class='ex-ico'>❄️</span><span class='key'>7</span><div class='cd'></div></div>
+<div class='skill ex ex-rain ready' id='sk9' title='Myriad Sword Rain (8) · 38 ST · 11s'><span class='ex-ico'>⚔️</span><span class='key'>8</span><div class='cd'></div></div>
+<div class='skill ex ex-astral ready' id='sk10' title='Astral Realm Breaker (9 / G) · 52 ST · 16s'><span class='ex-ico'>🌌</span><span class='key'>9/G</span><div class='cd'></div></div>
 </div>
 <div id='skills'>
-<div class='skill ready' id='sk0' title='Đấm tay không 4 đòn (Chuột trái / J) · R để rút kiếm'><span id='sk0Ico'>&#9876;</span><span class='key'>TRÁI / J</span><div class='cd'></div></div>
-<div class='skill ready' id='sk1' title='Lướt / Né Hoàn Hảo (Shift)'>&#10148;<span class='key'>SHIFT</span><div class='cd'></div></div>
-<div class='skill ready' id='sk2' title='Vòng Xoáy Aether (1) · 25 ST'><span class='sk-ico'>&#10040;</span><span class='key'>1</span><div class='cd'></div></div>
-<div class='skill ready' id='sk3' title='Sóng Chấn Động / Lôi Vũ (2) · 35 ST'><span class='sk-ico'>&#9788;</span><span class='key'>2</span><div class='cd'></div></div>
-<div class='skill ready ult' id='sk4' title='Thiên Long Trảm (3 / Q) · 50 ST'><span class='sk-ico'>龍</span><span class='key'>3</span><div class='cd'></div></div>
-<div class='skill ready skyult' id='sk5' title='Tinh Vân Thiên Giáng (4 / V) · 60 ST'><span class='sk-ico'>✦</span><span class='key'>4/V</span><div class='cd'></div></div>
+<div class='skill ready' id='sk0' title='4-Hit Unarmed Punch Combo (Left Click / J) · R to draw sword'><span id='sk0Ico'>&#9876;</span><span class='key'>LMB / J</span><div class='cd'></div></div>
+<div class='skill ready' id='sk1' title='Dash / Perfect Dodge (Shift)'>&#10148;<span class='key'>SHIFT</span><div class='cd'></div></div>
+<div class='skill ready' id='sk2' title='Whirlwind Slash (1) · 25 ST'><span class='sk-ico'>&#10040;</span><span class='key'>1</span><div class='cd'></div></div>
+<div class='skill ready' id='sk3' title='Earthshatter Wave / Thunder Rain (2) · 35 ST'><span class='sk-ico'>&#9788;</span><span class='key'>2</span><div class='cd'></div></div>
+<div class='skill ready ult' id='sk4' title='Celestial Dragon Slash (3 / Q) · 50 ST'><span class='sk-ico'>龍</span><span class='key'>3</span><div class='cd'></div></div>
+<div class='skill ready skyult' id='sk5' title='Nebula Skyfall (4 / V) · 60 ST'><span class='sk-ico'>✦</span><span class='key'>4/V</span><div class='cd'></div></div>
 </div>
 </div>
 <div id='dmgLayer'></div>
 <div id='toast'></div>
 <div id='fpsBadge'>60 FPS · 0 DC</div>
-<button id='gear' title='Cài đặt (Esc)'>&#9881;</button>
+<button id='gear' title='Settings (Esc)'>&#9881;</button>
 <div class='overlay' id='startScreen'>
 <div class="star-dust" aria-hidden="true"></div>
 <div class="title-petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -409,104 +411,110 @@ body.at-helm #doorPrompt{bottom:89px}
     <path fill="currentColor" d="M140 1l5 25 18 6-18 5-5 24-5-24-18-5 18-6zM33 31l4 3-4 3-4-3zM247 31l4 3-4 3-4-3z"/>
   </svg>
   <h1>AETHER<br><span>HUNTERS</span></h1>
-  <h2>DẤU ẤN TINH TÚ</h2>
+  <h2>ASTRAL MARK</h2>
   <div id="savePreview" hidden></div>
-  <button class="title-play" id="startBtn">Bắt đầu hành trình</button>
-  <button type="button" id="openCharSelectTitle" title="Chọn nhân vật hoặc thêm mô hình VRM / GLB">
+  <button class="title-play" id="startBtn">Start Journey</button>
+  <button type="button" id="openCharSelectTitle" title="Choose 3D Character">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
-    Chọn nhân vật
+    Characters
     <span id="activeCharPill"><i id="activeCharDot"></i><b id="activeCharName">Kaito</b><span id="activeCharFmt" hidden>VRM</span></span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
   </button>
-  <button class="title-link" id="freshStart" hidden>Hành trình mới</button>
+  <button class="title-link" id="freshStart" hidden>New Journey</button>
   <div class="title-tools">
-    <button id="showControls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h1m3 0h1m3 0h1m3 0h.1M6 12h1m3 0h1m3 0h1m3 0h.1M8 15h8"/></svg>Điều khiển</button>
-    <button id="sailNow" title="Vào thẳng Biển Ngàn Buồm, bỏ qua phim mở đầu nếu chơi lần đầu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-4 4H7ZM13 3v11h7ZM10 7v7H4Z"/></svg>Biển Hải Tặc</button>
-    <button id="openOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Cài đặt</button>
+    <button id="showControls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h1m3 0h1m3 0h1m3 0h.1M6 12h1m3 0h1m3 0h1m3 0h.1M8 15h8"/></svg>Controls</button>
+    <button id="sailNow" title="Sail straight into Sea of a Thousand Sails, skipping the intro cutscene on first play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-4 4H7ZM13 3v11h7ZM10 7v7H4Z"/></svg>Pirate Sea</button>
+    <button id="openOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button>
   </div>
 </div>
+<button type="button" id="parkourNow">
+  <svg viewBox="0 0 72 56" aria-hidden="true"><path d="M36 4l3 10 9 3-9 3-3 10-3-10-9-3 9-3zM32 32C19 30 12 16 2 17l10 13 13 5-15-1 10 8 10 1-6 3 12 7 12-7-6-3 10-1 10-8-15 1 13-5 10-13c-10-1-17 13-30 15l-4 8z"/></svg>
+  <span><strong>Sky Parkour</strong><small>Thành phố trên mây</small></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+</button>
 <button type="button" id="weaveNow">
   <span class="sw-mark"></span>
-  <span><strong>Dệt sao</strong><small>Mở khóa bướm tinh linh</small></span>
+  <span><strong>Starweave</strong><small>Unlock Astral Butterfly</small></span>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
 </button>
 </div>
 <dialog id="starweave" aria-labelledby="swName"></dialog>
+<dialog id="skyParkour" lang="vi" aria-label="Sky Parkour · Thành phố trên mây"></dialog>
 <dialog id="atlas" aria-labelledby="atlasTitle"></dialog>
 <dialog id="liftPanel" aria-labelledby="liftName">
-  <header><div><small>THANG MÁY &nbsp; / &nbsp; CHỌN TẦNG</small><h2 id="liftName"></h2></div>
-    <button type="button" id="liftClose" aria-label="Đóng bảng chọn tầng">×</button></header>
+  <header><div><small>ELEVATOR &nbsp; / &nbsp; SELECT FLOOR</small><h2 id="liftName"></h2></div>
+    <button type="button" id="liftClose" aria-label="Close floor selector">×</button></header>
   <div id="liftReadout" aria-live="polite"><b id="liftNumber"></b><span id="liftLabel"></span></div>
   <div id="liftGrid"></div>
-  <footer><b id="liftHere"></b><span>Chạm để đi hoặc nhập số rồi nhấn Enter</span></footer>
+  <footer><b id="liftHere"></b><span>Click a floor or type a number and press Enter</span></footer>
 </dialog>
 <template id="controlsTemplate">
 <div class="control-groups">
-  <section><h3>Hành trình</h3>
-    <div><span><kbd>WASD</kbd></span>Di chuyển</div>
-    <div><span><kbd>Alt</kbd></span>Chuyển đi bộ hoặc chạy</div>
-    <div><span><kbd>Shift</kbd></span>Lướt, né đòn hoặc bơi nhanh</div>
-    <div><span><kbd>E</kbd></span>Tương tác, mở cửa, rương, di tích</div>
-    <div><span><kbd>N</kbd></span>Nhật ký, thiên phú, pha thuốc và lưu</div>
-    <div><span><kbd>H</kbd></span>Uống thuốc hồi máu</div>
-    <div><span><kbd>Tab</kbd></span>Bỏ qua đoạn phim hoặc hội thoại</div>
+  <section><h3>Journey</h3>
+    <div><span><kbd>WASD</kbd></span>Move</div>
+    <div><span><kbd>Alt</kbd></span>Toggle walk or run</div>
+    <div><span><kbd>Shift</kbd></span>Dash, dodge, or fast swim</div>
+    <div><span><kbd>E</kbd></span>Interact, open doors, chests, relics</div>
+    <div><span><kbd>N</kbd></span>Journal, talents, alchemy, and save</div>
+    <div><span><kbd>H</kbd></span>Drink healing potion</div>
+    <div><span><kbd>Tab</kbd></span>Skip cutscene or dialogue</div>
   </section>
-  <section><h3>Khám phá</h3>
-    <div><span><kbd>M</kbd></span>Bản đồ, dịch chuyển và ghim vị trí</div>
-    <div><span><kbd>F2</kbd></span>Săn thưởng, dẫn đường và nhận quà</div>
-    <div><span><kbd>I</kbd></span>Hành trang và trang bị</div>
-    <div><span><kbd>P</kbd></span>Chọn nhân vật hoặc nạp VRM / GLB</div>
-    <div><span><kbd>B</kbd></span>Hành động, múa và nghỉ ngơi</div>
-    <div><span><kbd>X</kbd><kbd>Ctrl</kbd><kbd>L</kbd></span>Ngồi, bò hoặc nằm</div>
-    <div><span><kbd>Mở Rộng</kbd></span>Dệt sao, đua xe và đấu trường</div>
+  <section><h3>Exploration</h3>
+    <div><span><kbd>M</kbd></span>World map, fast travel, and waypoints</div>
+    <div><span><kbd>F2</kbd></span>Bounties, tracking, and rewards</div>
+    <div><span><kbd>I</kbd></span>Inventory and equipment</div>
+    <div><span><kbd>P</kbd></span>3D Character Studio</div>
+    <div><span><kbd>B</kbd></span>Actions, dance, and sleep</div>
+    <div><span><kbd>X</kbd><kbd>Ctrl</kbd><kbd>L</kbd></span>Sit, crawl, or lie down</div>
+    <div><span><kbd>Expand</kbd></span>Starweave, street racing, and arenas</div>
   </section>
-  <section><h3>Chiến đấu</h3>
-    <div><span><kbd>Trái</kbd><kbd>J</kbd></span>Đấm khi tay không, chém khi rút kiếm</div>
-    <div><span><kbd>R</kbd><kbd>Z</kbd></span>Rút hoặc cất kiếm</div>
-    <div><span><kbd>Shift</kbd></span>Né đúng lúc rồi phản công ×2,2</div>
-    <div><span><kbd>1</kbd><kbd>2</kbd></span>Xoáy kiếm và sóng chấn động</div>
-    <div><span><kbd>3 / Q</kbd><kbd>4 / V</kbd></span>Thiên Long Trảm và Tinh Vân</div>
-    <div><span><kbd>5 – 9</kbd></span>Tuyệt kỹ nguyên tố</div>
-    <div><span><kbd>K</kbd></span>Biến hình nếu nhân vật hỗ trợ</div>
+  <section><h3>Combat</h3>
+    <div><span><kbd>Left</kbd><kbd>J</kbd></span>Punch unarmed, slash with sword drawn</div>
+    <div><span><kbd>R</kbd><kbd>Z</kbd></span>Draw or sheathe sword</div>
+    <div><span><kbd>Shift</kbd></span>Perfect dodge for ×2.2 counter</div>
+    <div><span><kbd>1</kbd><kbd>2</kbd></span>Whirlwind slash and shockwave</div>
+    <div><span><kbd>3 / Q</kbd><kbd>4 / V</kbd></span>Celestial Dragon Slash and Nebula Skyfall</div>
+    <div><span><kbd>5 – 9</kbd></span>Elemental skills</div>
+    <div><span><kbd>K</kbd></span>Transform if hero supports Form 2</div>
   </section>
-  <section><h3>Bay và lái xe</h3>
-    <div><span><kbd>Space</kbd></span>Nhảy, bung hoặc gấp cánh lượn</div>
-    <div><span><kbd>F</kbd><kbd>2× Space</kbd></span>Bật hoặc tắt bay</div>
-    <div><span><kbd>Space</kbd><kbd>Ctrl</kbd></span>Bay lên hoặc hạ độ cao</div>
-    <div><span><kbd>Shift</kbd></span>Tăng tốc khi bay</div>
-    <div><span><kbd>Trái</kbd></span>Lao xuống khi đang lượn</div>
-    <div><span><kbd>Y</kbd></span>Gọi hoặc rời xe khi ở đất liền</div>
-    <div><span><kbd>WASD</kbd></span>Tăng tốc, phanh và rẽ khi lái xe</div>
+  <section><h3>Flight &amp; Driving</h3>
+    <div><span><kbd>Space</kbd></span>Jump, deploy or fold glider</div>
+    <div><span><kbd>F</kbd><kbd>2× Space</kbd></span>Toggle free flight</div>
+    <div><span><kbd>Space</kbd><kbd>Ctrl</kbd></span>Ascend or descend</div>
+    <div><span><kbd>Shift</kbd></span>Flight boost</div>
+    <div><span><kbd>Left</kbd></span>Plunge attack while gliding</div>
+    <div><span><kbd>Y</kbd></span>Summon or exit supercar on land</div>
+    <div><span><kbd>WASD</kbd></span>Accelerate, brake, and steer</div>
   </section>
-  <section><h3>Góc nhìn</h3>
-    <div><span><kbd>Kéo trái</kbd></span>Đổi hướng nhìn và di chuyển</div>
-    <div><span><kbd>Kéo phải</kbd></span>Nhìn quanh khi chạy</div>
-    <div><span><kbd>Nhấp phải</kbd></span>Xoay camera một vòng</div>
-    <div><span><kbd>Cuộn</kbd></span>Thu phóng</div>
-    <div><span><kbd>C</kbd><kbd>T</kbd></span>Đổi góc nhìn hoặc nhìn thẳng</div>
-    <div><span><kbd>O</kbd></span>Chế độ chụp ảnh</div>
-    <div><span><kbd>U</kbd><kbd>F3</kbd></span>Thu gọn giao diện hoặc xem FPS</div>
-    <div><span><kbd>Esc</kbd></span>Đóng bảng hoặc mở cài đặt</div>
+  <section><h3>Camera</h3>
+    <div><span><kbd>Left Drag</kbd></span>Turn camera and heading</div>
+    <div><span><kbd>Right Drag</kbd></span>Look around while running</div>
+    <div><span><kbd>Right Click</kbd></span>360° orbit spin</div>
+    <div><span><kbd>Scroll</kbd></span>Zoom in / out</div>
+    <div><span><kbd>C</kbd><kbd>T</kbd></span>Switch camera angle or center view</div>
+    <div><span><kbd>O</kbd></span>Photo mode</div>
+    <div><span><kbd>U</kbd><kbd>F3</kbd></span>Minimal HUD or FPS counter</div>
+    <div><span><kbd>Esc</kbd></span>Close panel or open settings</div>
   </section>
-  <section><h3>Biển Hải Tặc</h3>
-    <div><span><kbd>W</kbd><kbd>S</kbd></span>Tiến, phanh hoặc lùi</div>
-    <div><span><kbd>A</kbd><kbd>D</kbd></span>Rẽ trái hoặc phải</div>
-    <div><span><kbd>Shift + W</kbd></span>Tăng tốc</div>
-    <div><span><kbd>M</kbd></span>Chọn đảo để dẫn đường</div>
-    <div><span><kbd>E</kbd></span>Lên tàu, rời tàu hoặc cập bờ</div>
-    <div><span><kbd>Y</kbd></span>Lên boong hoặc về bánh lái</div>
-    <div><span><kbd>T</kbd></span>Nhìn theo mũi tàu</div>
+  <section><h3>Pirate Sea</h3>
+    <div><span><kbd>W</kbd><kbd>S</kbd></span>Forward, brake, or reverse</div>
+    <div><span><kbd>A</kbd><kbd>D</kbd></span>Turn left or right</div>
+    <div><span><kbd>Shift + W</kbd></span>Full sail boost</div>
+    <div><span><kbd>M</kbd></span>Select island to navigate</div>
+    <div><span><kbd>E</kbd></span>Board ship, leave ship, or go ashore</div>
+    <div><span><kbd>Y</kbd></span>Walk on deck or take the helm</div>
+    <div><span><kbd>T</kbd></span>Look ahead of bow</div>
   </section>
 </div>
 </template>
 <div id='loading'>
   <div class='ld-box'>
     <div class='ld-title'>✦ AETHER HUNTERS ✦</div>
-    <div class='ld-stage' id='loadingStage'>Đang tải mã nguồn 3D...</div>
+    <div class='ld-stage' id='loadingStage'>Loading 3D Engine...</div>
     <div class='ld-track'><div class='ld-fill' id='loadingBarFill'></div></div>
     <div class='ld-diag' id='loadingDiag' style='display:none'>
       <div class='ld-err' id='loadingErrorMsg'></div>
-      <button type='button' class='ld-retry' id='loadingRetryBtn'>↻ Tải lại game</button>
+      <button type='button' class='ld-retry' id='loadingRetryBtn'>↻ Reload Game</button>
     </div>
   </div>
 </div>
@@ -534,8 +542,8 @@ body.at-helm #doorPrompt{bottom:89px}
     failed=true;
     if(trickleTimer){clearInterval(trickleTimer);trickleTimer=null;}
     if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}
-    if(stageEl)stageEl.textContent='Không thể khởi động trò chơi';
-    if(errEl)errEl.textContent=msg||'Không thể tải đầy đủ mã nguồn 3D. Vui lòng kiểm tra kết nối mạng và thử lại.';
+    if(stageEl)stageEl.textContent='Unable to start game';
+    if(errEl)errEl.textContent=msg||'Could not load all 3D modules. Please check your connection and try again.';
     if(diagEl)diagEl.style.display='flex';
   };
   window.__aetherBootDone=function(){
@@ -543,7 +551,7 @@ body.at-helm #doorPrompt{bottom:89px}
     done=true;
     window.__aetherBooted=true;
     setBar(100);
-    if(stageEl)stageEl.textContent='Sẵn sàng!';
+    if(stageEl)stageEl.textContent='Ready!';
     if(trickleTimer){clearInterval(trickleTimer);trickleTimer=null;}
     if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}
     if(loading){
@@ -564,7 +572,7 @@ body.at-helm #doorPrompt{bottom:89px}
     });
   }
   if(location.protocol==='file:'){
-    window.__aetherBootFail('Hãy chạy node play.mjs trong thư mục game để mở Aether Hunters. Trình duyệt không thể tải mô-đun 3D khi mở trực tiếp tệp HTML.');
+    window.__aetherBootFail('Please run "node play.mjs" in the game folder to launch Aether Hunters. Browsers cannot load 3D ES modules directly via file://.');
     if(retryBtn)retryBtn.style.display='none';
     return;
   }
@@ -575,26 +583,26 @@ body.at-helm #doorPrompt{bottom:89px}
   },450);
   watchdogTimer=setTimeout(function(){
     if(!window.__aetherBooted&&!done){
-      window.__aetherBootFail('Tải mã nguồn 3D quá 20 giây (kết nối mạng chậm hoặc bị gián đoạn). Nhấn "↻ Tải lại game" để thử lại.');
+      window.__aetherBootFail('Loading 3D modules timed out after 20 seconds (slow or interrupted connection). Click "↻ Reload Game" to try again.');
     }
   },20000);
   window.addEventListener('error',function(ev){
     if(window.__aetherBooted||done)return;
     var target=ev&&ev.target;
     if(target&&target!==window&&target.tagName==='SCRIPT'){
-      var src=(target.src||'').split('/').pop()||'mô-đun';
-      window.__aetherBootFail('Lỗi tải tệp mã nguồn ('+src+'). Kết nối bị gián đoạn — nhấn tải lại để thử lại.');
+      var src=(target.src||'').split('/').pop()||'module';
+      window.__aetherBootFail('Failed to load script ('+src+'). Connection interrupted — click reload to try again.');
       return;
     }
     if(ev&&ev.message){
-      window.__aetherBootFail('Lỗi khởi tạo 3D: '+ev.message);
+      window.__aetherBootFail('3D initialization error: '+ev.message);
     }
   },true);
   window.addEventListener('unhandledrejection',function(ev){
     if(window.__aetherBooted||done)return;
     var r=ev&&ev.reason;
-    var m=(r&&(r.message||String(r)))||'Lỗi tải tài nguyên';
-    window.__aetherBootFail('Lỗi khởi tạo 3D: '+m);
+    var m=(r&&(r.message||String(r)))||'Resource load error';
+    window.__aetherBootFail('3D initialization error: '+m);
   });
 })();
 </script>
@@ -612,7 +620,7 @@ import { createLocomotionController } from './src/world/locomotion.js';
 import { createKaitoActionUI } from './src/world/kaito_actions.js';
 import { createKaitoSkills, KAITO_EXTRA_SKILLS, KAITO_EXTRA_SKILL_MAP } from './src/world/kaito_skills.js';
 import { createAnimeHeroSkills, ANIME_HERO_SKILL_SETS, ANIME_HERO_SKILL_MAP, sampleAnimeHeroPose } from './src/world/anime_hero_skills.js';
-import { CHARACTER_ROSTER, detectAvatarFormat, createCustomCharacterEntry, loadAvatarModel, disposeAvatarHandle } from './src/world/character_roster.js';
+import { CHARACTER_ROSTER, loadAvatarModel, disposeAvatarHandle } from './src/world/character_roster.js';
 import { createCharacterSelectUI } from './src/world/character_select.js';
 import { createCreatureSystem, HD_MONSTER_DEFS } from './src/world/creatures.js';
 import { createAdventure, isNearRelic } from './src/world/adventure.js';
@@ -621,6 +629,7 @@ import { createAdventureSave } from './src/world/adventure_save.js';
 import { createRelicSites } from './src/world/relic_sites.js';
 import { createStarTrials } from './src/world/star_trials.js';
 import { createStarweave } from './src/world/starweave_ui.js';
+import { createSkyParkour } from './src/world/sky_parkour_ui.js';
 import { createStarwing } from './src/world/starwing.js';
 import { buildAnimeVillage, isInsideVillage, VILLAGE_SPOTS } from './src/world/village.js';
 import { createNPCSystem } from './src/world/npcs.js';
@@ -663,7 +672,7 @@ import { createIgrisSkillSystem, IGRIS_SKILLS } from './src/world/igris_skills.j
 import { createPhotoMode } from './src/world/photo_mode.js';
 import { createHandGripSystem } from './src/world/hand_grip_system.js';
 
-window.__aetherBootStage?.('Đang khởi tạo đồ họa 3D...',34);
+window.__aetherBootStage?.('Initializing 3D Graphics...',34);
 
 // Global concurrency-limited + auto-retried GLTF/VRM loader (max 2 concurrent downloads,
 // priority 0 for user/on-demand actions, priority 1 for background visual upgrades).
@@ -781,7 +790,10 @@ try{
     if(!Number.isFinite(S.weather)||S.weather<0||S.weather>=WEATHER_MODES.length)S.weather=0;
     if(typeof S.audioOn!=='boolean')S.audioOn=true;
     if(!Number.isFinite(S.audioVol)||S.audioVol<0||S.audioVol>1)S.audioVol=S0.audioVol;
-    if(!isBuiltInCharId(S.charId))S.charId=(saved.charMode===1&&!saved.charId)?'kaito-proc':'kaito-vrm';
+    if(!isBuiltInCharId(S.charId)){
+      if(saved.charMode===1&&!saved.charId){S.charId='kaito-proc';}
+      else{S.charId='kaito-vrm';S.charMode=0;}
+    }
     if(_savedSchemaV<15&&saved.preset!=null){
       S.bloom=[0,0.08,0.12,0.14,0.18][S.preset]??0.14;
       if(Math.abs(S.sat-1.12)<1e-3)S.sat=1.08;
@@ -1495,7 +1507,7 @@ function startGrassUpgrade(){
     requestAnimationFrame(stepUpgrade);
     return true;
   }).catch(error=>{
-    console.warn('Không tải được mô hình cỏ, dùng cỏ dự phòng.',error);
+    console.warn('Could not load grass models; using fallback grass.',error);
     return false;
   });
   return _grassUpgradePromise;
@@ -2044,7 +2056,7 @@ const waterMat=hdWater.material;
 water.position.y=WATER_Y;
 scene.add(water);
 
-/* ===== STARTING SANCTUARY 3D LANDMARKS (LÀNG KHỞI ĐẦU - ĐỀN ANH ĐÀO AETHER) ===== */
+/* ===== STARTING SANCTUARY 3D LANDMARKS (SAKURA VILLAGE - AETHER SHRINE) ===== */
 const SANCT={crystals:[],rings:[],shides:[],lanterns:[],lanternMats:[],shadowMeshes:[],shOn:true};
 function batchSanctuaryStatic(root){
   root.updateMatrixWorld(true);
@@ -2299,16 +2311,17 @@ const testMode=['test','god','lvl'].some(k=>params.has(k));
 const starweave=createStarweave({
   testMode,clearActions,playSound:worldAudio.playStar
 });
+const skyParkour=createSkyParkour({dialog:$('skyParkour'),clearActions});
 let updateStarwing;
-window.__aetherBootStage?.('Đang khởi tạo thế giới...',62);
+window.__aetherBootStage?.('Building World...',62);
 cyberCity=loadCyberpunkCity({
   scene,renderer,GLTFLoader,groundY:baseGroundY,
   autoLoad:false,
   canAutoLoad:()=>!!G.run,
-  onLoadStart:()=>{if(G.run&&typeof toast==='function')toast('🏙️ Đang tải khu phố Cyberpunk...');},
+  onLoadStart:()=>{if(G.run&&typeof toast==='function')toast('🏙️ Loading Cyberpunk District...');},
   onLoadReady:(s)=>{
     console.log('[cyberpunk_city] ready',s);
-    if(G.run&&typeof toast==='function')toast('✦ Khu phố Cyberpunk đã sẵn sàng!');
+    if(G.run&&typeof toast==='function')toast('✦ Cyberpunk District is ready!');
     if(typeof P!=='undefined'&&P&&P.pos&&cyberCity){
       const d=Math.hypot(P.pos.x-CYBERPUNK_CITY.x,P.pos.z-CYBERPUNK_CITY.z);
       if(d<(CYBERPUNK_CITY.keepR||220)+25){
@@ -2323,7 +2336,7 @@ cyberCity=loadCyberpunkCity({
       }
     }
   },
-  onLoadError:()=>{if(G.run&&typeof toast==='function')toast('⚠ Không tải được khu phố Cyberpunk (sẽ thử lại khi đến gần)');}
+  onLoadError:()=>{if(G.run&&typeof toast==='function')toast('⚠ Failed to load Cyberpunk District (will retry when nearby)');}
 });
 treeLib.ready.then(async()=>{
   const pool=treeLib.createWorldTreePool?.(scene,{nearDist:50,farDist:185,realisticLodDist:120,bananaMaxDist:85});
@@ -2790,37 +2803,36 @@ function updateTerrain(px,pz,force){
   }
 }
 scene.fog.far=230;
-updateTerrain(0,0,true);
 
 /* ===== ANIME CHARACTER PALETTES & HELPERS ===== */
 const CHAR_HAIR=[
-  {n:'Mặc định',hex:0x2d324c,vrm:null,em:0x141830},
-  {n:'Đen huyền',hex:0x222638,vrm:0x4a4d5c,em:0x0e1122},
-  {n:'Bạch kim',hex:0xe6ecff,vrm:0xffffff,em:0x243055},
-  {n:'Xanh đêm',hex:0x2a4599,vrm:0x7aa0ff,em:0x101c52},
-  {n:'Bạc tím',hex:0x7c6cff,vrm:0xbcaeff,em:0x20185c},
-  {n:'Đỏ rượu',hex:0x782032,vrm:0xe06880,em:0x280812}
+  {n:'Default',hex:0x2d324c,vrm:null,em:0x141830},
+  {n:'Jet Black',hex:0x222638,vrm:0x4a4d5c,em:0x0e1122},
+  {n:'Platinum',hex:0xe6ecff,vrm:0xffffff,em:0x243055},
+  {n:'Midnight Blue',hex:0x2a4599,vrm:0x7aa0ff,em:0x101c52},
+  {n:'Silver Violet',hex:0x7c6cff,vrm:0xbcaeff,em:0x20185c},
+  {n:'Crimson Wine',hex:0x782032,vrm:0xe06880,em:0x280812}
 ];
 const CHAR_EYE=[
-  {n:'Mặc định',main:'#c8203c',dark:'#4e0818',glow:'#ff8aa0',vrm:null},
-  {n:'Đỏ ruby',main:'#d81e42',dark:'#520718',glow:'#ff8ca8',vrm:0xff5a76},
-  {n:'Xanh Aether',main:'#1da8f2',dark:'#08366e',glow:'#9ef2ff',vrm:0x66dcff},
-  {n:'Vàng hổ phách',main:'#e89d1c',dark:'#5c3104',glow:'#fff096',vrm:0xffcf55},
-  {n:'Tím tinh vân',main:'#8f4dff',dark:'#2d0c6e',glow:'#dfc2ff',vrm:0xc694ff},
-  {n:'Ngọc bích',main:'#16c286',dark:'#064732',glow:'#98ffdb',vrm:0x52ffbe}
+  {n:'Default',main:'#c8203c',dark:'#4e0818',glow:'#ff8aa0',vrm:null},
+  {n:'Ruby Red',main:'#d81e42',dark:'#520718',glow:'#ff8ca8',vrm:0xff5a76},
+  {n:'Aether Blue',main:'#1da8f2',dark:'#08366e',glow:'#9ef2ff',vrm:0x66dcff},
+  {n:'Amber Gold',main:'#e89d1c',dark:'#5c3104',glow:'#fff096',vrm:0xffcf55},
+  {n:'Nebula Violet',main:'#8f4dff',dark:'#2d0c6e',glow:'#dfc2ff',vrm:0xc694ff},
+  {n:'Emerald',main:'#16c286',dark:'#064732',glow:'#98ffdb',vrm:0x52ffbe}
 ];
 const CHAR_OUTFIT=[
-  {n:'Mặc định',coat:0x303854,trim:0xedf0fa,accent:0xe23456,pants:0x262d46,vrm:null},
-  {n:'Đen thợ săn',coat:0x282d40,trim:0xffd77a,accent:0xe03252,pants:0x222636,vrm:0x7a8096},
-  {n:'Xanh hải quân',coat:0x2a3f80,trim:0xffd77a,accent:0x56c8ff,pants:0x212b4c,vrm:0x7a98ff},
-  {n:'Bạch ngân',coat:0xd8e0f2,trim:0xffcf6e,accent:0x3f88ff,pants:0x2e3650,vrm:0xffffff},
-  {n:'Đỏ thẫm',coat:0x6a2238,trim:0xffd77a,accent:0xff7aa2,pants:0x261e30,vrm:0xdc788e}
+  {n:'Default',coat:0x303854,trim:0xedf0fa,accent:0xe23456,pants:0x262d46,vrm:null},
+  {n:'Hunter Black',coat:0x282d40,trim:0xffd77a,accent:0xe03252,pants:0x222636,vrm:0x7a8096},
+  {n:'Navy Blue',coat:0x2a3f80,trim:0xffd77a,accent:0x56c8ff,pants:0x212b4c,vrm:0x7a98ff},
+  {n:'Silver White',coat:0xd8e0f2,trim:0xffcf6e,accent:0x3f88ff,pants:0x2e3650,vrm:0xffffff},
+  {n:'Deep Crimson',coat:0x6a2238,trim:0xffd77a,accent:0xff7aa2,pants:0x261e30,vrm:0xdc788e}
 ];
 const CHAR_SCARF=[
-  {n:'Tắt',on:false,col:0xc82848,trim:0xffd77a},
-  {n:'Đỏ anh đào',on:true,col:0xc92a4c,trim:0xffd77a},
-  {n:'Xanh Aether',on:true,col:0x2686d8,trim:0xb8f3ff},
-  {n:'Đen viền vàng',on:true,col:0x202234,trim:0xffd77a}
+  {n:'Off',on:false,col:0xc82848,trim:0xffd77a},
+  {n:'Sakura Red',on:true,col:0xc92a4c,trim:0xffd77a},
+  {n:'Aether Blue',on:true,col:0x2686d8,trim:0xb8f3ff},
+  {n:'Black & Gold',on:true,col:0x202234,trim:0xffd77a}
 ];
 
 function makeAnimeHeadGeo(){
@@ -3897,7 +3909,6 @@ function updateSlashTrail(dt){
 }
 
 /* ===== UNIVERSAL PLAYABLE AVATAR (VRM + GLB + PROCEDURAL 3D) & ANIME SHADING ENGINE ===== */
-const VRM_URL='./models/kaito.vrm';
 let VRMK=null,VRM_MOD=null,activeAvatar=null,charSelectUI=null;
 let currentCharEntry=CHARACTER_ROSTER.find(c=>c.id===S.charId)||CHARACTER_ROSTER[0];
 let _avatarApplySeq=0,_charSelectClosedAt=0,_formSwapBusy=false;
@@ -4101,8 +4112,8 @@ function updateFormToggleUI(entry){
   btn.classList.toggle('form2',isForm2);
   btn.classList.toggle('busy',!!_formSwapBusy);
   const txt=$('formToggleTxt');
-  if(txt)txt.textContent=_formSwapBusy?'ĐANG BIẾN HÌNH...':(isForm2?'✦ DẠNG 1':'⚡ DẠNG 2');
-  const tip=isForm2?'Trở về Dạng 1 (K)':'Biến hình Dạng 2 (K)';
+  if(txt)txt.textContent=_formSwapBusy?'TRANSFORMING...':(isForm2?'✦ FORM 1':'⚡ FORM 2');
+  const tip=isForm2?'Return to Form 1 (K)':'Transform to Form 2 (K)';
   btn.title=tip;
   btn.setAttribute('aria-label',tip);
 }
@@ -4275,8 +4286,8 @@ async function applyPlayerCharacter(entry,opts={}){
     updateActiveCharacterUI(currentCharEntry);
     syncHeroSkillBar(currentCharEntry);
     if(!silent){
-      if(typeof toast==='function')toast('✨ Đã chọn nhân vật: '+currentCharEntry.name+'!');
-      if(typeof logMsg==='function')logMsg('Đã chọn nhân vật: '+currentCharEntry.name+' (3D Anime)');
+      if(typeof toast==='function')toast('✨ Selected character: '+currentCharEntry.name+'!');
+      if(typeof logMsg==='function')logMsg('Selected character: '+currentCharEntry.name+' (3D Anime)');
     }
     return {ok:true,kind:'proc',entry:currentCharEntry};
   }
@@ -4331,14 +4342,14 @@ async function applyPlayerCharacter(entry,opts={}){
     updateActiveCharacterUI(currentCharEntry);
     syncHeroSkillBar(currentCharEntry);
     if(!silent){
-      if(typeof toast==='function')toast('✨ Đã chọn nhân vật: '+(target.name||'Kaito')+'!');
-      if(typeof logMsg==='function')logMsg('Đã chọn nhân vật '+(avatar.kind==='glb'?'GLB':'VRM')+': '+(target.name||target.url));
+      if(typeof toast==='function')toast('✨ Selected character: '+(target.name||'Kaito')+'!');
+      if(typeof logMsg==='function')logMsg('Selected '+(avatar.kind==='glb'?'GLB':'VRM')+' character: '+(target.name||target.url));
     }else if(typeof logMsg==='function'){
-      logMsg('Đã nạp nhân vật '+(avatar.kind==='glb'?'GLB':'VRM')+': '+(target.name||target.url));
+      logMsg('Loaded '+(avatar.kind==='glb'?'GLB':'VRM')+' character: '+(target.name||target.url));
     }
     return {ok:true,kind:avatar.kind,entry:currentCharEntry,avatar};
   }catch(e){
-    console.info('Không nạp được nhân vật, dùng Kaito 3D Anime dựng sẵn.',e&&e.message||e);
+    console.info('Could not load character model; falling back to built-in 3D Anime Kaito.',e&&e.message||e);
     if(seq!==_avatarApplySeq)return {ok:false,stale:true};
     if(!activeAvatar&&!VRMK){
       currentCharEntry=procEntry;
@@ -4365,7 +4376,7 @@ async function applyPlayerCharacter(entry,opts={}){
       setHeroMode();
       syncHeroSkillBar(currentCharEntry);
     }
-    if(!silent&&typeof toast==='function')toast('⚠ Không tải được mô hình: '+(target.name||'file'));
+    if(!silent&&typeof toast==='function')toast('⚠ Failed to load model: '+(target.name||'file'));
     return {ok:false,error:e};
   }
 }
@@ -4402,13 +4413,13 @@ async function transformHeroForm(forceTargetId){
     addShake(toForm2?0.42:0.24);
     let msg;
     if(toForm2){
-      if(targetEntry.skillProfile==='gojo')msg='⚡ BIẾN HÌNH DẠNG 2 · GOJO SHINJUKU!';
-      else if(targetEntry.skillProfile==='sukuna')msg='⛩️ THỨC TỈNH DẠNG 2 · RYOMEN SUKUNA!';
-      else msg='⚡ BIẾN HÌNH DẠNG 2 · '+(targetEntry.name||'').toUpperCase()+'!';
+      if(targetEntry.skillProfile==='gojo')msg='⚡ FORM 2 TRANSFORM · GOJO SHINJUKU!';
+      else if(targetEntry.skillProfile==='sukuna')msg='⛩️ FORM 2 AWAKENED · RYOMEN SUKUNA!';
+      else msg='⚡ FORM 2 TRANSFORM · '+(targetEntry.name||'').toUpperCase()+'!';
     }else{
-      if(targetEntry.skillProfile==='gojo')msg='✦ TRỞ VỀ DẠNG 1 · GOJO SATORU';
-      else if(targetEntry.skillProfile==='sukuna')msg='✦ TRỞ VỀ DẠNG 1 · RYOMEN SUKUNA';
-      else msg='✦ TRỞ VỀ DẠNG 1';
+      if(targetEntry.skillProfile==='gojo')msg='✦ RETURN TO FORM 1 · GOJO SATORU';
+      else if(targetEntry.skillProfile==='sukuna')msg='✦ RETURN TO FORM 1 · RYOMEN SUKUNA';
+      else msg='✦ RETURN TO FORM 1';
     }
     if(typeof toast==='function')toast(msg);
     if(typeof logMsg==='function')logMsg(msg);
@@ -4419,16 +4430,9 @@ async function transformHeroForm(forceTargetId){
   }
 }
 
-async function loadKaitoVRM(url=VRM_URL,label='models/kaito.vrm'){
-  const matched=CHARACTER_ROSTER.find(c=>c.url&&(c.url===url||c.url==='./'+url));
-  if(matched)return applyPlayerCharacter(matched,{silent:!G.run});
-  const fmt=detectAvatarFormat(label||url);
-  const cleanName=String(label||'Custom').replace(/^.*[\\/]/,'').replace(/\.(vrm|glb|gltf)$/i,'')||'Custom';
-  const customEntry=createCustomCharacterEntry({name:cleanName,url,format:fmt==='proc'?'vrm':fmt});
-  return applyPlayerCharacter(customEntry);
-}
-
 const P={pos:new THREE.Vector3(0,groundY(0,0),0),vel:new THREE.Vector3(),vy:0,grounded:true,swimming:false,wading:false,swimFast:false,waterDepth:0,flying:false,flyBoost:false,flyAlt:0,winglessFlight:false,gliding:false,glideBlend:0,plunging:false,swordState:'sheathed',swordDrawT:0,swordDrawn:false,posture:'stand',emote:null,emoteT:0,crawlPh:0,postureW:0,walkMode:false,unarmedAtk:false,combatStyle:null,charId:null,holdPose:null,handSignL:null,handSignR:null,turnRate:0,face:0,faceT:0,hp:120,maxHp:120,st:100,speed:0,runPh:0,atk:0,atkDur:0.42,atkDir:1,combo:0,comboT:0,dash:0,dashDir:new THREE.Vector3(),inv:0,dead:false,spin:0,wave:0,ult:0,ultDur:1.4,ultHitDone:false,skyUlt:0,skyUltDur:2.05,skyUltHitDone:false,exSkill:null,exSkillT:0,exSkillDur:0,exSkillHitMask:0,exSkillStart:new THREE.Vector3(),exSkillEnd:new THREE.Vector3(),exSkillTarget:new THREE.Vector3(),heroSkill:null,heroSkillT:0,heroSkillDur:0,heroSkillHitMask:0,heroSkillStart:new THREE.Vector3(),heroSkillEnd:new THREE.Vector3(),heroSkillTarget:new THREE.Vector3(),heroSkillArriveFace:0,heroProfile:null,hakiBuffT:0,honoredOneT:0,ssjT:0,kaiokenT:0,_honoredOneT:0,_ssjT:0,_kaiokenT:0,gokuMode:null,honoredOne:false,heroTpDone:false,hurtT:0,joyT:0,hitDone:false,perfectDodgeT:0,counterReady:false,cd:[0,0,0,0,0,0,0,0,0,0,0],cdMax:[0.50,0.9,6,9,14,18,7.0,8.5,9.0,11.0,16.0],lvl:1,xp:0,xpNext:60,atkBonus:0};
+// Chunk LOD reads P.pos during the first terrain pass.
+updateTerrain(P.pos.x,P.pos.z,true);
 const _heroBuffState={honoredOneT:0,ssjT:0,kaiokenT:0,gokuMode:null,honoredOne:false,atkMult:1,speedMult:1,dmgTakenMult:1};
 function getHeroBuffState(){
   const st=(typeof animeHeroSkills!=='undefined'&&animeHeroSkills&&animeHeroSkills.getActiveStats)?animeHeroSkills.getActiveStats():null;
@@ -4511,7 +4515,7 @@ function rideTo(floor){
   const here=metroCity?.liftPanelAt(P.pos);
   if(here?.stops===liftMenu.stops&&metroCity.interact(P.pos,P,floor)){
     doorPromptCache.t=0;
-    toast('Đang đến tầng '+floor+' · '+here.stops[floor-1].label);
+    toast('Going to Floor '+floor+' · '+here.stops[floor-1].label);
   }
   liftPanel.close();
 }
@@ -4520,7 +4524,7 @@ function chooseLiftFloor(menu){
   liftMenu=menu;
   liftDigits='';
   $('liftName').textContent=menu.name;
-  $('liftHere').textContent='Tầng '+menu.current+'/'+menu.stops.length;
+  $('liftHere').textContent='Floor '+menu.current+'/'+menu.stops.length;
   liftGrid.replaceChildren();
   for(const {floor,label} of menu.stops){
     const button=document.createElement('button');
@@ -4528,7 +4532,7 @@ function chooseLiftFloor(menu){
     button.value=String(floor);
     button.textContent=String(floor).padStart(2,'0');
     button.disabled=floor===menu.current;
-    button.setAttribute('aria-label','Tầng '+floor+' · '+label);
+    button.setAttribute('aria-label','Floor '+floor+' · '+label);
     button.onpointerenter=button.onfocus=()=>previewFloor(floor);
     button.onclick=()=>rideTo(floor);
     liftGrid.append(button);
@@ -4544,6 +4548,7 @@ liftPanel.addEventListener('click',e=>{
   if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)liftPanel.close();
 });
 addEventListener('keydown',e=>{
+  if(skyParkour.isOpen()){skyParkour.keydown(e);return;}
   if(starweave.isOpen()){starweave.keydown(e);return;}
   if(bountyContracts?.isOpen()||commerceUI?.isOpen()){
     // Block the game shortcuts registered on window, including character
@@ -4620,7 +4625,7 @@ addEventListener('keydown',e=>{
         e.preventDefault();
         supercar.toggleDrive(P.pos,P.face);
       }else{
-        toast('🏎 Chỉ có thể gọi Siêu Xe AMG GT3 ngoài trời trên mặt đất!');
+        toast('🏎 AMG GT3 Supercar can only be summoned outdoors on land!');
       }
       return;
     }
@@ -4670,7 +4675,7 @@ addEventListener('keydown',e=>{
     if(e.code==='BracketRight'){e.preventDefault();_commercePropT=0;handGripSys.cycleProp(1);return;}
     if(e.code==='Digit0'){e.preventDefault();_commercePropT=0;handGripSys.dropProp();return;}
   }
-  if(!e.repeat&&(e.code==='AltLeft'||e.code==='CapsLock')){e.preventDefault();const wm=loco?.toggleWalkMode?.();toast(wm?'🚶 CHẾ ĐỘ ĐI BỘ':'🏃 CHẾ ĐỘ CHẠY');return;}
+  if(!e.repeat&&(e.code==='AltLeft'||e.code==='CapsLock')){e.preventDefault();const wm=loco?.toggleWalkMode?.();toast(wm?'🚶 WALK MODE':'🏃 RUN MODE');return;}
   if(!e.repeat&&e.code==='KeyX'&&!P.flying&&!P.swimming){e.preventDefault();loco?.setPosture?.(loco.getPosture?.()==='sit'?'stand':'sit');return;}
   if(!e.repeat&&e.code==='ControlLeft'&&!P.flying&&!P.swimming){e.preventDefault();loco?.setPosture?.(loco.getPosture?.()==='crawl'?'stand':'crawl');return;}
   if(!e.repeat&&e.code==='KeyL'&&!P.flying&&!P.swimming){e.preventDefault();loco?.setPosture?.(loco.getPosture?.()==='lie'?'stand':'lie');return;}
@@ -4853,7 +4858,7 @@ function unlockSwordAudio(){
 addEventListener('pointerdown',unlockSwordAudio,{once:true,passive:true});
 addEventListener('keydown',unlockSwordAudio,{once:true,passive:true});
 function onLiftArrival(level,passenger){
-  toast(passenger?'Đã đến tầng '+level:'Mời vào cabin · Nhấn E để đổi tầng');
+  toast(passenger?'Arrived at Floor '+level:'Step inside the cabin · Press E to select floor');
   const audio=swordAudioCtx;
   if(!audio||audio.state!=='running')return;
   const notes=level===2?[659,988]:[988,659];
@@ -4986,7 +4991,7 @@ function toggleZenHud(){
   const zen=document.body.classList.toggle('aw-hud-zen');
   const btn=$('hudCleanBtn');
   if(btn)btn.setAttribute('aria-pressed',zen?'true':'false');
-  toast(zen?'✦ GIAO DIỆN TỐI GIẢN (U)':'✦ GIAO DIỆN ĐẦY ĐỦ (U)');
+  toast(zen?'✦ MINIMAL HUD (U)':'✦ FULL HUD (U)');
 }
 {
   const stopHudEvt=e=>{e.stopPropagation();};
@@ -5018,18 +5023,18 @@ function toggleZenHud(){
         const px=pt.pos?pt.pos.x:pt.x,pz=pt.pos?pt.pos.z:pt.z;
         if(!Number.isFinite(px)||!Number.isFinite(pz))return '';
         const dx=px-P.pos.x,dz=pz-P.pos.z,d=Math.round(Math.hypot(dx,dz));
-        const dirs=['Đ','ĐB','B','TB','T','TN','N','ĐN'];
+        const dirs=['E','NE','N','NW','W','SW','S','SE'];
         const idx=((Math.round(Math.atan2(-dz,dx)/(Math.PI/4))%8)+8)%8;
         return d+'m '+dirs[idx];
       };
-      const hint=nc?('Rương: '+dirStr(nc)):no?('Tinh Hạch: '+dirStr(no)):'Hoàn tất 100%!';
-      toast('✦ Thần Tượng Lv '+(pr.statueLvl||1)+' · Tinh Linh '+(pr.seeliesHome||0)+'/'+(pr.seeliesTotal||3)+' · '+hint);
+      const hint=nc?('Chest: '+dirStr(nc)):no?('Oculus: '+dirStr(no)):'100% Complete!';
+      toast('✦ Statue Lv '+(pr.statueLvl||1)+' · Seelies '+(pr.seeliesHome||0)+'/'+(pr.seeliesTotal||3)+' · '+hint);
     });
   }
 }
 const tgt={M:null,t:0};
 function hurtPlayer(d){if(P.inv>0||P.dead||isStoryBusy())return;const defMult=getEcoMults().defMult;const hb=getHeroBuffState();d=Math.max(1,Math.round(d*adventure.damageFactor*hb.dmgTakenMult/Math.max(1,defMult)));const trainingImmortal=!!(trainingArena?.isActive?.()&&trainingArena?.isImmortal?.());if(trainingImmortal){P.hp=Math.max(1,P.hp-d);P.inv=0.55;P.hurtT=0.55;G.flash=0.85;addShake(hb.honoredOne?0.26:0.42);addHitStop(hb.honoredOne?20:32);burst(P.pos.x,P.pos.y+1.2,P.pos.z,20,0x6cf4ff,6.5,3);spawnDmg(P.pos.x,P.pos.y+2.2,P.pos.z,d,true,'-'+d+' 🛡️');return;}P.hp=Math.max(0,P.hp-d);P.inv=0.55;P.hurtT=0.55;G.flash=1;addShake(hb.honoredOne?0.30:0.5);addHitStop(hb.honoredOne?25:40);burst(P.pos.x,P.pos.y+1.2,P.pos.z,hb.honoredOne?18:20,hb.honoredOne?0x70eeff:0xff5d8f,6,3);spawnDmg(P.pos.x,P.pos.y+2.2,P.pos.z,d,true,hb.honoredOne?('-'+d+' ∞'):('-'+d));if(P.hp<=0)P.dead=true;}
-function addXp(v){P.xp+=v;while(P.xp>=P.xpNext){P.xp-=P.xpNext;P.lvl++;P.xpNext=Math.floor(P.xpNext*1.35);P.maxHp+=15;P.hp=P.maxHp;P.joyT=2.6;toast('LÊN CẤP '+P.lvl+'!');logMsg('Lên cấp '+P.lvl+' - HP tối đa '+P.maxHp);burst(P.pos.x,P.pos.y+1,P.pos.z,70,0xffd77a,9,3);}}
+function addXp(v){P.xp+=v;while(P.xp>=P.xpNext){P.xp-=P.xpNext;P.lvl++;P.xpNext=Math.floor(P.xpNext*1.35);P.maxHp+=15;P.hp=P.maxHp;P.joyT=2.6;toast('LEVEL UP! Lv '+P.lvl+'!');logMsg('Level Up! Lv '+P.lvl+' - Max HP '+P.maxHp);burst(P.pos.x,P.pos.y+1,P.pos.z,70,0xffd77a,9,3);}}
 
 /* ===== 3D AETHER CRYSTAL PICKUP DROPS ===== */
 const drops=[],dropMat=toon(0x88f4ff,{emissive:0x36c8ff,emissiveIntensity:1.25}),dropRingMat=new THREE.MeshBasicMaterial({color:0xffe478});
@@ -5061,7 +5066,7 @@ function updateDrops(dt){
 const treeChopper=createTreeChopper({
   THREE,scene,chunks,CH,groundY,heightAt,treeLib,
   burst,addShake,addHitStop,spawnDmg,logMsg,
-  onWoodGain:n=>{sunCache.invalidate();G.wood+=n;addXp(4*n);logMsg('Nhặt Gỗ x'+n+' (Tổng: '+G.wood+')');if(storySys)storySys.onWoodChopped(n,G.wood);updateQuest();},
+  onWoodGain:n=>{sunCache.invalidate();G.wood+=n;addXp(4*n);logMsg('Gathered Wood x'+n+' (Total: '+G.wood+')');if(storySys)storySys.onWoodChopped(n,G.wood);updateQuest();},
   sakuraTrunkGeo,sakuraCanopyGeo,pineTrunkGeo,pineCanopyGeo,
   sakuraTrunkMat,pineTrunkMat,sakuraLeafMat,pineLeafMat,
   OUT_THIN,OUT_CANOPY,OUT_PINE,
@@ -5425,7 +5430,7 @@ function nearestMon(r){
   return b;
 }
 function damageMon(m,dmg,crit,nx,nz,pow){if(!m.active||m.dying>0)return;const k=MK[m.k];m.hp-=dmg;m.hurt=1;m.kb.set(nx*pow,0,nz*pow);if(m.st===0)m.st=3;tgt.M=m;tgt.t=5;spawnDmg(m.pos.x,m.pos.y+2*m.sc,m.pos.z,dmg,crit);const isAnimeBrawler=P.heroProfile==='gojo'||P.heroProfile==='sukuna'||P.heroProfile==='young_gojo'||P.heroProfile==='goku';if(isAnimeBrawler){const hb=getHeroBuffState();const fxCol=P.heroProfile==='gojo'?(crit?0x48e8ff:0x78f0ff):P.heroProfile==='young_gojo'?(crit?0xffe478:0x68e2ff):P.heroProfile==='goku'?(hb.gokuMode==='kaioken'?0xff3848:(crit?0xffe44d:0xff9d2e)):(crit?0xff2442:0xff586c);burst(m.pos.x,m.pos.y+1,m.pos.z,crit?9:6,fxCol,crit?5.8:4.4,1.9);}else{burst(m.pos.x,m.pos.y+1,m.pos.z,crit?30:16,crit?0xffd77a:0xffffff,crit?9:6,3);if(skillFX)skillFX.impact(m.pos.x,m.pos.y+1.1*m.sc,m.pos.z,crit,crit?0xffdd5c:0x7af2ff);}addHitStop(crit?60:40);addShake(crit?0.35:0.18);G.score+=dmg;
-if(m.hp<=0){m.hp=0;m.dying=0.5;G.kills++;G.kk[m.k]=(G.kk[m.k]||0)+1;addXp(k.x);const coinDrop=[18,28,42][m.k]||24;economy?.addCoins?.(coinDrop,'monster_kill');bountyContracts?.reportEvent?.('slay_monsters',{kind:m.k,name:k.n,count:1});P.hp=Math.min(P.maxHp,P.hp+Math.ceil(P.maxHp*0.03));burst(m.pos.x,m.pos.y+1,m.pos.z,40,k.c,8,3);logMsg('Hạ '+k.n+' +'+k.x+' XP · +'+coinDrop+' 🪙');if(Math.random()<0.35){G.crystals++;spawnDrop(m.pos.x,m.pos.y,m.pos.z);logMsg('Nhặt Tinh thể Aether x'+G.crystals);}if(storySys)storySys.onMonsterKill(m.k,k.n);}}
+if(m.hp<=0){m.hp=0;m.dying=0.5;G.kills++;G.kk[m.k]=(G.kk[m.k]||0)+1;addXp(k.x);const coinDrop=[18,28,42][m.k]||24;economy?.addCoins?.(coinDrop,'monster_kill');bountyContracts?.reportEvent?.('slay_monsters',{kind:m.k,name:k.n,count:1});P.hp=Math.min(P.maxHp,P.hp+Math.ceil(P.maxHp*0.03));burst(m.pos.x,m.pos.y+1,m.pos.z,40,k.c,8,3);logMsg('Defeated '+k.n+' +'+k.x+' XP · +'+coinDrop+' 🪙');if(Math.random()<0.35){G.crystals++;spawnDrop(m.pos.x,m.pos.y,m.pos.z);logMsg('Collected Aether Crystal x'+G.crystals);}if(storySys)storySys.onMonsterKill(m.k,k.n);}}
 const _dragPreHp=[],_bossPreHp=[],_fmPreHp=[];
 function applyElementReaction(target,element,dealtDmg,hitPos){
   if(!genshinGameplay||!target)return 0;
@@ -5591,7 +5596,7 @@ function doSlash(range,arc,dmg,pow,full,forceCrit,skyToGround,element='aether'){
     addShake(0.55);addHitStop(75);
     burst(P.pos.x+fx*1.6,P.pos.y+1.1,P.pos.z+fz*1.6,56,0xffe468,13,3.2);
     burst(P.pos.x+fx*1.6,P.pos.y+1.2,P.pos.z+fz*1.6,34,0x6ef4ff,11,2.8);
-    toast('⚡ PHẢN CÔNG HOÀN HẢO x2.2!');
+    toast('⚡ PERFECT COUNTER x2.2!');
   }
   treeChopper.tryChopTrees(isSkyAoE?_skyHitPos.set(P.pos.x,groundHitY,P.pos.z):P.pos,P.face,range,arc,effDmg,full);
   return hitAny;
@@ -5700,7 +5705,7 @@ function doCorridorAoE(startPos,face,length,halfWidth,dmg,pow,forceCrit,element=
     P.counterReady=false;P.perfectDodgeT=0;
     addShake(0.55);addHitStop(75);
     burst(sx+fx*2.2,sy+1.1,sz+fz*2.2,56,0xffe468,13,3.2);
-    toast('⚡ PHẢN CÔNG HOÀN HẢO x2.2!');
+    toast('⚡ PERFECT COUNTER x2.2!');
   }
   treeChopper.tryChopTrees(startPos,face,Math.min(length,16),coneArc,effDmg,false);
   return hitAny;
@@ -5768,7 +5773,7 @@ function doAoEAt(originPos,range,dmg,pow,forceCrit,element='aether'){
     addShake(0.55);addHitStop(75);
     burst(ox,oy+1.1,oz,56,0xffe468,13,3.2);
     burst(ox,oy+1.2,oz,34,0x6ef4ff,11,2.8);
-    toast('⚡ PHẢN CÔNG HOÀN HẢO x2.2!');
+    toast('⚡ PERFECT COUNTER x2.2!');
   }
   treeChopper.tryChopTrees(originPos,P.face,range,Math.PI,effDmg,true);
   return hitAny;
@@ -6068,9 +6073,9 @@ function startAttack(forceSword=null){
   atkBuf=0;
 }
 function skillSpin(){if(P.ult>0||P.skyUlt>0||isExtraSkillBusy()||isHeroSkillBusy()||P.cd[2]>0||P.st<25||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;P.cd[2]=6;P.st-=25;P.spin=0.5;addShake(0.5);burst(P.pos.x,P.flying?P.pos.y+0.5:Math.max(P.pos.y+1,WATER_Y+0.6),P.pos.z,60,P.swimming?0x7ef4ff:0xff5d8f,11,2);if(skillFX)skillFX.spin(P.pos,P.face);doSlash(5,0,34+P.lvl*4+Math.round((P.atkBonus||0)*0.35),14,true,false,false,'aether');return true;}
-function skillWave(){if(P.ult>0||P.skyUlt>0||isExtraSkillBusy()||isHeroSkillBusy()||P.cd[3]>0||P.st<35||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;P.cd[3]=9;P.st-=35;P.wave=0.6;addShake(0.8);addHitStop(50);const isAerial=!!(P.flying&&(P.flyAlt||0)>3.5&&skyBurst&&skyBurst.triggerSkyRain);if(isAerial){const aimYaw=CAM.yaw+Math.PI;const n=nearestForwardMon(20,aimYaw,0.15);if(n){P.face=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);P.faceT=P.face;}else if(Math.cos(angDiff(P.face,aimYaw))<0.2){P.face=P.faceT=aimYaw;}burst(P.pos.x,P.pos.y+0.5,P.pos.z,26,0x64f0ff,10.5,1.3);skyBurst.triggerSkyRain(P.pos,P.face);toast('⚡ LÔI VŨ THIÊN GIÁNG!');doSlash(13,1.25,48+P.lvl*5+Math.round((P.atkBonus||0)*0.6),24,false,false,true,'electro');}else{burst(P.pos.x,Math.max(P.pos.y+0.5,WATER_Y+0.35),P.pos.z,90,P.swimming?0x6ef4ff:0xb48aff,15,1.5);if(skillFX)skillFX.wave(P.pos,P.face);doSlash(10,0,48+P.lvl*5+Math.round((P.atkBonus||0)*0.6),24,true,false,false,'electro');}return true;}
-function skillUlt(){if(P.cd[4]>0||P.st<50||P.ult>0||P.skyUlt>0||isExtraSkillBusy()||isHeroSkillBusy()||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;const n=nearestMon(12);P.face=n?Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z):CAM.yaw+Math.PI;P.faceT=P.face;P.cd[4]=14;P.st-=50;P.ult=P.ultDur=(skillFX&&skillFX.ULT_DURATION)||1.4;P.ultHitDone=false;P.inv=Math.max(P.inv,1.0);P.atk=0;P.spin=0;P.wave=0;P.hitDone=false;atkBuf=0;if(P.flying)burst(P.pos.x,P.pos.y+0.5,P.pos.z,45,0x78f0ff,12,2.2);if(skillFX)skillFX.ultimate(P.pos,P.face);toast('🐉 THIÊN LONG TRẢM!');return true;}
-function skillSkyUlt(){if(P.cd[5]>0||P.st<60||P.skyUlt>0||P.ult>0||isExtraSkillBusy()||isHeroSkillBusy()||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;const n=nearestMon(22);P.face=n?Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z):CAM.yaw+Math.PI;P.faceT=P.face;P.cd[5]=18;P.st-=60;P.skyUlt=P.skyUltDur=(skyBurst&&skyBurst.SKY_ULT_DURATION)||2.05;P.skyUltHitDone=false;P.inv=Math.max(P.inv,1.9);P.atk=0;P.spin=0;P.wave=0;P.ult=0;P.ultHitDone=false;P.hitDone=false;atkBuf=0;if(skyBurst)skyBurst.triggerSkyUlt(P.pos,P.face);toast('✦ TINH VÂN THIÊN GIÁNG! ✦');return true;}
+function skillWave(){if(P.ult>0||P.skyUlt>0||isExtraSkillBusy()||isHeroSkillBusy()||P.cd[3]>0||P.st<35||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;P.cd[3]=9;P.st-=35;P.wave=0.6;addShake(0.8);addHitStop(50);const isAerial=!!(P.flying&&(P.flyAlt||0)>3.5&&skyBurst&&skyBurst.triggerSkyRain);if(isAerial){const aimYaw=CAM.yaw+Math.PI;const n=nearestForwardMon(20,aimYaw,0.15);if(n){P.face=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);P.faceT=P.face;}else if(Math.cos(angDiff(P.face,aimYaw))<0.2){P.face=P.faceT=aimYaw;}burst(P.pos.x,P.pos.y+0.5,P.pos.z,26,0x64f0ff,10.5,1.3);skyBurst.triggerSkyRain(P.pos,P.face);toast('⚡ THUNDER RAIN SKYFALL!');doSlash(13,1.25,48+P.lvl*5+Math.round((P.atkBonus||0)*0.6),24,false,false,true,'electro');}else{burst(P.pos.x,Math.max(P.pos.y+0.5,WATER_Y+0.35),P.pos.z,90,P.swimming?0x6ef4ff:0xb48aff,15,1.5);if(skillFX)skillFX.wave(P.pos,P.face);doSlash(10,0,48+P.lvl*5+Math.round((P.atkBonus||0)*0.6),24,true,false,false,'electro');}return true;}
+function skillUlt(){if(P.cd[4]>0||P.st<50||P.ult>0||P.skyUlt>0||isExtraSkillBusy()||isHeroSkillBusy()||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;const n=nearestMon(12);P.face=n?Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z):CAM.yaw+Math.PI;P.faceT=P.face;P.cd[4]=14;P.st-=50;P.ult=P.ultDur=(skillFX&&skillFX.ULT_DURATION)||1.4;P.ultHitDone=false;P.inv=Math.max(P.inv,1.0);P.atk=0;P.spin=0;P.wave=0;P.hitDone=false;atkBuf=0;if(P.flying)burst(P.pos.x,P.pos.y+0.5,P.pos.z,45,0x78f0ff,12,2.2);if(skillFX)skillFX.ultimate(P.pos,P.face);toast('🐉 CELESTIAL DRAGON SLASH!');return true;}
+function skillSkyUlt(){if(P.cd[5]>0||P.st<60||P.skyUlt>0||P.ult>0||isExtraSkillBusy()||isHeroSkillBusy()||P.dead||isStoryBusy())return false;cancelPostureAndEmote();ensureSwordDrawn();P.unarmedAtk=false;const n=nearestMon(22);P.face=n?Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z):CAM.yaw+Math.PI;P.faceT=P.face;P.cd[5]=18;P.st-=60;P.skyUlt=P.skyUltDur=(skyBurst&&skyBurst.SKY_ULT_DURATION)||2.05;P.skyUltHitDone=false;P.inv=Math.max(P.inv,1.9);P.atk=0;P.spin=0;P.wave=0;P.ult=0;P.ultHitDone=false;P.hitDone=false;atkBuf=0;if(skyBurst)skyBurst.triggerSkyUlt(P.pos,P.face);toast('✦ NEBULA SKYFALL! ✦');return true;}
 function castExtraSkill(id){
   const def=KAITO_EXTRA_SKILL_MAP[id];
   if(!def||P.dead||isStoryBusy())return false;
@@ -6100,18 +6105,18 @@ function castExtraSkill(id){
     computeSafeBlinkEnd(P.exSkillStart,P.face,desiredDist,P.exSkillEnd);
     P.inv=Math.max(P.inv,0.55);
     kaitoSkills?.triggerBlinkSlash?.(P.exSkillStart,P.face,P.exSkillEnd);
-    toast('⚡ THUẤN BỘ NHẤT THIỂM!');
+    toast('⚡ FLASH STEP SLASH!');
   }else if(id==='phoenixSpin'){
     const n=nearestMon(9.5);
     if(n)P.face=P.faceT=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);
     P.inv=Math.max(P.inv,0.45);
     kaitoSkills?.triggerPhoenixSpin?.(P.pos,P.face);
-    toast('🔥 PHƯỢNG HOÀNG VIÊM VŨ!');
+    toast('🔥 PHOENIX FLAME DANCE!');
   }else if(id==='frostLotus'){
     const n=nearestMon(9.5);
     if(n)P.face=P.faceT=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);
     kaitoSkills?.triggerFrostLotus?.(P.pos,P.face);
-    toast('❄️ BĂNG NGUYỆT LOẠN VŨ!');
+    toast('❄️ FROST MOON WALTZ!');
   }else if(id==='swordRain'){
     const n=nearestForwardMon(16,aimYaw,0.15)||nearestMon(16);
     if(n){
@@ -6125,13 +6130,13 @@ function castExtraSkill(id){
       P.exSkillTarget.set(tx,Number.isFinite(gy)?gy:P.pos.y,tz);
     }
     kaitoSkills?.triggerSwordRain?.(P.pos,P.face,P.exSkillTarget);
-    toast('⚔️ VẠN KIẾM QUY TÔNG!');
+    toast('⚔️ MYRIAD SWORD RAIN!');
   }else if(id==='astralCut'){
     const n=nearestMon(12);
     if(n)P.face=P.faceT=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);
     P.inv=Math.max(P.inv,1.2);
     kaitoSkills?.triggerAstralCut?.(P.pos,P.face);
-    toast('🌌 TINH THẦN PHÁ GIỚI!');
+    toast('🌌 ASTRAL REALM BREAKER!');
   }
   return true;
 }
@@ -6301,7 +6306,7 @@ function castHeroSkill(id){
     burst(P.pos.x,P.pos.y+1.2,P.pos.z,30,0x7cf8ff,6.4,2.5);
     burst(P.pos.x,P.pos.y+1.3,P.pos.z,20,0xffe478,5.4,2.2);
     spawnDmg(P.pos.x,P.pos.y+2.2,P.pos.z,healAmt,false,'+'+healAmt+' HP');
-    customToast='💛 PHẢN CHUYỂN TRỊ LIỆU (RCT) · +'+healAmt+' HP & 100% THỂ LỰC!';
+    customToast='💛 REVERSE CURSED TECHNIQUE (RCT) · +'+healAmt+' HP & 100% STAMINA!';
   }else if(id==='goku_kamehameha'){
     setTargetDist(34.0,1.35);
     P.inv=Math.max(P.inv,1.55);
@@ -6719,8 +6724,8 @@ function updateCombat(dt,worldDt=dt){
           if(hitCount>0){
             addShake(HERO_JJK_HIT_SHAKE[ci]||0.15);
             addHitStop(HERO_JJK_HIT_STOP[ci]||18);
-            if(ci===3)toast(isGoku?'💥 SAIYAN · METEOR SMASH!':'⚡ LỤC NHÃN · HẮC THIỂM!');
-            else if(ci===5)toast(isGoku?'🐉 LIÊN HOÀN CƯỚC · DRAGON KICK!':'⚡ VÔ HẠ HẠN · LIÊN HOÀN CƯỚC!');
+            if(ci===3)toast(isGoku?'💥 SAIYAN · METEOR SMASH!':'⚡ SIX EYES · BLACK FLASH!');
+            else if(ci===5)toast(isGoku?'🐉 COMBO KICK · DRAGON KICK!':'⚡ LIMITLESS · COMBO KICK!');
           }else if(isBf){
             addShake(0.06);
           }
@@ -6737,8 +6742,8 @@ function updateCombat(dt,worldDt=dt){
           if(hitCount>0){
             addShake(HERO_JJK_HIT_SHAKE[ci]||0.15);
             addHitStop(HERO_JJK_HIT_STOP[ci]||18);
-            if(ci===3)toast('⚡ HẮC THIỂM · BLACK FLASH!');
-            else if(ci===5)toast('⚡ HẮC THIỂM · LIÊN HOÀN CƯỚC!');
+            if(ci===3)toast('⚡ BLACK FLASH!');
+            else if(ci===5)toast('⚡ BLACK FLASH · COMBO KICK!');
           }else if(isBf){
             addShake(0.06);
           }
@@ -6871,12 +6876,12 @@ function updateSwordToggleUI(){
   const isBusy=mode==='drawing'||mode==='sheathing';
   swordToggleBtn.classList.toggle('drawn',isDrawn);
   swordToggleBtn.classList.toggle('busy',isBusy);
-  if(swordToggleTxt)swordToggleTxt.textContent=mode==='drawing'?'ĐANG RÚT...':mode==='sheathing'?'ĐANG CẤT...':(isDrawn?'CẤT KIẾM':'RÚT KIẾM');
+  if(swordToggleTxt)swordToggleTxt.textContent=mode==='drawing'?'DRAWING...':mode==='sheathing'?'SHEATHING...':(isDrawn?'SHEATHE SWORD':'DRAW SWORD');
   if(swordToggleIco)swordToggleIco.innerHTML=isDrawn?SWORD_ICO_DRAWN:SWORD_ICO_SHEATHED;
   if(!P.heroProfile){
     const sk0El=$('sk0'),sk0Ico=$('sk0Ico');
     if(sk0Ico)sk0Ico.textContent=isDrawn?'⚔':'🥊';
-    if(sk0El)sk0El.title=isDrawn?'Chém Katana 5 đòn (Chuột trái / J)':'Đấm tay không 4 đòn (Chuột trái / J) · R để rút kiếm';
+    if(sk0El)sk0El.title=isDrawn?'5-Hit Katana Combo (Left Click / J)':'4-Hit Unarmed Punch Combo (Left Click / J) · R to draw sword';
   }
 }
 if(swordToggleBtn){
@@ -6967,7 +6972,7 @@ loco=createLocomotionController({
   drawAnimeFace,faceState,burst,
   isIndoor:playerIndoors,
   inLift:()=>metroCity?.inLift(P.pos),
-  onFlightTakeoff:(pos)=>{flightLandNotified=false;if(flightFX&&!P.winglessFlight)flightFX.onTakeoff(pos);addShake(0.18);toast(P.winglessFlight?'✦ BAY LƠ LỬNG!':'✦ PHI THIÊN AETHER!');},
+  onFlightTakeoff:(pos)=>{flightLandNotified=false;if(flightFX&&!P.winglessFlight)flightFX.onTakeoff(pos);addShake(0.18);toast(P.winglessFlight?'✦ LEVITATION!':'✦ AETHER FLIGHT!');},
   onFlightLand:(pos)=>{flightLandNotified=true;if(flightFX&&!P.winglessFlight)flightFX.onLand(pos);},
   onFlightBoost:(pos,dir)=>{if(flightFX&&!P.winglessFlight)flightFX.onBoostStart(pos,dir);addShake(0.14);},
   checkPerfectDodge:(pos)=>bossSys?bossSys.checkPerfectDodge(pos):false,
@@ -7170,7 +7175,7 @@ bossSys=createBossSystem({
   toon,toonGrad,OUT_FINE,OUT_THIN,OUT_MID,OUT_THICK,
   renderer,logMsg,toast,
   updateTerrain,isStoryBusy,CAM,loco,
-  onBossKill:()=>{economy?.addCoins?.(250,'boss_kill');bountyContracts?.reportEvent?.('slay_boss',{count:1});logMsg('Hạ Boss Đại Chiến +250 🪙 Aether Coins!');updateQuest();}
+  onBossKill:()=>{economy?.addCoins?.(250,'boss_kill');bountyContracts?.reportEvent?.('slay_boss',{count:1});logMsg('Defeated Raid Boss +250 🪙 Aether Coins!');updateQuest();}
 });
 bossSys.init();
 
@@ -7379,7 +7384,7 @@ streetRacing=createStreetRacing({
     if(c>0)economy?.addCoins?.(c,'race_'+(res?.circuitId||'gp'));
     if(x>0)addXp(x);
     bountyContracts?.reportEvent?.('win_race',{circuitId:res?.circuitId,time:res?.time,rank:res?.rank,count:1});
-    if(c>0||x>0)logMsg('🏁 Về đích hạng '+(res?.rank||'A')+' · +'+c+' 🪙 · +'+x+' XP');
+    if(c>0||x>0)logMsg('🏁 Finished Rank '+(res?.rank||'A')+' · +'+c+' 🪙 · +'+x+' XP');
     journeySave?.save?.();
   },
   onToast:toast
@@ -7409,13 +7414,13 @@ bountyContracts=createBountyContracts({
     if(x>0)addXp(x);
     if(rw?.itemId)economy?.addItem?.(rw.itemId,rw.qty||1);
     burst(P.pos.x,P.pos.y+1.2,P.pos.z,36,0xffd77a,8,2.8);
-    logMsg('Hội Thợ Săn · +'+c+' xu · +'+x+' XP');
+    logMsg('Hunter Guild · +'+c+' Coins · +'+x+' XP');
     journeySave?.save?.();
   },
   onToast:toast,
   onTrackTarget:target=>{
     fieldGuide.restore(target?{contractId:target.id}:null);
-    if(target)logMsg('Dẫn đường · '+target.location);
+    if(target)logMsg('Tracking · '+target.location);
   }
 });
 
@@ -7433,7 +7438,7 @@ shadowGauntlet=createShadowGauntlet({
     if(x>0)addXp(x);
     bountyContracts?.reportEvent?.('clear_gauntlet',{wave:rw?.wave,bossName:rw?.bossName,count:1});
     bountyContracts?.reportEvent?.('slay_elite',{wave:rw?.wave,bossName:rw?.bossName,count:1});
-    logMsg('⚔ Qua Đợt '+(rw?.wave||1)+' Đấu Trường Bóng Tối · +'+c+' 🪙 · +'+x+' XP');
+    logMsg('⚔ Cleared Wave '+(rw?.wave||1)+' Shadow Gauntlet · +'+c+' 🪙 · +'+x+' XP');
     journeySave?.save?.();
   }
 });
@@ -7527,7 +7532,7 @@ trainingArena=createTrainingArena({
     if(Number.isFinite(rw?.tier)&&rw.tier>=8){
       bountyContracts?.reportEvent?.('slay_boss',{stage,name:rw?.name,count:1});
     }
-    logMsg('✦ Đấu Trường Huấn Luyện · Ải '+stage+(rw?.prestige?(' (P'+rw.prestige+')'):'')+' · +'+c+' Vàng · +'+x+' XP');
+    logMsg('✦ Training Arena · Stage '+stage+(rw?.prestige?(' (P'+rw.prestige+')'):'')+' · +'+c+' Gold · +'+x+' XP');
     journeySave?.save?.();
   }
 });
@@ -7689,7 +7694,7 @@ function tryGenshinInteract(){
     if(afterChests>beforeChests){
       const gained=60*(afterChests-beforeChests);
       economy?.addCoins?.(gained,'chest');
-      logMsg('🎁 Mở Rương Kho Báu +'+gained+' 🪙 Aether Coins');
+      logMsg('🎁 Opened Treasure Chest +'+gained+' 🪙 Aether Coins');
     }
     journeySave.save();
   }
@@ -7698,7 +7703,7 @@ function tryGenshinInteract(){
 
 function closeExpansionMenu(){
   $('awExpDrawer').classList.remove('open');
-  $('awExpLauncher').textContent='✦ Mở Rộng ▾';
+  $('awExpLauncher').textContent='✦ Expand ▾';
   $('awExpLauncher').setAttribute('aria-expanded','false');
 }
 {
@@ -7717,7 +7722,7 @@ function closeExpansionMenu(){
       expBtn.blur();
       const open=expDrawer.classList.toggle('open');
       expBtn.setAttribute('aria-expanded',String(open));
-      expBtn.textContent=open?'✦ Mở Rộng ▴':'✦ Mở Rộng ▾';
+      expBtn.textContent=open?'✦ Expand ▴':'✦ Expand ▾';
     });
     if(expShopCtx){
       expShopCtx.addEventListener('click',e=>{
@@ -7726,7 +7731,7 @@ function closeExpansionMenu(){
         const bld=metroCity?.getBuildingAt?.(P.pos.x,P.pos.z);
         const brand=bld?.brand||null;
         const cat=brand?.category||brand?.propKit||'general';
-        const bName=brand?.name||metroCity?.shopAt?.(P.pos)||'Cửa Hàng Aether';
+        const bName=brand?.name||metroCity?.shopAt?.(P.pos)||'Aether Shop';
         commerceUI?.openShop?.(cat,bName,brand);
       });
     }
@@ -7737,13 +7742,16 @@ function closeExpansionMenu(){
         closeExpansionMenu();
         if(!G.run||P.dead||isStoryBusy())return;
         const act=btn.dataset.exp;
-        if(act==='weave'){
+        if(act==='parkour'){
+          if(canOrbit()&&!liftPanel.open)skyParkour.open();
+          else toast('Stop driving and close other panels to open Sky Parkour.');
+        }else if(act==='weave'){
           if(canOrbit()&&!liftPanel.open)starweave.open();
-          else toast('Hãy dừng xe và đóng các bảng khác để dệt sao.');
+          else toast('Stop driving and close other panels to open Starweave.');
         }else if(act==='car'){
           const inSub=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
           if(!inSub&&!playerIndoors()&&!P.swimming&&!P.flying)supercar?.toggleDrive?.(P.pos,P.face);
-          else toast('🏎 Hãy ra ngoài trời trên mặt đất để gọi Siêu Xe AMG GT3!');
+          else toast('🏎 Go outdoors on dry ground to summon the AMG GT3 Supercar!');
         }else if(act==='bounty'){
           openHunterBoard();
         }else if(act==='gauntlet'){
@@ -7781,32 +7789,32 @@ function closeExpansionMenu(){
 
 /* ===== HUD, MINIMAP, QUESTS, GAME LOOP ===== */
 const skEls=[0,1,2,3,4,5,6,7,8,9,10].map(i=>{const s=$('sk'+i);return s?{root:s,cd:s.querySelector('.cd')}:null;});
-const skCost=[0,18,25,35,50,60,26,32,30,38,52],QN=[['Slime Aether',10],['Sói Bóng Đêm',8],['Golem Sao Đá',5]];
+const skCost=[0,18,25,35,50,60,26,32,30,38,52],QN=[['Aether Slime',10],['Shadow Wolf',8],['Starstone Golem',5]];
 const KAITO_DEFAULT_SK_COSTS=[0,18,25,35,50,60,26,32,30,38,52];
 const KAITO_DEFAULT_CD_MAX=[0.50,0.9,6,9,14,18,7.0,8.5,9.0,11.0,16.0];
 const KAITO_DEFAULT_ORBS={
-  2:{icon:'❊',title:'Vòng Xoáy Aether (1) · 25 ST'},
-  3:{icon:'☼',title:'Sóng Chấn Động / Lôi Vũ (2) · 35 ST'},
-  4:{icon:'龍',title:'Thiên Long Trảm (3 / Q) · 50 ST'},
-  5:{icon:'✦',title:'Tinh Vân Thiên Giáng (4 / V) · 60 ST'},
-  6:{icon:'⚡',title:'Thuấn Bộ Nhất Thiểm (5) · 26 ST · 7s'},
-  7:{icon:'🔥',title:'Phượng Hoàng Viêm Vũ (6) · 32 ST · 8.5s'},
-  8:{icon:'❄️',title:'Băng Nguyệt Loạn Vũ (7) · 30 ST · 9s'},
-  9:{icon:'⚔️',title:'Vạn Kiếm Quy Tông (8) · 38 ST · 11s'},
-  10:{icon:'🌌',title:'Tinh Thần Phá Giới (9 / G) · 52 ST · 16s'}
+  2:{icon:'❊',title:'Whirlwind Slash (1) · 25 ST'},
+  3:{icon:'☼',title:'Earthshatter Wave / Thunder Rain (2) · 35 ST'},
+  4:{icon:'龍',title:'Celestial Dragon Slash (3 / Q) · 50 ST'},
+  5:{icon:'✦',title:'Nebula Skyfall (4 / V) · 60 ST'},
+  6:{icon:'⚡',title:'Flash Step Slash (5) · 26 ST · 7s'},
+  7:{icon:'🔥',title:'Phoenix Flame Dance (6) · 32 ST · 8.5s'},
+  8:{icon:'❄️',title:'Frost Moon Waltz (7) · 30 ST · 9s'},
+  9:{icon:'⚔️',title:'Myriad Sword Rain (8) · 38 ST · 11s'},
+  10:{icon:'🌌',title:'Astral Realm Breaker (9 / G) · 52 ST · 16s'}
 };
 const HERO_BASIC_ORBS={
-  gojo:{icon:'∞',title:'Lục Nhãn Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)',color:'#4ce8ff'},
-  sukuna:{icon:'🩸',title:'Lời Nguyền Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)',color:'#ff384c'},
-  shanks:{icon:'⚔',title:'Kiếm Pháp Gryphon Haki 3 đòn (Chuột trái / J)',color:'#ff2a44'},
-  young_gojo:{icon:'∞',title:'Vô Hạ Hạn Quyền Cước · Đấm + Đá 6 đòn (Chuột trái / J)',color:'#68e2ff'},
-  goku:{icon:'龍',title:'Võ Đạo Saiyan · Liên Hoàn Quyền Cước 6 đòn (Chuột trái / J)',color:'#ff9d2e'}
+  gojo:{icon:'∞',title:'Six Eyes Martial Arts · 6-Hit Black Flash Combo (Left Click / J)',color:'#4ce8ff'},
+  sukuna:{icon:'🩸',title:'Cursed Martial Arts · 6-Hit Black Flash Combo (Left Click / J)',color:'#ff384c'},
+  shanks:{icon:'⚔',title:'Gryphon Haki Swordplay · 3-Hit Combo (Left Click / J)',color:'#ff2a44'},
+  young_gojo:{icon:'∞',title:'Limitless Martial Arts · 6-Hit Combo (Left Click / J)',color:'#68e2ff'},
+  goku:{icon:'龍',title:'Saiyan Martial Arts · 6-Hit Combo (Left Click / J)',color:'#ff9d2e'}
 };
 const HERO_BRAWLER_ORBS={
-  gojo:{icon:'👊',title:'Lục Nhãn Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)',color:'#68f0ff'},
-  sukuna:{icon:'👊',title:'Ma Vương Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)',color:'#ff3248'},
-  young_gojo:{icon:'👊',title:'Lục Nhãn Hoài Ngọc · Quyền Cước Vô Hạ Hạn 6 đòn (Chuột trái / J)',color:'#68e2ff'},
-  goku:{icon:'👊',title:'Saiyan Võ Đạo · Liên Hoàn Đấm + Đá Khí Công 6 đòn (Chuột trái / J)',color:'#ff9d2e'}
+  gojo:{icon:'👊',title:'Six Eyes Martial Arts · 6-Hit Black Flash Combo (Left Click / J)',color:'#68f0ff'},
+  sukuna:{icon:'👊',title:'King of Curses Martial Arts · 6-Hit Black Flash Combo (Left Click / J)',color:'#ff3248'},
+  young_gojo:{icon:'👊',title:'Hidden Inventory Six Eyes · 6-Hit Limitless Combo (Left Click / J)',color:'#68e2ff'},
+  goku:{icon:'👊',title:'Saiyan Martial Arts · 6-Hit Ki Strike Combo (Left Click / J)',color:'#ff9d2e'}
 };
 const HERO_BASIC_CONFIG=HERO_BASIC_ORBS;
 const HERO_BRAWLER_CONFIG=HERO_BRAWLER_ORBS;
@@ -7839,7 +7847,7 @@ function syncHeroSkillBar(entry){
     const brCfg=HERO_BRAWLER_CONFIG[nextProfile];
     if(isBrawler){
       const bIcon=targetEntry.basicOrbIcon||brCfg?.icon||'👊';
-      const bTitle=targetEntry.basicOrbTitle||brCfg?.title||bCfg?.title||'Quyền Cước · Đấm + Đá Hắc Thiểm 6 đòn (Chuột trái / J)';
+      const bTitle=targetEntry.basicOrbTitle||brCfg?.title||bCfg?.title||'Martial Arts · 6-Hit Black Flash Combo (Left Click / J)';
       const bColor=targetEntry.accent||brCfg?.color||bCfg?.color||'';
       if(sk0Ico)sk0Ico.textContent=bIcon;
       if(sk0El){sk0El.title=bTitle;sk0El.style.borderColor=bColor;}
@@ -7877,7 +7885,7 @@ function syncHeroSkillBar(entry){
       P.cdMax[i]=KAITO_DEFAULT_CD_MAX[i];
     }
     if(sk0Ico)sk0Ico.textContent='⚔';
-    if(sk0El){sk0El.title='Huyết Kiếm Igris · Trọng Kiếm Kỵ Sĩ Đỏ (Chuột trái / J)';sk0El.style.borderColor='#ff3858';}
+    if(sk0El){sk0El.title='Igris Blood Greatsword · Crimson Knight Slash (Left Click / J)';sk0El.style.borderColor='#ff3858';}
     const igCols=['#ff3858','#ff5e3a','#9b5cff','#d4284e','#c840ff'];
     const igBgs=[
       'radial-gradient(circle at 50% 34%,rgba(110,18,34,.92),rgba(24,8,18,.94))',
@@ -7992,7 +8000,7 @@ function interactDoor(){
         const bld=metroCity.getBuildingAt?.(P.pos.x,P.pos.z);
         const brand=bld?.brand||null;
         const cat=brand?.category||brand?.propKit||'general';
-        const bName=brand?.name||metroCity.shopAt?.(P.pos)||'Cửa Hàng Aether';
+        const bName=brand?.name||metroCity.shopAt?.(P.pos)||'Aether Shop';
         commerceUI.openShop(cat,bName,brand);
       }
     }
@@ -8284,17 +8292,17 @@ function updateQuest(){
   let done=true,doneCount=0,rows='';
   for(let i=0;i<3;i++){const need=QN[i][1]*G.qr,got=Math.min(need,G.kk[i]-G.qBase[i]);if(got<need)done=false;else doneCount++;const ok=got>=need;rows+='<div class="q-row'+(ok?' done':'')+'"><span><i>'+(ok?'✔':'✦')+'</i>'+QN[i][0]+'</span><span>'+got+'/'+need+'</span></div>';}
   const uniqueBoss=bossSys?bossSys.bosses.filter(b=>b.blessingGranted).length:0;
-  const summary='<div class="q-summary"><span class="q-summary-txt">✦ Ủy thác #'+G.qr+' · '+doneCount+'/3 · 💎'+G.crystals+'</span><span class="q-caret">▾</span></div>';
-  const detail='<div class="q-detail"><div class="q-head"><span>✦ ỦY THÁC #'+G.qr+'</span><span class="q-caret">▴</span></div>'+rows+'<div class="q-meta"><span style="color:#f4b0c8">✦ Boss: '+uniqueBoss+'/5</span><span style="color:#8cf2ff">✦ Aether: '+G.crystals+'</span><span style="color:#e8d4a2">✦ Gỗ: '+G.wood+' · Rồng: '+G.dragonKills+'</span></div></div>';
+  const summary='<div class="q-summary"><span class="q-summary-txt">✦ Commission #'+G.qr+' · '+doneCount+'/3 · 💎'+G.crystals+'</span><span class="q-caret">▾</span></div>';
+  const detail='<div class="q-detail"><div class="q-head"><span>✦ COMMISSION #'+G.qr+'</span><span class="q-caret">▴</span></div>'+rows+'<div class="q-meta"><span style="color:#f4b0c8">✦ Bosses: '+uniqueBoss+'/5</span><span style="color:#8cf2ff">✦ Aether: '+G.crystals+'</span><span style="color:#e8d4a2">✦ Wood: '+G.wood+' · Dragons: '+G.dragonKills+'</span></div></div>';
   const s=summary+detail;
   if(s!==lastQuestHtml){lastQuestHtml=s;$('quest').innerHTML=s;}
-  if(done){addXp(120*G.qr);toast('HOÀN THÀNH NHIỆM VỤ!');logMsg('Thưởng nhiệm vụ +'+(120*G.qr)+' XP');G.qr++;G.qBase=G.kk.slice();}
+  if(done){addXp(120*G.qr);toast('COMMISSION COMPLETE!');logMsg('Commission reward +'+(120*G.qr)+' XP');G.qr++;G.qBase=G.kk.slice();}
 }
 function updateHUD(real){
   const quick=$('bountyQuick'),ready=bountyContracts.hasReward();
   if(quick.classList.contains('ready')!==ready){
     quick.classList.toggle('ready',ready);
-    quick.firstChild.nodeValue=ready?'Nhận thưởng ':'Săn thưởng ';
+    quick.firstChild.nodeValue=ready?'Claim Reward ':'Bounties ';
   }
   const hpW=(P.hp/P.maxHp*100).toFixed(2)+'%',hpT=Math.ceil(P.hp)+' / '+P.maxHp;
   const stW=P.st.toFixed(1)+'%',xpW=(P.xp/P.xpNext*100).toFixed(2)+'%';
@@ -8394,16 +8402,16 @@ function updateHUD(real){
     flyEl.classList.toggle('boost',isBoost);
     const altM=isFly?Math.max(0,Math.round(P.flyAlt||0)):0;
     const flyTxt=P.winglessFlight
-      ?('✦ BAY LƠ LỬNG · '+altM+'m · Space: Lên · Ctrl/X: Xuống · Shift: Tăng tốc · F: Hạ cánh')
-      :(isBoost?('⚡ SIÊU TỐC PHI THIÊN · '+altM+'m · F: Hạ cánh'):('✦ ĐANG BAY · '+altM+'m · Space: Lên · Ctrl/X: Xuống · Shift: Tăng tốc · F: Hạ cánh'));
+      ?('✦ LEVITATING · '+altM+'m · Space: Ascend · Ctrl/X: Descend · Shift: Boost · F: Land')
+      :(isBoost?('⚡ AETHER HYPERFLIGHT · '+altM+'m · F: Land'):('✦ FLYING · '+altM+'m · Space: Ascend · Ctrl/X: Descend · Shift: Boost · F: Land'));
     if(flyTxt!==hudCache.flyTxt){hudCache.flyTxt=flyTxt;flyEl.textContent=flyTxt;}
   }
   const glideEl=$('glideBadge');
   if(glideEl){
     glideEl.classList.toggle('show',!!(P.gliding&&!P.flying&&!P.swimming));
     const glideTxt=P.winglessFlight
-      ?'✦ ĐANG LƠ LỬNG · Space: Hạ cánh · Chuột trái: Đòn Lao Xuống'
-      :'✦ ĐANG LƯỢN · Space: Gấp cánh · Chuột trái: Đòn Lao Xuống';
+      ?'✦ LEVITATING · Space: Land · Left Click: Plunge Attack'
+      :'✦ GLIDING · Space: Fold Wings · Left Click: Plunge Attack';
     if(glideTxt!==hudCache.glideTxt){hudCache.glideTxt=glideTxt;glideEl.textContent=glideTxt;}
   }
   if(genshinGameplay&&genshinGameplay.getProgress){
@@ -8423,7 +8431,7 @@ function updateHUD(real){
     const gpPrompt=(!hideDoor&&genshinGameplay&&genshinGameplay.getNearbyPrompt)?genshinGameplay.getNearbyPrompt():null;
     const gpText=gpPrompt?(typeof gpPrompt==='string'?gpPrompt:gpPrompt.text):null;
     const trPrompt=hideDoor?null:trainingArena?.getInteractPrompt(P.pos);
-    const sgPrompt=!hideDoor?(shadowGauntlet?.getInteractPrompt?.(P.pos)||((shadowGauntlet?.isActive?.()?shadowGauntlet.isNearReturnPortal?.(P.pos):shadowGauntlet?.isNearPortal?.(P.pos))?(shadowGauntlet.isActive()?'Rời Đấu Trường Bóng Tối':'Vào Đấu Trường Bóng Tối (Shadow Gauntlet)'):null)):null;
+    const sgPrompt=!hideDoor?(shadowGauntlet?.getInteractPrompt?.(P.pos)||((shadowGauntlet?.isActive?.()?shadowGauntlet.isNearReturnPortal?.(P.pos):shadowGauntlet?.isNearPortal?.(P.pos))?(shadowGauntlet.isActive()?'Leave Shadow Gauntlet':'Enter Shadow Gauntlet'):null)):null;
     const rawPrompt=hideDoor?null:(trPrompt||sgPrompt||realmPortals?.getInteractPrompt(P.pos)||bossPortals?.getInteractPrompt(P.pos)||metroCity?.getInteractPrompt(P.pos)||villageSys?.getInteractPrompt?.(P.pos,P.face)||gpText);
     const showDoor=!!rawPrompt;
     if(showDoor){
@@ -8437,9 +8445,9 @@ function updateHUD(real){
       const inShop=!hideDoor&&!!metroCity?.isIndoor?.(P.pos);
       expShopCtx.style.display=inShop?'':'none';
       if(inShop){
-        const bName=metroCity?.getBuildingAt?.(P.pos.x,P.pos.z)?.brand?.shortName||metroCity?.shopAt?.(P.pos)||'Cửa Hàng';
+        const bName=metroCity?.getBuildingAt?.(P.pos.x,P.pos.z)?.brand?.shortName||metroCity?.shopAt?.(P.pos)||'Shop';
         const sp=expShopCtx.querySelector('span');
-        if(sp)sp.textContent='🛍 Mua sắm: '+bName;
+        if(sp)sp.textContent='🛍 Shop: '+bName;
       }
     }
   }
@@ -8449,7 +8457,7 @@ function updateHUD(real){
   const activeBossArena=!activeTraining&&!activeRealm&&!activeGauntlet?bossPortals?.getActiveArena?.():null;
   const inMetro=!activeTraining&&!activeRealm&&!activeBossArena&&!activeGauntlet&&isInsideMetropolis(P.pos.x,P.pos.z);
   const trSt=activeTraining?trainingArena.getState?.():null;
-  const area=activeTraining?('✦ ĐẤU TRƯỜNG HUẤN LUYỆN · ẢI '+(trSt?.stage||1)):activeGauntlet?('✦ ĐẤU TRƯỜNG BÓNG TỐI · ĐỢT '+(shadowGauntlet.getState?.()?.wave||1)):activeRealm?('✦ '+activeRealm.shortName.toUpperCase()+' · '+activeRealm.name):activeBossArena?('✦ ĐẤU TRƯỜNG RIÊNG · '+activeBossArena.name):(inMetro?(metroCity?.shopAt(P.pos)||METROPOLIS.name):ZN[zoneAt(P.pos.x,P.pos.z)]);
+  const area=activeTraining?('✦ TRAINING ARENA · STAGE '+(trSt?.stage||1)):activeGauntlet?('✦ SHADOW GAUNTLET · WAVE '+(shadowGauntlet.getState?.()?.wave||1)):activeRealm?('✦ '+activeRealm.shortName.toUpperCase()+' · '+activeRealm.name):activeBossArena?('✦ BOSS ARENA · '+activeBossArena.name):(inMetro?(metroCity?.shopAt(P.pos)||METROPOLIS.name):ZN[zoneAt(P.pos.x,P.pos.z)]);
   if(area!==lastZone){
     $('zone').textContent=area;$('zone').style.color=activeTraining?'#7cf0ff':activeGauntlet?'#ff86a4':activeRealm?(activeRealm.hexCss||'#8cf2ff'):activeBossArena?'#ffe8a6':'#f7f1e1';
     if(!activeTraining&&!activeGauntlet&&!activeRealm&&!activeBossArena&&(!inMetro||(!lastZone||ZN.includes(lastZone))))toast(area);
@@ -8476,7 +8484,7 @@ function respawn(){
   wasIndoor=false;savedOutdoorDist=null;resetSlashTrail();
   if(wasFlying||!flightLandNotified){flightLandNotified=true;if(flightFX&&!P.winglessFlight&&flightFX.onLand)flightFX.onLand(P.pos);}
   for(const m of mons){m.active=false;m.root.visible=false;}tgt.M=null;
-  CAM.look.copy(P.pos);loco.reset();if(loco&&loco.sheathSword)loco.sheathSword(true);updateTerrain(0,0,true);toast('HỒI SINH TẠI LÀNG KHỞI ĐẦU');
+  CAM.look.copy(P.pos);loco.reset();if(loco&&loco.sheathSword)loco.sheathSword(true);updateTerrain(0,0,true);toast('RESPAWNED AT SAKURA VILLAGE');
 }
 let _deferredInitialAvatar=null;
 let _postStartUpgradesTriggered=false;
@@ -8499,7 +8507,7 @@ async function prepareShaders(visitObjects){
     }finally{renderer.setRenderTarget(prevTarget);}
     await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,8000);})]);
   }catch(error){
-    console.warn('Không thể chuẩn bị trước hiệu ứng 3D.',error);
+    console.warn('Could not precompile 3D shaders.',error);
   }finally{clearTimeout(timer);}
 }
 function prepareModel(...roots){
@@ -8554,7 +8562,7 @@ function startGame(resume=false){
   unlockSwordAudio();
   G.run=true;
   if(resume&&!journeySave.restore()){
-    G.run=false;$('savePreview').textContent='Không thể tải bản lưu. Hãy chọn Hành trình mới.';return;
+    G.run=false;$('savePreview').textContent='Could not load save data. Please choose New Journey.';return;
   }
   clearActions();
   document.body.classList.remove('at-title');
@@ -8572,7 +8580,7 @@ function startGame(resume=false){
     if(params.has('lvl')||params.has('test'))addXp(2500);
     storySys.startPrologue();
   }
-  else logMsg('Đã tải hành trình · N để mở nhật ký');
+  else logMsg('Journey loaded · Press N to open Journal');
 }
 /* ===== ENVIRONMENT: DAY-NIGHT, SMOOTH BIOME ATMOSPHERE, GENSHIN PAINTERLY CLOUDS ===== */
 const TK=[
@@ -8753,47 +8761,46 @@ if(all||k==='charMode'){
 }
 else if(k==='charHair'||k==='charEye'||k==='charOutfit'||k==='charScarf'||k==='charCel'||k==='steps'||k==='outline'||k==='rim')applyCharStyle();}
 const DEF=[
-{s:'NHÂN VẬT ANIME'},
-{k:'openStudio',t:'Phòng chọn nhân vật 3D',btn:'Mở phòng chọn nhân vật 3D (P)'},
-{k:'charMode',t:'Mô hình nhân vật',o:['VRM / GLB 3D','Kaito 3D Anime']},
-{k:'vrmFile',t:'Tải file .VRM / .GLB',file:1},
-{k:'charHair',t:'Màu tóc',o:CHAR_HAIR.map(x=>x.n)},
-{k:'charEye',t:'Màu mắt anime',o:CHAR_EYE.map(x=>x.n)},
-{k:'charOutfit',t:'Trang phục',o:CHAR_OUTFIT.map(x=>x.n)},
-{k:'charScarf',t:'Khăn choàng anime',o:CHAR_SCARF.map(x=>x.n)},
-{k:'charCel',t:'Độ sắc cel nhân vật',a:[0.3,1.5,0.05]},
-{s:'ĐỒ HỌA'},
-{k:'preset',t:'Chất lượng',o:['Siêu Mượt (Ultra FPS)','Đẹp & mượt','Vừa','Cao · Sắc Nét 60FPS','Siêu Nét (Ultra)','Tùy chỉnh']},
-{k:'res',t:'Độ phân giải',a:[0.5,1.5,0.05],f:v=>Math.round(v*100)+'%'},
-{k:'aa',t:'Khử răng cưa',o:['Tắt','MSAA x2','MSAA x4','MSAA x8','Làm mịn theo viền']},
-{k:'shadow',t:'Chất lượng bóng',o:['Tắt','Thấp (1024)','Vừa (2048)','Cao (4096)','Sắc Nét 60FPS (2048)']},
-{k:'ao',t:'Bóng tiếp xúc (SSAO)',c:1},
-{k:'view',t:'Tầm nhìn thế giới',a:[2,5,1],f:v=>(v*64)+'m'},
-{k:'dens',t:'Mật độ cỏ và hoa',a:[0,1,0.05],f:v=>Math.round(v*100)+'%'},
-{k:'dyn',t:'Tự giảm độ phân giải khi tụt FPS',c:1},
-{k:'showFps',t:'Hiện FPS & Draw Calls (F3)',c:1},{s:'PHONG CÁCH ANIME'},
-{k:'steps',t:'Bậc đổ bóng toon',o:['2 bậc','3 bậc','4 bậc']},
-{k:'outline',t:'Độ dày viền',a:[0,2.5,0.05]},
-{k:'rim',t:'Ánh sáng viền',a:[0,2,0.05]},
-{k:'bloom',t:'Phát sáng (bloom)',a:[0,1.2,0.02]},
-{k:'sharp',t:'Độ sắc nét (Film Sharpness)',a:[0,1.2,0.02]},
-{k:'sat',t:'Độ rực màu',a:[0.6,1.8,0.05]},
-{k:'con',t:'Tương phản',a:[0.8,1.4,0.02]},
-{k:'vig',t:'Làm tối viền màn hình',a:[0,0.8,0.02]},
-{s:'MÔI TRƯỜNG'},
-{k:'time',t:'Giờ trong ngày',a:[0,24,0.1],f:hhmm},
-{k:'auto',t:'Ngày đêm tự chạy',c:1},
-{k:'weather',t:'Thời tiết',o:['Tự động','Nắng đẹp','Sương sớm','Nhiều mây','Mưa nhẹ','Mưa rào']},
-{k:'audioOn',t:'Âm thanh môi trường',c:1},
-{k:'audioVol',t:'Âm lượng môi trường',a:[0,1,0.05],f:v=>Math.round(v*100)+'%'},
+{s:'ANIME CHARACTER'},
+{k:'openStudio',t:'3D Character Studio',btn:'Open 3D Character Studio (P)'},
+{k:'charMode',t:'Character Model',o:['VRM / GLB 3D','Kaito 3D Anime']},
+{k:'charHair',t:'Hair Color',o:CHAR_HAIR.map(x=>x.n)},
+{k:'charEye',t:'Anime Eye Color',o:CHAR_EYE.map(x=>x.n)},
+{k:'charOutfit',t:'Outfit',o:CHAR_OUTFIT.map(x=>x.n)},
+{k:'charScarf',t:'Anime Scarf',o:CHAR_SCARF.map(x=>x.n)},
+{k:'charCel',t:'Character Cel Sharpness',a:[0.3,1.5,0.05]},
+{s:'GRAPHICS'},
+{k:'preset',t:'Quality Preset',o:['Low (Fast)','Medium','High','High · Crisp 60FPS','Ultra Crisp','Custom']},
+{k:'res',t:'Resolution Scale',a:[0.5,1.5,0.05],f:v=>Math.round(v*100)+'%'},
+{k:'aa',t:'Anti-Aliasing',o:['Off','MSAA x2','MSAA x4','MSAA x8','Edge Smooth']},
+{k:'shadow',t:'Shadow Quality',o:['Off','Low (1024)','Medium (2048)','High (4096)','Crisp 60FPS (2048)']},
+{k:'ao',t:'Contact Shadows (SSAO)',c:1},
+{k:'view',t:'World View Distance',a:[2,5,1],f:v=>(v*64)+'m'},
+{k:'dens',t:'Grass & Flower Density',a:[0,1,0.05],f:v=>Math.round(v*100)+'%'},
+{k:'dyn',t:'Auto-Scale Resolution on FPS Drop',c:1},
+{k:'showFps',t:'Show FPS & Draw Calls (F3)',c:1},{s:'ANIME STYLE'},
+{k:'steps',t:'Toon Shading Bands',o:['2 bands','3 bands','4 bands']},
+{k:'outline',t:'Outline Thickness',a:[0,2.5,0.05]},
+{k:'rim',t:'Rim Lighting',a:[0,2,0.05]},
+{k:'bloom',t:'Glow (Bloom)',a:[0,1.2,0.02]},
+{k:'sharp',t:'Film Sharpness',a:[0,1.2,0.02]},
+{k:'sat',t:'Color Saturation',a:[0.6,1.8,0.05]},
+{k:'con',t:'Contrast',a:[0.8,1.4,0.02]},
+{k:'vig',t:'Screen Vignette',a:[0,0.8,0.02]},
+{s:'ENVIRONMENT'},
+{k:'time',t:'Time of Day',a:[0,24,0.1],f:hhmm},
+{k:'auto',t:'Auto Day / Night Cycle',c:1},
+{k:'weather',t:'Weather',o:['Auto','Sunny','Morning Mist','Cloudy','Light Rain','Rain Shower']},
+{k:'audioOn',t:'Ambient Audio',c:1},
+{k:'audioVol',t:'Ambient Volume',a:[0,1,0.05],f:v=>Math.round(v*100)+'%'},
 {s:'CAMERA'},
-{k:'fov',t:'Góc nhìn (FOV)',a:[40,90,1],f:v=>v+'°'},
-{k:'sens',t:'Độ nhạy chuột',a:[0.3,2.5,0.05]},
-{k:'invY',t:'Đảo trục dọc',c:1},
-{k:'cs',t:'Độ bám camera',a:[0.3,2,0.05]},
-{k:'shoulder',t:'Lệch vai camera',a:[-2.5,2.5,0.1]},
-{k:'fovKick',t:'Hiệu ứng tốc độ (FOV)',c:1},
-{k:'shake',t:'Rung màn hình',a:[0,1.5,0.05]}
+{k:'fov',t:'Field of View (FOV)',a:[40,90,1],f:v=>v+'°'},
+{k:'sens',t:'Mouse Sensitivity',a:[0.3,2.5,0.05]},
+{k:'invY',t:'Invert Vertical Axis',c:1},
+{k:'cs',t:'Camera Follow',a:[0.3,2,0.05]},
+{k:'shoulder',t:'Camera Shoulder Offset',a:[-2.5,2.5,0.1]},
+{k:'fovKick',t:'Speed FOV Kick',c:1},
+{k:'shake',t:'Screen Shake',a:[0,1.5,0.05]}
 ];
 let deadT=0,wasCutsceneActive=false,animeRunFxT=0;
 // Use presentation timestamps. A short triangular filter spreads a missed frame
@@ -8816,7 +8823,7 @@ function frame(frameMs=performance.now()){
   lastFrameMs=frameMs;
   // The painted title, the journal, and the 3D Character Studio cover gameplay. Do not keep rendering
   // several million hidden triangles per frame while reading, choosing a save, or previewing characters.
-  if(!G.run||journey.isOpen()||isCharSelectOpen()||starweave.isOpen()||bountyContracts?.isOpen()||commerceUI?.isOpen()){
+  if(!G.run||journey.isOpen()||isCharSelectOpen()||skyParkour.isOpen()||starweave.isOpen()||bountyContracts?.isOpen()||commerceUI?.isOpen()){
     if(commerceUI?.isOpen())commerceUI.update(raw);
     resetFrameDt();return;
   }
@@ -9085,17 +9092,16 @@ CAM.look.set(P.pos.x,P.pos.y+1.22,P.pos.z);
 const UI={open:false},refs={};
 function el(tag,cls,txt,par){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(par)par.appendChild(e);return e;}
 const ROOT=el('div','hidden',null,document.body);ROOT.id='settings';ROOT.inert=true;
-const HD=el('div','sh',null,ROOT);el('span',null,'⚙ CÀI ĐẶT',HD);const XB=el('button',null,'✕',HD);
+const HD=el('div','sh',null,ROOT);el('span',null,'⚙ SETTINGS',HD);const XB=el('button',null,'✕',HD);
 const SB=el('div',null,null,ROOT);SB.id='sb';
-const FT=el('div','sf',null,ROOT);const RB=el('button',null,'KHÔI PHỤC MẶC ĐỊNH',FT);el('span',null,'Esc / Tab: mở hoặc đóng',FT);
+const FT=el('div','sf',null,ROOT);const RB=el('button',null,'RESET DEFAULTS',FT);el('span',null,'Esc / Tab: toggle menu',FT);
 function refreshAll(){for(const k in refs)refs[k]();}
 function commit(k){if(PK.includes(k)&&S.preset!==5){S.preset=5;refs.preset();}save();applyS(k);}
 for(const d of DEF){if(d.s){el('div','sec',d.s,SB);continue;}const k=d.k,r=el('div','row',null,SB);const lb=el('label',null,d.t,r);const fid='opt_'+k;lb.htmlFor=fid;
 if(d.btn){const bt=el('button','filebtn studio-btn',d.btn,r);bt.id=fid;bt.type='button';bt.onclick=()=>{tog(false);openCharSelectStudio({fromTitle:!G.run});};}
-else if(d.file){const fi=el('input',null,null,r);fi.type='file';fi.id=fid;fi.name=k;fi.accept='.vrm,.glb';fi.style.display='none';const bt=el('button','filebtn','CHỌN FILE .VRM / .GLB...',r);bt.onclick=()=>fi.click();fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;S.charMode=0;if(refs.charMode)refs.charMode();save();loadKaitoVRM(URL.createObjectURL(f),f.name);fi.value='';};}
 else if(d.a){const i=el('input',null,null,r),v=el('span','val',null,r),fm=d.f||(x=>(+x).toFixed(2));i.id=fid;i.name=k;i.type='range';i.min=d.a[0];i.max=d.a[1];i.step=d.a[2];refs[k]=()=>{i.value=S[k];v.textContent=fm(S[k]);};i.oninput=()=>{S[k]=+i.value;v.textContent=fm(S[k]);if(k==='time'){applyTime(S.time);save();}else commit(k);};}
 else if(d.o){const s=el('select',null,null,r);s.id=fid;s.name=k;s.style.gridColumn='2/4';d.o.forEach((o,j)=>{el('option',null,o,s).value=j;});refs[k]=()=>{s.value=S[k];};s.onchange=()=>{S[k]=+s.value;if(k==='preset'){if(S.preset<5)Object.assign(S,PRE[S.preset]);refreshAll();save();applyS();}else commit(k);s.blur();};}
-else{const b=el('button','tg',null,r);b.id=fid;b.style.gridColumn='2/4';refs[k]=()=>{b.textContent=S[k]?'BẬT':'TẮT';b.classList.toggle('on',!!S[k]);};b.onclick=()=>{S[k]=!S[k];refs[k]();if(k==='audioOn'&&S.audioOn)unlockSwordAudio();commit(k);};}}
+else{const b=el('button','tg',null,r);b.id=fid;b.style.gridColumn='2/4';refs[k]=()=>{b.textContent=S[k]?'ON':'OFF';b.classList.toggle('on',!!S[k]);};b.onclick=()=>{S[k]=!S[k];refs[k]();if(k==='audioOn'&&S.audioOn)unlockSwordAudio();commit(k);};}}
 const tog=f=>{
   UI.open=f===undefined?!UI.open:f;
   clearActions();
@@ -9227,6 +9233,9 @@ const journey=createAdventureUI({
   openOptions:()=>tog(true),openMap:()=>worldMapUI.toggle(true),
   busy:()=>isStoryBusy()||UI.open||isMapOpen()||isCharSelectOpen()
 });
+$('parkourNow').onclick=()=>{
+  if(!G.run&&!UI.open&&!journey.isOpen()&&!isCharSelectOpen())skyParkour.open();
+};
 $('weaveNow').onclick=()=>{
   if(!G.run&&!UI.open&&!journey.isOpen()&&!isCharSelectOpen())starweave.open();
 };
@@ -9632,7 +9641,7 @@ window.__aw=Object.assign(window.__aw||{},{
   handGripSys,
   getHandGripStats:()=>handGripSys?.getStats?.()||null
 });
-window.__aetherBootStage?.('Đang hoàn tất khởi tạo...',90);
+window.__aetherBootStage?.('Finalizing...',90);
 const _initialCharEntry=CHARACTER_ROSTER.find(c=>c.id===S.charId)||CHARACTER_ROSTER[0];
 currentCharEntry=_initialCharEntry;
 updateActiveCharacterUI(_initialCharEntry);
@@ -9647,7 +9656,7 @@ if(_initialCharEntry&&_initialCharEntry.format!=='proc'&&_initialCharEntry.url&&
 }
 frame();
 window.__aetherBooted=true;
-window.__aetherBootStage?.('Sẵn sàng!',100);
+window.__aetherBootStage?.('Ready!',100);
 window.__aetherBootDone?.();
 
 </script>

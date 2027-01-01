@@ -1,6 +1,6 @@
-// Thiên Giới Đảo Bay · Aetheria — 7th Explorable 1,300m x 1,300m Celestial Floating Sky-Islands Mega-World
+// Aetheria Floating Sky Isles — 7th Explorable 1,300m x 1,300m Celestial Floating Sky-Islands Mega-World
 // Owns:
-//  - Interactive Physical Double-Leaf Dimensional Doorway ("Cánh Cửa Chân Trời") at Overworld (42, 56)
+//  - Interactive Physical Double-Leaf Dimensional Doorway ("Horizon Doorway") at Overworld (42, 56)
 //    with real hinged marble-and-lapis double leaves, glowing starlight seam, radiant threshold portal
 //    window + golden god-rays blooming on open, physical closed-door collision, and 6 marble approach steps.
 //  - Matching Interactive Physical Return Doorway inside Aetheria at (centerX, y, centerZ + 48)
@@ -15,11 +15,11 @@
 
 export const CELESTIA_REALM_DEF = {
   id: 'celestia',
-  name: 'Thiên Giới Đảo Bay Aetheria',
-  shortName: 'Thiên Giới',
-  mapLabel: 'THIÊN GIỚI',
-  subtitle: 'Cánh Cửa Chân Trời · Quần Đảo Tinh Tú',
-  portalTitle: 'CÁNH CỬA THIÊN GIỚI',
+  name: 'Aetheria Floating Sky Isles',
+  shortName: 'Sky Realm',
+  mapLabel: 'CELESTIA',
+  subtitle: 'Horizon Doorway · Starlight Archipelago',
+  portalTitle: 'SKY REALM DOOR',
   requiresDoorOpen: true,
   overworldX: 42,
   overworldZ: 56,
@@ -1904,9 +1904,9 @@ export function createCelestiaRealm(ctx = {}) {
     isReturn: false,
     terraceH: OW_TERRACE_H,
     stepFootY: stepFootRelY,
-    bannerHeader: '✦ CÁNH CỬA CHÂN TRỜI · MỞ BẰNG [E] ✦',
-    bannerTitle: '✦ CÁNH CỬA THIÊN GIỚI ✦',
-    bannerSub: 'Thiên Giới Đảo Bay · Aetheria',
+    bannerHeader: '✦ HORIZON DOORWAY · OPEN WITH [E] ✦',
+    bannerTitle: '✦ SKY REALM DOOR ✦',
+    bannerSub: 'Aetheria Floating Sky Isles',
   });
   const portalGroup = owDoorBuild.group;
   portalGroup.position.set(owX, owY, owZ);
@@ -3037,9 +3037,9 @@ export function createCelestiaRealm(ctx = {}) {
     isReturn: true,
     terraceH: 0.95,
     stepFootY: 0.14,
-    bannerHeader: '✦ CÁNH CỬA CHÂN TRỜI · MỞ BẰNG [E] ✦',
-    bannerTitle: '✦ TRỞ VỀ THẾ GIỚI MỞ ✦',
-    bannerSub: 'Thảo Nguyên Nắng Ấm · Làng Khởi Đầu',
+    bannerHeader: '✦ HORIZON DOORWAY · OPEN WITH [E] ✦',
+    bannerTitle: '✦ RETURN TO OVERWORLD ✦',
+    bannerSub: 'Sunlit Meadow · Sakura Village',
   });
   const returnDoorGroup = retDoorBuild.group;
   returnDoorGroup.position.set(

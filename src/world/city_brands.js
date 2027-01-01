@@ -1,13 +1,13 @@
-// Thành Phố Aether — Unique City Brand Registry, True Floor Heights & HD Signboard Atlases.
+// Aether Metropolis — Unique City Brand Registry, True Floor Heights & HD Signboard Atlases.
 // Provides 20 rich venue categories (incl. Bakery, Jewelry & Karaoke), 12 curated Central Plaza hero flagships,
-// 720+ 100% unique Vietnamese/Japanese/International city brands, and NaN-safe HD sign rendering.
+// 720+ 100% unique English/Japanese/International city brands, and NaN-safe HD sign rendering.
 
 export const PODIUM_1F_H = 5.6;
 export const PODIUM_2F_H = 11.0;
 export const UPPER_FLOOR_H = 4.0;
 export const RISE = 4.8;
 
-// Elevation above the lobby finish. The façade uses the same datums for slab edges.
+// Elevation above the lobby finish. The facade uses the same datums for slab edges.
 export function floorElevation(floor) {
   if (floor <= 1) return 0;
   if (floor === 2) return RISE;
@@ -57,7 +57,7 @@ function rgbaHex(hex, alpha) {
 export const BRAND_CATEGORIES = {
   cafe: {
     key: 'cafe',
-    labelVN: 'CÀ PHÊ ĐẶC SẢN',
+    labelVN: 'SPECIALTY COFFEE',
     jpDefault: '珈琲',
     floorRange: [1, 5],
     interiorTheme: 0,
@@ -71,7 +71,7 @@ export const BRAND_CATEGORIES = {
   },
   ramen: {
     key: 'ramen',
-    labelVN: 'QUÁN MÌ RAMEN',
+    labelVN: 'RAMEN HOUSE',
     jpDefault: '麺屋',
     floorRange: [1, 4],
     interiorTheme: 0,
@@ -85,7 +85,7 @@ export const BRAND_CATEGORIES = {
   },
   bakery: {
     key: 'bakery',
-    labelVN: 'TIỆM BÁNH MÌ',
+    labelVN: 'ARTISAN BAKERY',
     jpDefault: '焼菓',
     floorRange: [1, 4],
     interiorTheme: 0,
@@ -99,7 +99,7 @@ export const BRAND_CATEGORIES = {
   },
   patisserie: {
     key: 'patisserie',
-    labelVN: 'BÁNH NGỌT & TRÀ',
+    labelVN: 'PATISSERIE & TEA',
     jpDefault: '洋菓',
     floorRange: [1, 5],
     interiorTheme: 0,
@@ -127,7 +127,7 @@ export const BRAND_CATEGORIES = {
   },
   hotel: {
     key: 'hotel',
-    labelVN: 'KHÁCH SẠN',
+    labelVN: 'LUXURY HOTEL',
     jpDefault: '酒店',
     floorRange: [8, 28],
     interiorTheme: 2,
@@ -141,7 +141,7 @@ export const BRAND_CATEGORIES = {
   },
   tech: {
     key: 'tech',
-    labelVN: 'TẬP ĐOÀN CÔNG NGHỆ',
+    labelVN: 'TECH CORPORATION',
     jpDefault: '電脳',
     floorRange: [8, 28],
     interiorTheme: 3,
@@ -155,7 +155,7 @@ export const BRAND_CATEGORIES = {
   },
   bank: {
     key: 'bank',
-    labelVN: 'NGÂN HÀNG & TÀI CHÍNH',
+    labelVN: 'BANK & FINANCE',
     jpDefault: '銀行',
     floorRange: [6, 24],
     interiorTheme: 2,
@@ -169,7 +169,7 @@ export const BRAND_CATEGORIES = {
   },
   clinic: {
     key: 'clinic',
-    labelVN: 'BỆNH VIỆN & PHÒNG KHÁM',
+    labelVN: 'MEDICAL CENTER',
     jpDefault: '医療',
     floorRange: [4, 20],
     interiorTheme: 2,
@@ -183,7 +183,7 @@ export const BRAND_CATEGORIES = {
   },
   cinema: {
     key: 'cinema',
-    labelVN: 'RẠP CHIẾU PHIM',
+    labelVN: 'CINEMA THEATER',
     jpDefault: '劇場',
     floorRange: [3, 14],
     interiorTheme: 3,
@@ -197,7 +197,7 @@ export const BRAND_CATEGORIES = {
   },
   arcade: {
     key: 'arcade',
-    labelVN: 'TRUNG TÂM ARCADE',
+    labelVN: 'ARCADE CENTER',
     jpDefault: '遊技',
     floorRange: [3, 12],
     interiorTheme: 3,
@@ -211,7 +211,7 @@ export const BRAND_CATEGORIES = {
   },
   bookstore: {
     key: 'bookstore',
-    labelVN: 'NHÀ SÁCH & MANGA',
+    labelVN: 'BOOKSTORE & MANGA',
     jpDefault: '書店',
     floorRange: [2, 10],
     interiorTheme: 1,
@@ -225,7 +225,7 @@ export const BRAND_CATEGORIES = {
   },
   vinyl: {
     key: 'vinyl',
-    labelVN: 'ĐĨA THAN & ÂM NHẠC',
+    labelVN: 'VINYL & MUSIC',
     jpDefault: '音盤',
     floorRange: [2, 8],
     interiorTheme: 1,
@@ -239,7 +239,7 @@ export const BRAND_CATEGORIES = {
   },
   florist: {
     key: 'florist',
-    labelVN: 'TIỆM HOA & VƯỜN KÍNH',
+    labelVN: 'FLORIST & CONSERVATORY',
     jpDefault: '花苑',
     floorRange: [1, 4],
     interiorTheme: 1,
@@ -253,7 +253,7 @@ export const BRAND_CATEGORIES = {
   },
   fashion: {
     key: 'fashion',
-    labelVN: 'THỜI TRANG CAO CẤP',
+    labelVN: 'HIGH FASHION',
     jpDefault: '服飾',
     floorRange: [2, 18],
     interiorTheme: 2,
@@ -267,7 +267,7 @@ export const BRAND_CATEGORIES = {
   },
   dojo: {
     key: 'dojo',
-    labelVN: 'VÕ ĐƯỜNG & HỘI QUÁN',
+    labelVN: 'MARTIAL ARTS DOJO',
     jpDefault: '道場',
     floorRange: [1, 6],
     interiorTheme: 1,
@@ -281,7 +281,7 @@ export const BRAND_CATEGORIES = {
   },
   gallery: {
     key: 'gallery',
-    labelVN: 'PHÒNG TRANH & NGHỆ THUẬT',
+    labelVN: 'ART GALLERY',
     jpDefault: '画廊',
     floorRange: [2, 12],
     interiorTheme: 3,
@@ -295,7 +295,7 @@ export const BRAND_CATEGORIES = {
   },
   media: {
     key: 'media',
-    labelVN: 'TRUYỀN THÔNG & THƯƠNG MẠI',
+    labelVN: 'MEDIA & BROADCAST',
     jpDefault: '放送',
     floorRange: [6, 26],
     interiorTheme: 3,
@@ -309,7 +309,7 @@ export const BRAND_CATEGORIES = {
   },
   jewelry: {
     key: 'jewelry',
-    labelVN: 'TRANG SỨC & KIM HOÀN',
+    labelVN: 'FINE JEWELRY',
     jpDefault: '宝石',
     floorRange: [1, 6],
     interiorTheme: 2,
@@ -323,7 +323,7 @@ export const BRAND_CATEGORIES = {
   },
   karaoke: {
     key: 'karaoke',
-    labelVN: 'KARAOKE & PHÒNG HÁT VIP',
+    labelVN: 'KARAOKE LOUNGE',
     jpDefault: 'カラオケ',
     floorRange: [2, 8],
     interiorTheme: 3,
@@ -343,9 +343,9 @@ export const CATEGORY_KEYS = Object.keys(BRAND_CATEGORIES);
 
 export const HERO_PLAZA_BRANDS = [
   {
-    name: 'Tiệm Bánh Bơ Vàng',
-    shortName: 'BƠ VÀNG',
-    sub: 'Croissant Bơ Pháp Nướng Nóng Mỗi Giờ',
+    name: 'Golden Butter Bakery',
+    shortName: 'GOLDEN BUTTER',
+    sub: 'Warm French Butter Croissants Baked Hourly',
     jpTag: '焼菓子',
     category: 'bakery',
     floors: 1,
@@ -355,9 +355,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x5c4a38,
   },
   {
-    name: 'Kim Hoàn Ngọc Bảo',
-    shortName: 'NGỌC BẢO',
-    sub: 'Kim Cương Tự Nhiên · Nhẫn Cưới & Đá Quý Hoàng Gia',
+    name: 'Emerald Crown Jewelry',
+    shortName: 'EMERALD CROWN',
+    sub: 'Natural Diamonds · Bridal Rings & Royal Gems',
     jpTag: '宝飾館',
     category: 'jewelry',
     floors: 2,
@@ -367,9 +367,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x264862,
   },
   {
-    name: 'Cà Phê Rang Mộc Kurokawa',
+    name: 'Kurokawa Craft Roasters',
     shortName: 'KUROKAWA',
-    sub: 'Espresso Thủ Công & Pour Over Tuyển Chọn',
+    sub: 'Artisan Espresso & Single-Origin Pour Over',
     jpTag: '黒川珈琲',
     category: 'cafe',
     floors: 2,
@@ -379,9 +379,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x4c3b30,
   },
   {
-    name: 'Mì Ramen Hỏa Long',
-    shortName: 'HỎA LONG',
-    sub: 'Nước Dùng Hầm 18 Giờ · Đêm Khuya Aether',
+    name: 'Fire Dragon Ramen',
+    shortName: 'FIRE DRAGON',
+    sub: '18-Hour Simmered Broth · Late-Night Aether',
     jpTag: '火龍麺',
     category: 'ramen',
     floors: 2,
@@ -391,9 +391,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x623828,
   },
   {
-    name: 'Vườn Hoa Lam Ngọc',
-    shortName: 'LAM NGỌC',
-    sub: 'Nhà Kính Hoa Tươi & Nghệ Thuật Ikebana',
+    name: 'Sapphire Blossom Florist',
+    shortName: 'SAPPHIRE BLOOM',
+    sub: 'Fresh Floral Conservatory & Ikebana Art',
     jpTag: '藍玉花苑',
     category: 'florist',
     floors: 3,
@@ -403,9 +403,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x52887c,
   },
   {
-    name: 'Karaoke Ngân Hà VIP',
-    shortName: 'NGÂN HÀ VIP',
-    sub: 'Phòng Hát VIP Âm Thanh Vòm 360° · Ánh Sáng Neon',
+    name: 'Galaxy VIP Karaoke',
+    shortName: 'GALAXY VIP',
+    sub: '360° Surround VIP Rooms · Neon Stage Lights',
     jpTag: '銀河歌',
     category: 'karaoke',
     floors: 4,
@@ -417,7 +417,7 @@ export const HERO_PLAZA_BRANDS = [
   {
     name: 'Akiba Pulse Arcade',
     shortName: 'AKIBA PULSE',
-    sub: 'Trung Tâm Game Nhịp Điệu & Gắp Thú',
+    sub: 'Rhythm Games, Fighting Arena & Claw Cranes',
     jpTag: '電脳遊技',
     category: 'arcade',
     floors: 4,
@@ -427,9 +427,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x2f346e,
   },
   {
-    name: 'Rạp Chiếu Phim Ánh Sao',
-    shortName: 'ÁNH SAO',
-    sub: 'IMAX Starlight · Điện Ảnh Đỉnh Cao',
+    name: 'Starlight Cinema',
+    shortName: 'STARLIGHT',
+    sub: 'Starlight IMAX · Premier Cinema Experience',
     jpTag: '星光劇場',
     category: 'cinema',
     floors: 6,
@@ -439,9 +439,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x342c5a,
   },
   {
-    name: 'Ngân Hàng Thái Dương',
-    shortName: 'THÁI DƯƠNG',
-    sub: 'Tài Chính Hoàng Kim & Tín Dụng Aether',
+    name: 'Suncrest Grand Bank',
+    shortName: 'SUNCREST',
+    sub: 'Premier Wealth Management & Aether Credit',
     jpTag: '太陽銀行',
     category: 'bank',
     floors: 10,
@@ -451,9 +451,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x2c4054,
   },
   {
-    name: 'Bệnh Viện Quốc Tế Bạch Liên',
-    shortName: 'BẠCH LIÊN',
-    sub: 'Trung Tâm Y Tế Công Nghệ Cao 24/7',
+    name: 'White Lotus International Hospital',
+    shortName: 'WHITE LOTUS',
+    sub: '24/7 High-Tech Medical & Recovery Center',
     jpTag: '白蓮医療',
     category: 'clinic',
     floors: 12,
@@ -463,9 +463,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x3c7d8e,
   },
   {
-    name: 'Khách Sạn Thiên Đỉnh Grand',
-    shortName: 'THIÊN ĐỈNH',
-    sub: 'Khách Sạn 5 Sao & Sky Observatory Suite',
+    name: 'Skycrest Grand Hotel',
+    shortName: 'SKYCREST',
+    sub: '5-Star Luxury Hotel & Sky Observatory Suite',
     jpTag: '天頂酒店',
     category: 'hotel',
     floors: 20,
@@ -475,9 +475,9 @@ export const HERO_PLAZA_BRANDS = [
     glassHex: 0x30507a,
   },
   {
-    name: 'Tập Đoàn Aether Dynamics',
+    name: 'Aether Dynamics Corp',
     shortName: 'AETHER DYN',
-    sub: 'Trí Tuệ Nhân Tạo · Năng Lượng & Robotics',
+    sub: 'Artificial Intelligence · Clean Energy & Robotics',
     jpTag: '蒼穹電脳',
     category: 'tech',
     floors: 26,
@@ -492,180 +492,180 @@ export const HERO_PLAZA_BRANDS = [
 
 const FLOOR_DIR_TEMPLATES = {
   cafe: {
-    f1: 'Sảnh Espresso & Quầy Rang Thủ Công',
-    f2: 'Không Gian Đọc Sách & Ban Công Nắng',
-    mid: ['Phòng Thử Nếm Cà Phê Đơn Vùng', 'Xưởng Rang Hạt & Trà Đạo', 'Phòng Học Pha Chế Barista'],
-    top: 'Sân Thượng Cà Phê Ngắm Phố',
+    f1: 'Espresso Bar & Craft Roastery Lobby',
+    f2: 'Reading Lounge & Sunlit Terrace',
+    mid: ['Single-Origin Coffee Tasting Room', 'Roasting Workshop & Tea Bar', 'Barista Brewing Academy'],
+    top: 'Rooftop Skyline Coffee Deck',
   },
   ramen: {
-    f1: 'Quầy Mì Nóng & Bếp Hầm Nước Dùng',
-    f2: 'Phòng Chiếu Tatami & Góc Đèn Lồng',
-    mid: ['Phòng Tiệc Nhóm & Quầy Gyoza'],
-    top: 'Gác Mái Đèn Lồng Đêm Khuya',
+    f1: 'Open Ramen Counter & Broth Kitchen',
+    f2: 'Tatami Dining Rooms & Lantern Alcoves',
+    mid: ['Group Banquet & Gyoza Counter'],
+    top: 'Late-Night Lantern Rooftop Terrace',
   },
   bakery: {
-    f1: 'Lò Nướng Thủ Công & Quầy Bánh Sáng',
-    f2: 'Góc Thưởng Trà & Bánh Nóng',
-    mid: ['Xưởng Bột Men Tự Nhiên'],
-    top: 'Tầng Thượng Hương Bơ & Cỏ Ngọt',
+    f1: 'Artisan Deck Ovens & Morning Bread Counter',
+    f2: 'Warm Pastry & Floral Tea Lounge',
+    mid: ['Sourdough Fermentation Workshop'],
+    top: 'Sky Bakery & Herb Terrace',
   },
   patisserie: {
-    f1: 'Tủ Bánh Kem Nghệ Thuật & Macaron',
-    f2: 'Salon Trà Chiều Kiểu Pháp',
-    mid: ['Xưởng Sô-cô-la Thủ Công', 'Phòng Tiệc Ngọt Riêng Tư'],
-    top: 'Vườn Trà Kính Ngắm Hoàng Hôn',
+    f1: 'Artisan Cake Vitrines & Macaron Boutique',
+    f2: 'French Afternoon Tea Salon',
+    mid: ['Artisan Chocolate Atelier', 'Private Dessert Banquet Suite'],
+    top: 'Sunset Glass Tea Conservatory',
   },
   izakaya: {
-    f1: 'Quầy Sushi Tươi & Bếp Nướng Than Hoa',
-    f2: 'Phòng Rượu Sake & Bàn Gỗ Ấm Cúng',
-    mid: ['Phòng Omakase Riêng Tư', 'Hầm Sake Tuyển Chọn'],
-    top: 'Sân Thượng Đèn Lồng Izakaya',
+    f1: 'Fresh Sushi Counter & Charcoal Grill',
+    f2: 'Sake Tasting Rooms & Timber Booths',
+    mid: ['Private Omakase Dining Suites', 'Curated Sake Cellar'],
+    top: 'Lantern-Lit Izakaya Sky Terrace',
   },
   hotel: {
-    f1: 'Đại Sảnh Lễ Tân & Sảnh Chờ Hoàng Gia',
-    f2: 'Nhà Hàng Quốc Tế & Sảnh Tiệc Trà',
+    f1: 'Grand Reception Lobby & Royal Lounge',
+    f2: 'International Restaurant & Tea Salon',
     mid: [
-      'Tầng Phòng Deluxe Hướng Đại Lộ',
-      'Khu Spa Khoáng Nóng & Phòng Gym',
-      'Tầng Executive Lounge & Hội Nghị',
-      'Khu Suite Hạng Sang & Butler',
+      'Avenue-View Deluxe Guest Rooms',
+      'Thermal Mineral Spa & Fitness Club',
+      'Executive Lounge & Conference Hall',
+      'Luxury Butler Suites',
     ],
-    top: 'Sky Suite Tổng Thống & Đài Ngắm Sao',
+    top: 'Presidential Sky Suite & Stargazing Deck',
   },
   tech: {
-    f1: 'Sảnh Triển Lãm Công Nghệ & Lễ Tân AI',
-    f2: 'Trung Tâm Trải Nghiệm & Quầy Tư Vấn',
+    f1: 'Tech Exhibition Hall & AI Reception',
+    f2: 'Interactive Experience & Consulting Hub',
     mid: [
-      'Phòng Nghiên Cứu Phần Mềm & Dữ Liệu',
-      'Xưởng Chế Tạo Robotics & Cảm Biến',
-      'Trung Tâm Điện Toán Lượng Tử',
-      'Học Viện Sáng Tạo & Hội Trường Lớn',
+      'Software & Data Research Labs',
+      'Robotics & Optical Sensor Foundry',
+      'Quantum Computing Center',
+      'Innovation Academy & Grand Auditorium',
     ],
-    top: 'Đài Quan Sát & Phòng Điều Hành Cấp Cao',
+    top: 'Observatory & Executive Command Deck',
   },
   bank: {
-    f1: 'Đại Sảnh Giao Dịch & Dịch Vụ Khách Hàng',
-    f2: 'Tư Vấn Đầu Tư & Tín Dụng Cá Nhân',
+    f1: 'Main Banking Hall & Client Services',
+    f2: 'Investment Advisory & Private Credit',
     mid: [
-      'Khối Tài Chính Doanh Nghiệp',
-      'Trung Tâm Quản Lý Tài Sản Cao Cấp',
-      'Phòng Phân Tích Thị Trường Aether',
-      'Ban Kiểm Toán & An Ninh Tài Chính',
+      'Corporate Finance Division',
+      'Premier Wealth Management Center',
+      'Aether Market Analytics Desk',
+      'Audit & Financial Security Board',
     ],
-    top: 'Phòng Hội Đồng Quản Trị & Sảnh Toàn Cảnh',
+    top: 'Board of Directors & Panoramic Hall',
   },
   clinic: {
-    f1: 'Sảnh Tiếp Đón & Cấp Cứu Nhanh 24/7',
-    f2: 'Khu Khám Chuyên Khoa & Nhà Thuốc',
+    f1: 'Reception & 24/7 Rapid Urgent Care',
+    f2: 'Specialist Clinics & Pharmacy',
     mid: [
-      'Trung Tâm Chẩn Đoán Hình Ảnh',
-      'Khoa Phục Hồi Chức Năng & Dưỡng Sinh',
-      'Khu Điều Trị Nội Trú Tiêu Chuẩn Cao',
-      'Viện Nghiên Cứu Y Sinh & Gen',
+      'Diagnostic Imaging Center',
+      'Rehabilitation & Wellness Ward',
+      'Premier Inpatient Care Suites',
+      'Biomedical & Genomics Institute',
     ],
-    top: 'Vườn Hồi Phục Trên Không & Phòng Hội Chẩn',
+    top: 'Sky Recovery Garden & Consultation Suite',
   },
   cinema: {
-    f1: 'Đại Sảnh Bán Vé & Quầy Bắp Rang Bơ',
-    f2: 'Phòng Chiếu Tiêu Chuẩn & Lounge Chờ',
+    f1: 'Box Office Lobby & Popcorn Concession',
+    f2: 'Standard Screening Halls & Waiting Lounge',
     mid: [
-      'Cụm Phòng Chiếu Âm Thanh Vòm',
-      'Phòng Chiếu IMAX Màn Ảnh Cực Đại',
-      'Phòng Chiếu Nghệ Thuật & Độc Lập',
+      'Dolby Surround Screening Complex',
+      'Giant-Screen IMAX Theater Hall',
+      'Art-House & Indie Film Hall',
     ],
-    top: 'Rạp VIP Ánh Sao & Sky Bar Điện Ảnh',
+    top: 'Starlight VIP Cinema & Sky Bar',
   },
   arcade: {
-    f1: 'Sảnh Máy Gắp Thú & Game Nhịp Điệu',
-    f2: 'Đấu Trường Đối Kháng & Đua Xe Giả Lập',
+    f1: 'UFO Claw Cranes & Rhythm Game Floor',
+    f2: 'Fighting Arena & Racing Simulators',
     mid: [
-      'Khu Thực Tế Ảo VR & Mô Phỏng Bay',
-      'Sàn Thi Đấu eSports & Máy Cổ Điển',
-      'Quầy Đổi Quà Figure & Manga',
+      'VR Zone & Flight Simulator Pods',
+      'Esports Arena & Retro Cabinets',
+      'Figure & Manga Prize Counter',
     ],
-    top: 'Đấu Trường Chung Kết Neon Toàn Cảnh',
+    top: 'Panoramic Neon Championship Arena',
   },
   bookstore: {
-    f1: 'Sảnh Sách Mới, Văn Học & Văn Phòng Phẩm',
-    f2: 'Thế Giới Manga, Light Novel & Artbook',
+    f1: 'New Releases, Literature & Stationery',
+    f2: 'Manga, Light Novel & Artbook World',
     mid: [
-      'Kho Sách Thiết Kế, Kiến Trúc & Lịch Sử',
-      'Góc Đọc Yên Tĩnh & Tạp Chí Quốc Tế',
-      'Phòng Ra Mắt Sách & Giao Lưu Tác Giả',
+      'Design, Architecture & History Stacks',
+      'Quiet Reading Nook & Global Magazines',
+      'Book Launch & Author Talk Hall',
     ],
-    top: 'Thư Viện Kính Trên Cao & Quầy Trà Sách',
+    top: 'Glass Sky Library & Book Tea Bar',
   },
   vinyl: {
-    f1: 'Quầy Đĩa Than Tuyển Chọn & Đầu Kim Hi-Fi',
-    f2: 'Phòng Nghe Thử Acoustic & Cassette Cổ',
+    f1: 'Curated Vinyl Bins & Hi-Fi Turntables',
+    f2: 'Acoustic Listening Booths & Cassettes',
     mid: [
-      'Kho Đĩa Jazz, City Pop & Nhạc Phim',
-      'Phòng Thu Âm Analog & Phối Khí',
+      'Jazz, City Pop & Soundtrack Vault',
+      'Analog Recording & Mastering Studio',
     ],
-    top: 'Sky Listening Bar & Sân Khấu Đêm',
+    top: 'Sky Listening Bar & Night Stage',
   },
   florist: {
-    f1: 'Vườn Hoa Tươi & Quầy Bó Hoa Nghệ Thuật',
-    f2: 'Nhà Kính Xương Rồng, Lan & Cây Cảnh',
-    mid: ['Xưởng Cắm Hoa Ikebana & Tinh Dầu'],
-    top: 'Vườn Kính Thiên Đường Trên Mái',
+    f1: 'Fresh Flower Market & Bouquet Bar',
+    f2: 'Orchid, Succulent & Bonsai Glasshouse',
+    mid: ['Ikebana Floral & Essential Oil Studio'],
+    top: 'Rooftop Paradise Glass Conservatory',
   },
   fashion: {
-    f1: 'Sảnh Bộ Sưu Tập Mới & Phụ Kiện Cao Cấp',
-    f2: 'Khu Thời Trang Dạo Phố & Thiết Kế Riêng',
+    f1: 'New Season Collection & Luxury Accessories',
+    f2: 'Streetwear & Bespoke Tailoring Floor',
     mid: [
-      'Tầng Dạ Hội & May Đo Thủ Công',
-      'Xưởng Thiết Kế & Kho Vải Lụa',
-      'Salon Trang Sức & Nước Hoa Độc Bản',
+      'Evening Couture & Custom Atelier',
+      'Design Studio & Silk Fabric Vault',
+      'Fine Accessories & Perfume Salon',
     ],
-    top: 'Sàn Diễn Runway & VIP Styling Lounge',
+    top: 'Sky Runway & VIP Styling Lounge',
   },
   dojo: {
-    f1: 'Chánh Điện Tập Luyện & Giá Gỗ Kiếm Đạo',
-    f2: 'Phòng Thiền Định & Trưng Bày Binh Khí',
-    mid: ['Học Đường Võ Học & Thư Pháp', 'Phòng Chữa Lành & Trà Đạo'],
-    top: 'Võ Đài Lộng Gió Trên Cao',
+    f1: 'Main Training Hall & Katana Racks',
+    f2: 'Meditation Room & Armory Display',
+    mid: ['Martial Arts & Calligraphy School', 'Recovery & Tea Ceremony Room'],
+    top: 'Wind-Swept Rooftop Sparring Arena',
   },
   gallery: {
-    f1: 'Đại Sảnh Triển Lãm Đương Đại & Tượng Đá',
-    f2: 'Phòng Tranh Sơn Dầu, Màu Nước & In Khắc',
+    f1: 'Contemporary Exhibition & Sculpture Hall',
+    f2: 'Oil Painting, Watercolor & Print Rooms',
     mid: [
-      'Không Gian Nghệ Thuật Ánh Sáng',
-      'Xưởng Phục Chế & Lưu Trữ Tác Phẩm',
-      'Phòng Đấu Giá & Sưu Tầm Nghệ Thuật',
+      'Interactive Light-Art Space',
+      'Restoration & Archive Studio',
+      'Fine Art Auction & Collectors Room',
     ],
-    top: 'Vườn Tượng Sky Gallery & Sân Thượng',
+    top: 'Sky Sculpture Garden & Terrace',
   },
   media: {
-    f1: 'Đại Sảnh Truyền Thông & Màn Hình Tin Tức',
-    f2: 'Studio Phỏng Vấn & Trung Tâm Sự Kiện',
+    f1: 'Broadcast Atrium & Live News Wall',
+    f2: 'Interview Studios & Event Center',
     mid: [
-      'Phòng Biên Tập & Sản Xuất Phim Trường',
-      'Trung Tâm Phát Sóng Trực Tiếp 4K',
-      'Hãng Quảng Cáo Sáng Tạo & Thương Mại',
-      'Phòng Điều Phối Mạng Lưới Aether',
+      'Editing Suites & Production Stages',
+      '4K Live Broadcast Control Center',
+      'Creative Advertising & Commerce Agency',
+      'Aether Network Operations Center',
     ],
-    top: 'Đài Phát Sóng Thượng Đỉnh & Sky Studio',
+    top: 'Summit Broadcast Spire & Sky Studio',
   },
   jewelry: {
-    f1: 'Sảnh Trưng Bày Kim Cương & Nhẫn Cưới',
-    f2: 'Phòng Chế Tác & VIP Kim Hoàn',
+    f1: 'Diamond Gallery & Bridal Ring Salon',
+    f2: 'Master Goldsmith & VIP Salon',
     mid: [
-      'Bộ Sưu Tập Đá Quý, Ngọc Trai & Lục Bảo',
-      'Phòng Kiểm Định Kim Cương & Đá Thiên Nhiên',
-      'Xưởng Khắc Chạm Thủ Công & Thiết Kế Riêng',
+      'Sapphire, Pearl & Emerald Collection',
+      'Natural Diamond & Gem Certification Lab',
+      'Hand Engraving & Bespoke Design Atelier',
     ],
-    top: 'Phòng Trưng Bày Độc Bản & Sảnh VIP Hoàng Gia',
+    top: 'Rare Collector Vault & Royal VIP Lounge',
   },
   karaoke: {
-    f1: 'Sảnh Lễ Tân & Phòng Hát VIP 01-02',
-    f2: 'Dãy Phòng Karaoke VIP 201-204',
+    f1: 'Reception Lounge & VIP Rooms 01-02',
+    f2: 'VIP Karaoke Suites 201-204',
     mid: [
-      'Khu Phòng Hát Gia Đình & Nhóm Bạn',
-      'Dãy Phòng Super VIP Âm Thanh Vòm 360°',
-      'Phòng Party Neon & Quầy Cocktail Đêm',
+      'Family & Group Karaoke Suites',
+      '360° Surround Super VIP Suites',
+      'Neon Party Rooms & Late-Night Cocktail Bar',
     ],
-    top: 'Phòng Hát Hoàng Gia & Sân Khấu Đêm',
+    top: 'Royal Penthouse Suite & Night Stage',
   },
 };
 
@@ -690,362 +690,362 @@ export function buildFloorDirectory(catKey, floors) {
 
 const CATEGORY_CATALOG = {
   cafe: {
-    prefixes: ['Cà Phê', 'Tiệm Cà Phê', 'Rang Xay', 'Trà & Cà Phê', 'Quán Cà Phê'],
+    suffixes: ['Coffee', 'Cafe', 'Roasters', 'Coffee House', 'Espresso Bar'],
     subs: [
-      'Rang Mộc Thủ Công & Pour Over',
-      'Espresso Đặc Sản & Bánh Sáng',
-      'Hạt Arabica Cầu Đất & Trà Ô Long',
-      'Không Gian Thư Giãn & Cold Brew',
+      'Craft Small-Batch Roast & Pour Over',
+      'Specialty Espresso & Morning Pastries',
+      'Highland Arabica & Artisanal Oolong Tea',
+      'Cozy Lounge & Spiced Cold Brew',
     ],
     jpTags: ['珈琲', '焙煎', '喫茶', '茶房'],
     roots: [
-      'Sương Sớm', 'Nắng Chiều', 'Khói Lam', 'Đồi Thông', 'Mưa Phùn', 'Lá Phong',
-      'Cỏ Mật', 'Gió Thu', 'Trăng Non', 'Bến Mơ', 'Mộc Trà', 'Hương Quế',
+      'Morning Mist', 'Amber Dusk', 'Blue Smoke', 'Pine Ridge', 'Silver Drizzle', 'Maple Leaf',
+      'Clover Honey', 'Autumn Breeze', 'Crescent Moon', 'Dream Pier', 'Cedar Tea', 'Spiced Bark',
       'Komorebi', 'Hoshino', 'Tsukimi', 'Asagiri', 'Kazeiro', 'Yukimi',
       'Shizuku', 'Haruka', 'Aozora', 'Kitsune', 'Minato', 'Tachibana',
-      'Solstice', 'Verbena', 'Halcyon', 'Velvet', 'Lumina', 'Boreal',
-      'Nắng Mai', 'Chiều Tà', 'Đom Đóm', 'Hoa Sữa', 'Vân Du', 'Tĩnh Lặng',
+      'Solstice', 'Verbena', 'Halcyon', 'Velvet Roast', 'Lumina', 'Boreal',
+      'First Light', 'Golden Hour', 'Firefly', 'Milkflower', 'Cloud Drift', 'Stillwater',
     ],
   },
   ramen: {
-    prefixes: ['Mì Ramen', 'Quán Mì', 'Tiệm Ramen', 'Mì Nhật', 'Phố Mì'],
+    suffixes: ['Ramen', 'Noodle House', 'Ramen Bar', 'Noodle Shop', 'Ramen Kitchen'],
     subs: [
-      'Nước Dùng Tonkotsu Hầm 16 Giờ',
-      'Mì Tươi Thủ Công & Xá Xíu Nướng',
-      'Ramen Miso Đậm Vị & Trứng Lòng Đào',
-      'Quán Đêm Khuya · Đèn Lồng Ấm Cúng',
+      '16-Hour Rich Simmered Tonkotsu Broth',
+      'Hand-Pulled Noodles & Flame-Seared Chashu',
+      'Bold Miso Ramen & Soft-Boiled Egg',
+      'Late-Night Lantern Counter & Hot Broth',
     ],
     jpTags: ['麺屋', '拉麺', '一龍', '暖簾'],
     roots: [
-      'Xích Long', 'Bạch Hổ', 'Lôi Thần', 'Phong Vũ', 'Huyền Vũ', 'Kim Kê',
+      'Crimson Dragon', 'White Tiger', 'Thunder God', 'Stormwind', 'Black Tortoise', 'Golden Rooster',
       'Kurogane', 'Raiden', 'Tetsujin', 'Fujiyama', 'Kagero', 'Shoryu',
       'Daruma', 'Ebisu', 'Bishamonten', 'Inari', 'Tanuki', 'Hotei',
-      'Hỏa Diệm', 'Sóng Bạc', 'Đỉnh Tuyết', 'Rừng Trúc', 'Cầu Đỏ', 'Bếp Than',
+      'Blazing Hearth', 'Silver Wave', 'Snow Summit', 'Bamboo Grove', 'Red Bridge', 'Charcoal Pit',
       'Akatsuki', 'Yamato', 'Sapporo', 'Hakata', 'Kyushu', 'Sendai',
-      'Gió Biển', 'Đêm Đông', 'Lửa Hồng', 'Suối Nóng', 'Vị Xưa', 'Kinh Đô',
+      'Sea Breeze', 'Winter Night', 'Ember Glow', 'Hot Spring', 'Old Recipe', 'Imperial Broth',
     ],
   },
   bakery: {
-    prefixes: ['Tiệm Bánh', 'Lò Bánh Mì', 'Bánh Nướng', 'Bếp Bánh', 'Hiệu Bánh'],
+    suffixes: ['Bakery', 'Bakehouse', 'Boulangerie', 'Bread Co.', 'Oven'],
     subs: [
-      'Men Tự Nhiên & Bơ Thơm Nướng Nóng',
-      'Bánh Mì Sourdough & Brioche Thủ Công',
-      'Bánh Nướng Kiểu Âu & Sữa Hạt',
-      'Hương Lúa Mạch Mới Mỗi Sáng',
+      'Wild Sourdough & Warm French Butter',
+      'Artisan Sourdough & Hand-Braided Brioche',
+      'European Hearth Breads & Oat Milk',
+      'Fresh Milled Wheat Baked Every Dawn',
     ],
     jpTags: ['焼菓', '麦香', '窯焼', 'パン'],
     roots: [
-      'Lúa Vàng', 'Bơ Sữa', 'Mật Ong', 'Hạt Dẻ', 'Hương Vani', 'Quế Thơm',
-      'Cối Xay', 'Bình Minh', 'Mùa Gặt', 'Nắng Vàng', 'Đồng Cỏ', 'Hạt Mầm',
-      'Brioche', 'Levain', 'Farine', 'Pain Doré', 'Tartine', 'Boulange',
+      'Golden Wheat', 'Sweet Cream', 'Wild Honey', 'Toasted Chestnut', 'Vanilla Bean', 'Cinnamon Crust',
+      'Windmill', 'Daybreak', 'Harvest Field', 'Sunlit Grain', 'Clover Meadow', 'Sprout',
+      'Brioche', 'Levain', 'Farine', 'Pain Dore', 'Tartine', 'Boulange',
       'Komugi', 'Kogane', 'Koharu', 'Hinata', 'Mugiho', 'Anpan',
-      'Bếp Củi', 'Giỏ Mây', 'Khăn Xanh', 'Sớm Mai', 'Nếp Xưa', 'Vị Quê',
-      'Saffron', 'Cardamom', 'Nutmeg', 'Cinnamon', 'Hazelnut', 'Almond',
+      'Woodfire', 'Wicker Basket', 'Blue Linen', 'Early Dawn', 'Heritage Loaf', 'Country Hearth',
+      'Saffron', 'Cardamom', 'Nutmeg', 'Clove Spice', 'Hazelnut', 'Almond Crust',
     ],
   },
   patisserie: {
-    prefixes: ['Bánh Ngọt', 'Tiệm Trà Bánh', 'Patisserie', 'Salon Bánh', 'Ngọt Ngào'],
+    suffixes: ['Patisserie', 'Tea & Sweets', 'Cake Salon', 'Confections', 'Dessert Bar'],
     subs: [
-      'Bánh Kem Nghệ Thuật & Trà Hoa Nhài',
-      'Macaron Thủ Công & Mousse Trái Cây',
-      'Trà Chiều Kiểu Pháp & Tart Dâu Tây',
-      'Sô-cô-la Tươi & Bánh Ngọt Mùa Xuân',
+      'Artisan Cream Cakes & Jasmine Tea',
+      'Handcrafted Macarons & Fresh Fruit Mousse',
+      'French Afternoon Tea & Berry Tarts',
+      'Velvet Chocolate & Spring Pastries',
     ],
     jpTags: ['洋菓', '甘味', '紅茶', '桜菓'],
     roots: [
-      'Mây Hồng', 'Cánh Đào', 'Sương Ngọc', 'Hoa Mơ', 'Trà Bạch', 'Ngọc Trai',
-      'Chantilly', 'Millefeuille', 'Éclair', 'Praline', 'Ganache', 'Madeleine',
+      'Pink Cloud', 'Peach Petal', 'Jade Dew', 'Apricot Bloom', 'Silver Tea', 'Pearl Drop',
+      'Chantilly', 'Millefeuille', 'Eclair', 'Praline', 'Ganache', 'Madeleine',
       'Sakuragi', 'Momoka', 'Ichigo', 'Yuzuka', 'Matcha', 'Shirayuki',
       'Amour', 'Fleuron', 'Meringue', 'Caramel', 'Pistache', 'Framboise',
-      'Bạch Trà', 'Lệ Chi', 'Hồng Nhung', 'Tuyết Liên', 'Cúc Họa', 'Sữa Hoa',
-      'Celeste', 'Seraphine', 'Rosette', 'Chiffon', 'Parfait', 'Soufflé',
+      'White Tea', 'Lychee Mist', 'Velvet Rose', 'Snow Lotus', 'Daisy Cream', 'Blossom Milk',
+      'Celeste', 'Seraphine', 'Rosette', 'Chiffon', 'Parfait', 'Souffle',
     ],
   },
   izakaya: {
-    prefixes: ['Izakaya', 'Quán Nướng', 'Sushi & Sake', 'Tiệm Nhật', 'Hầm Sake'],
+    suffixes: ['Izakaya', 'Sushi & Sake', 'Yakitori Bar', 'Sake Tavern', 'Robata'],
     subs: [
-      'Yakitori Than Hoa & Rượu Sake Tuyển Chọn',
-      'Sashimi Tươi Trong Ngày & Omakase',
-      'Món Nhắm Truyền Thống & Bia Lạnh',
-      'Không Gian Đèn Lồng Ấm Cúng Đêm Khuya',
+      'Charcoal Yakitori & Curated Craft Sake',
+      'Daily Market Sashimi & Chef Omakase',
+      'Traditional Bar Bites & Draft Beer',
+      'Warm Lantern-Lit Late-Night Dining',
     ],
     jpTags: ['酒場', '鮨処', '炭火', '居酒屋'],
     roots: [
-      'Ngư Ông', 'Bến Cảng', 'Sóng Đỏ', 'Đèn Lồng', 'Trăng Rằm', 'Thuyền Gỗ',
+      'Old Angler', 'Harbor Dock', 'Red Tide', 'Paper Lantern', 'Full Moon', 'Timber Boat',
       'Kuroshio', 'Umihara', 'Takumi', 'Katsuo', 'Maguro', 'Sazae',
       'Izumo', 'Naniwa', 'Gion', 'Shinano', 'Kamo', 'Arashiyama',
-      'Biển Đông', 'Đảo Ngọc', 'Vịnh Xanh', 'Bờ Cát', 'San Hô', 'Hải Âu',
+      'East Sea', 'Jade Isle', 'Blue Bay', 'Sandy Shore', 'Coral Reef', 'Sea Gull',
       'Hokkaido', 'Okinawa', 'Kanazawa', 'Nagasaki', 'Matsue', 'Takayama',
-      'Bếp Lửa', 'Rượu Nếp', 'Chén Ngọc', 'Đêm Trăng', 'Quán Nhỏ', 'Hương Biển',
+      'Flame Grill', 'Rice Wine', 'Jade Cup', 'Moonlit Deck', 'Alley Tavern', 'Ocean Salt',
     ],
   },
   hotel: {
-    prefixes: ['Khách Sạn', 'Grand Hotel', 'Tháp Khách Sạn', 'Dinh Thự', 'Aether Suites'],
+    suffixes: ['Hotel', 'Grand Hotel', 'Tower Hotel', 'Residences', 'Suites'],
     subs: [
-      'Khách Sạn 5 Sao & Hồ Bơi Vô Cực',
-      'Sky Suite Toàn Cảnh & Nhà Hàng Thượng Hạng',
-      'Nghỉ Dưỡng Đô Thị & Spa Khoáng Nóng',
-      'Dịch Vụ Hoàng Gia & Phòng Hội Nghị Quốc Tế',
+      '5-Star Hospitality & Infinity Sky Pool',
+      'Panoramic Sky Suites & Fine Dining',
+      'Urban Sanctuary & Thermal Mineral Spa',
+      'Royal Concierge & Global Conference Halls',
     ],
     jpTags: ['酒店', '蒼天', '白銀', '王冠'],
     roots: [
-      'Hoàng Gia', 'Ngân Hà', 'Vương Miện', 'Kim Cương', 'Bạch Kim', 'Hải Đăng',
+      'Royal Crest', 'Milky Way', 'Sovereign Crown', 'Diamond Spire', 'Platinum Peak', 'Harbor Beacon',
       'Sovereign', 'Belvedere', 'Aurelia', 'Imperial', 'Monarch', 'Vespera',
       'Sotenkaku', 'Hakugin', 'Seiran', 'Kogetsu', 'Ryokufu', 'Tenzan',
-      'Thiên Hà', 'Thiên Thanh', 'Minh Châu', 'Đông Phương', 'Cẩm Thạch', 'Trường An',
+      'Celestial', 'Azure Sky', 'Bright Pearl', 'Orient Star', 'Marble Arch', 'Eternal Peace',
       'Excelsior', 'Majestic', 'Regency', 'Astoria', 'Mirador', 'Elysian',
-      'Tây Hồ', 'Nam Hải', 'Bắc Đẩu', 'Thiên Nga', 'Hồng Ngọc', 'Phượng Hoàng',
+      'West Lake', 'South Seas', 'North Star', 'White Swan', 'Ruby Palace', 'Phoenix Wing',
     ],
   },
   tech: {
-    prefixes: ['Tập Đoàn', 'Công Nghệ', 'Hệ Thống', 'Phòng Lab', 'Kỹ Thuật'],
+    suffixes: ['Corp', 'Technologies', 'Systems', 'Labs', 'Industries'],
     subs: [
-      'Trí Tuệ Nhân Tạo & Hạ Tầng Đám Mây',
-      'Vi Mạch Lượng Tử & Năng Lượng Sạch',
-      'Robotics Tự Hành & Đô Thị Thông Minh',
-      'Cảm Biến Quang Học & Mạng Lưới Aether',
+      'Artificial Intelligence & Cloud Infrastructure',
+      'Quantum Microchips & Clean Fusion Energy',
+      'Autonomous Robotics & Smart City Grid',
+      'Optical Sensors & Aether Neural Network',
     ],
     jpTags: ['電脳', '未来', '量子', '精密'],
     roots: [
       'Hyperion', 'Valkyrie', 'Chronos', 'Helios', 'Kestrel', 'Aegis',
       'Nexora', 'Synthetix', 'Quanta', 'Vortex', 'Stratos', 'Solarix',
       'MiraiCore', 'DennoLab', 'Kagaku', 'Seimitsu', 'HikariSys', 'Ryushi',
-      'Thiên Cơ', 'Quang Minh', 'Tinh Vân', 'Lượng Tử', 'Tân Kỷ', 'Bạch Quang',
+      'Sky Engine', 'Luminous Logic', 'Nebula Core', 'Quantum Grid', 'New Era', 'White Ray',
       'Orbis', 'Polaris', 'Zenith', 'Cortex', 'Vector', 'Cygnus',
       'Kinetix', 'Optima', 'Arcadia', 'Novaris', 'Veridian', 'Cobalt',
     ],
   },
   bank: {
-    prefixes: ['Ngân Hàng', 'Tài Chính', 'Quỹ Đầu Tư', 'Tín Dụng', 'Kho Bạc'],
+    suffixes: ['Bank', 'Financial', 'Capital', 'Trust Bank', 'Reserve'],
     subs: [
-      'Ngân Hàng Thương Mại & Quản Lý Tài Sản',
-      'Tài Chính Quốc Tế & Tín Dụng Doanh Nghiệp',
-      'Bảo Hiểm Đầu Tư & Lưu Ký Hoàng Kim',
-      'Giải Pháp Thanh Toán Số Toàn Cầu',
+      'Commercial Banking & Wealth Management',
+      'Global Finance & Corporate Credit',
+      'Investment Protection & Gold Custody',
+      'Next-Gen Digital Settlement Solutions',
     ],
     jpTags: ['銀行', '信託', '金庫', '資産'],
     roots: [
-      'Thịnh Vượng', 'Trường Thịnh', 'An Khang', 'Kim Bảo', 'Đại Tín', 'Phú Quý',
-      'Hưng Phát', 'Vĩnh Phát', 'Toàn Cầu', 'Đại Dương', 'Hoàng Kim', 'Minh Tín',
+      'Prosperity', 'Evergreen Trust', 'Safe Harbor', 'Gold Vault', 'Grand Credit', 'Noble Wealth',
+      'Rising Fortune', 'Eternal Mint', 'Global Ledger', 'Oceanic', 'Golden Bullion', 'Clear Trust',
       'Meridian', 'Sterling', 'Vanguard', 'Citadel', 'Crestwood', 'Fidelity',
       'Shintaku', 'Kinko', 'Daiwa', 'Mitsui', 'Sumitomo', 'Mizuho',
-      'Bảo Tín', 'Khải Hoàn', 'Bình An', 'Đồng Tâm', 'Tân Tiến', 'Hòa Bình',
-      'Capitol', 'Keystone', 'Bullion', 'Reserve', 'Treasury', 'Dominion',
+      'True Vault', 'Triumph', 'Tranquil', 'Unity', 'Frontier', 'Concord',
+      'Capitol', 'Keystone', 'Bullion', 'Reserve Trust', 'Treasury', 'Dominion',
     ],
   },
   clinic: {
-    prefixes: ['Bệnh Viện', 'Phòng Khám', 'Trung Tâm Y Tế', 'Viện Dưỡng Sinh', 'Y Khoa'],
+    suffixes: ['Hospital', 'Clinic', 'Medical Center', 'Wellness Institute', 'Healthcare'],
     subs: [
-      'Chăm Sóc Sức Khỏe Toàn Diện 24/7',
-      'Chẩn Đoán Công Nghệ Cao & Nội Khoa',
-      'Nha Khoa, Nhãn Khoa & Phục Hồi Chức Năng',
-      'Y Học Hiện Đại Kết Hợp Dưỡng Sinh',
+      'Comprehensive 24/7 Medical & Emergency Care',
+      'Advanced Diagnostics & Internal Medicine',
+      'Dental, Optical & Physical Rehabilitation',
+      'Modern Medicine & Holistic Recovery',
     ],
     jpTags: ['医療', '病院', '養生', '白衣'],
     roots: [
-      'An Nhiên', 'Tâm Đức', 'Hạnh Phúc', 'Bình Minh Y', 'Hoa Sen', 'Thảo Dược',
-      'Minh Tâm', 'Nhân Ái', 'Trường Thọ', 'Thanh Xuân', 'Diệu Pháp', 'An Lạc',
+      'Calm Spirit', 'Kind Heart', 'Good Fortune', 'Morning Health', 'Lotus Care', 'Herbal Grace',
+      'Clear Mind', 'Compassion', 'Long Life', 'Ever Youth', 'Pure Remedy', 'Peaceful Rest',
       'Vitalis', 'Salus', 'Sanctuary', 'Medica', 'Benevolence', 'Clarity',
       'Seimei', 'Kenko', 'Yojo', 'Hakua', 'Shinryo', 'Iyasu',
-      'Ngọc Lan', 'Cẩm Tú', 'Thiên Y', 'Phúc An', 'Vạn Xuân', 'Đông Y',
+      'White Orchid', 'Hydrangea', 'Celestial Care', 'Blessing', 'Springtide', 'Eastern Herb',
       'Serenity', 'Asclepius', 'Lifecare', 'Wellness', 'BioCare', 'PureLife',
     ],
   },
   cinema: {
-    prefixes: ['Rạp Chiếu Phim', 'Nhà Hát', 'Rạp Điện Ảnh', 'Cụm Rạp', 'Khán Phòng'],
+    suffixes: ['Cinema', 'Theater', 'Picture House', 'Cineplex', 'Stage'],
     subs: [
-      'Màn Ảnh IMAX & Âm Thanh Vòm Sống Động',
-      'Điện Ảnh Anime, Bom Tấn & Phim Nghệ Thuật',
-      'Phòng Chiếu Đêm & Ghế Nằm Hạng Sang',
-      'Liên Hoan Phim Độc Lập & Chiếu Sớm',
+      'Giant IMAX Screens & Immersive Surround Sound',
+      'Anime Premieres, Blockbusters & Art Films',
+      'Midnight Screenings & Luxury Recliner Halls',
+      'Indie Film Festivals & Early Releases',
     ],
     jpTags: ['劇場', '映画', '銀幕', '星劇'],
     roots: [
-      'Bầu Trời', 'Ngân Mạc', 'Sao Băng', 'Hào Quang', 'Chạng Vạng', 'Đêm Sao',
-      'Lumière', 'Odeon', 'Rialto', 'Palais', 'Cineplex', 'Marquee',
+      'Open Sky', 'Silver Curtain', 'Shooting Star', 'Radiant Halo', 'Twilight Reel', 'Starry Night',
+      'Lumiere', 'Odeon', 'Rialto', 'Palais', 'Cineplex', 'Marquee',
       'Ginmaku', 'Seigeki', 'Eigakan', 'Shochiku', 'Toho', 'Kadokawa',
-      'Nguyệt Ảnh', 'Quang Ảnh', 'Mộng Mơ', 'Kịch Trường', 'Cánh Buồm', 'Kính Vạn',
-      'Starlight', 'Spotlight', 'Premiere', 'Cinemax', 'Biograph', 'Pantheon',
-      'Vũ Trụ', 'Phim Trường', 'Màn Nhung', 'Ánh Đèn', 'Sân Khấu', 'Huyền Ảo',
+      'Moon Shadow', 'Light Frame', 'Daydream', 'Grand Stage', 'Silver Sail', 'Kaleidoscope',
+      'SilverScreen', 'Spotlight', 'Premiere', 'Cinemax', 'Biograph', 'Pantheon',
+      'Cosmos Reel', 'Film Studio', 'Velvet Drape', 'Limelight', 'Playhouse', 'Mirage',
     ],
   },
   arcade: {
-    prefixes: ['Trung Tâm Game', 'Arcade', 'Đấu Trường', 'Thế Giới Game', 'Khu Vui Chơi'],
+    suffixes: ['Arcade', 'Game Center', 'Arena', 'Playland', 'Amusement'],
     subs: [
-      'Máy Nhịp Điệu, Đối Kháng & Gắp Thú UFO',
-      'Thực Tế Ảo VR & Đua Xe Giả Lập 4D',
-      'eSports Arena & Thế Giới Thùng Game Cổ',
-      'Khu Giải Trí Neon Mở Cửa Tới Khuya',
+      'Rhythm Cabinets, Fighters & UFO Claw Cranes',
+      'VR Pods & 4D Motion Racing Simulators',
+      'Esports Arena & Classic Retro Cabinets',
+      'Neon Entertainment Open Until Midnight',
     ],
     jpTags: ['遊技', '電遊', '格闘', '音弾'],
     roots: [
       'PixelWave', 'HyperBit', 'NeonDash', 'TurboJoy', 'ComboMax', 'StarCoin',
       'LaserBeat', 'PrismPlay', 'Overdrive', 'GlitchPop', 'CyberRing', 'NovaPlay',
       'Taito', 'Segaia', 'Namcoir', 'Capcomia', 'Konamia', 'Akihabara',
-      'Tia Chớp', 'Nhịp Điệu', 'Pháo Hoa', 'Sấm Sét', 'Cầu Vồng', 'Sao Chổi',
+      'Lightning', 'Beat Rush', 'Fireworks', 'Thunderbolt', 'Rainbow Dash', 'Comet Strike',
       'Joystick', 'HighScore', 'Continue', 'BossRush', 'PowerUp', 'LevelUp',
-      'Bão Điện', 'Sóng Từ', 'Vũ Điệu', 'Ngôi Sao', 'Hào Khí', 'Đột Phá',
+      'Volt Storm', 'Pulse Wave', 'Dance Floor', 'Superstar', 'Heroic', 'Breakthrough',
     ],
   },
   bookstore: {
-    prefixes: ['Nhà Sách', 'Hiệu Sách', 'Thư Quán', 'Tiệm Manga', 'Kho Sách'],
+    suffixes: ['Bookstore', 'Books & Manga', 'Bookshop', 'Library Cafe', 'Reads'],
     subs: [
-      'Văn Học, Thiết Kế, Manga & Light Novel',
-      'Sách Hiếm, Artbook & Văn Phòng Phẩm Nhật',
-      'Không Gian Đọc Sách Yên Tĩnh & Tạp Chí',
-      'Ấn Phẩm Nghệ Thuật & Sách Ngoại Văn',
+      'Literature, Design, Manga & Light Novels',
+      'Rare Editions, Artbooks & Japanese Stationery',
+      'Quiet Reading Space & Global Magazines',
+      'Art Publications & Foreign Language Books',
     ],
     jpTags: ['書店', '文庫', '漫画', '書斎'],
     roots: [
-      'Trang Giấy', 'Mực Xanh', 'Ngòi Bút', 'Thư Hương', 'Đèn Bàn', 'Kệ Gỗ',
-      'Cổ Tích', 'Mùa Đọc', 'Khởi Nguyên', 'Tri Thức', 'Bản Thảo', 'Chữ Vàng',
+      'Paper Page', 'Blue Ink', 'Fountain Nib', 'Book Scent', 'Desk Lamp', 'Oak Shelf',
+      'Fairy Tale', 'Reading Season', 'Genesis', 'Wisdom', 'Manuscript', 'Gold Leaf',
       'Bunko', 'Shosai', 'Tsutaya', 'Kinokuniya', 'Maruzen', 'Junkudo',
       'Folio', 'Codex', 'Parchment', 'Lexicon', 'Vellum', 'Chapter',
-      'Lá Thư', 'Tập Thơ', 'Góc Tĩnh', 'Mái Hiên', 'Sông Trăng', 'Bút Nghiên',
+      'Love Letter', 'Poetry', 'Quiet Corner', 'Front Eaves', 'Moon River', 'Inkstone',
       'Scriptorium', 'Librairie', 'Athenaeum', 'Anthology', 'Chronicle', 'Prologue',
     ],
   },
   vinyl: {
-    prefixes: ['Đĩa Than', 'Tiệm Nhạc', 'Vinyl Bar', 'Phòng Thu', 'Hiệu Âm Thanh'],
+    suffixes: ['Vinyl', 'Records', 'Vinyl Bar', 'Sound Studio', 'Hi-Fi'],
     subs: [
-      'Đĩa Than City Pop, Jazz & Nhạc Phim Cổ',
-      'Thiết Bị Hi-Fi Analog & Tai Nghe Kiểm Âm',
-      'Phòng Nghe Nhạc Đêm & Băng Cassette',
-      'Tuyển Tập Đĩa Hiếm Từ Tokyo & Sài Gòn',
+      'City Pop, Jazz & Classic Film Soundtracks',
+      'Analog Hi-Fi Gear & Studio Monitor Headphones',
+      'Late-Night Listening Room & Vintage Cassettes',
+      'Rare Pressings Curated from Tokyo & Beyond',
     ],
     jpTags: ['音盤', '音楽', '響館', '夜音'],
     roots: [
-      'Giai Điệu', 'Bản Giao', 'Nốt Trầm', 'Khúc Mưa', 'Đêm Jazz', 'Tiếng Vang',
+      'Sweet Melody', 'Symphony', 'Bass Note', 'Rain Ballad', 'Jazz Night', 'Echo Hall',
       'Turntable', 'GrooveBox', 'Analogia', 'Harmonia', 'Crescendo', 'Resonance',
       'Onban', 'Hibiki', 'Senritsu', 'Kanade', 'Yozora', 'Rhythmica',
-      'Cung Đàn', 'Sóng Âm', 'Đàn Tranh', 'Kèn Đồng', 'Hòa Âm', 'Tĩnh Âm',
+      'String Chord', 'Sound Wave', 'Zither', 'Brass Horn', 'Harmony', 'Soft Tempo',
       'BlueNote', 'WaxWorks', 'NeedleDrop', 'HiFiClub', 'TapeDeck', 'Vinylia',
-      'Phím Đàn', 'Mưa Đêm', 'Khúc Thu', 'Dư Âm', 'Tiếng Tơ', 'Bản Ballad',
+      'Ivory Keys', 'Midnight Rain', 'Autumn Song', 'Afterglow', 'Silk Strings', 'Nocturne',
     ],
   },
   florist: {
-    prefixes: ['Tiệm Hoa', 'Vườn Hoa', 'Nhà Kính', 'Hoa Nghệ Thuật', 'Thảo Mộc'],
+    suffixes: ['Florist', 'Flower Garden', 'Conservatory', 'Botanicals', 'Blooms'],
     subs: [
-      'Hoa Tươi Nhập Khẩu & Nghệ Thuật Cắm Hoa',
-      'Nhà Kính Cây Cảnh, Lan Hồ Điệp & Terrarium',
-      'Bó Hoa Thiết Kế & Tinh Dầu Thiên Nhiên',
-      'Không Gian Xanh Mát Giữa Lòng Thành Phố',
+      'Imported Fresh Cut Flowers & Floral Design',
+      'Orchids, Bonsai & Glass Terrarium Studio',
+      'Bespoke Bouquets & Botanical Essential Oils',
+      'Lush Green Oasis in the Heart of the City',
     ],
     jpTags: ['花苑', '花屋', '植物', '緑園'],
     roots: [
-      'Cẩm Chướng', 'Hướng Dương', 'Oải Hương', 'Mẫu Đơn', 'Thủy Tiên', 'Tú Cầu',
-      'Bách Hợp', 'Trà My', 'Phong Lan', 'Mai Anh', 'Dạ Yến', 'Thiên Điểu',
+      'Carnation', 'Sunflower', 'Lavender', 'Peony', 'Narcissus', 'Bluebell',
+      'White Lily', 'Red Camellia', 'Wild Orchid', 'Spring Plum', 'Petunia', 'Bird of Paradise',
       'Hanazono', 'Botanica', 'Kadan', 'Midoriga', 'Tsubaki', 'Ajisai',
       'Petaluma', 'Camellia', 'Wisteria', 'Magnolia', 'Gardenia', 'Freesia',
-      'Vườn Xuân', 'Sắc Hoa', 'Nụ Hồng', 'Cỏ Xanh', 'Sương Hoa', 'Hương Rừng',
-      'Herbarium', 'Conservatory', 'Blossom', 'Meadow', 'Orchidée', 'Jardin',
+      'Spring Garden', 'Petal Hue', 'Rosebud', 'Emerald Grass', 'Flower Dew', 'Forest Scent',
+      'Herbarium', 'Glasshouse', 'Blossom', 'Meadowlark', 'Orchid', 'Jardin',
     ],
   },
   fashion: {
-    prefixes: ['Thời Trang', 'Nhà Mốt', 'Boutique', 'Xưởng May', 'Atelier'],
+    suffixes: ['Fashion', 'Maison', 'Boutique', 'Atelier', 'Couture'],
     subs: [
-      'Bộ Sưu Tập Mùa Mới & Thiết Kế Độc Bản',
-      'Lụa Tơ Tằm, Vest May Đo & Phụ Kiện Da',
-      'Phong Cách Tokyo Streetwear & Haute Couture',
-      'Trang Sức Thủ Công & Nước Hoa Cao Cấp',
+      'New Season Runway & Limited Designer Pieces',
+      'Pure Silk, Bespoke Suits & Leather Goods',
+      'Tokyo Streetwear & Haute Couture Salon',
+      'Artisan Accessories & Signature Perfumes',
     ],
     jpTags: ['服飾', '洋装', '綾絹', '流行'],
     roots: [
-      'Lụa Tơ', 'Cẩm Nhung', 'Gấm Vóc', 'Ánh Trăng', 'Dạ Hội', 'Sợi Vàng',
-      'Maison', 'Couture', 'Silhouet', 'Sartoria', 'Atelier', 'VogueLine',
+      'Silk Thread', 'Velvet Plush', 'Gold Brocade', 'Moonbeam', 'Evening Gala', 'Gilded Stitch',
+      'Maisonette', 'Couturier', 'Silhouet', 'Sartoria', 'Modiste', 'VogueLine',
       'Ayaginu', 'Nishiki', 'Kasuri', 'Yuzen', 'Kinuori', 'Someno',
       'Brocade', 'Cashmere', 'Organza', 'Chiffonier', 'Taffeta', 'Satinelle',
-      'Kiều Diễm', 'Thanh Lịch', 'Ngọc Diệp', 'Tố Nữ', 'Mỹ Lệ', 'Yến Oanh',
+      'Graceful', 'Poise', 'Jade Leaf', 'Ivory Lace', 'Refined', 'Swallowtail',
       'Elegance', 'Chateau', 'Opaline', 'Marquise', 'Duchess', 'Riviera',
     ],
   },
   dojo: {
-    prefixes: ['Võ Đường', 'Hội Quán', 'Kiếm Đạo', 'Trà & Võ', 'Tịnh Xá'],
+    suffixes: ['Dojo', 'Martial Hall', 'Kendo Hall', 'Academy', 'Sanctuary'],
     subs: [
-      'Kendo, Aikido & Nghệ Thuật Rèn Luyện Tâm Thân',
-      'Võ Học Cổ Truyền & Thư Pháp Đạo',
-      'Cung Đạo Kyudo & Thiền Định Sáng',
-      'Huấn Luyện Tinh Hoa & Giao Lưu Võ Sĩ',
+      'Kendo, Aikido & Discipline of Mind and Body',
+      'Traditional Martial Arts & Brush Calligraphy',
+      'Kyudo Archery & Dawn Meditation',
+      'Master Training & Sparring Exchange',
     ],
     jpTags: ['道場', '武館', '剣心', '静心'],
     roots: [
-      'Thanh Long', 'Hắc Hổ', 'Bạch Hạc', 'Thần Ưng', 'Vô Cực', 'Thái Cực',
-      'Chân Võ', 'Tĩnh Tâm', 'Kiên Định', 'Hùng Phong', 'Trường Kiếm', 'Thiết Quyền',
+      'Azure Dragon', 'Black Tiger', 'White Crane', 'Sky Falcon', 'Limitless', 'Grand Pole',
+      'True Blade', 'Still Mind', 'Iron Will', 'Heroic Gale', 'Long Sword', 'Iron Fist',
       'Bushido', 'Kenshin', 'Shingen', 'Musashi', 'Kojiro', 'Hattori',
       'Takeda', 'Uesugi', 'Oda', 'Sanada', 'Shimazu', 'Date',
-      'Đức Võ', 'Nhất Kiếm', 'Bách Thắng', 'Phi Vân', 'Lôi Đình', 'Sơn Lâm',
+      'Noble Spirit', 'First Blade', 'Undefeated', 'Flying Cloud', 'Thunderclap', 'Mountain Pine',
       'Seishin', 'Mushin', 'Zanshin', 'Fudoshin', 'KendoKan', 'AikiKan',
     ],
   },
   gallery: {
-    prefixes: ['Phòng Tranh', 'Triển Lãm', 'Bảo Tàng Nhỏ', 'Xưởng Vẽ', 'Art Space'],
+    suffixes: ['Gallery', 'Art Space', 'Museum', 'Fine Arts', 'Studio'],
     subs: [
-      'Tranh Sơn Dầu, Màu Nước & Điêu Khắc Đương Đại',
-      'Triển Lãm Nghệ Thuật Ánh Sáng & Sắp Đặt',
-      'Không Gian Sáng Tác & Tranh In Khắc Gỗ',
-      'Sưu Tập Tác Phẩm Nghệ Sĩ Trẻ Aether',
+      'Oil Paintings, Watercolors & Modern Sculpture',
+      'Light Installations & Contemporary Art',
+      'Creative Workshop & Woodblock Prints',
+      'Emerging Artists of Aether Metropolis',
     ],
     jpTags: ['画廊', '美術', '彩館', '芸術'],
     roots: [
-      'Sắc Màu', 'Nét Cọ', 'Chân Dung', 'Phong Cảnh', 'Thủy Mặc', 'Sơn Mài',
-      'Khung Vàng', 'Bóng Nắng', 'Mảng Sáng', 'Tạo Hình', 'Điêu Khắc', 'Phác Thảo',
+      'Vivid Hue', 'Brushstroke', 'Portrait', 'Landscape', 'Ink Wash', 'Lacquer',
+      'Gilded Frame', 'Sun Shadow', 'Bright Canvas', 'Sculpted Form', 'Stonework', 'Sketchbook',
       'Garou', 'Bijutsu', 'Irodori', 'Ukiyo', 'Sumie', 'Nihonga',
       'Palette', 'Chroma', 'Fresco', 'Mosaic', 'Aquarelle', 'Impasto',
-      'Tượng Đá', 'Gốm Sứ', 'Sơn Dầu', 'Bích Họa', 'Ánh Bạc', 'Hội Họa',
+      'Marble Bust', 'Porcelain', 'Oil Canvas', 'Mural Hall', 'Silver Gleam', 'Fine Brush',
       'Esthetica', 'VanguardArt', 'Curator', 'Kinetica', 'PrismArt', 'Solarium',
     ],
   },
   media: {
-    prefixes: ['Truyền Thông', 'Đài Phát Sóng', 'Tòa Soạn', 'Studio', 'Thương Mại'],
+    suffixes: ['Media', 'Broadcasting', 'Press', 'Studios', 'Network'],
     subs: [
-      'Phát Sóng Trực Tiếp 4K & Bản Tin Đô Thị',
-      'Sản Xuất Phim Hoạt Hình & Quảng Cáo Sáng Tạo',
-      'Tòa Soạn Nhật Báo & Tạp Chí Văn Hóa',
-      'Trung Tâm Sự Kiện & Mạng Lưới Truyền Hình',
+      '4K Live Broadcast & Citywide Breaking News',
+      'Anime Production & Creative Commercials',
+      'Daily Newspaper & Urban Culture Magazine',
+      'Event Production & Television Network',
     ],
     jpTags: ['放送', '報道', '映像', '通信'],
     roots: [
-      'Tín Hiệu', 'Sóng Xanh', 'Nhịp Sống', 'Tin Nhanh', 'Tiêu Điểm', 'Toàn Cảnh',
-      'Tầm Nhìn', 'Góc Quay', 'Ống Kính', 'Đường Truyền', 'Phát Thanh', 'Nhật Báo',
+      'Clear Signal', 'Blue Wave', 'City Pulse', 'Flash News', 'Focus Point', 'Panorama',
+      'Visionary', 'Camera Angle', 'Focus Lens', 'Data Link', 'Radio Wave', 'Daily Press',
       'Hoso', 'Eizo', 'Tsushin', 'Dentsu', 'Hakuhodo', 'AsahiTV',
       'Broadcast', 'Telecom', 'Spectrum', 'HorizonTV', 'PulseNews', 'WaveCast',
-      'Kênh Sáng', 'Thời Đại', 'Hải Đăng Tin', 'Cầu Nối', 'Đa Chiều', 'Sáng Tạo',
+      'Bright Channel', 'New Times', 'News Beacon', 'Bridge Cast', 'Omniview', 'Creative Air',
       'SkylineTV', 'MetroCast', 'Airwave', 'Headline', 'Editorial', 'PrimeTime',
     ],
   },
   jewelry: {
-    prefixes: ['Kim Hoàn', 'Trang Sức', 'Ngọc Quý', 'Bạch Kim', 'Kim Cương'],
+    suffixes: ['Jewelry', 'Jewelers', 'Fine Gems', 'Diamonds', 'Goldsmith'],
     subs: [
-      'Kim Cương Tự Nhiên, Nhẫn Cưới & Đá Quý Tuyển Chọn',
-      'Chế Tác Vàng 24K, Bạch Kim & Ngọc Trai Cao Cấp',
-      'Trang Sức Thiết Kế Độc Bản & Kiểm Định Quốc Tế',
-      'Lục Bảo, Sapphire & Bộ Sưu Tập Hoàng Gia Aether',
+      'Natural Diamonds, Bridal Rings & Rare Gems',
+      'Handcrafted 24K Gold, Platinum & Sea Pearls',
+      'Bespoke Designer Pieces & Certified Stones',
+      'Emeralds, Sapphires & Aether Royal Collection',
     ],
     jpTags: ['宝石', '宝飾', '真珠', '貴金'],
     roots: [
-      'Ánh Kim', 'Lục Bảo', 'Ngọc Bích', 'Trân Châu', 'Hoàng Ngọc', 'Bích Ngọc',
-      'Hồng Lựu', 'Tử Ngọc', 'Phi Thúy', 'Hổ Phách', 'Thạch Anh', 'Bảo Thạch',
-      'Kỳ Trân', 'Kim Tuyến', 'Ngân Châu', 'Khánh Ngọc', 'Minh Ngọc', 'Vân Ngọc',
-      'Thanh Châu', 'Diễm Châu', 'Nhật Quang', 'Nguyệt Quang', 'Lấp Lánh', 'Thiên Ngọc',
+      'Gilded Gleam', 'Emerald Cut', 'Jade Prism', 'Sea Pearl', 'Topaz Glow', 'Green Jade',
+      'Garnet Fire', 'Amethyst', 'Imperial Jade', 'Amber Gem', 'Rose Quartz', 'Precious Stone',
+      'Rare Jewel', 'Gold Thread', 'Silver Pearl', 'Lucky Gem', 'Bright Jade', 'Cloud Jade',
+      'Azure Pearl', 'Radiant Pearl', 'Sunbeam Gem', 'Moonstone', 'Sparkle', 'Sky Jewel',
       'Carat', 'Solitaire', 'Brilliant', 'Sapphira', 'Emeralda', 'Rubina',
       'Diamant', 'Platina', 'Hoseki', 'Shinju', 'Kagayaki', 'Kirameki',
       'Opalia', 'Crystalia',
     ],
   },
   karaoke: {
-    prefixes: ['Karaoke', 'Karaoke VIP', 'Phòng Hát', 'KTV', 'Club Karaoke'],
+    suffixes: ['Karaoke', 'VIP Karaoke', 'KTV Lounge', 'Sing Club', 'Soundbox'],
     subs: [
-      'Phòng Hát VIP Âm Thanh Vòm 360° & Màn Hình 4K',
-      'Hệ Thống Ánh Sáng Neon, Sân Khấu Đêm & Cocktail',
-      'Phòng Hát Gia Đình, Party Nhóm Bạn Mở Cửa Tới Khuya',
-      'Kho Nhạc Quốc Tế Cập Nhật & Micro Không Dây Hi-Fi',
+      '360° Surround VIP Rooms & 4K Lyric Screens',
+      'Neon Disco Lighting, Night Stage & Cocktails',
+      'Family & Group Party Suites Open Late',
+      'Global Hit Library & Hi-Fi Wireless Mics',
     ],
     jpTags: ['カラオケ', '歌館', '夜歌', '音星'],
     roots: [
-      'Ánh Đêm', 'Giai Điệu Vàng', 'Phố Sáng', 'Nhịp Tim', 'Đêm Nhạc', 'Hòa Ca',
-      'Vũ Khúc', 'Sao Đêm', 'Sân Khấu Vàng', 'Âm Vang', 'Khúc Ca', 'Đèn Màu',
-      'Hội Ngộ', 'Sôi Động', 'Thăng Hoa', 'Rực Rỡ', 'Đêm Say', 'Ánh Tím',
-      'Phố Đêm', 'Hương Đêm', 'Tia Sáng', 'Khúc Hát', 'Ngân Nga', 'Hoàng Hôn Đêm',
+      'Night Glow', 'Golden Chorus', 'Bright Avenue', 'Heartbeat', 'Music Night', 'Harmony Sing',
+      'Dance Beat', 'Night Star', 'Golden Stage', 'Sound Echo', 'Anthem', 'Neon Lights',
+      'Reunion', 'Electric', 'Crescendo Mic', 'Dazzle', 'Midnight Vibe', 'Violet Glow',
+      'Night Street', 'Night Breeze', 'Light Beam', 'Vocal Spark', 'Hum Along', 'Dusk Stage',
       'StarVox', 'NeonMic', 'EchoPop', 'VibeBox', 'SingStar', 'PulseKTV',
       'MoonMic', 'DiscoLux', 'UtaBox', 'KoeClub', 'YoruUta', 'KaraStar',
       'MelodyBox', 'Encore',
@@ -1054,14 +1054,14 @@ const CATEGORY_CATALOG = {
 };
 
 const FALLBACK_ADJ = [
-  'Thiên', 'Ngọc', 'Thanh', 'Minh', 'Hải', 'Vân', 'Hoàng', 'Bạch',
-  'Lam', 'Hồng', 'Kim', 'Nhật', 'Nguyệt', 'Tinh', 'Phong', 'Linh',
-  'An', 'Thái', 'Phúc', 'Xuân', 'Thu', 'Đông', 'Hạ', 'Tân',
+  'Sky', 'Jade', 'Azure', 'Bright', 'Ocean', 'Cloud', 'Golden', 'Silver',
+  'Cobalt', 'Crimson', 'Gilded', 'Solar', 'Lunar', 'Astral', 'Zephyr', 'Spirit',
+  'Calm', 'Grand', 'Noble', 'Spring', 'Autumn', 'Winter', 'Summer', 'Nova',
 ];
 const FALLBACK_NOUN = [
-  'Hòa', 'Khánh', 'Lộc', 'Phát', 'Vương', 'Đỉnh', 'Sơn', 'Giang',
-  'Châu', 'Cảnh', 'Hương', 'Trà', 'Viên', 'Lâu', 'Các', 'Đường',
-  'Quán', 'Phố', 'Thành', 'Nguyên', 'Quang', 'Dương', 'Vũ', 'Lan',
+  'Harmony', 'Crest', 'Fortune', 'Apex', 'Crown', 'Peak', 'Ridge', 'River',
+  'Pearl', 'Vista', 'Aroma', 'Leaf', 'Garden', 'Tower', 'Pavilion', 'Hall',
+  'House', 'Avenue', 'Plaza', 'Origin', 'Ray', 'Sun', 'Feather', 'Orchid',
 ];
 
 function makeShortName(root) {
@@ -1083,8 +1083,8 @@ function buildCategoryPool(catKey, rng) {
   for (let k = 0; k < n; k++) {
     const idx = order[k];
     const root = spec.roots[idx];
-    const prefix = spec.prefixes[(idx + Math.floor(rng() * spec.prefixes.length)) % spec.prefixes.length];
-    const name = `${prefix} ${root}`;
+    const suffix = spec.suffixes[(idx + Math.floor(rng() * spec.suffixes.length)) % spec.suffixes.length];
+    const name = `${root} ${suffix}`;
     const shortName = makeShortName(root);
     const sub = spec.subs[(idx + k) % spec.subs.length];
     const jpTag = spec.jpTags[idx % spec.jpTags.length];
@@ -1203,8 +1203,8 @@ export function assignUniqueBrands(towers, seed = 90210) {
       const b = FALLBACK_NOUN[Math.floor(c / FALLBACK_ADJ.length) % FALLBACK_NOUN.length];
       const a2 = FALLBACK_ADJ[Math.floor(c / maxCombos) % FALLBACK_ADJ.length];
       const root = c < maxCombos ? `${a} ${b}` : `${a} ${a2} ${b}`;
-      const prefix = spec.prefixes[c % spec.prefixes.length];
-      const name = `${prefix} ${root}`;
+      const suffix = spec.suffixes[c % spec.suffixes.length];
+      const name = `${root} ${suffix}`;
       const shortName = makeShortName(root);
       if (!usedNames.has(name) && !usedShortNames.has(shortName)) {
         usedNames.add(name);
@@ -2200,11 +2200,11 @@ function paintHorizontalTile(g, brand, ox, oy) {
   drawCrispText(g, `${brand.floors}F`, bx + bw * 0.5, by + 16, theme.bevelHi, 1.0);
   g.fillStyle = accent;
   g.fillRect(bx + 6, by + 25.5, bw - 12, 1.2);
-  g.font = '800 8.5px "Segoe UI", sans-serif';
+  g.font = '800 8px "Segoe UI", sans-serif';
   g.fillStyle = '#f8f2e4';
-  g.fillText('TẦNG', bx + bw * 0.5, by + 34.5);
+  g.fillText(brand.floors === 1 ? 'FLOOR' : 'FLOORS', bx + bw * 0.5, by + 34.5, bw - 5);
 
-  // Center Brand Name (razor-sharp bold Vietnamese with drop shadow) + Stylized Tagline Pill
+  // Center Brand Name (razor-sharp bold English with drop shadow) + Stylized Tagline Pill
   const textCenterX = ox + 130;
   const maxTextW = 148;
   g.textAlign = 'center';
@@ -2337,7 +2337,7 @@ function paintVerticalTile(g, brand, ox, oy) {
   g.closePath();
   g.fill();
 
-  // Compact bold Vietnamese brand tag (up to 2 lines) on high-contrast pill
+  // Compact bold English brand tag (up to 2 lines) on high-contrast pill
   drawRoundedRectPath(g, ox + 8, oy + 173, W - 16, 34, 4);
   g.fillStyle = theme.subBg;
   g.fill();
@@ -2547,10 +2547,10 @@ export function paintStorefrontSignCanvas(canvas, brand) {
   const b = brand || {
     name: 'Aether Boutique',
     shortName: 'AETHER',
-    sub: 'Thành Phố Aether',
+    sub: 'Aether Metropolis',
     jpTag: '星光',
     category: 'cafe',
-    categoryLabel: 'CÀ PHÊ ĐẶC SẢN',
+    categoryLabel: 'SPECIALTY COFFEE',
     floors: 2,
     accentHex: 0xffbe76,
     wallHex: 0xe8d5c0,
@@ -2667,8 +2667,8 @@ export function paintStorefrontSignCanvas(canvas, brand) {
   g.fillStyle = accent;
   g.fillRect(badgeX + 24, badgeY + 88, badgeW - 48, 2.5);
   g.fillStyle = '#fff5df';
-  g.font = '800 20px "Segoe UI", sans-serif';
-  g.fillText(`${floors} TẦNG`, badgeX + badgeW / 2, badgeY + 112);
+  g.font = '800 18px "Segoe UI", sans-serif';
+  g.fillText(`${floors} ${floors === 1 ? 'FLOOR' : 'FLOORS'}`, badgeX + badgeW / 2, badgeY + 112, badgeW - 18);
 
   // Center typography block
   const centerX = 505;
@@ -2677,7 +2677,7 @@ export function paintStorefrontSignCanvas(canvas, brand) {
   g.textBaseline = 'middle';
 
   // Category & JP Tag header pill
-  const topLine = `${b.categoryLabel || 'CỬA HÀNG'}  ·  ${b.jpTag || '星光'}`;
+  const topLine = `${b.categoryLabel || 'BOUTIQUE'}  ·  ${b.jpTag || '星光'}`;
   drawRoundedRectPath(g, centerX - 245, 29, 490, 32, 8);
   g.fillStyle = theme.subBg;
   g.fill();
@@ -2710,15 +2710,15 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
     id: 'brand_000',
     name: 'Aether Tower',
     category: 'cafe',
-    categoryLabel: 'CÀ PHÊ ĐẶC SẢN',
+    categoryLabel: 'SPECIALTY COFFEE',
     jpTag: '星光',
     floors: 2,
     accentHex: 0xffbe76,
     wallHex: 0x222c42,
     trimHex: 0x161d30,
     floorDirectory: [
-      { floor: 1, label: 'Sảnh Chính' },
-      { floor: 2, label: 'Tầng Lửng' },
+      { floor: 1, label: 'Main Lobby' },
+      { floor: 2, label: 'Mezzanine' },
     ],
   };
 
@@ -2774,12 +2774,12 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
 
   g.textAlign = 'center';
   g.font = '900 22px "Segoe UI", sans-serif';
-  drawCrispText(g, `TỔNG SỐ TẦNG: ${floors} TẦNG`, W / 2, 142, theme.bevelHi, 1.5);
+  drawCrispText(g, `TOTAL FLOORS: ${floors}`, W / 2, 142, theme.bevelHi, 1.5);
   g.fillStyle = '#edf3fc';
   g.font = '600 13px "Segoe UI", sans-serif';
   const modeHint = floors === 1
-    ? 'KHÔNG GIAN 1 TẦNG MẶT PHỐ'
-    : (floors === 2 ? 'THANG BỘ & THANG MÁY 1F ↔ 2F' : `THANG MÁY TỐC HÀNH: 1F · 2F · TẦNG ${floors}`);
+    ? 'STREET-LEVEL SINGLE-STOREY SPACE'
+    : (floors === 2 ? 'STAIRS & ELEVATOR 1F ↔ 2F' : `EXPRESS ELEVATOR: 1F · 2F · FLOOR ${floors}`);
   g.fillText(modeHint, W / 2, 164);
 
   // Floor directory entries
@@ -2836,7 +2836,7 @@ export function paintFloorDirectoryCanvas(canvas, brand) {
   g.textAlign = 'center';
   g.fillStyle = 'rgba(225, 234, 248, 0.62)';
   g.font = 'bold 12px "Segoe UI", sans-serif';
-  g.fillText(`THÀNH PHỐ AETHER  ·  ${String(b.id || 'AETHER').toUpperCase()}`, W / 2, H - 38);
+  g.fillText(`AETHER METROPOLIS  ·  ${String(b.id || 'AETHER').toUpperCase()}`, W / 2, H - 38);
 
   g.restore();
   return canvas;

@@ -12,10 +12,10 @@
 
 export const SNOW_REALM_DEF = {
   id: 'snow',
-  name: 'Vương Quốc Băng Tuyết Frostveil',
-  shortName: 'Thế Giới Tuyết',
-  subtitle: 'Đỉnh Băng Cực Quang & Hồ Đóng Băng',
-  portalTitle: 'CỔNG THẾ GIỚI TUYẾT',
+  name: 'Frostveil Snow Kingdom',
+  shortName: 'Snow Realm',
+  subtitle: 'Aurora Ice Peaks & Frozen Lake',
+  portalTitle: 'SNOW REALM PORTAL',
   overworldX: 76,
   overworldZ: -62,
   overworldFacing: 0,
@@ -1662,9 +1662,9 @@ export function createSnowRealm(ctx = {}) {
   const owBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG KHÔNG GIAN CỰC QUANG ✦',
+      '✦ AURORA DIMENSIONAL PORTAL ✦',
       SNOW_REALM_DEF.portalTitle,
-      'Vương Quốc Băng Tuyết Frostveil · [E]',
+      'Frostveil Snow Kingdom · [E]',
       SNOW_REALM_DEF.hexCss,
       SNOW_REALM_DEF.secCss
     )
@@ -3358,9 +3358,9 @@ export function createSnowRealm(ctx = {}) {
   const retBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG TRỞ VỀ THẾ GIỚI MỞ ✦',
-      'RỜI VƯƠNG QUỐC TUYẾT',
-      'Bước vào cổng hoặc bấm [E] để trở về',
+      '✦ RETURN TO OVERWORLD PORTAL ✦',
+      'LEAVE SNOW KINGDOM',
+      'Step into the portal or press [E] to return',
       '#3effc8',
       '#c8fff0'
     )

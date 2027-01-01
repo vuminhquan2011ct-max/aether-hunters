@@ -447,9 +447,9 @@ console.log('--- PART 1: Static & Shader Hygiene ---');
   const ctrlEnd = htmlSrc.indexOf('</template>', ctrlIdx);
   assert.ok(ctrlIdx > 0 && ctrlEnd > ctrlIdx, '#controlsTemplate block must be well-formed');
   const ctrlHtml = htmlSrc.slice(ctrlIdx, ctrlEnd);
-  assert.match(ctrlHtml, /Hành động|Múa|Ngủ/i, '#controlsTemplate must document Kaito action menu');
-  assert.match(ctrlHtml, /Đi bộ|Alt/i, '#controlsTemplate must document Walk/Run toggle');
-  assert.match(ctrlHtml, /Đấm/i, '#controlsTemplate must document Unarmed Punch');
+  assert.match(ctrlHtml, /Actions|Dance|Sleep/i, '#controlsTemplate must document Kaito action menu');
+  assert.match(ctrlHtml, /Walk|Alt/i, '#controlsTemplate must document Walk/Run toggle');
+  assert.match(ctrlHtml, /Punch/i, '#controlsTemplate must document Unarmed Punch');
 
   // Verify cinema-mode hiding selectors & test-watch.mjs registration
   assert.match(htmlSrc, /#actionToggleBtn/, 'HTML must reference #actionToggleBtn for cinema mode hiding');

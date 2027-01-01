@@ -13,11 +13,11 @@
 
 export const RICE_REALM_DEF = {
   id: 'rice',
-  name: 'Cánh Đồng Lúa Chín Vàng',
-  shortName: 'Cánh Đồng Lúa',
-  subtitle: 'Ruộng Bậc Thang Mùa Vàng, Cối Xay Nước & Cò Trắng',
-  portalTitle: 'CỔNG CÁNH ĐỒNG LÚA',
-  mapLabel: 'ĐỒNG LÚA',
+  name: 'Golden Rice Terraces',
+  shortName: 'Rice Terraces',
+  subtitle: 'Golden Harvest Terraces, Waterwheels & White Egrets',
+  portalTitle: 'RICE TERRACES GATE',
+  mapLabel: 'RICE',
   overworldX: 112,
   overworldZ: 24,
   overworldFacing: 0,
@@ -2238,9 +2238,9 @@ export function createRiceRealm(ctx = {}) {
   const owBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ MÙA VÀNG THÔN QUÊ ✦',
-      'CỔNG CÁNH ĐỒNG LÚA',
-      'Ruộng Bậc Thang · Cối Xay Nước · Cò Trắng',
+      '✦ GOLDEN COUNTRYSIDE HARVEST ✦',
+      'RICE TERRACES GATE',
+      'Stepped Terraces · Waterwheels · White Egrets',
       '#f6c93b',
       '#9be858'
     )
@@ -3434,9 +3434,9 @@ export function createRiceRealm(ctx = {}) {
   const retBannerTex = trackTex(
     makePortalBannerTexture(
       THREE,
-      '✦ CỔNG TRỞ VỀ THẾ GIỚI MỞ ✦',
-      'RỜI CÁNH ĐỒNG LÚA',
-      'Bước vào cổng hoặc bấm [E] để trở về',
+      '✦ RETURN TO OVERWORLD ✦',
+      'LEAVE RICE TERRACES',
+      'Step through the gate or press [E] to return',
       '#9be858',
       '#fff1a8'
     )

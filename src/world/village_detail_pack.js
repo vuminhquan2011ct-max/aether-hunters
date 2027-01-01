@@ -1,7 +1,7 @@
 /* ============================================================================
- * AETHER HUNTERS — Làng Anh Đào (Sakura Village) Detail Pack
+ * AETHER HUNTERS — Sakura Village Detail Pack
  * Genshin Impact Inazuma / Ritou / Studio Ghibli Masterpiece Enhancement
- * - Centerpiece Statue of the Seven (Tượng Thần Tinh Tú) in Sakura Plaza
+ * - Centerpiece Statue of the Seven (Astral Deity Statue) in Sakura Plaza
  * - Inazuma Roof Finials (Onigawara), Ridge Crests, Dou Gong Eaves, Kōshi Shutters
  * - Overflowing Window Flower Planters, Custom Noren Curtains & Shrine Nobori
  * - 12 Carved Glowing Tōrō Stone Lanterns, Ema Wish-Plaque Rack
@@ -596,31 +596,31 @@ function makeFallbackBuildings(groundY) {
     };
   };
   return [
-    mkHouse('Nhà Minka Tây Bắc', -26.5, -12.5, 1.25, 6.4, 4.8, false, 0),
-    mkHouse('Nhà Machiya Tây Nam', -22.5, 11.5, 2.22, 6.8, 5.0, true, 1),
-    mkHouse('Nhà Minka Đông Bắc', 22.5, -22.5, -0.85, 6.4, 4.8, false, 2),
-    mkHouse('Nhà Machiya Đông', 26.5, -7.5, -1.35, 6.8, 5.0, true, 3),
-    mkHouse('Nhà Minka Đông Nam', 20.5, 18.5, -2.38, 6.4, 4.8, false, 4),
+    mkHouse('Northwest Minka House', -26.5, -12.5, 1.25, 6.4, 4.8, false, 0),
+    mkHouse('Southwest Machiya House', -22.5, 11.5, 2.22, 6.8, 5.0, true, 1),
+    mkHouse('Northeast Minka House', 22.5, -22.5, -0.85, 6.4, 4.8, false, 2),
+    mkHouse('East Machiya House', 26.5, -7.5, -1.35, 6.8, 5.0, true, 3),
+    mkHouse('Southeast Minka House', 20.5, 18.5, -2.38, 6.4, 4.8, false, 4),
     {
-      name: 'Lò Rèn Renji', kind: 'forge', x: -18.5, z: -4.0, baseY: groundY(-18.5, -4.0),
+      name: 'Renji\'s Forge', kind: 'forge', x: -18.5, z: -4.0, baseY: groundY(-18.5, -4.0),
       rotY: Math.PI * 0.5, w: 7.2, d: 5.6, verandaD: 0, deckY: 0.42, floor1LocalY: 0.42,
       wallH1: 3.25, topRoofBaseY: 3.67, topW: 8.7, topD: 7.3, topZOff: 0.15, roofRise: 1.55, curveLift: 0.28,
       extClosedGroup: null, interior1F: null,
     },
     {
-      name: 'Quán Trà & Giả Kim Sora', kind: 'teahouse', x: 17.5, z: 4.0, baseY: groundY(17.5, 4.0),
+      name: 'Sora\'s Teahouse & Alchemy', kind: 'teahouse', x: 17.5, z: 4.0, baseY: groundY(17.5, 4.0),
       rotY: -Math.PI * 0.5, w: 6.8, d: 5.0, verandaD: 0, deckY: 0.50, floor1LocalY: 0.64,
       wallH1: 2.95, topRoofBaseY: 3.45, topW: 8.35, topD: 6.75, topZOff: 0.15, roofRise: 1.52, curveLift: 0.32,
       extClosedGroup: null, interior1F: null,
     },
     {
-      name: 'Phủ Trưởng Làng', kind: 'hall', x: -19.5, z: -22.5, baseY: groundY(-19.5, -22.5),
+      name: 'Village Elder\'s Hall', kind: 'hall', x: -19.5, z: -22.5, baseY: groundY(-19.5, -22.5),
       rotY: Math.PI * 0.25, w: 9.4, d: 7.4, verandaD: 1.45, deckY: 1.0, floor1LocalY: 1.16,
       wallH1: 3.25, topRoofBaseY: 7.41, topW: 8.87, topD: 7.03, topZOff: 0, roofRise: 1.68, curveLift: 0.38,
       extClosedGroup: null, interior1F: null,
     },
     {
-      name: 'Tháp Canh Gỗ', kind: 'watchtower', x: -5.6, z: -35.5, baseY: groundY(-5.6, -35.5),
+      name: 'Timber Watchtower', kind: 'watchtower', x: -5.6, z: -35.5, baseY: groundY(-5.6, -35.5),
       rotY: 0.18, w: 3.55, d: 3.55, verandaD: 0, deckY: 4.65, floor1LocalY: 4.65,
       wallH1: 2.70, topRoofBaseY: 7.35, topW: 4.5, topD: 4.5, topZOff: 0, roofRise: 1.45, curveLift: 0.32,
       extClosedGroup: null, interior1F: null,
@@ -648,7 +648,7 @@ export function buildVillageDetailPack(ctx = {}) {
   const hasShrine = buildingsMeta.some((b) => b.kind === 'shrine');
   if (!hasShrine) {
     buildingsMeta.push({
-      name: 'Đền Anh Đào',
+      name: 'Sakura Shrine',
       kind: 'shrine',
       x: 11.8,
       z: -16.8,
@@ -741,7 +741,7 @@ export function buildVillageDetailPack(ctx = {}) {
   }
 
   /* ==========================================================================
-   * 1. CENTERPIECE: STATUE OF THE SEVEN — TƯỢNG THẦN TINH TÚ at (4.4, -5.6)
+   * 1. CENTERPIECE: STATUE OF THE SEVEN — ASTRAL DEITY STATUE at (4.4, -5.6)
    * ========================================================================== */
   const statueY = groundY(STATUE_X, STATUE_Z);
   const statuePos = { x: STATUE_X, y: statueY, z: STATUE_Z };
