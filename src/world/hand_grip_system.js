@@ -1,7 +1,7 @@
 /**
  * Wave 51 — Universal 3D Hand-Gripping & Holdable Props System
  *
- * 9 richly crafted procedural low-DC 3D props (ZERO external GLB loads,
+ * 10 richly crafted procedural low-DC 3D props (ZERO external GLB loads,
  * strictly 0 raw power calls, 0 DC when idle, 0 GC in update(), 0 NaN,
  * 100% headless Node safe, clean full GPU/DOM disposal):
  *   1. lantern     — Sakura Lantern (1H right, damped pendulum swing + night glow)
@@ -31,6 +31,10 @@ const DROP_DUR = 0.22;
 const YIELD_DUR = 0.14;
 const HEAL_COOLDOWN = 4.0;
 
+import { createLimbIK } from './limb_ik.js';
+import { createWaterGlass, poseDrink } from './drink_motion.js';
+import { ease } from './human_motion.js';
+
 export const HOLDABLE_PROPS = Object.freeze([
   Object.freeze({
     id: 'lantern',
@@ -45,6 +49,12 @@ export const HOLDABLE_PROPS = Object.freeze([
     useDur: 0.90,
     healRatio: 0,
     gripOffset: Object.freeze([0.0, -0.012, 0.012])
+  }),
+  Object.freeze({
+    id: 'water', name: 'Glass of Water', shortName: 'Water', icon: '🥛',
+    hand: 'right', poseKind: 'sip', gestureR: 'grip', gestureL: 'relax',
+    useKind: 'sip', useDur: 1.72, healRatio: 0,
+    gripOffset: Object.freeze([0, 0.008, 0.012])
   }),
   Object.freeze({
     id: 'coffee',
@@ -593,7 +603,7 @@ export function createHandGripSystem(opts = {}) {
   }
 
   /* --------------------------------------------------------------------------
-   * 1. BUILD ALL 9 LOW-DC PROCEDURAL 3D PROPS (Headless Safe)
+   * 1. BUILD ALL 10 LOW-DC PROCEDURAL 3D PROPS (Headless Safe)
    * -------------------------------------------------------------------------- */
   const propNodes = new Map();
 
@@ -765,6 +775,13 @@ export function createHandGripSystem(opts = {}) {
 
       root.add(g);
       propNodes.set('coffee', { group: g });
+    }
+
+    // Thin tumbler with a separate meniscus and polished rim.
+    {
+      const glass = createWaterGlass(THREE, trackGeo, trackMat);
+      root.add(glass.group);
+      propNodes.set('water', glass);
     }
 
     // 3. CROISSANT — Golden Butter Croissant (sculpted layered golden French crescent + napkin wrap)
@@ -1212,7 +1229,8 @@ export function createHandGripSystem(opts = {}) {
 
   // Use-prop animation state
   let useActive = false;
-  let useTimer = 0;
+  let useTimer = 0, walkPhase = 0;
+  const drinkIK = THREE ? createLimbIK(THREE) : null;
   let useDur = 0;
   let lastHealT = -99;
   let clockT = 0;
@@ -1596,6 +1614,7 @@ export function createHandGripSystem(opts = {}) {
 
   function useHeldProp() {
     if (disposed || !selectedProp || dropping || yielded) return false;
+    if (useActive && (selectedProp.id === 'water' || selectedProp.id === 'coffee')) return false;
 
     useActive = true;
     useTimer = 0;
@@ -1605,6 +1624,8 @@ export function createHandGripSystem(opts = {}) {
       pendVelRoll += 2.8;
       pendVelPitch += 1.6;
       if (typeof onToast === 'function') onToast('🏮 Swinging Sakura Lantern');
+    } else if (selectedProp.id === 'water') {
+      if (typeof onToast === 'function') onToast('Drinking water');
     } else if (selectedProp.id === 'coffee') {
       if (typeof onHeal === 'function' && (clockT - lastHealT) >= HEAL_COOLDOWN) {
         lastHealT = clockT;
@@ -1717,7 +1738,7 @@ export function createHandGripSystem(opts = {}) {
   function update(dt, t, ctx = {}) {
     if (disposed) return;
 
-    const safeDt = (Number.isFinite(dt) && dt > 0) ? Math.min(dt, 0.08) : 0.016;
+    const safeDt = (Number.isFinite(dt) && dt > 0) ? Math.min(dt, 0.08) : 0;
     const safeT = Number.isFinite(t) ? t : (clockT + safeDt);
     clockT = safeT;
 
@@ -1829,7 +1850,8 @@ export function createHandGripSystem(opts = {}) {
     }
 
     // Step use-prop animation bell curve
-    let useT = 0;
+    const drink = activeProp.id === 'water' || activeProp.id === 'coffee';
+    let useT = 0, tilt = 0;
     if (useActive && useDur > 0 && !dropping && !yielded) {
       useTimer += safeDt;
       if (useTimer >= useDur) {
@@ -1837,20 +1859,22 @@ export function createHandGripSystem(opts = {}) {
         useTimer = 0;
         useT = 0;
       } else {
-        useT = smoothBell(useTimer / useDur);
+        const phase = useTimer / useDur;
+        useT = drink ? ease(0, 0.39, phase) * (1 - ease(0.64, 1, phase)) : smoothBell(phase);
+        if (drink) tilt = ease(0.30, 0.52, phase) * (1 - ease(0.59, 0.78, phase));
       }
     }
 
     // Smooth locomotion sway inertia (feeds Track 1 & Track 2 carry/lantern wrist bounce!)
-    const walkFreq = speed > 4.2 ? 9.4 : 6.2;
+    walkPhase = (walkPhase + safeDt * (6.2 + 3.2 * ease(2.6, 6, speed))) % TAU;
     const walkAmp = clamp(speed / 7.2, 0, 1);
     const targetSwayX = clamp(
-      -turnRate * 0.075 + Math.sin(safeT * walkFreq) * 0.08 * walkAmp,
+      -turnRate * 0.075 + Math.sin(walkPhase) * 0.08 * walkAmp,
       -0.45,
       0.45
     );
     const targetSwayZ = clamp(
-      -accFwd * 0.022 + Math.cos(safeT * walkFreq * 2.0) * 0.055 * walkAmp,
+      -accFwd * 0.022 + Math.cos(walkPhase * 2.0) * 0.055 * walkAmp,
       -0.45,
       0.45
     );
@@ -1897,6 +1921,19 @@ export function createHandGripSystem(opts = {}) {
     const socketL = (avatar && typeof avatar.getHandSocket === 'function' && avatar.getHandSocket('left'))
       || (hero && typeof hero.getHandSocket === 'function' && hero.getHandSocket('left'))
       || null;
+
+    // The palm socket is the end of the forearm + wrist chain. Solve
+    // against the current head, so the rim follows seated and moving rigs.
+    if (drink && socketR?.parent && drinkIK && blend > 0.001 && !yielded) {
+      const bones = avatar?.hb;
+      const head = bones ? bones.head : hero?.head;
+      const upper = bones ? bones.rightUpperArm : hero?.arm?.[0]?.sh;
+      const lower = bones ? bones.rightLowerArm : hero?.arm?.[0]?.el;
+      if (head?.parent && upper?.parent && lower?.parent) {
+        poseDrink(drinkIK, head, upper, lower, socketR, sinF, cosF, useT, tilt, blend, !!bones, activeProp.id === 'coffee');
+        avatar?.vrm?.humanoid?.update?.();
+      }
+    }
 
     let hasR = false;
     let hasL = false;
@@ -1976,7 +2013,7 @@ export function createHandGripSystem(opts = {}) {
       let extraY = gOff[1];
       let extraPitch = swayZ * 0.22;
       if (activeProp.poseKind === 'carry') {
-        extraY += useT * 0.065 + Math.abs(Math.sin(safeT * walkFreq)) * 0.014 * walkAmp;
+        extraY += useT * 0.065 + Math.sin(walkPhase) ** 2 * 0.014 * walkAmp;
         extraPitch -= useT * 0.12;
       } else if (activeProp.poseKind === 'orb') {
         extraY += Math.sin(safeT * 3.1) * 0.014 + useT * 0.045;
@@ -2013,15 +2050,10 @@ export function createHandGripSystem(opts = {}) {
         // Handle ring stays level with gentle forearm turn sway; body hangs on pendulum below
         pitch = swayZ * 0.12;
         roll = swayX * 0.16;
-      } else if (activeProp.id === 'coffee') {
-        // Upright frosted iced-latte cup; smooth tilt toward mouth during sip
-        pitch = -0.06 - useT * 0.34 + swayZ * 0.08;
-        roll = 0.06 + useT * 0.12 + swayX * 0.10;
-        if (useT > 0.001) {
-          _targetPos.x -= rightX * (0.045 * useT) + sinF * (0.03 * useT);
-          _targetPos.y += 0.055 * useT;
-          _targetPos.z -= rightZ * (0.045 * useT) + cosF * (0.03 * useT);
-        }
+      } else if (drink) {
+        pitch = -0.02 - tilt * (activeProp.id === 'water' ? 0.60 : 0.22) + swayZ * 0.08;
+        roll = 0.02 + swayX * 0.10;
+        node.levelWater?.(pitch);
       } else if (activeProp.id === 'croissant') {
         pitch = 0.10 - useT * 0.42 + swayZ * 0.10;
         yaw = face - 0.24 + useT * 0.38;
@@ -2099,8 +2131,8 @@ export function createHandGripSystem(opts = {}) {
       // Real 2-axis damped pendulum spring driven by player acceleration, stride & turning!
       const omegaSq = 28.0; // Natural pendulum frequency^2 (g / L_eff)
       const damping = 5.4;
-      const drivePitch = -accFwd * 0.24 - Math.sin(safeT * walkFreq) * 0.55 * walkAmp;
-      const driveRoll = accRight * 0.24 + speed * turnRate * 0.14 + Math.cos(safeT * walkFreq) * 0.35 * walkAmp;
+      const drivePitch = -accFwd * 0.24 - Math.sin(walkPhase) * 0.55 * walkAmp;
+      const driveRoll = accRight * 0.24 + speed * turnRate * 0.14 + Math.cos(walkPhase) * 0.35 * walkAmp;
 
       const aPitch = -omegaSq * pendPitch - damping * pendVelPitch + drivePitch;
       const aRoll = -omegaSq * pendRoll - damping * pendVelRoll + driveRoll;

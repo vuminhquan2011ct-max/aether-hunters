@@ -33,6 +33,7 @@ import {
   ANIME_HERO_SKILL_MAP,
   sampleHeroCutsceneCamera
 } from './anime_hero_skills.js';
+import { ease, isRest, stageRest, sampleStroke } from './human_motion.js';
 import { beginClimb, advanceClimb, poseClimb, createLedgeIK } from './ledge_climb.js';
 
 const TAU = Math.PI * 2;
@@ -84,7 +85,8 @@ const SWIM_FLOAT_OFFSET = 1.15; // Float around WATER_Y - 1.15 so head & shoulde
 // 3D Anime Free Flight ("Aether Flight") & Wind Glider tuning constants
 const DOUBLE_TAP_SPACE_WIN = 0.36;
 const MAX_FLIGHT_ALT = 135;
-const FLY_COLLIDE_ALT = 5.5;
+const MAX_COLLIDE_SUBSTEP = 0.16;
+const MAX_COLLIDE_STEPS = 24;
 const FLY_CRUISE_SPEED = 14.0;
 const FLY_BOOST_SPEED = 25.0;
 const FLY_ASCEND_SPEED = 10.5;
@@ -818,6 +820,10 @@ export function createLocomotionController(ctx) {
   clearClimb();
   let landImpactW = 0;
   let swimStrokePh = 0;
+  const stroke = {};
+  let landingFloor = 0;
+  let restTarget = null, restPhase = 0;
+  let restGear = null;
   let swimTreadPh = 0;
   let lastStrokeHalf = 0;
   let lastStrideHalf = 0;
@@ -1092,85 +1098,142 @@ export function createLocomotionController(ctx) {
     }
   }
 
+  const _climbProbeVec = THREE ? new THREE.Vector3() : { x: 0, y: 0, z: 0 };
+
+  function collideClimbProbe(probe) {
+    if (typeof collideTrees !== 'function' || !probe) return;
+    _climbProbeVec.x = probe.x;
+    _climbProbeVec.y = probe.y;
+    _climbProbeVec.z = probe.z;
+    collideTrees(_climbProbeVec, 0.45);
+    probe.x = _climbProbeVec.x;
+    probe.z = _climbProbeVec.z;
+  }
+
   /**
-   * Silky tangential collision sliding around trees, rocks, and village walls.
-   * Detects the exact push-out normal from collideTrees(P.pos, 0.45) and projects P.vel
-   * (and oblique dash momentum) onto the obstacle tangent plane so Kaito glides cleanly
-   * around obstacles with zero snagging or wall-bounce stutter!
+   * Single 2-iteration collision push-out + tangential velocity/dash projection pass.
    */
-  function resolveCollisionSlide() {
-    if (typeof collideTrees !== 'function') {
-      slideContactT = 0;
-      return;
-    }
+  function resolveSingleCollisionPass() {
     const preX = P.pos.x;
     const preZ = P.pos.z;
     collideTrees(P.pos, 0.45);
     const pushX = P.pos.x - preX;
     const pushZ = P.pos.z - preZ;
     const pushLenSq = pushX * pushX + pushZ * pushZ;
+    if (pushLenSq <= 1e-10) return false;
 
-    if (pushLenSq > 1e-10) {
-      const pushLen = Math.sqrt(pushLenSq);
-      const nx = pushX / pushLen;
-      const nz = pushZ / pushLen;
-      slideNx = nx;
-      slideNz = nz;
-      slideContactT = 0.045;
+    const pushLen = Math.sqrt(pushLenSq);
+    const nx = pushX / pushLen;
+    const nz = pushZ / pushLen;
+    slideNx = nx;
+    slideNz = nz;
+    slideContactT = 0.045;
 
-      // Project P.vel onto tangent plane whenever moving into the obstacle
-      const vn = P.vel.x * nx + P.vel.z * nz;
-      if (vn < 0) {
-        P.vel.x -= vn * nx;
-        P.vel.z -= vn * nz;
-      }
+    // Project P.vel onto tangent plane whenever moving into the obstacle
+    const vn = P.vel.x * nx + P.vel.z * nz;
+    if (vn < 0) {
+      P.vel.x -= vn * nx;
+      P.vel.z -= vn * nz;
+    }
 
-      // Smoothly deflect oblique dashes along the obstacle tangent so dashing past trees never snags!
-      if (P.dash > 0 && P.dashDir) {
-        const dn = P.dashDir.x * nx + P.dashDir.z * nz;
-        if (dn < 0) {
-          const tx = P.dashDir.x - dn * nx;
-          const tz = P.dashDir.z - dn * nz;
-          const tLen = Math.hypot(tx, tz);
-          if (tLen > 0.16) {
-            P.dashDir.x = tx / tLen;
-            P.dashDir.z = tz / tLen;
-          } else {
-            // Head-on impact into thick obstacle: absorb inward speed cleanly
-            P.vel.x = 0;
-            P.vel.z = 0;
-          }
+    // Smoothly deflect oblique dashes along the obstacle tangent so dashing past walls/trees never snags!
+    if (P.dash > 0 && P.dashDir) {
+      const dn = P.dashDir.x * nx + P.dashDir.z * nz;
+      if (dn < 0) {
+        const tx = P.dashDir.x - dn * nx;
+        const tz = P.dashDir.z - dn * nz;
+        const tLen = Math.hypot(tx, tz);
+        if (tLen > 0.16) {
+          P.dashDir.x = tx / tLen;
+          P.dashDir.z = tz / tLen;
+        } else {
+          // Head-on impact into thick obstacle: absorb inward speed cleanly
+          P.vel.x = 0;
+          P.vel.z = 0;
         }
       }
+    }
 
-      // Secondary corner-resolution pass prevents oscillation between two adjacent village wall colliders
-      if (pushLen > 0.002) {
-        const pre2X = P.pos.x;
-        const pre2Z = P.pos.z;
-        collideTrees(P.pos, 0.45);
-        const p2x = P.pos.x - pre2X;
-        const p2z = P.pos.z - pre2Z;
-        const p2Sq = p2x * p2x + p2z * p2z;
-        if (p2Sq > 1e-10) {
-          const p2Len = Math.sqrt(p2Sq);
-          const n2x = p2x / p2Len;
-          const n2z = p2z / p2Len;
-          const vn2 = P.vel.x * n2x + P.vel.z * n2z;
-          if (vn2 < 0) {
-            P.vel.x -= vn2 * n2x;
-            P.vel.z -= vn2 * n2z;
+    // Secondary corner-resolution pass prevents oscillation between two adjacent wall colliders
+    const pre2X = P.pos.x;
+    const pre2Z = P.pos.z;
+    collideTrees(P.pos, 0.45);
+    const p2x = P.pos.x - pre2X;
+    const p2z = P.pos.z - pre2Z;
+    const p2Sq = p2x * p2x + p2z * p2z;
+    if (p2Sq > 1e-10) {
+      const p2Len = Math.sqrt(p2Sq);
+      const n2x = p2x / p2Len;
+      const n2z = p2z / p2Len;
+      const vn2 = P.vel.x * n2x + P.vel.z * n2z;
+      if (vn2 < 0) {
+        P.vel.x -= vn2 * n2x;
+        P.vel.z -= vn2 * n2z;
+      }
+      // Combined outward corner normal for input projection
+      const cx = nx + n2x;
+      const cz = nz + n2z;
+      const cLen = Math.hypot(cx, cz);
+      if (cLen > 1e-4) {
+        slideNx = cx / cLen;
+        slideNz = cz / cLen;
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Swept anti-tunneling collision sliding around trees, rocks, doors, and 3D building walls.
+   * Sub-steps any horizontal move > 0.16m (up to 24 steps) with 2-iteration collision resolution
+   * per substep so JJK dashes (29.5 m/s), boost flight (25 m/s), sprints, climbs, and attack lunges
+   * can never tunnel through thin walls or closed doors while gliding smoothly along obstacle tangents.
+   */
+  function resolveCollisionSlide(fromX = prevPhysPos.x, fromZ = prevPhysPos.z) {
+    if (typeof collideTrees !== 'function') {
+      slideContactT = 0;
+      return;
+    }
+    const targetX = P.pos.x;
+    const targetZ = P.pos.z;
+    const hasStart = Number.isFinite(fromX) && Number.isFinite(fromZ);
+    const dx = hasStart ? (targetX - fromX) : 0;
+    const dz = hasStart ? (targetZ - fromZ) : 0;
+    const dist = Math.hypot(dx, dz);
+
+    let hitAny = false;
+    if (hasStart && dist > MAX_COLLIDE_SUBSTEP) {
+      const steps = Math.min(MAX_COLLIDE_STEPS, Math.ceil(dist / MAX_COLLIDE_SUBSTEP));
+      const invSteps = 1 / steps;
+      let curX = fromX;
+      let curZ = fromZ;
+      let stepDx = dx * invSteps;
+      let stepDz = dz * invSteps;
+
+      for (let s = 0; s < steps; s++) {
+        P.pos.x = curX + stepDx;
+        P.pos.z = curZ + stepDz;
+        if (resolveSingleCollisionPass()) {
+          hitAny = true;
+          const stepDot = stepDx * slideNx + stepDz * slideNz;
+          if (stepDot < 0) {
+            stepDx -= stepDot * slideNx;
+            stepDz -= stepDot * slideNz;
           }
-          // Combined outward corner normal for input projection
-          const cx = nx + n2x;
-          const cz = nz + n2z;
-          const cLen = Math.hypot(cx, cz);
-          if (cLen > 1e-4) {
-            slideNx = cx / cLen;
-            slideNz = cz / cLen;
+          if (stepDx * stepDx + stepDz * stepDz < 1e-8) {
+            curX = P.pos.x;
+            curZ = P.pos.z;
+            break;
           }
         }
+        curX = P.pos.x;
+        curZ = P.pos.z;
       }
+    } else {
+      hitAny = resolveSingleCollisionPass();
+    }
 
+    if (hitAny) {
       P.speed = Math.hypot(P.vel.x, P.vel.z);
     }
   }
@@ -1694,6 +1757,8 @@ export function createLocomotionController(ctx) {
     P.emoteT = 0;
     P.crawlPh = 0;
     P.postureW = 0;
+    restTarget = null;
+    restPhase = 0;
     P.unarmedAtk = false;
     if (wasFlying && typeof onFlightLand === 'function') {
       onFlightLand(P.pos);
@@ -1845,14 +1910,16 @@ export function createLocomotionController(ctx) {
     return !!P.walkMode;
   }
 
-  function setPosture(name) {
+  function setPosture(name, furniture = null) {
     if (typeof name !== 'string' || KAITO_POSTURES.indexOf(name) === -1) return false;
     if (name === 'stand') {
       P.posture = 'stand';
       postureHoldT = 0;
       return true;
     }
-    if (P.posture === name) {
+    if (furniture && (!P.grounded || P.climbing ||
+        ![furniture.x, furniture.y, furniture.z, furniture.yaw].every(Number.isFinite))) return false;
+    if (P.posture === name && (!furniture || restTarget)) {
       P.posture = 'stand';
       postureHoldT = 0;
       return true;
@@ -1870,6 +1937,12 @@ export function createLocomotionController(ctx) {
       prevActionT = lastActionT;
       prevActionCrawlSpeed = lastActionCrawlSpeed;
       actionCrossfadeT = 0;
+    }
+    if (furniture && isRest(name)) {
+      restTarget = furniture;
+      restPhase = 0;
+    } else if (isRest(name) && !isRest(prevMode)) {
+      restPhase = 0;
     }
     P.posture = name;
     postureHoldT = 0;
@@ -2423,7 +2496,9 @@ export function createLocomotionController(ctx) {
         P.swimming || P.dash > 0 || isCombatBusy() || P.posture !== 'stand' || P.emote)) clearClimb();
     if (climb) {
       jumpBuf = dashBuf = coyoteT = airTime = 0;
-      if (advanceClimb(P, climb, dt)) {
+      const climbDone = advanceClimb(P, climb, dt, collideClimbProbe);
+      resolveCollisionSlide(prevPhysPos.x, prevPhysPos.z);
+      if (climbDone) {
         clearClimb();
         prevFloorY = P.pos.y;
         prevFloorValid = true;
@@ -2669,13 +2744,8 @@ export function createLocomotionController(ctx) {
       P.speed = Math.hypot(P.vel.x, P.vel.z);
 
       applySpeedBonus(dt, speedMult);
-      // Altitude-aware collision: soar freely above trees/walls when > 5.5m
-      const preAltS = Math.max(0, P.pos.y - Math.max(terrainH0, WATER_Y));
-      if (preAltS <= FLY_COLLIDE_ALT) {
-        resolveCollisionSlide();
-      } else {
-        slideContactT = 0;
-      }
+      // Full 3D height-aware collision during Sky-Ult (individual colliders enforce [minY, maxY] so roofs clear!)
+      resolveCollisionSlide(prevPhysPos.x, prevPhysPos.z);
 
       // Sample terrain & surface at new XZ
       const terrH = sampleSmoothTerrainH(P.pos.x, P.pos.z);
@@ -2746,6 +2816,7 @@ export function createLocomotionController(ctx) {
         const ez = Number.isFinite(P.heroSkillEnd?.z) ? P.heroSkillEnd.z : heroEndCache.z;
         P.pos.x = ex;
         P.pos.z = ez;
+        if (typeof collideTrees === 'function') resolveSingleCollisionPass();
 
         const tpTerrH = sampleSmoothTerrainH(ex, ez);
         const tpRawGround = typeof groundY === 'function' ? groundY(ex, ez) : tpTerrH;
@@ -2952,13 +3023,8 @@ export function createLocomotionController(ctx) {
       }
 
       if (!heroWarpNow && !exBlinkHasPath) applySpeedBonus(dt, speedMult);
-      // Altitude-aware collision: skip ground trunks/walls above 5.5m so Kaito soars over roofs & canopies!
-      const preAlt = Math.max(0, P.pos.y - Math.max(terrainH0, WATER_Y));
-      if (preAlt <= FLY_COLLIDE_ALT) {
-        resolveCollisionSlide();
-      } else {
-        slideContactT = 0;
-      }
+      // Always run swept 3D height-aware collision during flight (blocks skyscrapers/walls while flying freely over roofs!)
+      resolveCollisionSlide(prevPhysPos.x, prevPhysPos.z);
 
       // Re-sample smooth terrain at new horizontal position
       const terrH = sampleSmoothTerrainH(P.pos.x, P.pos.z);
@@ -3173,8 +3239,8 @@ export function createLocomotionController(ctx) {
         P.face += angDiff(P.face, P.faceT) * (1 - Math.exp(-7.8 * dt));
       }
 
-      // Tangential collision sliding in water (lagoons, arches, shoreline trees)
-      resolveCollisionSlide();
+      // Swept tangential collision sliding in water (lagoons, arches, shoreline walls/trees)
+      resolveCollisionSlide(prevPhysPos.x, prevPhysPos.z);
 
       // Re-sample smooth terrain depth after horizontal movement
       const terrainH = sampleSmoothTerrainH(P.pos.x, P.pos.z);
@@ -3561,7 +3627,7 @@ export function createLocomotionController(ctx) {
           P.vel.z = damp(P.vel.z, dz * crawlMax, crawlAccelK, dt);
           P.pos.x += P.vel.x * dt;
           P.pos.z += P.vel.z * dt;
-        } else if (P.posture !== 'stand' || P.emote) {
+        } else if (P.posture !== 'stand' || P.emote || (restTarget && restPhase > 0.37 && !isCombatBusy())) {
           // Stationary seated / lying / sleeping / emote: settle horizontal speed cleanly to 0
           P.vel.x = damp(P.vel.x, 0, 14.0, dt);
           P.vel.z = damp(P.vel.z, 0, 14.0, dt);
@@ -3733,13 +3799,8 @@ export function createLocomotionController(ctx) {
       }
 
       if (!heroWarpNow && !exBlinkHasPath) applySpeedBonus(dt, speedMult);
-      // Tangential collision sliding (altitude-aware while gliding over rooftops & trees!)
-      const preAltLand = P.pos.y - Math.max(terrainH0, WATER_Y);
-      if (!P.gliding || preAltLand <= FLY_COLLIDE_ALT) {
-        resolveCollisionSlide();
-      } else {
-        slideContactT = 0;
-      }
+      // Always run swept 3D height-aware collision on land, dash, lunge, and glide (flying/gliding over roofs still clears!)
+      resolveCollisionSlide(prevPhysPos.x, prevPhysPos.z);
 
       // Compute 4-point smoothed terrain floor (allow wading down to WATER_Y - 0.85 seamlessly!)
       const wasGrounded = P.grounded;
@@ -3750,6 +3811,8 @@ export function createLocomotionController(ctx) {
 
       // Use true riverbed while wading; clamp deep floor only to prevent extreme falls before swim capture
       const floorY = waterDepth > SWIM_ENTER ? Math.max(terrH, WATER_Y - 1.55) : terrH;
+
+      landingFloor = floorY;
 
       // During blinkSlash ground warp, glue cleanly to smoothed terrain height (or skim water surface) with zero bounce!
       if (blinkLandWarping) {
@@ -4580,7 +4643,21 @@ export function createLocomotionController(ctx) {
 
       // Smooth posture / emote blend weight (0..1)
       const postK = targetPostureW > 0.5 ? 7.8 : 9.8;
-      P.postureW = clamp(damp(P.postureW, targetPostureW, postK, dt), 0, 1);
+      const resting = isRest(activeActionMode) && targetPostureW > 0;
+      if (restTarget && (P.dead || Math.hypot(P.pos.x - restTarget.x, P.pos.z - restTarget.z) > 6 || Math.abs(P.pos.y - restTarget.y) > 2.5)) {
+        restTarget = null;
+        P.posture = 'stand';
+      }
+      if (resting || (restPhase > 0 && !activeActionMode)) {
+        const seated = (activeActionMode || lastActionMode) === 'sit';
+        const duration = (seated ? 0.78 : 1.04) * (restTarget ? 1.45 : 1);
+        restPhase = clamp(restPhase + dt * (resting ? 1 / duration : -1 / (combatSkillNow || P.dash > 0 ? 0.23 : 0.52)), 0, 1);
+        P.postureW = ease(restTarget ? (seated ? 0.23 : 0.14) : 0, seated ? 0.88 : 0.49, restPhase);
+      } else {
+        restPhase = Math.max(0, restPhase - dt * 3);
+        P.postureW = clamp(damp(P.postureW, targetPostureW, postK, dt), 0, 1);
+      }
+      if (restPhase === 0) restTarget = null;
       W.wPosture = P.postureW;
 
       // Ground locomotion regime weights (Idle / Walk / Run / Sprint — C2 quintic smootherstep scaled dynamically to (walkSp, runSp, sprintSp)!)
@@ -4628,7 +4705,7 @@ export function createLocomotionController(ctx) {
       W.wPlunge = P.plunging ? 1 : 0;
       W.wExSkill = targetExW;
       W.wHeroSkill = targetHeroW;
-      P.postureW = targetPostureW;
+      // Preserve the current pose and the furniture contact while paused.
       W.wPosture = P.postureW;
     }
 
@@ -4832,19 +4909,21 @@ export function createLocomotionController(ctx) {
       const pTake = inAir ? smoothstep(3, 9.5, P.vy) : 0;
       const pDesc = inAir ? smoothstep(-0.6, -4.9, P.vy) : 1;
       const pApex = clamp(1 - pTake - pDesc, 0, 1);
+      // Prepare for contact over the last ~130 ms, independent of drop height.
+      const prepare = pDesc * ease(0.14, 0, (P.pos.y - landingFloor) / Math.max(1, -P.vy));
       const twist = (leftLead ? 1 : -1) * (0.16 * pTake + 0.12 * pApex);
       const drive = 1.15 * pTake + 0.94 * pApex + 0.6 * pDesc;
       const sweep = -0.64 * pTake - 0.35 * pApex + 0.42 * pDesc;
       const spread = 1.17 - 0.19 * pApex - 0.54 * pDesc;
       const bend = 1.06 * pTake + 0.72 * pApex + 0.33 * pDesc;
-      const lead = 1.04 * pTake + 1.36 * pApex + 0.37 * pDesc;
-      const trail = -0.34 * pTake + 0.32 * pApex + 0.09 * pDesc;
-      const leadKnee = -1.18 * pTake - 1.53 * pApex - 0.4 * pDesc;
-      const trailKnee = -0.36 * pTake - 1.02 * pApex - 0.43 * pDesc;
+      const lead = 1.04 * pTake + 1.36 * pApex + 0.37 * pDesc + 0.22 * prepare;
+      const trail = -0.34 * pTake + 0.32 * pApex + 0.09 * pDesc + 0.26 * prepare;
+      const leadKnee = -1.18 * pTake - 1.53 * pApex - 0.4 * pDesc - 0.27 * prepare;
+      const trailKnee = -0.36 * pTake - 1.02 * pApex - 0.43 * pDesc - 0.37 * prepare;
       tHipY = lerp(tHipY, 0.04 * pTake - 0.025 * pDesc, a);
       tHipRx = lerp(tHipRx, -0.09, a);
       tHipRy = lerp(tHipRy, -twist, a);
-      tSpRx = lerp(tSpRx, -0.11 - 0.09 * pApex, a);
+      tSpRx = lerp(tSpRx, -0.11 - 0.09 * pApex - 0.13 * prepare, a);
       tChRx = lerp(tChRx, -0.09, a);
       tChRy = lerp(tChRy, twist * 1.8, a);
       tHdRx = lerp(tHdRx, 0.24 - 0.15 * pDesc, a);
@@ -4931,42 +5010,38 @@ export function createLocomotionController(ctx) {
       const stC = Math.cos(swimStrokePh);
       const stSL = -stS; // Left arm 180 deg opposite phase
       const stCL = -stC;
-      const kickPh = swimStrokePh * 2.0;
-      const kS = Math.sin(kickPh);
-      const kC = Math.cos(kickPh);
-      const kS2 = Math.sin(kickPh + Math.PI);
-      const kC2 = Math.cos(kickPh + Math.PI);
+      sampleStroke(stroke, swimStrokePh);
 
       // Buoyant planing lift (+0.18) brings pitched torso/head cleanly at & above WATER_Y
       const mvHipY = 0.18 + Math.sin(swimStrokePh * 2.0) * 0.022;
       const mvHipRx = -(1.18 + fast * 0.06); // ~67.6 deg -> 71 deg forward horizontal pitch!
-      const mvHipRy = stS * (0.20 + fast * 0.06) + bankSwim;
+      const mvHipRy = stroke.roll * (1 + fast * 0.25) + bankSwim;
       const mvHipRz = stC * 0.05;
       const mvSpRx = 0.14; // Gentle dorsal arch lifts chest/shoulders
       const mvChRx = 0.20;
-      const mvChRy = stS * (0.30 + fast * 0.08);
-      const mvHdRx = 0.58 + fast * 0.04; // Head tilted cleanly up so face stays above water!
-      const mvHdRy = -stS * 0.16 + clamp(smoothTurn * 0.08, -0.25, 0.25);
+      const mvChRy = stroke.twist * (1 + fast * 0.25);
+      const mvHdRx = 0.58 + fast * 0.04 + 0.09 * stroke.breath; // Head tilted cleanly up so face stays above water!
+      const mvHdRy = -stS * 0.16 - 0.37 * stroke.breath + clamp(smoothTurn * 0.08, -0.25, 0.25);
 
       // Alternating freestyle arm strokes
-      const mvRArmX = 1.18 + 1.52 * stC;
+      const mvRArmX = stroke.rReach;
       const mvRArmY = 0.22 * (1 - stC) * 0.5 + 0.18 * (-stS);
       const mvRArmZ = -0.88 + 0.42 * (-stS);
-      const mvRElY = 0.30 + 0.72 * Math.abs(stS);
+      const mvRElY = stroke.rBend;
 
-      const mvLArmX = 1.18 + 1.52 * stCL;
+      const mvLArmX = stroke.lReach;
       const mvLArmY = -(0.22 * (1 - stCL) * 0.5 + 0.18 * (-stSL));
       const mvLArmZ = 0.88 - 0.42 * (-stSL);
-      const mvLElY = -(0.30 + 0.72 * Math.abs(stSL));
+      const mvLElY = -stroke.lBend;
 
       // Rhythmic 4-beat flutter kick trailing horizontally behind hips
       const kickAmp = 0.34 + fast * 0.14;
-      const mvRLegX = -0.16 + kS * kickAmp;
-      const mvLLegX = -0.16 + kS2 * kickAmp;
-      const mvRKnee = -(0.20 + Math.max(0, kC) * (0.40 + fast * 0.12));
-      const mvLKnee = -(0.20 + Math.max(0, kC2) * (0.40 + fast * 0.12));
-      const mvRFoot = -0.52;
-      const mvLFoot = -0.52;
+      const mvRLegX = -0.16 + stroke.kick * kickAmp;
+      const mvLLegX = -0.16 - stroke.kick * kickAmp;
+      const mvRKnee = -stroke.rKnee * (1 + fast * 0.2);
+      const mvLKnee = -stroke.lKnee * (1 + fast * 0.2);
+      const mvRFoot = -0.52 + 0.12 * stroke.rKnee;
+      const mvLFoot = -0.52 + 0.12 * stroke.lKnee;
 
       // Blend Treading <-> Active Swimming by W.wSwimMove, then blend over Land/Air by W.wSwim
       tHipY = lerp(tHipY, lerp(trHipY, mvHipY, mv), sw);
@@ -5618,8 +5693,6 @@ export function createLocomotionController(ctx) {
     if (actionCrossfadeT < 1.0) {
       if (dt > 0) {
         actionCrossfadeT = clamp(actionCrossfadeT + dt / ACTION_CROSSFADE_DUR, 0, 1);
-      } else {
-        actionCrossfadeT = 1.0;
       }
       if (actionCrossfadeT >= 1.0) {
         prevActionMode = null;
@@ -5645,6 +5718,7 @@ export function createLocomotionController(ctx) {
 
       const sampled = sampleKaitoActionPose(lastActionMode, lastActionT, P.crawlPh || 0, lastActionCrawlSpeed, _actionPose);
       if (sampled) {
+        if (isRest(lastActionMode)) stageRest(_actionPose, lastActionMode, restPhase, restTarget);
         // Silky direct posture-to-posture crossfade (e.g. sit -> lie -> sleep -> crawl with zero target snap!)
         if (prevActionMode && actionCrossfadeT < 0.999) {
           for (let i = 0; i < AP_KEYS.length; i++) {
@@ -5758,7 +5832,7 @@ export function createLocomotionController(ctx) {
       const swordMask = (swordState === 'drawing' || swordState === 'sheathing') ? 0.15 : 1.0;
       const hpOverride = clamp(
         (1 - W.wSwim) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge) *
-        (1 - W.wDash) * (1 - W.wPosture) * (1 - combatMask) * swordMask,
+        (1 - W.wDash) * (P.posture === 'sit' ? 1 : 1 - W.wPosture) * (1 - combatMask) * swordMask,
         0, 1
       );
       const hpW = clamp(hp.blend, 0, 1) * hpOverride;
@@ -6506,6 +6580,21 @@ export function createLocomotionController(ctx) {
     const stLeg = lerp(lerp(W.wSwim > 0.4 ? 0.076 : lerp(0.068, 0.094, postActive), 0.052, airLandActive), lerp(lerp(0.040, 0.050, punchSmooth), 0.036, slamSnap), combatActive);
     const stHead = lerp(lerp(0.092, 0.102, postActive), 0.058, combatActive);
 
+    // Two short steps into the seat. Offset the arm swing and pelvis
+    // from the knees while the feet trade support during the turn.
+    if (restTarget && restPhase > 0) {
+      const step = ease(0, restTarget.kind === 'bed' ? 0.38 : 0.68, restPhase);
+      const stride = Math.sin(step * Math.PI * 2) * Math.sin(step * Math.PI);
+      const right = Math.max(0, stride), left = Math.max(0, -stride);
+      tRLegX += 0.48 * right - 0.14 * left;
+      tLLegX += 0.48 * left - 0.14 * right;
+      tRKnee -= 0.78 * right;
+      tLKnee -= 0.78 * left;
+      tHipRz += 0.09 * stride;
+      tChRy -= 0.14 * stride;
+      tLArmX += 0.25 * stride;
+      if (!holdWActive) tRArmX -= 0.25 * stride;
+    }
     AP.hipY = springDamp(AP.hipY, tHipY, poseVel, 'hipY', stHipY, dt);
     AP.hipRx = springDamp(AP.hipRx, tHipRx, poseVel, 'hipRx', stRoll, dt);
     AP.hipRy = springDamp(AP.hipRy, tHipRy, poseVel, 'hipRy', stCore, dt);
@@ -6557,6 +6646,38 @@ export function createLocomotionController(ctx) {
     // Apply exact interpolated world transform + visual skill spinYawAdd to hero root RIGHT BEFORE syncVRM & updateCamera!
     R.root.position.set(visPos.x, visPos.y, visPos.z);
     R.root.rotation.y = visFace + exSpinYawSm + heroSpinYawSm;
+    // Physics stays on the accessible side of the collider. Both render
+    // rigs, the camera, hands and sleep FX use this one animated transform.
+    if (restTarget) {
+      const bed = restTarget.kind === 'bed';
+      // Keep the shins in front of the cushion until the knees have bent.
+      const approach = bed ? ease(0, 0.39, restPhase)
+        : 0.47 * ease(0, 0.59, restPhase) + 0.53 * ease(0.48, 0.89, restPhase);
+      const edge = bed ? (0.87 + 0.19 * (1 - ease(0.23, 0.42, restPhase))) * (1 - ease(0.56, 0.93, restPhase)) : 0;
+      const support = clamp(-AP.hipY / 0.78, 0, 1) * ease(0, 0.18, restPhase);
+      const yaw = restTarget.yaw;
+      R.root.position.set(
+        lerp(visPos.x, restTarget.x + Math.sin(yaw) * edge, approach),
+        lerp(visPos.y, restTarget.y, support),
+        lerp(visPos.z, restTarget.z + Math.cos(yaw) * edge, approach)
+      );
+      const turn = yaw - visFace;
+      R.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease(0, bed ? 0.4 : 0.66, restPhase);
+    }
+
+    // Stow the long blade before the hip reaches a solid backrest or
+    // mattress. Leave the combat state and custom outfit visibility intact.
+    if (restTarget && restPhase > 0.12 && !isKaitoGearHidden()) {
+      restGear ??= { sword: R.sword?.visible, scabbard: R.scabbard?.visible };
+      if (R.sword) R.sword.visible = false;
+      if (R.scabbard) R.scabbard.visible = false;
+    } else if (restGear) {
+      if (!isKaitoGearHidden()) {
+        if (R.sword) R.sword.visible = restGear.sword;
+        if (R.scabbard) R.scabbard.visible = restGear.scabbard;
+      }
+      restGear = null;
+    }
 
     // Smoothly animate hero.glider (if mounted on hero) wing unfurl & gentle breeze banking via P.glideBlend (hidden when wingless!)
     if (R.glider && R.glider.root) {
@@ -6706,7 +6827,7 @@ export function createLocomotionController(ctx) {
     }
 
     // Ensure hero.root transform is already locked to visPos/(visFace + exSpinYawSm + heroSpinYawSm) BEFORE SpringBone step (zero 1-frame lag!)
-    if (hero.root) {
+    if (hero.root && !restTarget) {
       hero.root.position.set(visPos.x, visPos.y, visPos.z);
       hero.root.rotation.y = visFace + exSpinYawSm + heroSpinYawSm;
     }
@@ -6863,7 +6984,7 @@ export function createLocomotionController(ctx) {
       }
     } else {
       // Standing / moving / postures / prop holds / explicit hand signs
-      const holdMaskV = (1 - W.wPosture) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge);
+      const holdMaskV = (P.posture === 'sit' ? 1 : 1 - W.wPosture) * (1 - W.wFly) * (1 - W.wGlide) * (1 - W.wPlunge);
       if (hpVActive && holdMaskV > 0.2) {
         const hpKind = typeof hpV.kind === 'string' ? hpV.kind : 'grip';
         const hpHand = hpV.hand === 'both' ? 'both' : (hpV.hand === 'left' ? 'left' : 'right');
@@ -7199,12 +7320,13 @@ export function createLocomotionController(ctx) {
     if (heroCamLookH !== null && W.wHeroSkill > 0.001) {
       landLookH = lerp(landLookH, heroCamLookH, clamp(W.wHeroSkill, 0, 1));
     }
-    const targetLookX = visPos.x;
+    const focus = restTarget ? hero.root.position : visPos;
+    const targetLookX = focus.x;
     const ultAirLook = Math.max(W.wUlt, W.wSkyUlt) * Math.max(0, AP.hipY) * 0.42;
-    const landLookY = visPos.y + landLookH + ultAirLook + ultCamLookYOff;
+    const landLookY = focus.y + landLookH + ultAirLook + ultCamLookYOff;
     const swimLookY = WATER_Y + 0.36;
     const targetLookY = lerp(landLookY, swimLookY, W.wSwim);
-    const targetLookZ = visPos.z;
+    const targetLookZ = focus.z;
 
     if (CAM.look) {
       if (heroTpCamZipT > 0 && real > 0) {
@@ -7723,6 +7845,7 @@ export function createLocomotionController(ctx) {
     syncHeroMounts,
     setPosture,
     getPosture,
+    isUsingFurniture: () => !!restTarget && isRest(P.posture),
     isPostureActive,
     setEmote,
     getEmote,

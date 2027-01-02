@@ -19,6 +19,10 @@ Nhấn **M** và chọn **CELESTIA** để đến chân cửa ở **(42, 56)**. 
 
 ![Bật nhảy, bám mép, kéo người và đặt chân lên thùng](./docs/celestia-ledge.jpg)
 
+Đảo trung tâm Celestia rộng 640 m theo đường kính. Sáu cây cầu nối quảng trường với các đảo xung quanh. Bạn có thể đi giữa những cụm sồi, thông, đa và cổ thụ trên cả bảy đảo.
+
+![Các cụm cây quanh quảng trường và những cây cầu nối đảo ở Celestia](./docs/celestia-groves.jpg)
+
 ## Sky Parkour · Thành phố trên mây
 
 Chọn **Sky Parkour** trên màn hình chính hoặc **Expand → Sky Parkour** khi đang đi bộ. Thế giới RPG tạm dừng trong lúc bạn điều khiển cáo phi công. Mỗi đường leo có mốc và kỷ lục riêng trong trình duyệt.
@@ -115,7 +119,10 @@ Chọn **Tiếp tục hành trình** trên cùng trình duyệt, hồ sơ và đ
 | 1 | Vòng xoáy kiếm |
 | 2 | Sóng chấn động |
 | 3 / Q, 4 / V | Thiên Long Trảm, Tinh Vân Thiên Giáng |
-| E | Tương tác với di tích, cửa hoặc nhân vật |
+| E | Tương tác với di tích, cửa hoặc nhân vật. Khi có lời nhắc ở sofa hoặc giường khách sạn, nhấn để ngồi hoặc ngủ. Nhấn lại để đứng dậy. |
+| B | Mở bảng động tác. Chọn Water để cầm ly, chọn lại để uống khi đứng hoặc ngồi. |
+| 0 | Cất vật đang cầm |
+| X / L | Ngồi xuống / nằm xuống trên mặt đất |
 | M | Bản đồ, ghim điểm đến, theo dõi ấn, dịch chuyển |
 | F2 | Săn thưởng và nhận quà |
 | I | Hành trang và trang bị |
@@ -226,6 +233,8 @@ Chạy `node scripts/test_training_arena.mjs` để kiểm tra 19 tầng, năm c
 Chạy `node scripts/test_realm_portals.mjs` để kiểm tra tám cổng, địa hình, lái tàu, bơi, cập bờ và nhận thưởng trên sáu đảo.
 
 Chạy `node scripts/test_celestia_ascent.mjs` để kiểm tra 100 bệ trên đường lên Celestia, tư thế nhảy, vị trí tay chân khi bám mép ở 30, 60 và 120 FPS và tính năng quay lại mốc khi rơi.
+
+Khi máy chủ game đang chạy, dùng `node scripts/test_celestia_trees.mjs` để kiểm tra bốn mẫu cây trên Chrome, vị trí gốc cây, va chạm và chuyển cảnh tại bến phía nam. Bài kiểm tra dùng `playwright-core`.
 
 Với Node.js 22.15+ hoặc 24+, chạy `node test-watch.mjs --once`, `node scripts/test_adventure.mjs`, `node scripts/test_star_trials.mjs` và `node scripts/test_adventure_save.mjs`. Các bài kiểm tra dùng thư viện có sẵn trong dự án.
 

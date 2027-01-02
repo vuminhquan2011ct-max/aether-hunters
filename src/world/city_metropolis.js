@@ -1,4 +1,4 @@
-﻿// Thành Phố Aether — 2km Makoto Shinkai anime megacity district, instanced for 60 FPS.
+﻿// Aether Metropolis — 2km Makoto Shinkai anime megacity district, instanced for 60 FPS.
 // ctx: { THREE, renderer, scene, groundY, toon, OUT_THIN, city: METROPOLIS, quality }
 // Architecture: 100% unique city brands & true floor-count geometry (1F..28F),
 // 4 sculpted skyscraper archetypes + physical per-floor slab bands and window reflections,
@@ -267,9 +267,7 @@ function createTraffic(T, crossings, parkedCars = [], envMap = null) {
     headlightPools.visible = trafficVisible && nightFactor > 0.08;
   }
 
-  const liveMovCounts = [0, 0, 0];
-
-  function placeMoving(i, c, x, z, ry, slot, poolSlot) {
+  function placeMoving(i, c, x, z, ry) {
     const grp = groups[c.kind];
     _e.set(0, ry, 0);
     _q.setFromEuler(_e);
@@ -278,12 +276,11 @@ function createTraffic(T, crossings, parkedCars = [], envMap = null) {
     const sy = c.kind === 2 ? (0.98 + 0.05 * (i % 2)) : (0.98 + 0.05 * (i % 3));
     _s.set(sx, sy, 1);
     _m.compose(_p, _q, _s);
-    grp.body.setMatrixAt(slot, _m);
-    grp.trim.setMatrixAt(slot, _m);
-    grp.head.setMatrixAt(slot, _m);
-    grp.brake.setMatrixAt(slot, _m);
-    grp.body.setColorAt(slot, _col.setHex(c.hex));
-    headlightPools.setMatrixAt(poolSlot, _m);
+    grp.body.setMatrixAt(c.slot, _m);
+    grp.trim.setMatrixAt(c.slot, _m);
+    grp.head.setMatrixAt(c.slot, _m);
+    grp.brake.setMatrixAt(c.slot, _m);
+    headlightPools.setMatrixAt(i, _m);
 
     // Dynamic crimson brake lights brighten sharply when slowing/stopped at red lights!
     const br = c.brake;
@@ -292,19 +289,13 @@ function createTraffic(T, crossings, parkedCars = [], envMap = null) {
     const rCol = baseTail + brakeBoost;
     const gCol = 0.09 + br * 0.14 * nightFactor;
     const bCol = 0.07 + br * 0.10 * nightFactor;
-    grp.brake.setColorAt(slot, _col.setRGB(rCol, gCol, bCol));
+    grp.brake.setColorAt(c.slot, _col.setRGB(rCol, gCol, bCol));
 
     // Ground pool intensity: steady headlights + intensified red rear glow when braking!
-    headlightPools.setColorAt(poolSlot, _col.setRGB(c.kind === 2 ? 1.12 : 1.0, 0.40 + 0.95 * br, 0));
+    headlightPools.setColorAt(i, _col.setRGB(c.kind === 2 ? 1.12 : 1.0, 0.40 + 0.95 * br, 0));
   }
 
-  function update(dt, phase, px = 0, pz = 0, maxDist = Infinity) {
-    const cullR2 = Number.isFinite(maxDist) ? maxDist * maxDist : Infinity;
-    liveMovCounts[0] = 0;
-    liveMovCounts[1] = 0;
-    liveMovCounts[2] = 0;
-    let poolLive = 0;
-
+  function update(dt, phase) {
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i];
       const lane = c.lane;
@@ -334,80 +325,18 @@ function createTraffic(T, crossings, parkedCars = [], envMap = null) {
         z = c.s;
         ry = -dir * Math.PI / 2;
       }
-      const dx = x - px, dz = z - pz;
-      if (dx * dx + dz * dz <= cullR2) {
-        const slot = liveMovCounts[c.kind]++;
-        placeMoving(i, c, x, z, ry, slot, poolLive++);
-      }
+      placeMoving(i, c, x, z, ry);
     }
-
-    // Pack only nearby parked side-street cars (within fog visibility radius) right after moving cars
     for (let k = 0; k < 3; k++) {
       const grp = groups[k];
-      const movN = liveMovCounts[k];
-      let staticN = movN;
-      const list = parkedByKind[k];
-      for (let j = 0; j < list.length; j++) {
-        const pk = list[j];
-        const dx = pk.x - px, dz = pk.z - pz;
-        if (dx * dx + dz * dz > cullR2) continue;
-        _e.set(0, pk.ry, 0);
-        _q.setFromEuler(_e);
-        _p.set(pk.x, 0.018, pk.z);
-        _s.set(0.96 + 0.03 * (j % 3), 0.98 + 0.04 * (j % 2), 0.98);
-        _m.compose(_p, _q, _s);
-        grp.body.setMatrixAt(staticN, _m);
-        grp.trim.setMatrixAt(staticN, _m);
-        grp.body.setColorAt(staticN, _col.setHex(pk.hex));
-        staticN++;
-      }
-      grp.body.count = staticN;
-      grp.trim.count = staticN;
-      grp.head.count = movN;
-      grp.brake.count = movN;
-      grp.body.visible = trafficVisible && staticN > 0;
-      grp.trim.visible = trafficVisible && staticN > 0;
-      grp.head.visible = trafficVisible && movN > 0;
-      grp.brake.visible = trafficVisible && movN > 0;
-      if (staticN > 0) {
-        grp.body.instanceMatrix.clearUpdateRanges();
-        grp.body.instanceMatrix.addUpdateRange(0, staticN * 16);
-        grp.body.instanceMatrix.needsUpdate = true;
-        grp.trim.instanceMatrix.clearUpdateRanges();
-        grp.trim.instanceMatrix.addUpdateRange(0, staticN * 16);
-        grp.trim.instanceMatrix.needsUpdate = true;
-        if (grp.body.instanceColor) {
-          grp.body.instanceColor.clearUpdateRanges();
-          grp.body.instanceColor.addUpdateRange(0, staticN * 3);
-          grp.body.instanceColor.needsUpdate = true;
-        }
-      }
-      if (movN > 0) {
-        grp.head.instanceMatrix.clearUpdateRanges();
-        grp.head.instanceMatrix.addUpdateRange(0, movN * 16);
-        grp.head.instanceMatrix.needsUpdate = true;
-        grp.brake.instanceMatrix.clearUpdateRanges();
-        grp.brake.instanceMatrix.addUpdateRange(0, movN * 16);
-        grp.brake.instanceMatrix.needsUpdate = true;
-        if (grp.brake.instanceColor) {
-          grp.brake.instanceColor.clearUpdateRanges();
-          grp.brake.instanceColor.addUpdateRange(0, movN * 3);
-          grp.brake.instanceColor.needsUpdate = true;
-        }
-      }
+      grp.body.instanceMatrix.needsUpdate = true;
+      grp.trim.instanceMatrix.needsUpdate = true;
+      grp.head.instanceMatrix.needsUpdate = true;
+      grp.brake.instanceMatrix.needsUpdate = true;
+      if (grp.brake.instanceColor) grp.brake.instanceColor.needsUpdate = true;
     }
-    headlightPools.count = poolLive;
-    headlightPools.visible = trafficVisible && nightFactor > 0.08 && poolLive > 0;
-    if (poolLive > 0) {
-      headlightPools.instanceMatrix.clearUpdateRanges();
-      headlightPools.instanceMatrix.addUpdateRange(0, poolLive * 16);
-      headlightPools.instanceMatrix.needsUpdate = true;
-      if (headlightPools.instanceColor) {
-        headlightPools.instanceColor.clearUpdateRanges();
-        headlightPools.instanceColor.addUpdateRange(0, poolLive * 3);
-        headlightPools.instanceColor.needsUpdate = true;
-      }
-    }
+    headlightPools.instanceMatrix.needsUpdate = true;
+    if (headlightPools.instanceColor) headlightPools.instanceColor.needsUpdate = true;
   }
 
   update(0, 0);
@@ -769,62 +698,153 @@ function makeHash(stride) {
   };
 }
 
-// O(1) AABB collision through the spatial hash (3x3 cells around the player, exact tower height aware)
+// O(1) AABB/OBB/Cylinder collision through the spatial hash (3x3 cells around the player, full height-band & capsule aware)
 function createColliderGrid() {
   const grid = makeHash(1);
-  const x0 = [], x1 = [], z0 = [], z1 = [], hTop = [], seen = [];
+  // kind: 0 = AABB (x0,x1,z0,z1), 1 = OBB (x0=cx, z0=cz, x1=hx, z1=hz, cRot=cosR, sRot=sinR), 2 = Cyl (x0=cx, z0=cz, x1=r)
+  const kind = [], x0 = [], x1 = [], z0 = [], z1 = [], cRot = [], sRot = [], hBot = [], hTop = [], seen = [];
   let stamp = 0;
   const footprints = [];
-  function add(ax, az, bx, bz, tower = null, topH = Infinity) {
-    const id = x0.length;
-    footprints.push(tower);
-    const exactH = tower ? (tower.floors === 1 ? PODIUM_1F_H : (tower.floors === 2 ? PODIUM_2F_H : tower.h)) : topH;
-    x0.push(ax); x1.push(bx); z0.push(az); z1.push(bz); hTop.push(exactH); seen.push(0);
-    const i0 = Math.floor(ax / CELL), i1 = Math.floor(bx / CELL);
-    const j0 = Math.floor(az / CELL), j1 = Math.floor(bz / CELL);
+
+  function registerCells(id, minX, minZ, maxX, maxZ) {
+    const i0 = Math.floor(minX / CELL), i1 = Math.floor(maxX / CELL);
+    const j0 = Math.floor(minZ / CELL), j1 = Math.floor(maxZ / CELL);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) grid.addCell(i, j, [id]);
   }
-  function resolve(pos, ox, oz, rad, airborne, oy = 0) {
-    const lx = pos.x - ox, lz = pos.z - oz, ly = pos.y - oy;
-    if (lx * lx + lz * lz > (HALF + 100) * (HALF + 100)) return;
-    const ci = Math.floor(lx / CELL), cj = Math.floor(lz / CELL);
-    stamp++;
+
+  function add(ax, az, bx, bz, tower = null, topH = Infinity, botH = -1) {
+    const id = x0.length;
+    footprints.push(tower);
+    const exactH = Number.isFinite(topH)
+      ? topH
+      : (tower ? (tower.floors === 1 ? PODIUM_1F_H : (tower.floors === 2 ? PODIUM_2F_H : tower.h)) : Infinity);
+    kind.push(0);
+    x0.push(ax); x1.push(bx); z0.push(az); z1.push(bz);
+    cRot.push(1); sRot.push(0);
+    hBot.push(botH); hTop.push(exactH); seen.push(0);
+    registerCells(id, ax, az, bx, bz);
+  }
+
+  function addOBB(cx, cz, hx, hz, rotY, topH = Infinity, botH = -1) {
+    const id = x0.length;
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const ex = Math.abs(co) * hx + Math.abs(si) * hz;
+    const ez = Math.abs(si) * hx + Math.abs(co) * hz;
+    footprints.push(null);
+    kind.push(1);
+    x0.push(cx); x1.push(hx); z0.push(cz); z1.push(hz);
+    cRot.push(co); sRot.push(si);
+    hBot.push(botH); hTop.push(topH); seen.push(0);
+    registerCells(id, cx - ex, cz - ez, cx + ex, cz + ez);
+  }
+
+  function addCyl(cx, cz, r, topH = Infinity, botH = -1) {
+    const id = x0.length;
+    footprints.push(null);
+    kind.push(2);
+    x0.push(cx); x1.push(r); z0.push(cz); z1.push(r);
+    cRot.push(1); sRot.push(0);
+    hBot.push(botH); hTop.push(topH); seen.push(0);
+    registerCells(id, cx - r, cz - r, cx + r, cz + r);
+  }
+
+  function resolve(pos, ox, oz, rad, airborne, oy = 0, indoorTower = null) {
+    const lx0 = pos.x - ox, lz0 = pos.z - oz, ly = pos.y - oy;
+    if (lx0 * lx0 + lz0 * lz0 > (HALF + 100) * (HALF + 100)) return;
     let dx = 0, dz = 0;
-    for (let a = -1; a <= 1; a++) {
-      for (let b = -1; b <= 1; b++) {
-        const list = grid.cell(ci + a, cj + b);
-        if (!list) continue;
-        for (let q = 0; q < list.length; q++) {
-          const id = list[q];
-          if (seen[id] === stamp) continue;
-          seen[id] = stamp;
-          if (ly > hTop[id] + 0.15) continue;
-          if (!airborne && footprints[id]?.room) continue;
-          const cx = lx + dx, cz = lz + dz;
-          const qx = Math.max(x0[id], Math.min(cx, x1[id]));
-          const qz = Math.max(z0[id], Math.min(cz, z1[id]));
-          const ex = cx - qx, ez = cz - qz;
-          const d2 = ex * ex + ez * ez;
-          if (d2 >= rad * rad) continue;
-          if (d2 > 1e-8) {
-            const d = Math.sqrt(d2), push = rad - d;
-            dx += (ex / d) * push;
-            dz += (ez / d) * push;
-          } else {
-            const pl = cx - x0[id], pr = x1[id] - cx, pb = cz - z0[id], pf = z1[id] - cz;
-            const m = Math.min(pl, pr, pb, pf);
-            if (m === pl) dx -= pl + rad;
-            else if (m === pr) dx += pr + rad;
-            else if (m === pb) dz -= pb + rad;
-            else dz += pf + rad;
+
+    for (let pass = 0; pass < 2; pass++) {
+      let moved = false;
+      const curX = lx0 + dx, curZ = lz0 + dz;
+      const ci = Math.floor(curX / CELL), cj = Math.floor(curZ / CELL);
+      stamp++;
+      for (let a = -1; a <= 1; a++) {
+        for (let b = -1; b <= 1; b++) {
+          const list = grid.cell(ci + a, cj + b);
+          if (!list) continue;
+          for (let q = 0; q < list.length; q++) {
+            const id = list[q];
+            if (seen[id] === stamp) continue;
+            seen[id] = stamp;
+            // Full player capsule [ly, ly + 1.8] vertical band check (preserves rooftop flight & street underpasses)
+            if (ly >= hTop[id] + 0.05 || ly + 1.8 <= hBot[id]) continue;
+            const tw = footprints[id];
+            if (tw) {
+              // Never snap an indoor player out into their own building's solid footprint box
+              if (indoorTower && tw === indoorTower) continue;
+              // On ground/podium of a streamed building while walking, hollow storeys.collide handles doorways/walls
+              if (!airborne && tw.room && hBot[id] < PODIUM_2F_H - 0.2) continue;
+            }
+
+            const cx = lx0 + dx, cz = lz0 + dz;
+            const k = kind[id];
+            if (k === 0) {
+              const qx = Math.max(x0[id], Math.min(cx, x1[id]));
+              const qz = Math.max(z0[id], Math.min(cz, z1[id]));
+              const ex = cx - qx, ez = cz - qz;
+              const d2 = ex * ex + ez * ez;
+              if (d2 >= rad * rad) continue;
+              if (d2 > 1e-8) {
+                const d = Math.sqrt(d2), push = rad - d;
+                dx += (ex / d) * push;
+                dz += (ez / d) * push;
+              } else {
+                const pl = cx - x0[id], pr = x1[id] - cx, pb = cz - z0[id], pf = z1[id] - cz;
+                const m = Math.min(pl, pr, pb, pf);
+                if (m === pl) dx -= pl + rad;
+                else if (m === pr) dx += pr + rad;
+                else if (m === pb) dz -= pb + rad;
+                else dz += pf + rad;
+              }
+              moved = true;
+            } else if (k === 1) {
+              const co = cRot[id], si = sRot[id];
+              const relX = cx - x0[id], relZ = cz - z0[id];
+              // Transform into OBB local frame (inverse of Y-rotation by rotY)
+              let blx = relX * co - relZ * si;
+              let blz = relX * si + relZ * co;
+              const hx = x1[id], hz = z1[id];
+              const qx = Math.max(-hx, Math.min(blx, hx));
+              const qz = Math.max(-hz, Math.min(blz, hz));
+              const ex = blx - qx, ez = blz - qz;
+              const d2 = ex * ex + ez * ez;
+              if (d2 >= rad * rad) continue;
+              let pLx = 0, pLz = 0;
+              if (d2 > 1e-8) {
+                const d = Math.sqrt(d2), push = rad - d;
+                pLx = (ex / d) * push;
+                pLz = (ez / d) * push;
+              } else {
+                const penX = hx - Math.abs(blx), penZ = hz - Math.abs(blz);
+                if (penX < penZ) pLx = (blx >= 0 ? 1 : -1) * (penX + rad);
+                else pLz = (blz >= 0 ? 1 : -1) * (penZ + rad);
+              }
+              dx += pLx * co + pLz * si;
+              dz += -pLx * si + pLz * co;
+              moved = true;
+            } else {
+              const ex = cx - x0[id], ez = cz - z0[id];
+              const minD = x1[id] + rad;
+              const d2 = ex * ex + ez * ez;
+              if (d2 >= minD * minD) continue;
+              if (d2 > 1e-8) {
+                const d = Math.sqrt(d2), push = minD - d;
+                dx += (ex / d) * push;
+                dz += (ez / d) * push;
+              } else {
+                dx += minD;
+              }
+              moved = true;
+            }
           }
         }
       }
+      if (!moved) break;
     }
     pos.x += dx;
     pos.z += dz;
   }
-  return { add, resolve, count: () => x0.length, cells: () => grid.size(), heightAt: (id) => hTop[id] };
+  return { add, addOBB, addCyl, resolve, count: () => x0.length, cells: () => grid.size(), heightAt: (id) => hTop[id] };
 }
 
 /* ---------- procedural architectural geometry primitives (0 NaNs, outward normals) ---------- */
@@ -891,7 +911,7 @@ function chamferPoly(hw, hd, ch) {
 // Type A — Tiered Glass Curtain-Wall Megatower (unit 1x1x1, y: 0..1 + crown/masts; physical slabs added per floor!)
 function createArchAGeos(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const cyl = new T.CylinderGeometry(0.32, 1, 1, 4);
+  const cyl = new T.CylinderGeometry(0.32, 1, 1, 6);
 
   const facadeParts = [
     { geo: box, pos: [0, 0.39, 0], scale: [0.90, 0.78, 0.90] },
@@ -909,11 +929,13 @@ function createArchAGeos(T) {
     frameParts.push({ geo: box, pos: [0.468, 0.39, f], scale: [0.052, 0.78, 0.028] });
     frameParts.push({ geo: box, pos: [-0.468, 0.39, f], scale: [0.052, 0.78, 0.028] });
   }
-  // Corner piers on lower shaft & upper setback
+  // Corner piers on lower shaft & upper setback + angled setback shoulder buttresses at y = 0.78
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       frameParts.push({ geo: box, pos: [sx * 0.462, 0.39, sz * 0.462], scale: [0.068, 0.78, 0.068] });
       frameParts.push({ geo: box, pos: [sx * 0.382, 0.89, sz * 0.382], scale: [0.052, 0.22, 0.052] });
+      // Sculpted setback shoulder fin bridging lower pier into upper tier
+      frameParts.push({ geo: box, pos: [sx * 0.422, 0.802, sz * 0.422], scale: [0.068, 0.062, 0.068] });
     }
   }
   // Setback terrace coping frame at y = 0.782
@@ -926,11 +948,13 @@ function createArchAGeos(T) {
   frameParts.push({ geo: box, pos: [0, 0.89, -0.386], scale: [0.026, 0.22, 0.044] });
   frameParts.push({ geo: box, pos: [0.386, 0.89, 0], scale: [0.044, 0.22, 0.026] });
   frameParts.push({ geo: box, pos: [-0.386, 0.89, 0], scale: [0.044, 0.22, 0.026] });
-  // Framed illuminated rooftop crown ring above y = 1.0
+  // Framed illuminated rooftop crown ring + twin crown sky-arches above y = 1.0
   frameParts.push({ geo: box, pos: [0, 1.054, 0.368], scale: [0.78, 0.024, 0.044] });
   frameParts.push({ geo: box, pos: [0, 1.054, -0.368], scale: [0.78, 0.024, 0.044] });
   frameParts.push({ geo: box, pos: [0.368, 1.054, 0], scale: [0.044, 0.024, 0.78] });
   frameParts.push({ geo: box, pos: [-0.368, 1.054, 0], scale: [0.044, 0.024, 0.78] });
+  frameParts.push({ geo: box, pos: [0, 1.078, 0.368], scale: [0.46, 0.016, 0.032] });
+  frameParts.push({ geo: box, pos: [0, 1.078, -0.368], scale: [0.46, 0.016, 0.032] });
   for (const sx of [-0.365, 0.365]) {
     for (const sz of [-0.365, 0.365]) {
       frameParts.push({ geo: box, pos: [sx, 1.032, sz], scale: [0.048, 0.075, 0.048] });
@@ -1074,8 +1098,8 @@ function createArchCGeos(T) {
 // Type D — Twin-Core / Faceted Spire Hero Tower (twin cores + sky-truss transfer bridges + soaring crown fins & needle spire)
 function createArchDGeos(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const cyl = new T.CylinderGeometry(0.18, 1, 1, 4);
-  const torus = new T.TorusGeometry(1, 0.12, 3, 8).rotateX(Math.PI / 2);
+  const cyl = new T.CylinderGeometry(0.18, 1, 1, 6);
+  const torus = new T.TorusGeometry(1, 0.12, 4, 12).rotateX(Math.PI / 2);
 
   const pWing = chamferPoly(0.215, 0.43, 0.085);
   const gWing = makePrismGeo(T, pWing, pWing, 0.0, () => 1.00);
@@ -1151,26 +1175,41 @@ function createPodiumGeos(T) {
     { geo: gParapet, color: COL_TRIM },
   ];
 
-  // Heavy chamfered corner piers + wide-bay recessed colonnade columns
+  // Heavy chamfered corner piers + wide-bay recessed colonnade columns with plinths & capitals
   for (const sx of [-0.465, 0.465]) {
     for (const sz of [-0.465, 0.465]) {
-      stoneParts.push({ geo: box, pos: [sx, 0.435, sz], scale: [0.098, 0.74, 0.098], color: COL_STONE });
+      stoneParts.push({ geo: box, pos: [sx, 0.435, sz], scale: [0.098, 0.72, 0.098], color: COL_STONE });
+      stoneParts.push({ geo: box, pos: [sx, 0.782, sz], scale: [0.114, 0.036, 0.114], color: COL_TRIM });
     }
   }
   const colPos = [-0.20, 0.20];
   for (let i = 0; i < colPos.length; i++) {
     const c = colPos[i];
-    stoneParts.push({ geo: box, pos: [c, 0.435, 0.478], scale: [0.056, 0.74, 0.064], color: COL_STONE });
-    stoneParts.push({ geo: box, pos: [c, 0.435, -0.478], scale: [0.056, 0.74, 0.064], color: COL_STONE });
-    stoneParts.push({ geo: box, pos: [0.478, 0.435, c], scale: [0.064, 0.74, 0.056], color: COL_STONE });
-    stoneParts.push({ geo: box, pos: [-0.478, 0.435, c], scale: [0.064, 0.74, 0.056], color: COL_STONE });
+    stoneParts.push({ geo: box, pos: [c, 0.435, 0.478], scale: [0.056, 0.72, 0.064], color: COL_STONE });
+    stoneParts.push({ geo: box, pos: [c, 0.780, 0.478], scale: [0.072, 0.032, 0.078], color: COL_BRASS });
+    stoneParts.push({ geo: box, pos: [c, 0.435, -0.478], scale: [0.056, 0.72, 0.064], color: COL_STONE });
+    stoneParts.push({ geo: box, pos: [c, 0.780, -0.478], scale: [0.072, 0.032, 0.078], color: COL_BRASS });
+    stoneParts.push({ geo: box, pos: [0.478, 0.435, c], scale: [0.064, 0.72, 0.056], color: COL_STONE });
+    stoneParts.push({ geo: box, pos: [0.478, 0.780, c], scale: [0.078, 0.032, 0.072], color: COL_BRASS });
+    stoneParts.push({ geo: box, pos: [-0.478, 0.435, c], scale: [0.064, 0.72, 0.056], color: COL_STONE });
+    stoneParts.push({ geo: box, pos: [-0.478, 0.780, c], scale: [0.078, 0.032, 0.072], color: COL_BRASS });
   }
 
-  // Overhanging glass entry awning canopy + sleek steel fascia frame over central entrance (+Z / -Z)
+  // Overhanging glass entry awning canopy + steel frame & tension tie-rods over central entrance (+Z / -Z)
   for (const sz of [-1, 1]) {
     const zMid = sz * 0.555;
     stoneParts.push({ geo: box, pos: [0, 0.485, zMid], scale: [0.44, 0.026, 0.115], color: COL_AWNING });
     stoneParts.push({ geo: box, pos: [0, 0.475, sz * 0.612], scale: [0.46, 0.036, 0.02], color: COL_STEEL });
+    for (const sx of [-0.20, 0.20]) {
+      stoneParts.push({ geo: box, pos: [sx, 0.472, zMid], scale: [0.022, 0.032, 0.12], color: COL_STEEL });
+      stoneParts.push({
+        geo: box,
+        pos: [sx, 0.55, sz * 0.545],
+        scale: [0.014, 0.014, 0.15],
+        rot: [sz * 0.65, 0, 0],
+        color: COL_STEEL,
+      });
+    }
   }
 
   const shell = mergeStaticParts(T, stoneParts, true);
@@ -1240,15 +1279,16 @@ function createSkybridgeGeos(T) {
 function createBalconyGeos(T) {
   const box = new T.BoxGeometry(1, 1, 1);
   const deckParts = [
-    // Main protruding balcony deck slab
+    // Main protruding balcony deck slab & beveled underside molding
     { geo: box, pos: [0, 0.11, 0.50], scale: [1.0, 0.22, 1.0] },
+    { geo: box, pos: [0, -0.02, 0.42], scale: [0.92, 0.08, 0.82] },
     // Top bronze/anodized handrail bars (front + left/right returns)
     { geo: box, pos: [0, 1.05, 0.96], scale: [.98, 0.055, 0.055] },
     { geo: box, pos: [-0.48, 1.05, 0.48], scale: [0.016, 0.055, 0.96] },
     { geo: box, pos: [0.48, 1.05, 0.48], scale: [0.016, 0.055, 0.96] },
-    // Corner balustrade stanchions framing the glass panel cleanly
-    { geo: box, pos: [-0.48, .63, .96], scale: [.018, .83, .051] },
-    { geo: box, pos: [0.48, .63, .96], scale: [.018, .83, .051] },
+    // Corner & center vertical balustrade stanchions
+    ...[-.48,-.24,0,.24,.48].map(x => ({ geo: box, pos: [x,.63,.96], scale: [.013,.83,.051] })),
+    { geo: box, pos: [0,.25,.96], scale: [.964,.055,.062] },
   ];
   const glassParts = [
     { geo: box, pos: [0, .645, .96], scale: [.96,.75,.019] },
@@ -1280,6 +1320,11 @@ function createCrownFrameGeo(T) {
     { geo: box, pos: [-0.49, 0.54, 0.49], scale: [0.095, 1.08, 0.095] },
     { geo: box, pos: [0.49, 0.54, -0.49], scale: [0.095, 1.08, 0.095] },
     { geo: box, pos: [-0.49, 0.54, -0.49], scale: [0.095, 1.08, 0.095] },
+    // 4 mid-span ornamental vertical crown mullions
+    { geo: box, pos: [0, 0.50, 0.50], scale: [0.055, 0.78, 0.055] },
+    { geo: box, pos: [0, 0.50, -0.50], scale: [0.055, 0.78, 0.055] },
+    { geo: box, pos: [0.50, 0.50, 0], scale: [0.055, 0.78, 0.055] },
+    { geo: box, pos: [-0.50, 0.50, 0], scale: [0.055, 0.78, 0.055] },
   ];
   const geo = mergeStaticParts(T, parts, false);
   box.dispose();
@@ -1290,7 +1335,7 @@ function createCrownFrameGeo(T) {
 function createRooftopDetailGeos(T) {
   const box = new T.BoxGeometry(1, 1, 1);
   const cyl = new T.CylinderGeometry(0.5, 0.5, 1, 6);
-  const taper = new T.CylinderGeometry(0.18, 0.55, 1, 4);
+  const taper = new T.CylinderGeometry(0.18, 0.55, 1, 6);
 
   // 1. Mechanical Penthouse Enclosure + Louver Grille + Stair Bulkhead + Water Tank
   const penthouseGeo = mergeStaticParts(T, [
@@ -2291,14 +2336,13 @@ function alignTerraces(T, meshes, towers, arch) {
 // A single tower batch spans the whole city, so Three's mesh-level frustum
 // check cannot drop individual buildings. Keep the original slots for doors
 // and storefront swaps and stream only nearby instances into the draw buffers.
-function createTowerStream(meshes, nearDetailMeshes, midDetailMeshes) {
+function createTowerStream(meshes, detailMeshes) {
   const batches = new Map();
   for (const mesh of meshes) {
     const attrs = [mesh.instanceMatrix, mesh.instanceColor,
       ...Object.values(mesh.geometry.attributes).filter(a => a.isInstancedBufferAttribute)];
     const buffers = attrs.filter(Boolean).map(attr => ({ attr, source: attr.array.slice() }));
-    const tier = nearDetailMeshes.has(mesh) ? 2 : (midDetailMeshes && midDetailMeshes.has(mesh) ? 1 : 0);
-    batches.set(mesh, { buffers, count: mesh.count, tier });
+    batches.set(mesh, { buffers, count: mesh.count, detail: detailMeshes.has(mesh) });
   }
   let lastX = Infinity, lastZ = Infinity, lastRange = 0, dirty = true;
   function setHeight(mesh, index, y) {
@@ -2313,16 +2357,14 @@ function createTowerStream(meshes, nearDetailMeshes, midDetailMeshes) {
     lastRange = range;
     dirty = false;
     for (const [mesh, batch] of batches) {
-      // 3-tier distance streaming: near micro-detail (195m), mid podiums/crowns (285m), full skyline (fog-aligned range)
-      const radius = batch.tier === 2
-        ? Math.min(range, 195)
-        : (batch.tier === 1 ? Math.min(range, 285) : range);
-      const radius2 = radius * radius;
+      // Preserve the skyline beyond the range where railings, slabs and
+      // rooftop equipment are discernible. Include a margin for camera travel.
+      const radius = batch.detail ? Math.min(range, 300) : range;
       const matrices = batch.buffers[0].source;
       let write = 0;
       for (let i = 0; i < batch.count; i++) {
         const dx = matrices[i * 16 + 12] - x, dz = matrices[i * 16 + 14] - z;
-        if (dx * dx + dz * dz > radius2 || matrices[i * 16 + 13] === -5000) continue;
+        if (dx * dx + dz * dz > radius * radius || matrices[i * 16 + 13] === -5000) continue;
         for (const { attr, source } of batch.buffers) {
           const n = attr.itemSize;
           for (let j = 0; j < n; j++) attr.array[write * n + j] = source[i * n + j];
@@ -2900,11 +2942,9 @@ function createTowers(T, city, facadeMat, brandSigns, beaconPack, M, quality = 2
     if (meshes[i].instanceColor) meshes[i].instanceColor.needsUpdate = true;
   }
 
-  const stream = createTowerStream(
-    meshes,
-    new Set([floorSlabs, balconyDecks, balconyGlass, roofHvac, roofSkylights, roofPenthouses, towerFins]),
-    new Set([podiumShell, towerCrowns, roofSpires, archCGarden, signH[0], signH[1]])
-  );
+  const stream = createTowerStream(meshes, new Set([
+    floorSlabs, balconyDecks, balconyGlass, roofHvac, roofSkylights, roofPenthouses, towerFins,
+  ]));
   // Swap distant podium shell, storefront glass & horizontal podium signs when metro_storeys streams in;
   // keep vertical neon blade signs, mid-tower billboards & physical floor slabs visible!
   function setDetailed(t, detailed) {
@@ -2927,7 +2967,7 @@ function createTowers(T, city, facadeMat, brandSigns, beaconPack, M, quality = 2
 /* ---------- street lamps + lush multi-puff anime trees, streamed from spatial hash (4 draw calls) ---------- */
 
 function createCurvedLampGeos(T) {
-  const cyl = new T.CylinderGeometry(1, 1, 1, 6);
+  const cyl = new T.CylinderGeometry(1, 1, 1, 8);
   const box = new T.BoxGeometry(1, 1, 1);
 
   const poleParts = [
@@ -3048,7 +3088,6 @@ function createProps(T, plan, M) {
   const whiteCol = new T.Color(0xffffff);
   const col = new T.Color();
   let lastX = 1e9, lastZ = 1e9;
-  let lastOuterDetail = true;
   let glbTrees = null;
   let treesCleared = false;
 
@@ -3088,35 +3127,34 @@ function createProps(T, plan, M) {
     shelterSolid.count = shelterGlass.count = shelterGlow.count = 0;
     vendingSolid.count = vendingGlow.count = 0;
     bollards.count = hydrants.count = trashBins.count = treeGrates.count = 0;
-    pole.visible = head.visible = seats.visible = false;
-    shelterSolid.visible = shelterGlass.visible = shelterGlow.visible = false;
-    vendingSolid.visible = vendingGlow.visible = false;
-    bollards.visible = hydrants.visible = trashBins.visible = treeGrates.visible = false;
     lastX = 1e9;
     lastZ = 1e9;
   }
 
-  function stream(px, pz, force = false, includeTrees = true, allowOuterDetail = true) {
+  function stream(px, pz, force = false, includeTrees = true) {
     if (!includeTrees) clearTrees();
-    const detailChanged = allowOuterDetail !== lastOuterDetail;
-    if (!force && !detailChanged && Math.hypot(px - lastX, pz - lastZ) < 32 && (!includeTrees || !treesCleared)) return;
+    if (!force && Math.hypot(px - lastX, pz - lastZ) < 32 && (!includeTrees || !treesCleared)) return;
     lastX = px;
     lastZ = pz;
-    lastOuterDetail = allowOuterDetail;
-
     let n = 0;
-    each(plan.lamps, px, pz, 215, (a, q) => {
+    each(plan.lamps, px, pz, 320, (a, q) => {
       if (n >= 900) return;
       putInst(pole, n, a[q], 0, a[q + 1], 1, 1, 1, a[q + 2]);
       putInst(head, n, a[q], 0, a[q + 1], 1, 1, 1, a[q + 2]);
       n++;
     });
     pole.count = head.count = n;
-    pole.visible = head.visible = n > 0;
     pole.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
 
+    seats.count = 0;
+    each(plan.seats, px, pz, 145, (a, q) => {
+      if (seats.count < 300) putInst(seats, seats.count++, a[q], 0, a[q+1], 1, 1, 1, a[q+2]);
+    });
+    seats.instanceMatrix.needsUpdate = true;
+
+    // Stream real-life sidewalk street furniture cleanly around player
     let nSh = 0;
-    each(plan.shelters, px, pz, 175, (a, q) => {
+    each(plan.shelters, px, pz, 220, (a, q) => {
       if (nSh >= 64) return;
       putInst(shelterSolid, nSh, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
       putInst(shelterGlass, nSh, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
@@ -3124,62 +3162,41 @@ function createProps(T, plan, M) {
       nSh++;
     });
     shelterSolid.count = shelterGlass.count = shelterGlow.count = nSh;
-    shelterSolid.visible = shelterGlass.visible = shelterGlow.visible = nSh > 0;
     shelterSolid.instanceMatrix.needsUpdate = shelterGlass.instanceMatrix.needsUpdate = shelterGlow.instanceMatrix.needsUpdate = true;
 
-    // Toggle secondary small sidewalk clutter off when >280m from city center while keeping lamps/signals/shelters/trees crisp
-    if (allowOuterDetail) {
-      seats.count = 0;
-      each(plan.seats, px, pz, 120, (a, q) => {
-        if (seats.count < 300) putInst(seats, seats.count++, a[q], 0, a[q + 1], 1, 1, 1, a[q + 2]);
-      });
-      seats.visible = seats.count > 0;
-      seats.instanceMatrix.needsUpdate = true;
+    let nVm = 0;
+    each(plan.vending, px, pz, 185, (a, q) => {
+      if (nVm >= 140) return;
+      putInst(vendingSolid, nVm, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
+      putInst(vendingGlow, nVm, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
+      nVm++;
+    });
+    vendingSolid.count = vendingGlow.count = nVm;
+    vendingSolid.instanceMatrix.needsUpdate = vendingGlow.instanceMatrix.needsUpdate = true;
 
-      let nVm = 0;
-      each(plan.vending, px, pz, 140, (a, q) => {
-        if (nVm >= 140) return;
-        putInst(vendingSolid, nVm, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
-        putInst(vendingGlow, nVm, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
-        nVm++;
-      });
-      vendingSolid.count = vendingGlow.count = nVm;
-      vendingSolid.visible = vendingGlow.visible = nVm > 0;
-      vendingSolid.instanceMatrix.needsUpdate = vendingGlow.instanceMatrix.needsUpdate = true;
+    bollards.count = 0;
+    each(plan.bollards, px, pz, 155, (a, q) => {
+      if (bollards.count < 360) putInst(bollards, bollards.count++, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
+    });
+    bollards.instanceMatrix.needsUpdate = true;
 
-      bollards.count = 0;
-      each(plan.bollards, px, pz, 115, (a, q) => {
-        if (bollards.count < 360) putInst(bollards, bollards.count++, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
-      });
-      bollards.visible = bollards.count > 0;
-      bollards.instanceMatrix.needsUpdate = true;
+    hydrants.count = 0;
+    each(plan.hydrants, px, pz, 155, (a, q) => {
+      if (hydrants.count < 180) putInst(hydrants, hydrants.count++, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
+    });
+    hydrants.instanceMatrix.needsUpdate = true;
 
-      hydrants.count = 0;
-      each(plan.hydrants, px, pz, 115, (a, q) => {
-        if (hydrants.count < 180) putInst(hydrants, hydrants.count++, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
-      });
-      hydrants.visible = hydrants.count > 0;
-      hydrants.instanceMatrix.needsUpdate = true;
+    trashBins.count = 0;
+    each(plan.trashBins, px, pz, 155, (a, q) => {
+      if (trashBins.count < 220) putInst(trashBins, trashBins.count++, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
+    });
+    trashBins.instanceMatrix.needsUpdate = true;
 
-      trashBins.count = 0;
-      each(plan.trashBins, px, pz, 115, (a, q) => {
-        if (trashBins.count < 220) putInst(trashBins, trashBins.count++, a[q], 0.015, a[q + 1], 1, 1, 1, a[q + 2]);
-      });
-      trashBins.visible = trashBins.count > 0;
-      trashBins.instanceMatrix.needsUpdate = true;
-
-      treeGrates.count = 0;
-      each(plan.treeGrates, px, pz, 130, (a, q) => {
-        if (treeGrates.count < 640) putInst(treeGrates, treeGrates.count++, a[q], 0.014, a[q + 1], 1, 1, 1, a[q + 2]);
-      });
-      treeGrates.visible = treeGrates.count > 0;
-      treeGrates.instanceMatrix.needsUpdate = true;
-    } else {
-      seats.count = vendingSolid.count = vendingGlow.count = 0;
-      bollards.count = hydrants.count = trashBins.count = treeGrates.count = 0;
-      seats.visible = vendingSolid.visible = vendingGlow.visible = false;
-      bollards.visible = hydrants.visible = trashBins.visible = treeGrates.visible = false;
-    }
+    treeGrates.count = 0;
+    each(plan.treeGrates, px, pz, 175, (a, q) => {
+      if (treeGrates.count < 640) putInst(treeGrates, treeGrates.count++, a[q], 0.014, a[q + 1], 1, 1, 1, a[q + 2]);
+    });
+    treeGrates.instanceMatrix.needsUpdate = true;
 
     if (!includeTrees) return;
     treesCleared = false;
@@ -3188,17 +3205,14 @@ function createProps(T, plan, M) {
       const packA = glbTrees.a;
       const packB = glbTrees.b;
       let ma = 0, mb = 0;
-      // Use detailed lowpoly_a (4,599 tris) only for close foreground trees (<85m) and crisp lowpoly_b (1,806 tris) out to 170m!
-      const NEAR_TREE_A_R2 = 85 * 85;
-      each(plan.trees, px, pz, 170, (a, q) => {
-        const x = a[q], z = a[q + 1], s = a[q + 2];
-        const dx = x - px, dz = z - pz;
-        const wantA = (dx * dx + dz * dz < NEAR_TREE_A_R2) && (((q >> 2) & 1) === 0);
+      each(plan.trees, px, pz, 235, (a, q) => {
+        const wantA = ((q >> 2) & 1) === 0;
         const useA = wantA ? !!packA : !packB;
         const pack = useA ? packA : packB;
         if (!pack) return;
         const idx = useA ? ma : mb;
         if (idx >= pack.maxCount) return;
+        const x = a[q], z = a[q + 1], s = a[q + 2];
         const h = s * 10.8;
         const ry = (x * 0.73 + z * 0.41) % (Math.PI * 2);
         const tintHex = glbTints[a[q + 3] % glbTints.length];
@@ -3238,7 +3252,7 @@ function createProps(T, plan, M) {
 
     if (!trunk || !canopy) return;
     let m = 0;
-    each(plan.trees, px, pz, 170, (a, q) => {
+    each(plan.trees, px, pz, 235, (a, q) => {
       if (m >= 1800) return;
       const s = a[q + 2];
       putInst(trunk, m, a[q], 0, a[q + 1], s, s, s, a[q] * 0.7);
@@ -3290,7 +3304,7 @@ function createProps(T, plan, M) {
     glbTrees = { a: packA, b: packB, meshes: added };
     treesCleared = true;
     if (Math.abs(lastX) < 1e7 && Math.abs(lastZ) < 1e7 && Math.hypot(lastX, lastZ) < HALF + 60) {
-      stream(lastX, lastZ, true, true, lastOuterDetail);
+      stream(lastX, lastZ, true, true);
     }
     return true;
   }
@@ -3737,26 +3751,8 @@ export function buildMetropolis(ctx) {
   };
   const towers = createTowers(T, city, facade.material, brandSigns, beaconPack, M, quality);
   const storefronts = buildCityStorefronts(T, root, city.towers, { toon, quality, cityY: C.y });
-  const extraDisposables = [plazaTex.map, plazaTex.bump];
-  if (storefronts && storefronts.group) {
-    if (storefronts.group.parent !== root) {
-      root.add(storefronts.group);
-    }
-    // Lower over-tessellated small storefront prop segments (glow orbs 20->8 tris, glow rings 54->36 tris -> ~42.5K tris saved!)
-    const sfOrb = storefronts.group.getObjectByName('sf_glow_orb');
-    if (sfOrb && sfOrb.isInstancedMesh && sfOrb.geometry) {
-      const oldGeo = sfOrb.geometry;
-      sfOrb.geometry = new T.OctahedronGeometry(0.5, 0);
-      extraDisposables.push(sfOrb.geometry);
-      oldGeo.dispose();
-    }
-    const sfRing = storefronts.group.getObjectByName('sf_glow_ring');
-    if (sfRing && sfRing.isInstancedMesh && sfRing.geometry) {
-      const oldGeo = sfRing.geometry;
-      sfRing.geometry = new T.TorusGeometry(0.5, 0.10, 3, 6);
-      extraDisposables.push(sfRing.geometry);
-      oldGeo.dispose();
-    }
+  if (storefronts && storefronts.group && storefronts.group.parent !== root) {
+    root.add(storefronts.group);
   }
   const onSetDetailed = (t, detailed) => {
     towers.setDetailed(t, detailed);
@@ -3789,9 +3785,36 @@ export function buildMetropolis(ctx) {
   const colliders = createColliderGrid();
   for (let i = 0; i < city.towers.length; i++) {
     const t = city.towers[i];
-    colliders.add(t.x - t.pw / 2, t.z - t.pd / 2, t.x + t.pw / 2, t.z + t.pd / 2, t, t.h);
+    if (t.floors >= 3) {
+      colliders.add(t.x - t.pw / 2, t.z - t.pd / 2, t.x + t.pw / 2, t.z + t.pd / 2, t, PODIUM_2F_H, -1);
+      colliders.add(t.x - t.w / 2, t.z - t.d / 2, t.x + t.w / 2, t.z + t.d / 2, t, t.h, PODIUM_2F_H);
+    } else {
+      const topH = t.floors === 1 ? PODIUM_1F_H : PODIUM_2F_H;
+      colliders.add(t.x - t.pw / 2, t.z - t.pd / 2, t.x + t.pw / 2, t.z + t.pd / 2, t, topH, -1);
+    }
   }
-  colliders.add(-15, -15, 15, 15, null, 360);
+  // Central Aether Spire: tiered cylindrical colliders matching 4-tier marble base drum, buttresses & fluted shaft
+  colliders.addCyl(0, 0, 13.5, 9.2, -1);
+  colliders.addCyl(0, 0, 10.2, 86.0, 9.2);
+  colliders.addCyl(0, 0, 6.4, 374.0, 86.0);
+  // Hero Plaza Promenade: 8 curved stone benches (r=35m, rotated OBB) + 8 Aether Crystal Light-Pylons (r=66m)
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2;
+    const rotY = -a + Math.PI * 0.5;
+    colliders.addOBB(Math.cos(a) * 35.0, Math.sin(a) * 35.0, 2.42, 0.74, rotY, 0.95, -0.5);
+    const px = Math.cos(a) * 66.0, pz = Math.sin(a) * 66.0;
+    colliders.addCyl(px, pz, 1.12, 1.25, -0.5);
+    colliders.addCyl(px, pz, 0.62, 9.4, 1.25);
+  }
+  // Elevated Arched Skybridges: height-banded colliders (street underneath 100% clear, flight impact solid!)
+  for (let i = 0; i < city.bridges.length; i++) {
+    const b = city.bridges[i];
+    colliders.add(
+      b.x - b.sx / 2, b.z - b.sz / 2,
+      b.x + b.sx / 2, b.z + b.sz / 2,
+      null, b.y + 4.45, b.y - 1.25
+    );
+  }
   colliders.add(982.5, -27.5, 985.5, -24.5, null, 16);
   colliders.add(982.5, 24.5, 985.5, 27.5, null, 16);
   for (const { x, z } of propPlan.signals) colliders.add(x - .18, z - .18, x + .18, z + .18, null, 6.3);
@@ -3907,47 +3930,33 @@ export function buildMetropolis(ctx) {
     else facade.uniforms.uInterior.value.set(5000, 5000);
     if (!root.visible) {
       props.clearVisible();
-      if (pedestrians && pedestrians.meshes) {
-        for (let i = 0; i < pedestrians.meshes.length; i++) pedestrians.meshes[i].visible = false;
-      }
+      pedestrians.update(0, t, playerPos, trafficState, weatherState);
       return;
     }
     const inside = d < C.r + 2;
-    const fogFar = ctx.scene?.fog?.far || 2600;
-    const range = fogFar * 1.12 + 36;
+    const range = (ctx.scene?.fog?.far || 2600) * 1.5 + 80;
     towers.stream(x, z, range);
     const showCenter = d < range + PLAZA_R;
     for (const mesh of spire.meshes) mesh.visible = showCenter;
     for (const mesh of plazaAccents.meshes) mesh.visible = showCenter;
     const showTraffic = quality > 1 && d < C.r + 80;
     traffic.setVisible(showTraffic);
-    // Toggle outer-city micro-detail batches cleanly when >280m from city center (with hysteresis),
-    // keeping foreground towers, glass, signage, streets, lamps & plaza razor-sharp!
-    const nearCoreDetail = d < 280;
+    // Keep the skyline and causeway in view. From the village the tiny shop
+    // props alone cost more than a million triangles, even behind the camera.
     if (storefronts?.group) {
       const shops = storefronts.group;
-      shops.visible = d < (shops.visible ? 295 : 280);
+      shops.visible = d < C.r + (shops.visible ? 120 : 105);
     }
-    // Only draw 1.1km+ distant skyline ring & sea apron when within fog visibility of the waterfront
-    horizon.meshes[0].visible = inside && (1080 - d) < fogFar * 1.25;
-    horizon.meshes[1].visible = inside && (998 - d) < fogFar * 1.25;
-    props.stream(x, z, false, d < C.r + 60, nearCoreDetail);
+    horizon.meshes[0].visible = inside;
+    horizon.meshes[1].visible = inside;
+    props.stream(x, z, false, d < C.r + 60);
     const seconds = t % 28;
     const phase = seconds < 14 ? 0 : seconds < 16 ? 1 : seconds < 18 ? 2 :
       seconds < 24 ? 3 : seconds < 26 ? 4 : 2;
     trafficState.phase = phase;
     props.changeLights(phase);
-    if (showTraffic && dt > 0) traffic.update(dt, phase, x, z, Math.min(fogFar + 40, 360));
-    else if (showTraffic) traffic.update(0, phase, x, z, Math.min(fogFar + 40, 360));
-    if (d < 420) {
-      pedestrians.update(dt, t, playerPos, trafficState, weatherState);
-      // Trim secondary commuter-bag detail beyond 280m from city center
-      if (!nearCoreDetail && pedestrians.meshes && pedestrians.meshes[3]) {
-        pedestrians.meshes[3].visible = false;
-      }
-    } else if (pedestrians && pedestrians.meshes) {
-      for (let i = 0; i < pedestrians.meshes.length; i++) pedestrians.meshes[i].visible = false;
-    }
+    if (showTraffic && dt > 0) traffic.update(dt, phase);
+    pedestrians.update(dt, t, playerPos, trafficState, weatherState);
     if (showCenter) spire.update(t);
     if (storefronts?.group?.visible) storefronts.update(t, night, x, z);
     weatherUniforms.uTime.value = t;
@@ -3970,7 +3979,8 @@ export function buildMetropolis(ctx) {
     const used = new Set([
       ...Object.values(M),
       ...ground.geoms,
-      ...extraDisposables,
+      plazaTex.map,
+      plazaTex.bump,
       ...Object.values(env),
       blocks.uBlocks.value,
       facade.material,
@@ -4028,8 +4038,10 @@ export function buildMetropolis(ctx) {
     upgradeTrees(treeLib) { return props.upgradeTrees(treeLib, root); },
     getTreeCounts() { return props.getTreeCounts(); },
     collideWalls(pos, rad = 0.45, airborne = false) {
-      colliders.resolve(pos, C.x, C.z, rad, airborne, C.y);
-      if (!airborne) storeys.collide(pos, rad);
+      const indoor = storeys.isIndoor(pos);
+      const indoorTower = indoor ? storeys.lotAt(pos.x, pos.z) : null;
+      colliders.resolve(pos, C.x, C.z, rad, airborne && !indoor, C.y, indoorTower);
+      if (!airborne || indoor) storeys.collide(pos, rad);
     },
     floorAt: storeys.floorAt,
     isIndoor: storeys.isIndoor,

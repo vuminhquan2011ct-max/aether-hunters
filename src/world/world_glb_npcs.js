@@ -1652,6 +1652,7 @@ export function createWorldGlbNpcs(ctx = {}) {
       waveW: 0,
       waveTimer: 0,
       nodTimer: 0,
+      greetAge: 0,
       greetCooldown: 0,
       playerWasInGreet: false,
     };
@@ -1674,6 +1675,7 @@ export function createWorldGlbNpcs(ctx = {}) {
     entry.animSteps++;
 
     // Update greeting & nod timers
+    entry.greetAge += stepDt;
     if (entry.waveTimer > 0) entry.waveTimer = Math.max(0, entry.waveTimer - stepDt);
     if (entry.nodTimer > 0) entry.nodTimer = Math.max(0, entry.nodTimer - stepDt);
     if (entry.greetCooldown > 0) entry.greetCooldown = Math.max(0, entry.greetCooldown - stepDt);
@@ -1681,6 +1683,7 @@ export function createWorldGlbNpcs(ctx = {}) {
     // Friendly approach greeting wave (< 4.5m) with hysteresis & cooldown
     if (playerPos && distSq < GREET_DIST_SQ) {
       if (!entry.playerWasInGreet && entry.greetCooldown <= 0 && entry.waveTimer <= 0) {
+        entry.greetAge = 0;
         entry.waveTimer = 1.85;
         entry.nodTimer = 1.1;
         entry.greetCooldown = GREET_COOLDOWN;
@@ -1690,7 +1693,7 @@ export function createWorldGlbNpcs(ctx = {}) {
       entry.playerWasInGreet = false;
     }
 
-    const waveTarget = entry.waveTimer > 0 ? smoothstep(0, 0.35, entry.waveTimer) : 0;
+    const waveTarget = smoothstep(0.03, 0.34, entry.greetAge) * smoothstep(0, 0.38, entry.waveTimer);
     entry.waveW = damp(entry.waveW, waveTarget, 7.5, stepDt);
 
     // Compute player relative look angles when < 8m
@@ -1736,9 +1739,10 @@ export function createWorldGlbNpcs(ctx = {}) {
     entry.headYaw = damp(entry.headYaw, targetHeadYaw, 6.2, stepDt);
     entry.headPitch = damp(entry.headPitch, targetHeadPitch, 6.2, stepDt);
 
+    const handWave = Math.sin(entry.greetAge * 6.8 - 0.62);
     const nodPulse =
       entry.nodTimer > 0
-        ? Math.sin(entry.nodTimer * 7.2) * 0.14 * smoothstep(0, 0.35, entry.nodTimer)
+        ? Math.sin(entry.greetAge * 7.2) * 0.14 * smoothstep(0, 0.16, entry.greetAge) * smoothstep(0, 0.45, entry.nodTimer)
         : 0;
 
     if (entry.rig) {
@@ -1752,8 +1756,8 @@ export function createWorldGlbNpcs(ctx = {}) {
       if (spCount > 0) {
         const invN = 1 / spCount;
         const totalPitch = breath * 0.028 + entry.waveW * -0.04;
-        const totalYaw = sway2 * 0.032 + entry.headYaw * 0.12;
-        const totalRoll = sway * 0.022;
+        const totalYaw = sway2 * 0.032 + entry.headYaw * 0.12 - entry.waveW * 0.085;
+        const totalRoll = sway * 0.022 + entry.waveW * 0.035;
         for (let i = 0; i < spCount; i++) {
           applyBoneDelta(
             rig.spines[i],
@@ -1817,16 +1821,16 @@ export function createWorldGlbNpcs(ctx = {}) {
       }
       if (rig.lowerArmR) {
         const w = entry.waveW;
-        const waveFlex = (1.32 + Math.sin(phase * 6.8) * 0.22) * w + breath * 0.035 * (1 - w);
+        const waveFlex = (1.32 + handWave * 0.22) * w + breath * 0.035 * (1 - w);
         if (rig.lowerArmR.elbowFlexAxis) {
           _q1.setFromAxisAngle(rig.lowerArmR.elbowFlexAxis, waveFlex);
-          _q2.setFromAxisAngle(rig.lowerArmR.axisRoll, Math.sin(phase * 6.8) * 0.18 * w);
+          _q2.setFromAxisAngle(rig.lowerArmR.axisRoll, handWave * 0.18 * w);
           rig.lowerArmR.bone.quaternion
             .copy(_q2)
             .multiply(_q1)
             .multiply(rig.lowerArmR.baseQuat);
         } else {
-          applyBoneDelta(rig.lowerArmR, -waveFlex, 0, Math.sin(phase * 6.8) * 0.18 * w);
+          applyBoneDelta(rig.lowerArmR, -waveFlex, 0, handWave * 0.18 * w);
         }
       }
 
@@ -1840,7 +1844,7 @@ export function createWorldGlbNpcs(ctx = {}) {
         // Upbeat Starlight Idol rhythm
         const beat = Math.sin(phase * 3.1);
         const halfBeat = Math.sin(phase * 1.55);
-        const bounce = Math.abs(Math.sin(phase * 3.1)) * 0.018 + entry.waveW * Math.abs(Math.sin(phase * 5.8)) * 0.024;
+        const bounce = Math.sin(phase * 3.1) ** 2 * 0.018 + entry.waveW * Math.sin(phase * 5.8) ** 2 * 0.024;
         const sy = 1 + beat * 0.011 + entry.waveW * 0.012;
         const sxz = 1 - beat * 0.0045;
         entry.animWrap.position.set(0, bounce, 0);
@@ -1867,7 +1871,7 @@ export function createWorldGlbNpcs(ctx = {}) {
         // Calm living citizen breathing & gentle greeting nod/sway
         const breath = Math.sin(phase * 1.85);
         const sway = Math.sin(phase * 0.78);
-        const greetBounce = entry.waveW * Math.abs(Math.sin(phase * 4.8)) * 0.012;
+        const greetBounce = entry.waveW * Math.sin(phase * 4.8) ** 2 * 0.012;
         const sy = 1 + breath * 0.0085 + entry.waveW * 0.006;
         const sxz = 1 - breath * 0.0032;
         entry.animWrap.position.set(0, greetBounce, 0);
@@ -2033,6 +2037,7 @@ export function createWorldGlbNpcs(ctx = {}) {
     entry.lineIndex = (index + 1) % entry.lines.length;
 
     // Trigger warm greeting wave & nod on interaction
+    entry.greetAge = 0;
     entry.waveTimer = 2.6;
     entry.nodTimer = 1.4;
 

@@ -1,7 +1,8 @@
 // Sea of a Thousand Sails. All simulation coordinates are local to the archipelago.
 // Only the player, camera and portal API use global coordinates.
-import { createShipyard, gate, caravel, treasure, buildIsland, seaLife } from './pirate_art.js';
+import { createShipyard, gate, caravel, treasure, buildIsland, buildPirateCottageCutawayMeshes, seaLife } from './pirate_art.js';
 import { buildFlagship, deckY, halfBeam, aboveHull, HELM_Z, WHEEL_Z, MASTS } from './pirate_flagship.js';
+import { createRealmHouseSystem } from './realm_house_kit.js';
 
 const X=-7200, Z=-10400, Y=120, R=650;
 const {sin,cos,hypot,PI,abs} = Math;
@@ -313,7 +314,7 @@ export function createPirateRealm(ctx) {
   const spawnPos={x:X,y:Y+deckY(HELM_Z),z:Z+spawnZ+HELM_Z,face:PI};
   const ship={x:0,z:spawnZ,yaw:0,speed:0,turn:0};
   let active=false, sailing=false, walking=false, zoom=72, claimed=0;
-  let boat,flags,wheel,barriers,shadow,whale,chart,savedPitch,currentIsland=0,course=-1;
+  let boat,flags,wheel,barriers,shadow,whale,chart,savedPitch,currentIsland=0,course=-1,houseSys=null;
   const rotors=[],solids=[],gulls=[],chests=[],traders=[];
   const helm=new T.Vector3(),local=new T.Vector3();
   const mask=(1<<ISLANDS.length)-1;
@@ -334,11 +335,12 @@ export function createPirateRealm(ctx) {
     portal.scale.setScalar(.55);
     realmGroup.add(portal);
 
+    const housesRaw=[];
     for(const [i,isle] of ISLANDS.entries()){
       const root=new T.Group();
       root.position.set(isle.x,0,isle.z);
       realmGroup.add(root);
-      buildIsland({Batch,root,isle,height,random,solids,rotors});
+      buildIsland({Batch,root,isle,height,random,solids,rotors,housesOut:housesRaw});
       if(isle.type==='falls')waterfall(T,root,clock);
       const chest=treasure(Batch,root);
       chest.position.set(0,caches[i].y,isle.r*.67);
@@ -351,6 +353,43 @@ export function createPirateRealm(ctx) {
       chest.add(beacon);
       chests.push(chest);
     }
+    const cottagesRaw=housesRaw.filter(h=>h.kind==='cottage');
+    buildPirateCottageCutawayMeshes(T,Batch,realmGroup,cottagesRaw);
+    houseSys=createRealmHouseSystem({
+      THREE:T,realmId:'pirate',realmGroup,centerX:X,centerZ:Z,floorY:Y,
+      doorTheme:'pirate',streamThemes:['pirate','pirate_tower'],
+      lightColor:0xffca62,lightIntensity:2.6,lightRange:22
+    });
+    housesRaw.forEach((h,idx)=>{
+      if(h.kind==='cottage'){
+        const scX=h.w/8.1;
+        houseSys.addHouse({
+          id:`pirate_cottage_${idx}`,name:h.name,theme:'pirate',
+          x:h.worldX,z:h.worldZ,baseY:h.y,floorOffsetY:.26,yaw:0,
+          shape:'rect',width:h.w,depth:h.d,wallHeight:3.55,
+          roofHeight:(h.stories-1)*3.55+3.2,wallThick:.40,
+          doorWidth:1.9,doorHeight:2.85,doorStyle:'swing',
+          interiorScale:[scX,1.0,scX],
+          porchBounds:{
+            minX:-1.4,maxX:1.4,
+            minZ:h.d*.5-.1,maxZ:h.d*.5+1.35,
+            rampZ0:h.d*.5+.25,rampZ1:h.d*.5+1.35,
+            y0:.26,y1:-.25
+          },
+          cutawayTargets:h.cutawayTargets
+        });
+      }else{
+        houseSys.addHouse({
+          id:`pirate_${h.kind}_${idx}`,name:h.name,theme:'pirate_tower',
+          x:h.worldX,z:h.worldZ,baseY:h.y,floorOffsetY:h.floorOffsetY||.30,yaw:0,
+          shape:'oct',radius:h.radius,wallHeight:h.wallHeight||4.5,
+          roofHeight:h.roofHeight||16,wallThick:.50,
+          doorWidth:2.05,doorHeight:3.0,doorStyle:'swing',
+          interiorScale:[h.radius/4.6,1.0,h.radius/4.6],cutawayTargets:h.cutawayTargets
+        });
+      }
+    });
+    houseSys.finalize();
     ({boat,flags,wheel,barriers,shadow}=buildFlagship(T,Batch,realmGroup));
     const escort=caravel(Batch,realmGroup,0x2683ae);
     traders.push(escort,escort.clone(),escort.clone());
@@ -535,13 +574,19 @@ export function createPirateRealm(ctx) {
     focus.set(x-8*sin(yaw)+offset*cos(yaw),Y+15.85,z-8*cos(yaw)-offset*sin(yaw));
   }
 
-  function floorAt(x,z){
+  function floorAt(x,z,feetY){
     if(active&&(walking||P?.flying)){
       const p=fromWorld(x,z);
       if(aboveHull(p.x,p.z))return Y+boat.position.y+deckY(p.z);
     }
     const u=x-X,v=z-Z;
-    return hypot(u,v)>R+80?null:Y+ground(u,v);
+    if(hypot(u,v)>R+80)return null;
+    let y=Y+ground(u,v);
+    if(houseSys){
+      const hy=houseSys.floorAt(x,z,feetY);
+      if(hy!==null&&hy>y)y=hy;
+    }
+    return y;
   }
   // Ease out to show the entire crest when facing the arch after fast travel.
   // Turning away or moving off the approach restores the normal chase view.
@@ -620,8 +665,12 @@ export function createPirateRealm(ctx) {
         return true;
       }
     }
+    let houseHit=false;
+    if(houseSys&&houseSys.collide(pos,rad)){
+      x=pos.x-X;z=pos.z-Z;houseHit=true;
+    }
     for(const s of solids){
-      if(pos.y>=Y+s.top||abs(x-s.x)>s.r+rad||abs(z-s.z)>s.r+rad)continue;
+      if(pos.y>=Y+s.top||(s.minY!=null&&pos.y+1.8<=Y+s.minY)||abs(x-s.x)>s.r+rad||abs(z-s.z)>s.r+rad)continue;
       const dx=x-s.x,dz=z-s.z,d=hypot(dx,dz);
       if(d<s.r+rad){
         x=s.x+(d>0?dx/d:1)*(s.r+rad);
@@ -630,7 +679,7 @@ export function createPirateRealm(ctx) {
     }
     const d=hypot(x,z),r=R-rad-2;
     if(d>r){x*=r/d;z*=r/d;}
-    const hit=abs(pos.x-X-x)>.00001||abs(pos.z-Z-z)>.00001;
+    const hit=houseHit||abs(pos.x-X-x)>.00001||abs(pos.z-Z-z)>.00001;
     if(hit){pos.x=X+x;pos.z=Z+z;}
     return hit;
   }
@@ -658,7 +707,8 @@ export function createPirateRealm(ctx) {
       return gap<=36?'[E] Go Ashore · '+ISLANDS[index].name:walking?'[E] Set Sail':null;
     }
     if(chestNear(pos)>=0)return '[E] Open Chest';
-    return byShip(pos)?'[E] Board Crimson Gull':null;
+    if(byShip(pos))return '[E] Board Crimson Gull';
+    return houseSys?.getInteractPrompt(pos)??null;
   }
   function interact(pos){
     if(walking){
@@ -668,7 +718,10 @@ export function createPirateRealm(ctx) {
     }
     if(sailing){disembark();return true;}
     const i=chestNear(pos);
-    if(i<0)return byShip(pos)&&board();
+    if(i<0){
+      if(byShip(pos))return board();
+      return houseSys?.interact(pos)??false;
+    }
     claimed|=1<<i;
     if(course===i)course=-1;
     chests[i].visible=false;
@@ -721,6 +774,7 @@ export function createPirateRealm(ctx) {
       bird.rotation.set(.13*sin(t*2+i),PI-h,.43*sin(t+i),'YXZ');
       bird.scale.y=1+sin(t*4.7+i)*.68;
     }
+    if(houseSys)houseSys.update(dt,t,pos);
     if(!pos)return;
     const x=pos.x-X,z=pos.z-Z;
     currentIsland=nearest(x,z).index;
@@ -851,10 +905,14 @@ export function createPirateRealm(ctx) {
     def,portalGroup,realmGroup,overworldPos,approachPos,spawnPos,returnPos,
     get sailing(){return sailing;},get walking(){return walking;},get active(){return active;},
     floorAt,overworldFloorAt,collide,enter,leave,update,interact,getInteractPrompt,
+    isIndoor:pos=>houseSys?houseSys.isIndoor(pos):false,
+    houseAt:(x,z,y)=>houseSys?houseSys.houseAt(x,z,y):null,
+    constrainCamera:(eye,focus,dt,player)=>{if(houseSys&&!sailing&&!walking)houseSys.constrainCamera(eye,focus,dt,player);},
+    getEnterableHouses:()=>houseSys?houseSys.getHouses():[],
     steer,camera,gateCamera,deckCamera,drawChart,pickIsland,setCourse,board,walkDeck,centerView,getStats,zoom:delta=>{zoom=clamp(zoom+delta*.039,43,103);},
     snapshot:()=>claimed, validate:v=>v===undefined||(Number.isInteger(v)&&v>=0&&v<=mask),
     restore:v=>{claimed=v??0;},
-    dispose(){leave();disposeTrees(portalGroup,realmGroup);}
+    dispose(){leave();if(houseSys){houseSys.dispose();houseSys=null;}disposeTrees(portalGroup,realmGroup);}
   };
 }
 

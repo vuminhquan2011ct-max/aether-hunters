@@ -473,18 +473,18 @@ export function createMetroPedestrians({
       const sc = c.scale;
       const sinY = Math.sin(c.yaw);
       const cosY = Math.cos(c.yaw);
-      const wx = c.x + cosY * c.sidestep;
-      const wz = c.z - sinY * c.sidestep;
-
       const moveK = clamp(c.curSpeed / Math.max(0.4, c.speed), 0, 1);
+      const weightShift = c.sidestep + Math.cos(c.walkPhase) * 0.021 * moveK * sc;
+      const wx = c.x + cosY * weightShift;
+      const wz = c.z - sinY * weightShift;
       const stride = Math.sin(c.walkPhase) * 0.44 * moveK;
-      const bob = Math.abs(Math.cos(c.walkPhase)) * 0.042 * moveK * sc;
-      const torsoTwist = Math.sin(c.walkPhase) * 0.075 * moveK;
+      const bob = Math.cos(c.walkPhase) ** 2 * 0.034 * moveK * sc;
+      const torsoTwist = Math.sin(c.walkPhase - 0.21) * 0.075 * moveK;
       const idleLook = (1 - moveK) * Math.sin(timeSec * 0.9 + i * 1.7) * 0.22;
       const baseY = 0.025 + bob;
 
       // Write compacted active instances (0 allocations!)
-      setTRS(heads, active, wx, baseY + 1.32 * sc, wz, 0, c.yaw + idleLook, 0, sc, sc, sc);
+      setTRS(heads, active, wx, baseY - bob * 0.35 + 1.32 * sc, wz, 0, c.yaw + idleLook, 0, sc, sc, sc);
       heads.setColorAt(active, _col.setHex(c.headHex));
 
       setTRS(torsos, active, wx, baseY + 0.80 * sc, wz, 0.03 * moveK, c.yaw + torsoTwist, 0, sc, sc, sc);
@@ -506,7 +506,7 @@ export function createMetroPedestrians({
       // Commuter bag / briefcase swinging gently at citizen's side
       if (c.hasBag) {
         const bSide = c.bagSide * 0.30 * sc;
-        const bFwd = Math.sin(c.walkPhase) * 0.08 * moveK * c.bagSide * sc;
+        const bFwd = Math.sin(c.walkPhase - 0.38) * 0.08 * moveK * c.bagSide * sc;
         const bx = wx + cosY * bSide + sinY * bFwd;
         const bz = wz - sinY * bSide + cosY * bFwd;
         setTRS(bags, bagActive, bx, baseY + 0.64 * sc, bz, -stride * 0.35 * c.bagSide, c.yaw, 0, sc, sc, sc);

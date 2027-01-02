@@ -254,6 +254,27 @@ tick();
 p.set(0, 0, 0);
 tick();
 assert.equal(metro.root.children.length, metro.stats.meshes);
+const hotel = metro.towers.findIndex(t => t.brand.category === 'hotel');
+const door = metro.entrances[hotel * 2];
+p.set(door.x, city.y + 0.085, (door.z + metro.entrances[hotel * 2 + 1].z) / 2);
+tick();
+const hotelRoom = metro.towers[hotel].room;
+for (const kind of ['bed', 'seat']) {
+  const st = hotelRoom.stations.find(s => s.rest?.kind === kind);
+  const o = hotelRoom.origin;
+  const player = { hp: 25, maxHp: 100 };
+  p.set(o.x + st.x, o.y + st.y, o.z + st.z);
+  metro.collideWalls(p);
+  assert.equal(metro.getInteractPrompt(p), st.prompt);
+  let target;
+  assert.ok(metro.interact(p, player, undefined, value => { target = value; return true; }));
+  assert.equal(target.kind, kind);
+  assert.equal(target.x, o.x + st.rest.x);
+  assert.equal(target.y, o.y + st.y + st.rest.height);
+  assert.equal(target.z, o.z + st.rest.z);
+  assert.equal(player.hp, 25 + (st.heal || 0));
+}
+console.log('PASS: indoor sofa and hotel bed interaction at correct floor heights');
 metro.dispose();
 assert.equal(disposed, 1, 'shared reflection map released once');
 console.log('PASS:', metro.stats.towers, 'towers,', metro.entrances.length, 'two-way entrances');

@@ -112,6 +112,10 @@ function sanitizeGeo(geo) {
 }
 
 /* ===== NPC ID ALIASES & CAST DEFINITIONS ===== */
+import { ease, updateCompanionPose } from './human_motion.js';
+import { createLimbIK } from './limb_ik.js';
+import { createWaterGlass, poseDrink } from './drink_motion.js';
+
 export const NPC_ID_ALIASES = {
   genkei: 'elder',
   village_elder: 'elder',
@@ -4710,7 +4714,8 @@ export function createNPCSystem(ctx = {}) {
     if (rig.fishBobber) markBoundary(rig.fishBobber, false);
     if (rig.pinwheel) markBoundary(rig.pinwheel, true);
     if (rig.fishLine) keepNodes.add(rig.fishLine);
-    if (rig.prop) keepNodes.add(rig.prop);
+    if (rig.bladeTip) markBoundary(rig.prop);
+    else if (rig.prop) keepNodes.add(rig.prop);
     if (rig.hammerTip) keepNodes.add(rig.hammerTip);
     if (rig.anvilTarget) keepNodes.add(rig.anvilTarget);
     if (rig.bladeTip) keepNodes.add(rig.bladeTip);
@@ -5898,16 +5903,14 @@ export function createNPCSystem(ctx = {}) {
     if (rawSpd > 0.05) {
       const nx = haku.pos.x + moveVx * dt;
       const nz = haku.pos.z + moveVz * dt;
-      const terrH = heightAt(nx, nz);
-      haku.swimming = WATER_Y - terrH > 0.85;
       haku.pos.x = nx;
       haku.pos.z = nz;
-      haku.pos.y = haku.swimming ? WATER_Y - 1.08 : npcSurfaceY(nx, nz);
-    } else {
-      const terrH = heightAt(haku.pos.x, haku.pos.z);
-      haku.swimming = WATER_Y - terrH > 0.85;
-      haku.pos.y = haku.swimming ? WATER_Y - 1.08 : npcSurfaceY(haku.pos.x, haku.pos.z);
     }
+    const depth = WATER_Y - heightAt(haku.pos.x, haku.pos.z);
+    haku.swimming = depth > (haku.swimming ? 0.70 : 0.92);
+    const shoreY = npcSurfaceY(haku.pos.x, haku.pos.z);
+    const targetY = haku.swimming ? WATER_Y - 1.08 : shoreY;
+    haku.pos.y = depth > 0.48 ? damp(haku.pos.y, targetY, 11, dt) : targetY;
   }
 
   /* ===== MULTI-SPEED PATROL & STATION CHOREOGRAPHY (ALL VILLAGE & OUTPOST NPCS) ===== */
@@ -6285,7 +6288,11 @@ export function createNPCSystem(ctx = {}) {
     const br = Math.sin(t * 2.15 + npc.idlePh);
     const wSin = Math.sin(npc.walkPh);
     const wCos = Math.cos(npc.walkPh);
-    const wBob = Math.abs(wCos);
+    const wBob = wSin * wSin;
+    // The heel folds behind the thigh on the forward swing and opens
+    // for contact. Keep the support knee soft while it carries weight.
+    const rSwing = ease(-0.22, 1, wCos - 0.26 * wSin);
+    const lSwing = ease(-0.22, 1, -wCos + 0.26 * wSin);
     const aPh = npc.actionPh;
 
     // Normalize locomotion weights cleanly so idle/walk/run/dash blend with zero double-counting
@@ -6339,8 +6346,8 @@ export function createNPCSystem(ctx = {}) {
 
       rLegRx += (-wSin * 0.48) * wWalk;
       lLegRx += (wSin * 0.48) * wWalk;
-      rKneeRx += (Math.max(0, wSin) * 0.62 + 0.05) * wWalk;
-      lKneeRx += (Math.max(0, -wSin) * 0.62 + 0.05) * wWalk;
+      rKneeRx += (rSwing * 0.62 + 0.08) * wWalk;
+      lKneeRx += (lSwing * 0.62 + 0.08) * wWalk;
     }
 
     // --- LAYER 3: RUN / SPRINT (bold forward lean +0.26, deep ±0.86 stride, 1.15 knee kickback, ~85° pumping elbows) ---
@@ -6364,8 +6371,8 @@ export function createNPCSystem(ctx = {}) {
 
       rLegRx += (-wSin * 0.86 - 0.08) * wRun;
       lLegRx += (wSin * 0.86 - 0.08) * wRun;
-      rKneeRx += (Math.max(0, wSin) * 1.15 + 0.10) * wRun;
-      lKneeRx += (Math.max(0, -wSin) * 1.15 + 0.10) * wRun;
+      rKneeRx += (rSwing * 1.15 + 0.14) * wRun;
+      lKneeRx += (lSwing * 1.15 + 0.14) * wRun;
     }
 
     // --- LAYER 4: DASH / WIND-GLIDE (grounded aero crouch scaled to rig height, +0.44 rad lean, lunge legs, swept arms) ---
@@ -6582,9 +6589,11 @@ export function createNPCSystem(ctx = {}) {
         // Haru: joyful bouncy jump-hop + waving pinwheel & happy arms!
         const hopRaw = Math.max(0, Math.sin(aPh * 1.45));
         const hop = hopRaw * hopRaw;
-        hipY = lerp(hipY, -0.04 * (1 - hop) + hop * 0.11, wAct);
-        rKneeRx = lerp(rKneeRx, 0.24 * (1 - hop) + hop * 0.35, wAct);
-        lKneeRx = lerp(lKneeRx, 0.24 * (1 - hop) + hop * 0.35, wAct);
+        const load = ease(0.32, 1, Math.cos(aPh * 2.9 + 0.52));
+        hipY = lerp(hipY, -0.085 * load + hop * 0.15, wAct);
+        spRx += load * 0.15 * wAct;
+        rKneeRx = lerp(rKneeRx, 0.12 + load * 0.55 + hop * 0.45, wAct);
+        lKneeRx = lerp(lKneeRx, 0.12 + load * 0.55 + hop * 0.28, wAct);
         rLegRx = lerp(rLegRx, -0.12 * (1 - hop) - hop * 0.20, wAct);
         lLegRx = lerp(lLegRx, -0.12 * (1 - hop) + hop * 0.14, wAct);
         rShRx = lerp(rShRx, -0.95 - hop * 0.48, wAct);
@@ -6746,6 +6755,30 @@ export function createNPCSystem(ctx = {}) {
       lElRx = lerp(lElRx, -0.58, wAtk);
     }
 
+    let headPitch = npc.headPitch, headYaw = npc.headYaw;
+    const motion = npc.companionPose;
+    if (motion?.weight > 0.001) {
+      const w = motion.weight;
+      hipY = lerp(hipY, motion.hipY, w);
+      hipRx = lerp(hipRx, motion.hipFwd, w);
+      hipRy = lerp(hipRy, motion.hipYaw, w);
+      spRx = lerp(spRx, motion.spFwd, w);
+      chRx = lerp(chRx, motion.chFwd, w);
+      chRy = lerp(chRy, motion.chYaw, w);
+      headPitch = lerp(headPitch, motion.hdPitch, w);
+      headYaw = lerp(headYaw, motion.hdYaw, w);
+      rShRx = lerp(rShRx, -motion.rArmFwd, w);
+      lShRx = lerp(lShRx, -motion.lArmFwd, w);
+      rShRz = lerp(rShRz, -(1.57 - motion.rArmDrop), w);
+      lShRz = lerp(lShRz, (1.57 - motion.lArmDrop), w);
+      rElRx = lerp(rElRx, -motion.rElbow, w);
+      lElRx = lerp(lElRx, -motion.lElbow, w);
+      rLegRx = lerp(rLegRx, -motion.rLegFwd, w);
+      lLegRx = lerp(lLegRx, -motion.lLegFwd, w);
+      rKneeRx = lerp(rKneeRx, motion.rKnee, w);
+      lKneeRx = lerp(lKneeRx, motion.lKnee, w);
+    }
+
     // --- SILKY EXPONENTIAL JOINT DAMPING (ZERO SNAPPING ACROSS 30/60/120 FPS!) ---
     const p = npc.pose;
     const jRate = (wAtk > 0.25 || wDash > 0.25) ? 15.0 : 11.5;
@@ -6760,7 +6793,7 @@ export function createNPCSystem(ctx = {}) {
       p.lShRx = safeVal(lShRx); p.lShRy = safeVal(lShRy); p.lShRz = safeVal(lShRz); p.lElRx = safeVal(lElRx);
       p.rLegRx = safeVal(rLegRx); p.rLegRz = safeVal(rLegRz); p.rKneeRx = safeVal(rKneeRx);
       p.lLegRx = safeVal(lLegRx); p.lLegRz = safeVal(lLegRz); p.lKneeRx = safeVal(lKneeRx);
-      p.headPitch = safeVal(npc.headPitch); p.headYaw = safeVal(npc.headYaw); p.headRoll = safeVal(headRoll);
+      p.headPitch = safeVal(headPitch); p.headYaw = safeVal(headYaw); p.headRoll = safeVal(headRoll);
     } else {
       p.hipY = damp(p.hipY, safeVal(hipY), jRate, effDt);
       p.hipRx = damp(p.hipRx, safeVal(hipRx), jRate, effDt);
@@ -6793,8 +6826,8 @@ export function createNPCSystem(ctx = {}) {
       p.lLegRz = damp(p.lLegRz, safeVal(lLegRz), jRate, effDt);
       p.lKneeRx = damp(p.lKneeRx, safeVal(lKneeRx), jRate, effDt);
 
-      p.headPitch = damp(p.headPitch, safeVal(npc.headPitch), 10.5, effDt);
-      p.headYaw = damp(p.headYaw, safeVal(npc.headYaw), 10.5, effDt);
+      p.headPitch = damp(p.headPitch, safeVal(headPitch), 10.5, effDt);
+      p.headYaw = damp(p.headYaw, safeVal(headYaw), 10.5, effDt);
       p.headRoll = damp(p.headRoll, safeVal(headRoll), 8.5, effDt);
     }
 
@@ -6902,7 +6935,7 @@ export function createNPCSystem(ctx = {}) {
         const warm = Math.sin(t * 0.9 + npc.idlePh) > -0.3;
         if (warm && talkOpen < 0.2) faceExpr = 'smile';
       }
-      rig.faceCtrl.draw(npc.blinkVal, faceExpr, talkOpen);
+      rig.faceCtrl.draw(Math.max(npc.blinkVal, motion?.blink || 0), faceExpr, talkOpen);
       if (rig.headAxes && typeof ctx.genshinHeadUpdate === 'function') ctx.genshinHeadUpdate(rig.headAxes, rig.head || null);
     }
   }
@@ -7002,7 +7035,39 @@ export function createNPCSystem(ctx = {}) {
     }
   }
 
+  // Haku joins a water break with a short delay. Use the free hand,
+  // sampling the visible rig only after its animated joints are current.
+  let companionGlass = null;
+  function updateWaterBreak(npc) {
+    const p = npc.companionPose;
+    if (!p || p.drinkW < 0.002) return;
+    const v = npc.vrmState?.wrap?.visible ? npc.vrmState : null;
+    const arm = npc.rig.arm[1];
+    const head = v ? v.head : npc.rig.head;
+    const upper = v ? v.lUA : arm.sh, lower = v ? v.lLA : arm.el;
+    const hand = v ? v.lHand : arm.hand;
+    if (!head || !upper || !lower || !hand) return;
+    if (!companionGlass) {
+      companionGlass = createWaterGlass(THREE, trackGeo, trackMat);
+      companionGlass.group.name = 'HakuWater';
+      companionGlass.ik = createLimbIK(THREE);
+      group.add(companionGlass.group);
+    }
+    const glass = companionGlass.group;
+    const sn = Math.sin(npc.rotY), cs = Math.cos(npc.rotY);
+    const tilt = ease(0.6, 1, p.sip);
+    poseDrink(companionGlass.ik, head, upper, lower, hand, sn, cs, p.sip, tilt, p.drinkW, !!v, false, -1);
+    v?.vrm?.humanoid?.update?.();
+    hand.getWorldPosition(glass.position);
+    group.worldToLocal(glass.position);
+    glass.rotation.set(-0.6 * tilt, npc.rotY, 0, 'YXZ');
+    companionGlass.levelWater(-0.6 * tilt);
+    glass.scale.setScalar(ease(0, 0.7, p.drinkW));
+    glass.visible = true;
+  }
+
   function update(dt = 1 / 60, t = 0, playerPosArg, monsArg, damageMonFnArg) {
+    if (companionGlass) companionGlass.group.visible = false;
     const fast = ctx.S?.preset <= 1;
     const safeDt = clamp(Number.isFinite(dt) ? dt : 1 / 60, 0, 0.1);
     const time = Number.isFinite(t) ? t : 0;
@@ -7112,12 +7177,24 @@ export function createNPCSystem(ctx = {}) {
       }
 
       updateMotionTelemetry(npc, animDt, time, distP, isTalking);
+      if (npc.id === 'haku') {
+        const peaceful = isActiveComp && !isTalking && !isForced && distP < 5 && !ctx.P?.dead &&
+          !npc.atkT && !npc.dashT && npc.atkW < 0.05 && npc.dashW < 0.05;
+        const p = updateCompanionPose(npc, animDt, ctx.P?.posture, peaceful);
+        const hold = ctx.P?.holdPose;
+        const drinking = peaceful && !npc.swimming && npc.speed < 0.35 && p.recline < 0.05 &&
+          hold?.active && hold.propId === 'water';
+        p.drinkW = damp(p.drinkW, drinking ? (hold.blend ?? 1) : 0, 8, animDt);
+        p.sip = damp(p.sip, drinking ? (hold.useT ?? 0) : 0, 9, animDt);
+        if (npc.rig.prop) npc.rig.prop.visible = Math.max(p.weight, p.drinkW) < 0.25;
+      }
       animateNPCRig(npc, animDt, time, pPos, isTalking);
 
       // Sync optional VRM AFTER locomotion + motion telemetry + procedural animator (0-frame lag!)
       if (ctx.npcVRM && npc.vrmState && npc.vrmState.ok) {
         ctx.npcVRM.update(npc, animDt, time, pPos ? distSq : 0, npc.root);
       }
+      if (npc.id === 'haku') updateWaterBreak(npc);
     }
 
     const hideUI = !!(

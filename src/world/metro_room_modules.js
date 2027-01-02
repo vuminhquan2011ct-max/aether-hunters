@@ -167,6 +167,7 @@ function emitStation(R, spec) {
     y: Number.isFinite(y) ? y : 0,
     prompt,
     toast: toast || prompt,
+    ...(spec.rest ? { rest: spec.rest } : {}),
     ...(heal ? { heal } : {}),
     ...(screenRole ? { screenRole } : {}),
     ...(discoBoost ? { discoBoost: true } : {}),
@@ -175,6 +176,7 @@ function emitStation(R, spec) {
     R.addStation(payload);
   } else {
     R.addStation(x, z, prompt, payload.toast, {
+      ...(spec.rest ? { rest: spec.rest } : {}),
       ...(heal ? { heal } : {}),
       ...(screenRole ? { screenRole } : {}),
       ...(discoBoost ? { discoBoost: true } : {}),
@@ -729,6 +731,7 @@ export function buildHotelBedroomSuite(R, cx, cz, turn = 0, opts = {}) {
 
   // Interactive [E] Rest Station beside the bed (open floor!)
   L.station(0.22, 0.28, {
+    rest: { kind: 'bed', x: L.wx(-0.78, -1.2), z: L.wz(-0.78, -1.2), yaw: L.yaw, height: 0.64 },
     prompt: opts.stationPrompt || '[E] Rest in Hotel Suite (+50 HP)',
     toast: opts.stationToast || `Restful sleep in ${opts.roomLabel || '5-Star Suite'}! (+50 HP)`,
     heal: opts.heal ?? 50,
@@ -1189,6 +1192,10 @@ function drawSkyPlanter(R, x, z) {
 
 function drawSkySofa(R, x, z, faceZ = 1, fabricHex = 0x355874, accentHex = GOLD) {
   if (!skyPropSolid(R, x, z, 2.5, 0.96, 1.05)) return;
+  emitStation(R, {
+    x, z: z + faceZ, prompt: '[E] Sit on sofa', toast: 'Relaxing on the sofa',
+    rest: { kind: 'seat', x, z: z + faceZ * 0.11, height: 0.53, yaw: faceZ > 0 ? 0 : Math.PI },
+  });
   emitBox(R, x, 0.2, z, 2.44, 0.26, 0.9, WALNUT, 'wood');
   emitBox(R, x, 0.42, z, 2.32, 0.22, 0.84, fabricHex, 'cushion');
   emitBox(R, x, 0.72, z - faceZ * 0.34, 2.38, 0.54, 0.22, fabricHex, 'cushion');
@@ -1487,7 +1494,8 @@ export function buildCategorySkyFloor(R) {
     // 2) Panoramic Presidential King Master Bed facing the 360° glass skyline (headboard at +x facing West panoramic glass!)
     const bedX = Math.max(xMin + 3.25, Math.min(midX + 0.65, 0.15));
     const bedZ = 0;
-    if (canPlaceSkyProp(R, bedX, bedZ, 2.8, 3.6)) {
+    const hasBed = canPlaceSkyProp(R, bedX, bedZ, 2.8, 3.6);
+    if (hasBed) {
       const Lbed = localRoom(R, bedX, bedZ, 3); // local +z faces -x (West panoramic glass & FLOOR 20/20 plaque!)
       drawKingBed(Lbed, 0, 0, 0x355c7d, 0, true);
     }
@@ -1548,6 +1556,7 @@ export function buildCategorySkyFloor(R) {
     const st = pickSafeSkyStationPos(R, bedX - 1.65, 0.95);
     emitStation(R, {
       ...st,
+      rest: hasBed ? { kind: 'bed', x: bedX - 0.04, z: bedZ + 0.46, yaw: -Math.PI / 2, height: 0.64 } : null,
       prompt: '[E] Rest in the Presidential Penthouse (+60 HP)',
       toast: placedSpa
         ? 'Enjoyed the 360° Penthouse & rooftop marble spa bath! (+60 HP)'

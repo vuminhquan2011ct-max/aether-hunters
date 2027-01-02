@@ -1,6 +1,8 @@
-// Thương Cảng Ánh Sao (Starlight Port City) — Mondstadt / Liyue Harbor Fantasy Anime Coastal Architecture.
+// Starlight Port City — Mondstadt / Liyue Harbor Fantasy Anime Coastal Architecture.
 // One THREE.Group, static-merged masonry/timber/roofs + instanced repeats, distance culled.
 // ctx: { THREE, scene, groundY, toon, OUT_THIN, city: PORT_CITY }
+
+import { buildPortInteriors, PORT_BUILDINGS } from './port_interiors.js';
 
 const FULL_DIST = 220;
 
@@ -1742,38 +1744,6 @@ export function buildPortCity(ctx) {
     lampGlowItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.40 * sc, sy: 0.52 * sc, sz: 0.40 * sc });
   }
 
-  // Helper: carved multi-part Mondstadt wooden eave / jetty support bracket (corbel) projecting along +Z
-  function addEaveCorbel(parentM, lx, ly, lz, rotY = 0, sc = 1) {
-    const cm = localM(parentM, lx, ly, lz, 0, rotY, 0, sc, sc, sc);
-    // Wall backing cleat + cantilevered upper arm + stepped mid scroll shelf + angled knee brace + drop tip
-    B.timber.addBox(0.18, 0.64, 0.12, localM(cm, 0, -0.28, 0.05), 2.0);
-    B.timber.addBox(0.20, 0.18, 0.80, localM(cm, 0, 0.02, 0.40), 2.0);
-    B.timber.addBox(0.17, 0.15, 0.52, localM(cm, 0, -0.13, 0.28), 2.0);
-    B.timber.addBox(0.15, 0.60, 0.15, localM(cm, 0, -0.32, 0.28, 0.82, 0, 0), 2.0);
-    B.timber.addBox(0.16, 0.18, 0.16, localM(cm, 0, -0.09, 0.72), 2.0);
-  }
-
-  // Helper: sculpted coastal weathervane (wrought-iron mast & cardinal cross + swiveling gilded ship vane)
-  function addWeathervane(parentM, lx, ly, lz, sc = 1, phase = 0) {
-    const vm = localM(parentM, lx, ly, lz, 0, 0, 0, sc, sc, sc);
-    // Iron mast seated cleanly down into ridge beam + cardinal N/S/E/W arms
-    B.dark.addGeo(new T.CylinderGeometry(0.038, 0.052, 1.48, 6), localM(vm, 0, 0.66, 0), null, true);
-    B.dark.addBox(0.86, 0.036, 0.036, localM(vm, 0, 0.96, 0), 0);
-    B.dark.addBox(0.036, 0.036, 0.86, localM(vm, 0, 0.96, 0), 0);
-    // Gilded base collar, upper filigree orb, and 4 cardinal gold compass points
-    B.gold.addGeo(new T.CylinderGeometry(0.13, 0.17, 0.16, 8), localM(vm, 0, 0.06, 0), null, true);
-    B.gold.addGeo(new T.OctahedronGeometry(0.10, 0), localM(vm, 0, 0.96, 0), null, true);
-    for (const [cx, cz] of [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]]) {
-      B.gold.addGeo(new T.OctahedronGeometry(0.075, 0), localM(vm, cx, 0.96, cz), null, true);
-    }
-    _wPos.set(0, 1.38, 0).applyMatrix4(vm);
-    weathervaneItems.push({
-      x: _wPos.x, y: _wPos.y, z: _wPos.z,
-      sc, baseRy: phase * 1.15, ph: phase,
-      sx: sc, sy: sc, sz: sc, ry: phase * 1.15,
-    });
-  }
-
   // Helper: festive colorful maritime pennant garland strung gracefully on a catenary rope
   const PENNANT_PALETTE = [0xe84b44, 0xf7ca48, 0x2f9ce0, 0xfdf4dc, 0x2ab8a4];
   const _gDir = new T.Vector3();
@@ -1869,6 +1839,24 @@ export function buildPortCity(ctx) {
   }
 
   /* ---------- 1. City Wall Ring (North Half + Flanks; West Causeway Arch; South Harbor Open) ---------- */
+  // Solid 3D height-aware exterior colliders (passed into port_interiors.js collideWalls)
+  const staticColliders = [];
+  function addCylCol(x, z, r, minY, maxY) {
+    staticColliders.push({ kind: 'cyl', x, z, r, minY, maxY });
+  }
+  function addObbCol(x, z, ry, hx, hz, minY, maxY, isWall = false) {
+    staticColliders.push({
+      kind: 'obb',
+      x, z,
+      cosR: Math.cos(ry),
+      sinR: Math.sin(ry),
+      hx, hz,
+      boundR: Math.hypot(hx, hz),
+      minY, maxY,
+      isWall,
+    });
+  }
+
   const wallR = C.r - 4;
   const N = 28;
   for (let i = 0; i < N; i++) {
@@ -1887,12 +1875,18 @@ export function buildPortCity(ctx) {
 
     // West causeway postern archway facing Aether Metropolis causeway (i === 13)
     if (i === 13) {
+      const cosW = Math.cos(ry);
+      const sinW = Math.sin(ry);
       for (const s of [-1, 1]) {
-        B.stone.addFrustum(2.2, 2.4, 1.9, 2.1, 5.4, localM(segM, s * (len * 0.34), -0.4, 0), 3.0);
-        B.dark.addBox(2.2, 0.45, 2.3, localM(segM, s * (len * 0.34), 5.2, 0), 0);
+        const lxP = s * (len * 0.34);
+        B.stone.addFrustum(2.2, 2.4, 1.9, 2.1, 5.4, localM(segM, lxP, -0.4, 0), 3.0);
+        B.dark.addBox(2.2, 0.45, 2.3, localM(segM, lxP, 5.2, 0), 0);
+        addObbCol(p.x + lxP * cosW, p.z - lxP * sinW, ry, 1.15, 1.25, baseY - 1.0, baseY + 5.65, true);
       }
       B.stone.addBox(len * 0.72, 1.35, 2.0, localM(segM, 0, 4.95, 0), 3.0);
       B.gold.addBox(1.5, 0.75, 2.18, localM(segM, 0, 4.95, 0), 0);
+      // Overhead lintel collider (high above ground so walking/driving under postern stays 100% passable!)
+      addObbCol(p.x, p.z, ry, len * 0.38, 1.12, baseY + 4.25, baseY + 5.75, true);
       continue;
     }
 
@@ -1902,6 +1896,7 @@ export function buildPortCity(ctx) {
     for (let k = -1; k <= 1; k++) {
       B.dark.addBox(1.05, 0.72, 1.85, localM(segM, k * len * 0.33, 5.05, 0), 0);
     }
+    addObbCol(p.x, p.z, ry, len * 0.5 + 0.18, 1.15, baseY - 1.0, baseY + 5.45, true);
 
     // Octagonal corner guard towers with curved conical teal roofs & gilded finials
     if (i % 4 === 0) {
@@ -1910,6 +1905,7 @@ export function buildPortCity(ctx) {
       B.stone.addGeo(tmpTowerCollar, localM(tm, 0, 6.4, 0), [2.5, 0.5]);
       B.roofTeal.addGeo(tmpTurretRoof, localM(tm, 0, 6.72, 0), [3.0, 1.8]);
       B.gold.addGeo(tmpFinial, localM(tm, 0, 9.75, 0, 0, 0, 0, 1.15, 1.15, 1.15));
+      addCylCol(p.x, p.z, 2.15, baseY - 1.0, baseY + 10.2);
     }
   }
 
@@ -1989,7 +1985,12 @@ export function buildPortCity(ctx) {
   for (const s of [-1, 1]) {
     addWallLantern(gateM, s * 2.92, 3.65, -1.78, Math.PI, 1.15);
     addWallLantern(gateM, s * 2.92, 3.65,  1.78, 0, 1.15);
+    // Solid colliders for North Gate flanking turrets & inner piers (leaving 4.46m center road cleanly open!)
+    addCylCol(gp.x + s * 4.7, gp.z, 2.15, baseY - 1.0, baseY + 13.5);
+    addObbCol(gp.x + s * 3.15, gp.z, 0, 0.92, 1.85, baseY - 1.0, baseY + 6.8, true);
   }
+  // Upper North Gatehouse bridge & gable roof collider above road arch
+  addObbCol(gp.x, gp.z, 0, 3.85, 1.85, baseY + 5.65, baseY + 12.6, true);
 
   /* ---------- 3. Central Crystal Fountain Plaza & Waypoint Pad ---------- */
   const plaza = new T.Group();
@@ -2059,6 +2060,8 @@ export function buildPortCity(ctx) {
   fountainMarble.castShadow = true;
   fountainMarble.receiveShadow = true;
   plaza.add(fountainMarble);
+  // Central Marble Fountain solid cylinder collider (r = 5.05 at world (52, 284))
+  addCylCol(pc.x, pc.z, 5.05, baseY - 0.5, baseY + 5.8);
 
   // Gilded fountain trim + plaza star-compass inlay + waypoint golden ring (merged into B.gold)
   B.gold.addGeo(new T.TorusGeometry(4.78, 0.075, 6, 8), worldM(pc.x, baseY + 1.35, pc.z, Math.PI * 0.5, Math.PI / 8, 0), null, true);
@@ -2191,271 +2194,24 @@ export function buildPortCity(ctx) {
     }
   }
 
-  /* ---------- 4. Detailed Mondstadt / Liyue Coastal Fantasy Town Buildings ---------- */
-  // [localX, localZ, width, depth, floors, roofKind (0=teal, 1=terra), role]
-  const BUILD = [
-    [-26, -24, 12, 9, 3, 0, 'guild'],
-    [ 26, -24, 10, 8, 2, 1, 'inn'],
-    [-36,   2,  9, 8, 2, 1, 'smith'],
-    [ 36,   2,  9, 8, 2, 0, 'house'],
-    [-30,  22,  8, 7, 2, 0, 'house'],
-    [ 30,  22,  8, 7, 3, 1, 'house'],
-    [-14, -38,  8, 7, 2, 1, 'house'],
-    [ 14, -38,  8, 7, 2, 0, 'shop'],
-  ];
-
-  const FLOOR_H = 3.25;
+  /* ---------- 4. All 8 Enterable Starlight Port Buildings (Plinths + Hollow Cutaway Shells + Interiors) ---------- */
   const flowerBuckets = [flowerAItems, flowerBItems, flowerCItems];
   const buildingAnchors = [];
+  const wallLanternGeo = buildWallLanternGeo(T, track);
 
-  // Helper: add a framed arched mullioned window + painted shutters + richly packed multi-color flower box
-  function addDetailedWindow(bm, lx, ly, lz, faceRotY, winW, winH, withShutters, withFlowerBox, seed) {
-    const wm = localM(bm, lx, ly, lz, 0, faceRotY, 0);
-    // Warm candlelit leaded diamond-pane glass (sits cleanly proud of wall, zero z-fighting)
-    B.win.addBox(winW, winH, 0.08, localM(wm, 0, 0, 0.05), 0);
-    // Dark oak 3D outer window frame (projecting cornice lintel, deep carved stone/wood sill, side jambs)
-    const fw = 0.14;
-    B.timber.addBox(winW + 0.36, fw * 1.1, 0.24, localM(wm, 0, winH * 0.5 + fw * 0.52, 0.10), 2.5);
-    B.stone.addBox(winW + 0.44, 0.11, 0.28, localM(wm, 0, winH * 0.5 + fw * 1.25, 0.12), 2.2);
-    B.timber.addBox(winW + 0.44, fw * 1.2, 0.30, localM(wm, 0, -(winH * 0.5 + fw * 0.55), 0.12), 2.5);
-    B.timber.addBox(fw, winH + 0.06, 0.19, localM(wm, -(winW * 0.5 + fw * 0.5), 0, 0.08), 2.5);
-    B.timber.addBox(fw, winH + 0.06, 0.19, localM(wm, winW * 0.5 + fw * 0.5, 0, 0.08), 2.5);
-
-    // Flanking painted wooden coastal shutters (angled slightly open for anime depth)
-    if (withShutters) {
-      const shW = winW * 0.46;
-      for (const s of [-1, 1]) {
-        const sx = s * (winW * 0.5 + fw + shW * 0.45);
-        B.shutter.addBox(shW, winH + 0.04, 0.07, localM(wm, sx, 0, 0.12, 0, -s * 0.26, 0), 0);
-      }
-    }
-
-    // Carved wooden window flower-box packed with lush trailing foliage & vibrant 3-color flower clusters
-    if (withFlowerBox) {
-      const boxY = -(winH * 0.5 + 0.30);
-      const boxW = winW + 0.36;
-      // Flared timber planter trough + molded top rim + paired decorative wall brackets
-      B.wood.addFrustum(boxW * 0.88, 0.28, boxW, 0.38, 0.28, localM(wm, 0, boxY - 0.14, 0.25), 1.8);
-      B.timber.addBox(boxW + 0.06, 0.07, 0.42, localM(wm, 0, boxY + 0.13, 0.25), 2.0);
-      B.timber.addBox(0.11, 0.28, 0.28, localM(wm, -(winW * 0.36), boxY - 0.24, 0.17, 0.42, 0, 0), 2.0);
-      B.timber.addBox(0.11, 0.28, 0.28, localM(wm,  (winW * 0.36), boxY - 0.24, 0.17, 0.42, 0, 0), 2.0);
-
-      // Dense greenery cushion + trailing vine spillovers
-      for (let k = -2; k <= 2; k++) {
-        const fx = k * (winW * 0.23);
-        const fz = 0.28 + (k % 2 === 0 ? 0.05 : -0.02);
-        const fy = boxY + 0.22 + (k % 2 === 0 ? 0.03 : 0);
-        _wPos.set(fx, fy, fz).applyMatrix4(wm);
-        foliageItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.23, sy: 0.18, sz: 0.22 });
-      }
-      // Two charming trailing foliage clusters draping slightly over the front edge
-      for (const s of [-1, 1]) {
-        _wPos.set(s * (winW * 0.34), boxY + 0.06, 0.44).applyMatrix4(wm);
-        foliageItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.16, sy: 0.19, sz: 0.14 });
-      }
-      // 6 vibrant multi-color flower clusters blooming warmly across the box
-      const bloomOffsets = [
-        [-0.42, 0.34, 0.30, 0.14],
-        [-0.22, 0.41, 0.36, 0.16],
-        [ 0.00, 0.38, 0.32, 0.17],
-        [ 0.21, 0.42, 0.35, 0.15],
-        [ 0.41, 0.33, 0.31, 0.14],
-        [ 0.08, 0.29, 0.43, 0.13],
-      ];
-      for (let k = 0; k < bloomOffsets.length; k++) {
-        const bo = bloomOffsets[k];
-        _wPos.set(bo[0] * winW, boxY + bo[1], bo[2]).applyMatrix4(wm);
-        const sc = bo[3];
-        flowerBuckets[(seed + k * 2 + 12) % 3].push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: sc, sy: sc * 0.92, sz: sc });
-      }
-    }
-  }
-
-  // Helper: cantilevered upper-floor timber balcony with carved corbels, balustrade & blooming rail planters
-  function addBalcony(bm, lx, ly, lz, balW, balD, seed) {
-    const m = localM(bm, lx, ly, lz);
-    // Floor deck + outer fascia beam
-    B.timber.addBox(balW, 0.18, balD, localM(m, 0, 0, balD * 0.5), 2.2);
-    // Carved support corbel brackets underneath
-    const nCorb = Math.max(3, Math.round(balW / 1.35));
-    for (let i = 0; i < nCorb; i++) {
-      const cx = (i / (nCorb - 1) - 0.5) * (balW - 0.42);
-      addEaveCorbel(m, cx, -0.08, 0, 0, 0.95);
-    }
-    // Corner newel posts + intermediate balusters + crisp handrails
-    const railH = 0.92;
-    const nPost = Math.max(4, Math.round(balW / 0.70));
-    for (let i = 0; i < nPost; i++) {
-      const px = (i / (nPost - 1) - 0.5) * (balW - 0.18);
-      const isCorner = i === 0 || i === nPost - 1;
-      B.timber.addBox(isCorner ? 0.15 : 0.08, railH, isCorner ? 0.15 : 0.08, localM(m, px, railH * 0.5 + 0.06, balD - 0.08), 2.0);
-      if (isCorner) {
-        B.gold.addGeo(new T.OctahedronGeometry(0.09, 0), localM(m, px, railH + 0.18, balD - 0.08), null, true);
-      }
-    }
-    // Side posts & side rails
-    for (const s of [-1, 1]) {
-      const sx = s * (balW * 0.5 - 0.09);
-      B.timber.addBox(0.08, railH, 0.08, localM(m, sx, railH * 0.5 + 0.06, balD * 0.5), 2.0);
-      B.timber.addBox(0.13, 0.10, balD, localM(m, sx, railH + 0.08, balD * 0.5), 2.0);
-      B.timber.addBox(0.09, 0.08, balD, localM(m, sx, railH * 0.42, balD * 0.5), 2.0);
-    }
-    // Front top & mid handrails
-    B.timber.addBox(balW + 0.12, 0.11, 0.14, localM(m, 0, railH + 0.08, balD - 0.08), 2.0);
-    B.timber.addBox(balW, 0.08, 0.09, localM(m, 0, railH * 0.42, balD - 0.08), 2.0);
-
-    // Rail-mounted wooden balcony flower boxes packed with vibrant 3-color coastal blossoms
-    for (const s of [-1, 1]) {
-      const px = s * (balW * 0.28);
-      B.wood.addFrustum(0.86, 0.24, 0.96, 0.30, 0.22, localM(m, px, railH - 0.04, balD + 0.10), 1.6);
-      for (let k = -1; k <= 1; k++) {
-        _wPos.set(px + k * 0.26, railH + 0.22, balD + 0.10).applyMatrix4(m);
-        foliageItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.22, sy: 0.17, sz: 0.20 });
-        _wPos.set(px + k * 0.25, railH + 0.35, balD + 0.14).applyMatrix4(m);
-        flowerBuckets[(seed + k + (s > 0 ? 1 : 0) + 9) % 3].push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.15, sy: 0.14, sz: 0.15 });
-      }
-    }
-  }
-
-  // Helper: ornate pitched roof dormer jutting cleanly out of main gable roof (supports front & rear slopes!)
-  function addRoofDormer(bm, lx, ly, lz, roofBuilder, dw, dh, dd, faceRotY = 0, seed = 0) {
-    const dm = localM(bm, lx, ly, lz, 0, faceRotY, 0);
-    const bodyD = dd + 0.65; // extends cleanly back into main roof slope so zero gap appears from any side
-    const bodyZ = -0.32;
-    const frontZ = bodyZ + bodyD * 0.5;
-    const gH = dh * 0.72;
-
-    // Dormer stucco body + half-timbered gable triangle + dark oak corner posts
-    B.plaster.addBox(dw, dh, bodyD, localM(dm, 0, dh * 0.5, bodyZ), 3.0);
-    B.plaster.addGableWall(bodyD - 0.06, dw - 0.06, gH, localM(dm, 0, dh, bodyZ, 0, Math.PI * 0.5, 0), 2.6);
-    for (const s of [-1, 1]) {
-      B.timber.addBox(0.14, dh + 0.06, 0.14, localM(dm, s * (dw * 0.5), dh * 0.5, frontZ), 2.0);
-    }
-    // Decorative dormer gable king-post & collar beam
-    B.timber.addBox(0.11, gH * 0.85, 0.10, localM(dm, 0, dh + gH * 0.42, frontZ + 0.02), 2.0);
-    B.timber.addBox(dw + 0.16, 0.13, 0.16, localM(dm, 0, dh + 0.02, frontZ + 0.04), 2.0);
-
-    // Pitched mini curved-eave tiled dormer roof projecting forward out of main roof slope
-    roofBuilder.addGabledRoof(bodyD + 0.58, dw, gH, 0.36, 0.38, localM(dm, 0, dh, bodyZ - 0.10, 0, Math.PI * 0.5, 0), 2.0, 0.13);
-    // Mini gilded peak finial crowning the dormer ridge
-    B.gold.addGeo(tmpFinial, localM(dm, 0, dh + gH + 0.02, frontZ + 0.20, 0, 0, 0, 0.42, 0.48, 0.42));
-
-    // Framed glowing arched dormer window + angled painted mini shutters + sill flower box
-    const winW = dw * 0.56;
-    const winH = dh * 0.62;
-    const winY = dh * 0.54;
-    B.win.addBox(winW, winH, 0.08, localM(dm, 0, winY, frontZ + 0.04), 0);
-    B.timber.addBox(winW + 0.24, 0.11, 0.18, localM(dm, 0, winY + winH * 0.5 + 0.05, frontZ + 0.08), 2.0);
-    B.timber.addBox(winW + 0.30, 0.13, 0.24, localM(dm, 0, winY - winH * 0.5 - 0.06, frontZ + 0.10), 2.0);
-    for (const s of [-1, 1]) {
-      B.timber.addBox(0.10, winH + 0.04, 0.16, localM(dm, s * (winW * 0.5 + 0.05), winY, frontZ + 0.07), 2.0);
-      // Mini coastal shutters angled open
-      B.shutter.addBox(winW * 0.34, winH, 0.06, localM(dm, s * (winW * 0.5 + 0.10 + winW * 0.16), winY, frontZ + 0.11, 0, -s * 0.28, 0), 0);
-    }
-    // Charming miniature wooden flower-box under the dormer sill
-    const fbY = winY - winH * 0.5 - 0.20;
-    B.wood.addBox(winW + 0.20, 0.18, 0.24, localM(dm, 0, fbY, frontZ + 0.18), 1.6);
-    for (let k = -1; k <= 1; k++) {
-      _wPos.set(k * (winW * 0.28), fbY + 0.16, frontZ + 0.21).applyMatrix4(dm);
-      foliageItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.16, sy: 0.13, sz: 0.15 });
-      _wPos.set(k * (winW * 0.27), fbY + 0.26, frontZ + 0.24).applyMatrix4(dm);
-      flowerBuckets[(seed + k + 7) % 3].push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.12, sy: 0.11, sz: 0.12 });
-    }
-  }
-
-  // Helper: brick & carved stone coastal chimney with multi-tier stepped cap trim, clay flue pots & iron rain-hood
-  function addChimney(bm, lx, ly, lz, cw, cd, ch, useBrick = true, pots = 2) {
-    const cm = localM(bm, lx, ly, lz);
-    const shaftB = useBrick ? B.brick : B.stone;
-    // Battered brick/stone chimney shaft + limestone shoulder band
-    shaftB.addFrustum(cw, cd, cw * 0.80, cd * 0.80, ch, cm, 2.2);
-    B.stone.addBox(cw * 0.90, 0.22, cd * 0.90, localM(cm, 0, ch * 0.72, 0), 2.2);
-    // Multi-tier corbeled stepped stone & brick crown trim
-    const topW = cw * 0.80;
-    const topD = cd * 0.80;
-    B.stone.addBox(topW + 0.18, 0.16, topD + 0.18, localM(cm, 0, ch + 0.06, 0), 2.2);
-    shaftB.addBox(topW + 0.30, 0.18, topD + 0.30, localM(cm, 0, ch + 0.22, 0), 2.2);
-    B.stone.addBox(topW + 0.42, 0.18, topD + 0.42, localM(cm, 0, ch + 0.39, 0), 2.2);
-    B.dark.addBox(topW + 0.12, 0.10, topD + 0.12, localM(cm, 0, ch + 0.52, 0), 0);
-
-    // Tapered terracotta clay chimney flue pots + wrought-iron rain-hood cap
-    const nPots = pots >= 2 && topW >= 0.85 ? 2 : 1;
-    for (let pIdx = 0; pIdx < nPots; pIdx++) {
-      const px = nPots === 1 ? 0 : (pIdx === 0 ? -topW * 0.24 : topW * 0.24);
-      B.brick.addGeo(new T.CylinderGeometry(0.14, 0.19, 0.44, 8), localM(cm, px, ch + 0.72, 0), [1, 1], true);
-      B.stone.addGeo(new T.CylinderGeometry(0.18, 0.16, 0.08, 8), localM(cm, px, ch + 0.94, 0), [1, 0.5], true);
-    }
-    // Wrought-iron chimney rain-hood on 4 slender corner struts
-    const hoodY = ch + 1.08;
-    const stX = topW * 0.38;
-    const stZ = topD * 0.36;
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        B.dark.addBox(0.055, 0.56, 0.055, localM(cm, sx * stX, ch + 0.80, sz * stZ), 0);
-      }
-    }
-    B.dark.addBox(topW + 0.26, 0.09, topD + 0.24, localM(cm, 0, hoodY, 0), 0);
-    B.stone.addFrustum(topW + 0.20, topD + 0.18, topW * 0.36, topD * 0.36, 0.18, localM(cm, 0, hoodY + 0.04, 0), 2.0);
-  }
-
-  // Build every coastal fantasy building in BUILD
-  BUILD.forEach(([lx, lz, w, d, floors, roofKind, role], idx) => {
+  // Build grounded stone foundations, entrance steps & Guild stair shrubs into static city stone batch
+  PORT_BUILDINGS.forEach((def) => {
+    const { lx, lz, w, d, role } = def;
     const p = local(lx, lz);
-    const ry = Math.atan2(-lx, -(lz + 6)); // front (+Z) faces central plaza
+    const ry = Math.atan2(-lx, -(lz + 6));
     const terrace = Math.max(0, (Math.hypot(lx, lz + 6) - 22) * 0.06);
     const yPlinthTop = baseY + terrace + 0.85;
-    const plinthH = terrace + 0.85 + 0.65; // extends 0.65m below baseY -> 0 floating!
+    const plinthH = terrace + 0.85 + 0.65;
     const bm = worldM(p.x, yPlinthTop, p.z, 0, ry, 0);
-    const roofB = roofKind === 0 ? B.roofTeal : B.roofTerra;
 
-    // Record exact world-space eave & balcony anchor points for festive maritime pennant garlands
-    const eaveAnchorY = floors >= 3 ? FLOOR_H * 2.02 : FLOOR_H * 1.94;
-    const anchorW = (w + 0.36) * 0.5;
-    const anchorD = (d + 0.36) * 0.5;
-    const mkAnchor = (ax, ay, az) => {
-      const v = new T.Vector3(ax, ay, az).applyMatrix4(bm);
-      return { x: v.x, y: v.y, z: v.z };
-    };
-    buildingAnchors[idx] = {
-      fl: mkAnchor(-anchorW, eaveAnchorY, anchorD),
-      fr: mkAnchor( anchorW, eaveAnchorY, anchorD),
-      fc: mkAnchor(0, eaveAnchorY, anchorD + 0.12),
-      bl: mkAnchor(-anchorW, eaveAnchorY, -anchorD),
-      br: mkAnchor( anchorW, eaveAnchorY, -anchorD),
-    };
-
-    // 1) Battered dressed limestone plinth + molded dark stone water-table ledge
+    // Battered dressed limestone plinth + molded dark stone water-table ledge
     B.stone.addFrustum(w + 1.32, d + 1.32, w + 0.56, d + 0.56, plinthH, localM(bm, 0, -plinthH, 0), 3.0);
     B.dark.addBox(w + 0.68, 0.17, d + 0.68, localM(bm, 0, -0.06, 0), 0);
-
-    // Alternating 6-course raised carved stone corner quoins clasping the full ground-floor corners
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        for (let qk = 0; qk < 6; qk++) {
-          const longX = qk % 2 === 0;
-          const qW = longX ? 0.68 : 0.42;
-          const qD = longX ? 0.42 : 0.68;
-          const qY = 0.25 + qk * 0.51;
-          B.stone.addBox(
-            qW,
-            0.44,
-            qD,
-            localM(bm, sx * (w * 0.5 - qW * 0.5 + 0.09), qY, sz * (d * 0.5 - qD * 0.5 + 0.09)),
-            2.2
-          );
-          // Crisp dark mortar reveal line under upper quoin courses
-          if (qk > 0) {
-            B.dark.addBox(
-              qW - 0.04,
-              0.05,
-              qD - 0.04,
-              localM(bm, sx * (w * 0.5 - qW * 0.5 + 0.07), qY - 0.245, sz * (d * 0.5 - qD * 0.5 + 0.07)),
-              0
-            );
-          }
-        }
-      }
-    }
 
     // Grounded stone entrance steps descending from plinth top down to street level
     const stepCount = Math.max(3, Math.ceil((terrace + 0.9) / 0.32));
@@ -2469,7 +2225,6 @@ export function buildPortCity(ctx) {
       B.stone.addBox(stepW, sh, stepRun + 0.06, localM(bm, 0, sy - sh * 0.5 + stepDrop * 0.5, sz), 2.5);
       B.dark.addBox(stepW + 0.08, 0.08, stepRun + 0.08, localM(bm, 0, -st * stepDrop - 0.02, sz), 0);
     }
-    // Flanking grounded stone cheek-walls along entrance stairs (solid down to baseY - 0.4m, stepped neatly)
     const stairLen = stepCount * stepRun + 0.25;
     const cheekBot = -(terrace + 1.25);
     const cheekTopUpper = 0.24;
@@ -2482,344 +2237,7 @@ export function buildPortCity(ctx) {
       B.stone.addBox(0.34, hLo, stairLen * 0.50, localM(bm, cx, cheekBot + hLo * 0.5, d * 0.5 + 0.25 + stairLen * 0.75), 2.5);
     }
 
-    // 2) Stories with authentic Mondstadt 2F jetty overhang & full 3D half-timbering (fachwerk)
-    let topW = w;
-    let topD = d;
-    for (let f = 0; f < floors; f++) {
-      // Ground floor base size; 2nd floor jetties OUTWARD +0.36m; 3rd floor steps cleanly to base width
-      const fw = f === 0 ? w : (f === 1 ? w + 0.36 : w - 0.22);
-      const fd = f === 0 ? d : (f === 1 ? d + 0.36 : d - 0.22);
-      const fy = f * FLOOR_H;
-      topW = fw;
-      topD = fd;
-
-      // Cream stucco + painted fachwerk main story box (world-tiled cleanly)
-      B.plaster.addBox(fw, FLOOR_H, fd, localM(bm, 0, fy + FLOOR_H * 0.5, 0), [3.3, FLOOR_H]);
-
-      // Horizontal projecting timber floor stringcourse beam at top of story
-      B.timber.addBox(fw + 0.42, 0.28, fd + 0.42, localM(bm, 0, fy + FLOOR_H - 0.02, 0), 2.4);
-
-      // Carved wooden jetty support corbels beneath the overhanging 2nd floor on ALL 4 sides
-      if (f === 1) {
-        const nCF = Math.max(4, Math.floor(fw / 2.0));
-        for (let k = 0; k < nCF; k++) {
-          const cx = (k / (nCF - 1) - 0.5) * (fw - 1.1);
-          addEaveCorbel(bm, cx, fy - 0.08,  (d * 0.5 - 0.06), 0, 0.76);
-          addEaveCorbel(bm, cx, fy - 0.08, -(d * 0.5 - 0.06), Math.PI, 0.76);
-        }
-        const nCS = Math.max(3, Math.floor(fd / 2.2));
-        for (let k = 0; k < nCS; k++) {
-          const cz = (k / (nCS - 1) - 0.5) * (fd - 1.1);
-          addEaveCorbel(bm,  (w * 0.5 - 0.06), fy - 0.08, cz,  Math.PI * 0.5, 0.76);
-          addEaveCorbel(bm, -(w * 0.5 - 0.06), fy - 0.08, cz, -Math.PI * 0.5, 0.76);
-        }
-      }
-
-      // 3D Vertical corner timber posts on upper half-timbered stories (ground floor corners carry raised stone quoins!)
-      if (f >= 1) {
-        for (const sx of [-1, 1]) {
-          for (const sz of [-1, 1]) {
-            B.timber.addBox(0.28, FLOOR_H + 0.06, 0.28, localM(bm, sx * (fw * 0.5), fy + FLOOR_H * 0.5, sz * (fd * 0.5)), 2.2);
-          }
-        }
-      }
-
-      // 3D Intermediate vertical timber studs + diagonal corner knee-braces (front & back facades)
-      const nBays = Math.max(2, Math.round(fw / 3.1));
-      for (const sz of [-1, 1]) {
-        const faceZ = sz * (fd * 0.5 + 0.03);
-        for (let bIdx = 1; bIdx < nBays; bIdx++) {
-          const bx = (bIdx / nBays - 0.5) * fw;
-          // Keep center clear for ground-floor arched stone doorway surround
-          if (f === 0 && sz > 0 && Math.abs(bx) < 1.55) continue;
-          B.timber.addBox(0.20, FLOOR_H, 0.14, localM(bm, bx, fy + FLOOR_H * 0.5, faceZ), 2.2);
-        }
-        // Diagonal timber braces flanking top corners of upper stories
-        if (f >= 1) {
-          for (const sx of [-1, 1]) {
-            B.timber.addBox(0.16, 1.35, 0.14, localM(bm, sx * (fw * 0.5 - 0.52), fy + FLOOR_H - 0.62, faceZ, 0, 0, sx * 0.72), 2.2);
-          }
-        }
-      }
-      // Side facade intermediate studs & diagonal braces
-      for (const sx of [-1, 1]) {
-        const faceX = sx * (fw * 0.5 + 0.03);
-        B.timber.addBox(0.14, FLOOR_H, 0.20, localM(bm, faceX, fy + FLOOR_H * 0.5, 0), 2.2);
-        if (f >= 1) {
-          for (const sz of [-1, 1]) {
-            B.timber.addBox(0.14, 1.32, 0.16, localM(bm, faceX, fy + FLOOR_H - 0.62, sz * (fd * 0.5 - 0.52), -sz * 0.72, 0, 0), 2.2);
-          }
-        }
-      }
-
-      // 3) Framed glowing mullion windows, painted shutters & lush flower boxes on ALL 4 sides
-      const nFrontW = fw >= 10.5 ? 4 : (fw >= 8.5 ? 3 : 2);
-      for (let k = 0; k < nFrontW; k++) {
-        const wx = (k - (nFrontW - 1) * 0.5) * (fw / nFrontW);
-        // Ground floor front center slot reserved for sculpted arched stone doorway
-        if (f === 0 && Math.abs(wx) < 1.55) continue;
-        addDetailedWindow(bm, wx, fy + FLOOR_H * 0.54, fd * 0.5, 0, 1.02, 1.38, f >= 1 || role !== 'smith', true, idx * 17 + f * 7 + k);
-      }
-      // Rear facade windows (equally detailed from North Gate / walls!)
-      const nBackW = Math.max(2, nFrontW - 1);
-      for (let k = 0; k < nBackW; k++) {
-        const wx = (k - (nBackW - 1) * 0.5) * (fw / nBackW);
-        addDetailedWindow(bm, wx, fy + FLOOR_H * 0.54, -fd * 0.5, Math.PI, 0.96, 1.32, true, f === 1, idx * 23 + f * 5 + k);
-      }
-      // Left & Right side facade windows
-      const nSideW = fd >= 8 ? 2 : 1;
-      for (const sx of [-1, 1]) {
-        for (let k = 0; k < nSideW; k++) {
-          const wz = nSideW === 1 ? 0 : (k === 0 ? -fd * 0.24 : fd * 0.24);
-          addDetailedWindow(bm, sx * (fw * 0.5), fy + FLOOR_H * 0.54, wz, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0.94, 1.30, true, f === 1, idx * 31 + k + (sx > 0 ? 1 : 0));
-        }
-      }
-
-      // 4) Cantilevered Upper Balconies on 2F (and 3F on tall buildings)
-      if (f === 1 && (role === 'guild' || role === 'inn' || role === 'shop' || idx % 2 === 1)) {
-        const balW = Math.min(fw * 0.52, role === 'guild' ? 5.4 : 4.0);
-        addBalcony(bm, 0, fy + 0.02, fd * 0.5 + 0.04, balW, 1.28, idx * 11 + f);
-        // Wrought-iron glowing wall lanterns flanking Guild Hall & Inn upper balcony doors
-        if (role === 'guild' || role === 'inn') {
-          for (const s of [-1, 1]) {
-            addWallLantern(bm, s * (balW * 0.36), fy + 2.05, fd * 0.5 + 0.04, 0, 0.92);
-          }
-        }
-      }
-      if (f === 2) {
-        addBalcony(bm, 0, fy + 0.02, fd * 0.5 + 0.04, fw * 0.44, 1.18, idx * 13 + f);
-      }
-    }
-
-    // 5) Ground-Floor Sculpted Arched Stone Doorway Pediment / Lintels, Striped Awning, Hanging Sign & Wrought-Iron Wall Lanterns
-    const doorW = role === 'guild' ? 2.18 : 1.72;
-    const doorH = role === 'guild' ? 2.38 : 2.16;
-    const doorZ = d * 0.5;
-    const springY = doorH - 0.36;
-
-    // Recessed paneled oak double door + wrought-iron straps + brass handles + warm arched fanlight transom
-    B.wood.addBox(doorW, doorH, 0.14, localM(bm, 0, doorH * 0.5, doorZ + 0.04), 2.0);
-    B.timber.addBox(0.11, doorH - 0.32, 0.16, localM(bm, 0, (doorH - 0.32) * 0.5, doorZ + 0.06), 2.0); // center door stile
-    B.win.addBox(doorW * 0.80, 0.42, 0.09, localM(bm, 0, doorH - 0.24, doorZ + 0.11), 0); // warm transom glass
-    B.dark.addBox(doorW * 0.88, 0.09, 0.17, localM(bm, 0, doorH * 0.54, doorZ + 0.08), 0);
-    B.dark.addBox(doorW * 0.88, 0.09, 0.17, localM(bm, 0, doorH * 0.22, doorZ + 0.08), 0);
-    for (const s of [-1, 1]) {
-      B.gold.addGeo(new T.TorusGeometry(0.075, 0.022, 5, 10), localM(bm, s * 0.24, doorH * 0.42, doorZ + 0.14), null, true);
-    }
-
-    // Carved flanking limestone doorway pilasters (molded plinth bases + fluted shafts + stepped capitals)
-    for (const s of [-1, 1]) {
-      const px = s * (doorW * 0.5 + 0.18);
-      B.stone.addBox(0.42, 0.28, 0.38, localM(bm, px, 0.14, doorZ + 0.15), 2.2);
-      B.stone.addBox(0.32, springY - 0.16, 0.30, localM(bm, px, 0.22 + (springY - 0.16) * 0.5, doorZ + 0.14), 2.2);
-      B.stone.addBox(0.44, 0.18, 0.38, localM(bm, px, springY + 0.04, doorZ + 0.16), 2.2);
-    }
-
-    // Sculpted 7-voussoir arched stone doorway surround + proud keystone with gilded harbor emblem
-    const vCount = 7;
-    const vRadX = doorW * 0.5 + 0.16;
-    const vRadY = 0.56;
-    for (let k = 0; k < vCount; k++) {
-      const a = ((k + 0.5) / vCount) * Math.PI;
-      const isKey = k === 3;
-      const vx = Math.cos(a) * vRadX;
-      const vy = springY + Math.sin(a) * vRadY;
-      B.stone.addBox(
-        isKey ? 0.42 : 0.36,
-        isKey ? 0.44 : 0.30,
-        isKey ? 0.40 : 0.32,
-        localM(bm, vx, vy, doorZ + 0.16, 0, 0, a - Math.PI * 0.5),
-        2.2
-      );
-      if (isKey) {
-        B.gold.addBox(0.22, 0.22, 0.44, localM(bm, vx, vy + 0.02, doorZ + 0.18, 0, 0, Math.PI * 0.25), 0);
-      }
-    }
-
-    // Molded horizontal carved stone lintel cornice & triangular pitched doorway pediment cap
-    const lintelY = springY + vRadY + 0.18;
-    const hasAwning = role === 'shop' || role === 'inn' || role === 'smith' || idx === 3 || idx === 4;
-    const hasTiledPorch = idx === 6; // North-West house gets a charming pitched tiled porch hood!
-    B.stone.addBox(doorW + 0.96, 0.18, 0.40, localM(bm, 0, lintelY, doorZ + 0.18), 2.2);
-    if (!hasAwning && !hasTiledPorch) {
-      // Sculpted triangular carved stone pediment crowning the grand arched portal
-      const pedW = (doorW + 0.96) * 0.54;
-      for (const s of [-1, 1]) {
-        B.stone.addBox(pedW, 0.14, 0.36, localM(bm, s * (pedW * 0.44), lintelY + 0.24, doorZ + 0.18, 0, 0, -s * 0.32), 2.2);
-      }
-      B.gold.addGeo(new T.OctahedronGeometry(0.16, 0), localM(bm, 0, lintelY + 0.50, doorZ + 0.22), null, true);
-    } else if (hasTiledPorch) {
-      // Miniature overhanging tiled doorway porch hood on carved timber brackets
-      for (const s of [-1, 1]) {
-        addEaveCorbel(bm, s * (doorW * 0.5 + 0.22), lintelY - 0.02, doorZ + 0.06, 0, 0.85);
-      }
-      roofB.addGabledRoof(1.15, doorW + 0.90, 0.72, 0.22, 0.28, localM(bm, 0, lintelY + 0.08, doorZ + 0.56, 0, Math.PI * 0.5, 0), 1.8, 0.11);
-      B.gold.addGeo(tmpFinial, localM(bm, 0, lintelY + 0.82, doorZ + 1.18, 0, 0, 0, 0.34, 0.38, 0.34));
-    }
-
-    // Striped cloth storefront awning over entrance (tucked cleanly beneath 2F balcony corbels)
-    if (hasAwning) {
-      const awnB = role === 'inn' ? B.awnGold : (roofKind === 0 ? B.awnSea : B.awnWarm);
-      const awW = role === 'inn' ? 4.4 : (role === 'shop' ? 4.0 : 3.3);
-      const awY = Math.min(FLOOR_H - 0.38, lintelY + 0.14);
-      awnB.addAwning(awW, 1.58, 0.56, localM(bm, 0, awY, doorZ + 0.14));
-      for (const s of [-1, 1]) {
-        B.dark.addBox(0.06, 0.06, 1.48, localM(bm, s * (awW * 0.46), awY - 0.32, doorZ + 0.78, 0.30, 0, 0), 0);
-      }
-    }
-
-    // Hanging wrought-iron shop sign bracket + carved wooden signboard on commercial/hero buildings
-    if (role === 'guild' || role === 'inn' || role === 'smith' || role === 'shop') {
-      const sgX = doorW * 0.5 + 1.15;
-      const sgY = doorH + 0.38;
-      B.dark.addBox(0.08, 0.08, 1.35, localM(bm, sgX, sgY, doorZ + 0.68), 0);
-      B.dark.addBox(0.06, 0.52, 0.06, localM(bm, sgX, sgY - 0.24, doorZ + 0.32, -0.78, 0, 0), 0);
-      B.wood.addBox(0.10, 0.68, 0.92, localM(bm, sgX, sgY - 0.48, doorZ + 0.82), 1.4);
-      B.gold.addBox(0.13, 0.24, 0.24, localM(bm, sgX, sgY - 0.48, doorZ + 0.82, Math.PI * 0.25, 0, 0), 0);
-    }
-
-    // Sculpted wrought-iron wall-mounted glowing harbor lanterns flanking every front entrance doorway!
-    for (const s of [-1, 1]) {
-      const lxW = s * (doorW * 0.5 + 0.58);
-      const lyW = doorH * 0.80;
-      addWallLantern(bm, lxW, lyW, doorZ + 0.02, 0, role === 'guild' ? 1.12 : 0.98);
-    }
-
-    // 6) Sculpted Steep Gabled Curved-Eave Anime Roof + Half-Timbered Gable Ends + Carved Eave Corbels + Ridge Cresting & Finials
-    const topY = floors * FLOOR_H;
-    const roofH = Math.max(3.35, topD * 0.46 + (role === 'guild' ? 0.65 : 0));
-    const overX = 0.88;
-    const overZ = 0.95;
-    const roofM = localM(bm, 0, topY, 0);
-
-    roofB.addGabledRoof(topW, topD, roofH, overX, overZ, roofM, 2.35, 0.22);
-    B.plaster.addGableWall(topW, topD, roofH, roofM, 3.0);
-
-    // Decorative timber gable trusses, ridge beam & overhanging angled bargeboards
-    B.timber.addBox(topW + overX * 2 + 0.22, 0.28, 0.28, localM(roofM, 0, roofH + 0.04, 0), 2.2);
-    for (const sx of [-1, 1]) {
-      const gx = sx * (topW * 0.5 + 0.04);
-      B.timber.addBox(0.16, roofH * 0.9, 0.22, localM(roofM, gx, roofH * 0.44, 0), 2.2);
-      B.timber.addBox(0.16, 0.20, topD * 0.62, localM(roofM, gx, roofH * 0.42, 0), 2.2);
-      // Carved timber gable-rake support corbels under overhanging gable verges
-      addEaveCorbel(roofM, sx * (topW * 0.5 - 0.04), -0.14,  topD * 0.34, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0.90);
-      addEaveCorbel(roofM, sx * (topW * 0.5 - 0.04), -0.14, -topD * 0.34, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0.90);
-      addEaveCorbel(roofM, sx * (topW * 0.5 - 0.04), roofH * 0.46, 0, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0.95);
-      // Overhanging angled bargeboards along gable rakes
-      const rakeLen = Math.hypot(topD * 0.5 + overZ, roofH);
-      const rakeAng = Math.atan2(roofH, topD * 0.5 + overZ);
-      for (const sz of [-1, 1]) {
-        B.timber.addBox(
-          0.16,
-          0.26,
-          rakeLen,
-          localM(roofM, sx * (topW * 0.5 + overX - 0.06), roofH * 0.48 - 0.14, sz * ((topD * 0.5 + overZ) * 0.5), sz * rakeAng, 0, 0),
-          2.2
-        );
-      }
-    }
-
-    // Carved wooden roof-eave support brackets (corbels) along BOTH front & back overhanging eaves!
-    const nEaveC = Math.max(4, Math.floor((topW + 0.4) / 2.0));
-    for (let r = 0; r < nEaveC; r++) {
-      const rx = (r / (nEaveC - 1) - 0.5) * (topW - 0.9);
-      addEaveCorbel(roofM, rx, -0.18,  topD * 0.5 - 0.05, 0, 0.98);
-      addEaveCorbel(roofM, rx, -0.18, -(topD * 0.5 - 0.05), Math.PI, 0.98);
-    }
-
-    // Gilded roof-ridge finials crowning BOTH gable peaks + ornamental gilded ridge cresting along spine
-    for (const sx of [-1, 1]) {
-      B.gold.addGeo(tmpFinial, localM(roofM, sx * (topW * 0.5 + overX * 0.85), roofH + 0.14, 0, 0, 0, 0, 0.84, 0.98, 0.84));
-    }
-    if (role === 'guild' || role === 'inn' || role === 'shop' || floors >= 3) {
-      const nCrest = Math.max(3, Math.floor(topW / 2.2));
-      for (let c = 0; c < nCrest; c++) {
-        const cx = (c / (nCrest - 1) - 0.5) * (topW - 2.2);
-        if (role === 'guild' && Math.abs(cx) < 1.8) continue; // clear for central belfry spirelet
-        B.gold.addGeo(new T.OctahedronGeometry(0.18, 0), localM(roofM, cx, roofH + 0.34, 0, 0, 0, 0, 0.72, 1.45, 0.45), null, true);
-      }
-    }
-
-    // Sculpted animated gilded coastal weathervanes crowning skyline peaks!
     if (role === 'guild') {
-      addWeathervane(roofM, topW * 0.44, roofH + 0.14, 0, 1.05, 0.3);
-    } else if (role === 'inn') {
-      addWeathervane(roofM, -topW * 0.40, roofH + 0.14, 0, 1.02, 1.4);
-    } else if (role === 'smith') {
-      addWeathervane(roofM, topW * 0.34, roofH + 0.14, 0, 0.96, 2.6);
-    } else if (role === 'shop') {
-      addWeathervane(roofM, 0, roofH + 0.14, 0, 0.98, 3.8);
-    } else if (idx === 4 || idx === 5) {
-      addWeathervane(roofM, (idx === 4 ? 1 : -1) * topW * 0.32, roofH + 0.14, 0, 0.94, 4.9 + idx);
-    }
-
-    // 7) Ornate Pitched Roof Dormers (ALL 8 buildings!) & Brick/Stone Stepped-Cap Chimneys
-    if (role === 'guild') {
-      addRoofDormer(bm, -topW * 0.30, topY + 0.42,  topD * 0.26, roofB, 2.05, 1.55, 2.0, 0, idx * 11 + 1);
-      addRoofDormer(bm,  topW * 0.30, topY + 0.42,  topD * 0.26, roofB, 2.05, 1.55, 2.0, 0, idx * 11 + 2);
-      addRoofDormer(bm, -topW * 0.24, topY + 0.42, -topD * 0.26, roofB, 1.85, 1.45, 1.85, Math.PI, idx * 11 + 3);
-      addRoofDormer(bm,  topW * 0.24, topY + 0.42, -topD * 0.26, roofB, 1.85, 1.45, 1.85, Math.PI, idx * 11 + 4);
-      addChimney(bm, -topW * 0.36, topY + 0.4, -topD * 0.20, 1.38, 1.38, roofH + 1.15, true, 2);
-    } else if (role === 'inn') {
-      addRoofDormer(bm, -topW * 0.28, topY + 0.38,  topD * 0.24, roofB, 1.85, 1.45, 1.85, 0, idx * 11 + 1);
-      addRoofDormer(bm,  topW * 0.28, topY + 0.38,  topD * 0.24, roofB, 1.85, 1.45, 1.85, 0, idx * 11 + 2);
-      addRoofDormer(bm, 0,            topY + 0.38, -topD * 0.24, roofB, 1.85, 1.42, 1.85, Math.PI, idx * 11 + 3);
-      addChimney(bm, topW * 0.34, topY + 0.4, -topD * 0.22, 1.36, 1.36, roofH + 1.05, true, 2);
-    } else if (role === 'smith') {
-      addRoofDormer(bm, 0.4, topY + 0.38,  topD * 0.24, roofB, 1.85, 1.42, 1.85, 0, idx * 11 + 1);
-      addRoofDormer(bm, 0.4, topY + 0.38, -topD * 0.24, roofB, 1.75, 1.36, 1.75, Math.PI, idx * 11 + 2);
-      // Prominent grounded blacksmith stone-and-brick forge chimney rising from below baseY!
-      addChimney(bm, -topW * 0.48, -plinthH, -topD * 0.14, 2.25, 1.95, plinthH + topY + roofH + 1.35, false, 2);
-    } else {
-      // Every remaining coastal house & shop gets pitched dormers & stepped-cap brick/stone chimneys!
-      addRoofDormer(bm, 0, topY + 0.38, topD * 0.23, roofB, 1.78, 1.38, 1.78, 0, idx * 11 + 1);
-      if (floors >= 3 || role === 'shop' || idx === 3) {
-        addRoofDormer(bm, 0, topY + 0.38, -topD * 0.23, roofB, 1.68, 1.34, 1.68, Math.PI, idx * 11 + 2);
-      }
-      addChimney(
-        bm,
-        (idx % 2 === 0 ? -1 : 1) * topW * 0.32,
-        topY + 0.35,
-        -topD * 0.20,
-        1.16,
-        1.16,
-        roofH + 0.92,
-        idx % 2 === 1,
-        idx === 5 ? 2 : 1
-      );
-    }
-
-    // 8) Hero Accents for Guild Hall ('guild') & Harbor Inn ('inn')
-    if (role === 'guild') {
-      // Central projecting front Clock-Gable Pediment + Glowing Starlight Clock Face
-      const clkY = topY + 0.5;
-      const clkZ = topD * 0.5 + 0.08;
-      B.plaster.addBox(3.4, 2.35, 1.4, localM(bm, 0, clkY + 0.9, clkZ - 0.55), 3.0);
-      B.plaster.addGableWall(1.36, 3.36, 2.1, localM(bm, 0, clkY + 2.05, clkZ - 0.55, 0, Math.PI * 0.5, 0), 2.8);
-      roofB.addGabledRoof(2.2, 3.6, 2.15, 0.38, 0.42, localM(bm, 0, clkY + 2.05, clkZ - 0.45, 0, Math.PI * 0.5, 0), 2.1, 0.16);
-      B.gold.addGeo(tmpFinial, localM(bm, 0, clkY + 4.25, clkZ + 0.95, 0, 0, 0, 0.65, 0.75, 0.65));
-      // Gilded circular clock bezel, glowing dial, cardinal ticks & clock hands
-      B.gold.addGeo(new T.CylinderGeometry(1.06, 1.06, 0.24, 16), localM(bm, 0, clkY + 1.35, clkZ + 0.2, Math.PI * 0.5, 0, 0), null, true);
-      B.win.addGeo(new T.CylinderGeometry(0.86, 0.86, 0.28, 16), localM(bm, 0, clkY + 1.35, clkZ + 0.21, Math.PI * 0.5, 0, 0), null, true);
-      B.gold.addBox(0.10, 0.68, 0.10, localM(bm, 0, clkY + 1.58, clkZ + 0.37), 0);
-      B.gold.addBox(0.54, 0.09, 0.10, localM(bm, 0.22, clkY + 1.35, clkZ + 0.37), 0);
-      // Central Octagonal Belfry Spirelet crowning the Guild Hall roof ridge
-      const spY = topY + roofH - 0.25;
-      B.stone.addGeo(new T.CylinderGeometry(1.05, 1.18, 1.1, 8), localM(bm, 0, spY + 0.45, 0), [2, 1], true);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        B.gold.addBox(0.14, 1.45, 0.14, localM(bm, Math.cos(a) * 0.85, spY + 1.65, Math.sin(a) * 0.85), 0);
-      }
-      // Miniature hanging golden bell inside belfry
-      B.gold.addGeo(new T.ConeGeometry(0.42, 0.62, 8), localM(bm, 0, spY + 1.68, 0), null, true);
-      B.roofTeal.addGeo(tmpSpireRoof, localM(bm, 0, spY + 2.45, 0), [2.5, 1.6]);
-      B.gold.addGeo(tmpFinial, localM(bm, 0, spY + 5.15, 0, 0, 0, 0, 1.35, 1.55, 1.35));
-
-      // Waving Guild Hall Hero Banner on front facade (proud on gilded mounting arms for clip-free sway)
-      _wPos.set(-topW * 0.34, FLOOR_H * 2.55, topD * 0.5 + 0.68).applyMatrix4(bm);
-      addWavingBanner(root, _wPos.x, _wPos.y, _wPos.z, ry, 1.45, 3.85, M.bannerBlue, 0.4, true);
-
-      // Flanking coastal potted ornamental shrubs beside the Guild Hall grand stairs
       for (const s of [-1, 1]) {
         const px = s * (stepW * 0.5 + 1.05);
         const pz = d * 0.5 + 1.15;
@@ -2828,22 +2246,29 @@ export function buildPortCity(ctx) {
         foliageItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.58, sy: 0.88, sz: 0.58 });
         flowerAItems.push({ x: _wPos.x, y: _wPos.y + 0.62, z: _wPos.z, sx: 0.22, sy: 0.22, sz: 0.22 });
       }
-    } else if (role === 'inn') {
-      // Harbor Inn Hero Bell Gable Finial & Golden Hanging Harbor Bell
-      const gY = topY + 0.65;
-      const gZ = topD * 0.5 + 0.12;
-      B.timber.addBox(2.45, 0.22, 0.24, localM(bm, 0, gY + 1.8, gZ + 0.35), 2.0);
-      for (const s of [-1, 1]) {
-        B.timber.addBox(0.20, 1.95, 0.22, localM(bm, s * 1.02, gY + 0.9, gZ + 0.35), 2.0);
-      }
-      B.roofTerra.addGabledRoof(1.5, 2.55, 1.45, 0.32, 0.32, localM(bm, 0, gY + 1.85, gZ + 0.12, 0, Math.PI * 0.5, 0), 2.0, 0.14);
-      B.gold.addGeo(new T.ConeGeometry(0.42, 0.58, 10), localM(bm, 0, gY + 1.28, gZ + 0.35), null, true);
-      B.gold.addGeo(tmpFinial, localM(bm, 0, gY + 3.32, gZ + 0.55, 0, 0, 0, 0.95, 1.1, 0.95));
-
-      // Waving Harbor Inn Gold Heraldic Banner (proud on gilded mounting arms for clip-free sway)
-      _wPos.set(topW * 0.34, FLOOR_H * 1.92, topD * 0.5 + 0.68).applyMatrix4(bm);
-      addWavingBanner(root, _wPos.x, _wPos.y, _wPos.z, ry, 1.35, 3.4, M.bannerGold, 2.2, true);
     }
+  });
+
+  // Build all 8 hollow enterable buildings, animated hinged doors, cutaway shells & handcrafted 1F/2F interiors
+  const interiors = buildPortInteriors({
+    THREE: T,
+    root,
+    city: C,
+    baseY,
+    toon,
+    tex,
+    M,
+    track,
+    createGeoBuilder,
+    worldM,
+    localM,
+    tmpFinial,
+    tmpSpireRoof,
+    addWavingBanner,
+    weathervaneItems,
+    addWallLanternGeo: wallLanternGeo,
+    buildingAnchors,
+    staticColliders,
   });
 
   /* ---------- 5. Colorful Coastal Market Stalls, Crates, Barrels & Plaza Planters ---------- */
@@ -2870,6 +2295,8 @@ export function buildPortCity(ctx) {
     // Goods on stall counter (mini crate & produce sack)
     B.wood.addBox(0.68, 0.44, 0.52, localM(sm, -0.82, 1.36, 0.06, 0, 0.25, 0), 1.4);
     B.rope.addGeo(new T.CylinderGeometry(0.24, 0.30, 0.52, 8), localM(sm, 0.85, 1.38, -0.05), null, true);
+    // Solid Market Stall OBB collider (x=33 & x=71)
+    addObbCol(p.x, p.z, ry, 1.82, 0.85, baseY - 0.5, baseY + 3.15, false);
   }
 
   // Market cargo crates & oak harbor barrels clustered behind stalls
@@ -2884,6 +2311,7 @@ export function buildPortCity(ctx) {
       B.wood.addBox(s, s, s, worldM(p.x, baseY + s * 0.5, p.z, 0, i * 0.7, 0), 1.2);
       B.timber.addBox(s + 0.04, 0.08, s + 0.04, worldM(p.x, baseY + s - 0.08, p.z, 0, i * 0.7, 0), 2.0);
     }
+    addCylCol(p.x, p.z, s * 0.55, baseY - 0.2, baseY + s + 0.15);
   }
 
   // 10 Stepped Stone Flower Planters encircling Central Plaza (r = 12.6) with lush 3-color coastal blooms
@@ -2892,6 +2320,7 @@ export function buildPortCity(ctx) {
     const p = local(Math.cos(a) * 12.6, -6 + Math.sin(a) * 12.6);
     const pm = worldM(p.x, baseY + 0.2, p.z, 0, -a, 0);
     B.stone.addFrustum(1.05, 1.9, 1.18, 2.05, 0.62, pm, 2.0);
+    addObbCol(p.x, p.z, -a, 0.60, 1.02, baseY - 0.2, baseY + 1.0, false);
     for (let k = -1; k <= 1; k++) {
       _wPos.set(0, 0.74, k * 0.55).applyMatrix4(pm);
       foliageItems.push({ x: _wPos.x, y: _wPos.y, z: _wPos.z, sx: 0.38, sy: 0.29, sz: 0.38 });
@@ -3058,6 +2487,7 @@ export function buildPortCity(ctx) {
     } else {
       B.rope.addGeo(tmpRopeCoil, worldM(p.x, cy + 0.12, p.z, Math.PI * 0.5, 0, 0, 1.15, 1.15, 1.15));
     }
+    if (kind !== 2) addCylCol(p.x, p.z, 0.48, cy - 0.2, cy + 0.95);
   });
 
   // Authentic Harbor Quay Life (0 extra DC — merged cleanly into existing static batches!)
@@ -3114,6 +2544,8 @@ export function buildPortCity(ctx) {
     }
     addDrapedFishingNet(-8.2, 27.6, 0.28);
     addDrapedFishingNet( 8.2, 27.8, -0.32);
+    addObbCol(C.x - 8.2, C.z + 27.6, 0.28, 1.35, 0.36, baseY - 0.2, baseY + 2.1, false);
+    addObbCol(C.x + 8.2, C.z + 27.8, -0.32, 1.35, 0.36, baseY - 0.2, baseY + 2.1, false);
 
     // Fishing net bundles draped cleanly off the outer timber pier curbs (clear of walkway!)
     for (const [sx, lz] of [[1, 42.6], [-1, 50.8]]) {
@@ -3165,6 +2597,7 @@ export function buildPortCity(ctx) {
       B.rope.addBox(0.045, 2.75, 0.045, localM(hm, 0, 2.24, 2.18), 0);
       B.wood.addGeo(tmpBarrel, localM(hm, 0, 0.0, 2.18, 0, 0.6, 0, 0.92, 0.92, 0.92));
       B.dark.addGeo(new T.TorusGeometry(0.38, 0.028, 5, 10), localM(hm, 0, 0.28, 2.18, Math.PI * 0.5, 0, 0), null, true);
+      addCylCol(hp.x, hp.z, 0.72, baseY - 0.2, baseY + 4.1);
     }
   }
 
@@ -3234,7 +2667,6 @@ export function buildPortCity(ctx) {
 
   // Instanced repeat meshes (streetlamps, wall-mounted lanterns, glowing cores, foliage, 3-color flowers, weathervanes & pennants)
   const lampPostGeo = buildLampPostGeo(T, track);
-  const wallLanternGeo = buildWallLanternGeo(T, track);
   const weathervaneGeo = buildWeathervanePointerGeo(T, track);
   const pennantGeo = buildPennantGeo(T, track);
   const flowerGeo = track(new T.IcosahedronGeometry(1, 0));
@@ -3298,6 +2730,9 @@ export function buildPortCity(ctx) {
     if (far.visible === near) far.visible = !near;
     if (!near) return;
 
+    // Update animated hinged oak doors, automatic Sims-style roof/wall cutaway & indoor lantern light
+    const activeHouseIdx = interiors.update(dt, t, playerPos, night);
+
     for (let i = 0; i < banners.length; i++) {
       const b = banners[i];
       b.pivot.rotation.x = Math.sin(t * 2.1 + b.ph) * 0.11;
@@ -3319,15 +2754,17 @@ export function buildPortCity(ctx) {
       pennantMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Gilded rooftop coastal weathervanes gently shifting with the sea breeze (0 GC)
+    // Gilded rooftop coastal weathervanes gently shifting with the sea breeze (hidden while host building roof is cut away, 0 GC)
     if (weathervaneMesh) {
       for (let i = 0; i < weathervaneItems.length; i++) {
         const wv = weathervaneItems[i];
+        const hideVane = wv.houseIdx !== undefined && wv.houseIdx === activeHouseIdx;
         const vaneRy = wv.baseRy + Math.sin(t * 0.55 + wv.ph) * 0.42 + Math.sin(t * 1.32 + wv.ph * 1.9) * 0.11;
         _p.set(wv.x, wv.y, wv.z);
         _animEuler.set(0, vaneRy, 0, 'YXZ');
         _q.setFromEuler(_animEuler);
-        _s.set(wv.sc, wv.sc, wv.sc);
+        const scV = hideVane ? 0 : wv.sc;
+        _s.set(scV, scV, scV);
         _mInst.compose(_p, _q, _s);
         weathervaneMesh.setMatrixAt(i, _mInst);
       }
@@ -3386,5 +2823,22 @@ export function buildPortCity(ctx) {
     disposables.length = 0;
   }
 
-  return { root, far, update, dispose, plazaPos: { x: pc.x, z: pc.z } };
+  return {
+    root,
+    far,
+    update,
+    dispose,
+    plazaPos: { x: pc.x, z: pc.z },
+    enterableHouses: interiors.enterableHouses,
+    collideWalls: interiors.collideWalls,
+    floorHeightAt: interiors.floorHeightAt,
+    floorAt: interiors.floorAt,
+    houseAt: interiors.houseAt,
+    isIndoor: interiors.isIndoor,
+    getInteractPrompt: interiors.getInteractPrompt,
+    interact: interiors.interact,
+    constrainCamera: interiors.constrainCamera,
+  };
 }
+
+export const createPortCity = buildPortCity;

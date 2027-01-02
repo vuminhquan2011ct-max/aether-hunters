@@ -1,5 +1,5 @@
-// Unified manager for the dimensional portals & explorable 1,300m × 1,300m realms
-// Pocket realms (radius = 650m; non-overlapping centers at x = -4000, -7200, -10400; z = -4000, -7200, -10400; min separation >= 3,200m):
+// Unified manager for the dimensional portals & explorable realms
+// Pocket realms (radius 650m, Celestia 900m; min separation >= 3,200m):
 //   1. 'snow'     — Frostveil Snow Kingdom                (Overworld Gate: (76, -62))
 //   2. 'egypt'    — Pharaoh's Pyramid Desert              (Overworld Gate: (-76, 48))
 //   3. 'ocean'    — Atlantis Ocean Depths                 (Overworld Gate: (135, 165))
@@ -101,7 +101,7 @@ export function createRealmPortalSystem(ctx = {}) {
   const forestRealm = createForestRealm(vegetationCtx);
   const riceRealm = createRiceRealm(realmCtx);
   const meadowRealm = createMeadowRealm(vegetationCtx);
-  const celestiaRealm = createCelestiaRealm(realmCtx);
+  const celestiaRealm = createCelestiaRealm({ ...realmCtx, GLTFLoader: ctx.GLTFLoader });
   const pirateRealm = createPirateRealm({ ...realmCtx, P, G, CAM, loco, toast, burst,
     keys: ctx.keys, addXp: ctx.addXp, onTreasure: ctx.onTreasure });
 
@@ -371,19 +371,18 @@ export function createRealmPortalSystem(ctx = {}) {
     if (activeRealmId) {
       const r = realmMap.get(activeRealmId);
       if (r && typeof r.floorAt === 'function') {
-        const y = r.floorAt(x, z);
+        const y = r.floorAt(x, z, feetY);
         if (Number.isFinite(y)) return y;
       }
       return null;
     }
     // Pocket-dimension coordinate band (x < -2000) fallback query across all mega-realms
-    // (radius = 650m; centers at x = -4000..-10400, z = -4000..-10400; max eastern edge <= -3270)
     if (x < -2000) {
       for (let i = 0; i < realms.length; i++) {
         const r = realms[i];
         const d = r.def;
         if (Math.hypot(x - d.centerX, z - d.centerZ) <= d.radius + 80) {
-          const y = typeof r.floorAt === 'function' ? r.floorAt(x, z) : null;
+          const y = typeof r.floorAt === 'function' ? r.floorAt(x, z, feetY) : null;
           if (Number.isFinite(y)) return y;
         }
       }
@@ -650,7 +649,7 @@ export function createRealmPortalSystem(ctx = {}) {
           }
           return '[E] Step Through Door · Return to Overworld';
         }
-        return null;
+        return r.getInteractPrompt?.(pos) ?? null;
       }
       if (d <= 7.5) return `[E] Leave ${r.def.shortName} · Return to Overworld`;
       return r.getInteractPrompt?.(pos) ?? null;
@@ -703,7 +702,27 @@ export function createRealmPortalSystem(ctx = {}) {
         exitRealm();
         return true;
       }
-      return r.interact?.(pos) ?? false;
+      const subRes = r.interact?.(pos);
+      if (!subRes) return false;
+      if (subRes === true) return true;
+      if (typeof subRes === 'object' && subRes.handled) {
+        if (P) {
+          if (Number.isFinite(subRes.hpDelta) && subRes.hpDelta !== 0) {
+            const maxHp = Number.isFinite(P.maxHp) ? P.maxHp : 200;
+            P.hp = Math.min(maxHp, Math.max(0, (P.hp || 0) + subRes.hpDelta));
+          }
+          if (Number.isFinite(subRes.stDelta) && subRes.stDelta !== 0 && Number.isFinite(P.st)) {
+            const maxSt = Number.isFinite(P.maxSt) ? P.maxSt : 100;
+            P.st = Math.min(maxSt, Math.max(0, P.st + subRes.stDelta));
+          }
+        }
+        if (subRes.message && toast) toast(subRes.message);
+        if (subRes.kind === 'station' && (subRes.hpDelta || 0) > 0 && burst) {
+          burst(pos.x, (pos.y || 0) + 1.2, pos.z, 26, r.def.color, 5.4, 1.8);
+        }
+        return { ...subRes, applied: true };
+      }
+      return Boolean(subRes);
     }
     let best = null;
     let bestD = Infinity;
@@ -831,6 +850,59 @@ export function createRealmPortalSystem(ctx = {}) {
     }
   }
 
+  function isIndoor(pos) {
+    if (!activeRealmId || !pos) return false;
+    const r = realmMap.get(activeRealmId);
+    return r && typeof r.isIndoor === 'function' ? Boolean(r.isIndoor(pos)) : false;
+  }
+
+  function houseAt(x, z, y) {
+    if (!activeRealmId) return null;
+    const r = realmMap.get(activeRealmId);
+    if (!r || typeof r.houseAt !== 'function') return null;
+    const h = r.houseAt(x, z, y);
+    return h ? { realmId: activeRealmId, id: h.id, name: h.name, index: h.idx } : null;
+  }
+
+  function constrainCamera(a, b, dt, player) {
+    if (!activeRealmId || !a || !b) return;
+    const r = realmMap.get(activeRealmId);
+    if (!r || typeof r.constrainCamera !== 'function') return;
+    // Supports standard (eye, focus, dt, player) AND 2-arg (lookPos, camPos) callers seamlessly!
+    let eye = a;
+    let focus = b;
+    let safeDt = dt;
+    let safePlayer = player ?? P?.pos ?? null;
+    if (dt === undefined && player === undefined && P?.pos && a.distanceToSquared && b.distanceToSquared) {
+      if (a.distanceToSquared(P.pos) < b.distanceToSquared(P.pos)) {
+        focus = a;
+        eye = b;
+      }
+      safeDt = 0.016;
+    }
+    r.constrainCamera(eye, focus, safeDt ?? 0.016, safePlayer);
+  }
+
+  function getEnterableHouses(realmId) {
+    if (realmId) {
+      const r = realmMap.get(realmId);
+      return r && typeof r.getEnterableHouses === 'function' ? r.getEnterableHouses() : [];
+    }
+    if (activeRealmId) {
+      const r = realmMap.get(activeRealmId);
+      return r && typeof r.getEnterableHouses === 'function' ? r.getEnterableHouses() : [];
+    }
+    const all = [];
+    for (let i = 0; i < realms.length; i++) {
+      const r = realms[i];
+      if (r && typeof r.getEnterableHouses === 'function') {
+        const list = r.getEnterableHouses();
+        for (let j = 0; j < list.length; j++) all.push(list[j]);
+      }
+    }
+    return all;
+  }
+
   function getMinimapMarkers() {
     const out = [];
     for (let i = 0; i < realms.length; i++) {
@@ -913,6 +985,10 @@ export function createRealmPortalSystem(ctx = {}) {
     getActiveRealm,
     getAtmosphereOverride,
     floorAt,
+    isIndoor,
+    houseAt,
+    constrainCamera,
+    getEnterableHouses,
     findLedge: (pos, face, launchY) => activeRealmId ? null : celestiaRealm.ascent.findLedge(pos, face, launchY),
     isNearOverworldPortal,
     collide,

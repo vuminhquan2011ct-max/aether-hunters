@@ -1,3 +1,5 @@
+import { createLimbIK } from './limb_ik.js';
+
 // The ledge centre and inward normal stay fixed for the entire climb.
 // Distances are in metres and the motion is advanced by the physics clock.
 const ease = (a, b, t) => {
@@ -18,17 +20,53 @@ export function beginClimb(P, edge) {
   };
 }
 
-export function advanceClimb(P, edge, dt) {
+const _climbProbe = { x: 0, y: 0, z: 0 };
+
+export function advanceClimb(P, edge, dt, collideFn) {
   const t = edge.t = Math.min(1, edge.t + dt / 1.05);
   const reach = ease(0, 0.16, t);
   // Catch the fall, load the shoulders, then bring the hips above the lip
   // before transferring weight to the front foot.
   const catchFall = 1 - Math.max(0, 1 - t / 0.18) ** 2;
   const pull = ease(0.21, 0.58, t), press = ease(0.43, 0.86, t);
-  const forward = -edge.gap * (1 - reach) - 0.36 * reach
+  const desiredForward = -edge.gap * (1 - reach) - 0.36 * reach
     + 0.05 * pull + 0.34 * ease(0.58, 0.86, t) + 0.88 * ease(0.71, 1, t);
   const y = edge.startY + (edge.y - 1.69 - edge.startY) * catchFall + 0.82 * pull + 0.87 * press;
-  P.pos.set(edge.x + forward * edge.nx, y, edge.z + forward * edge.nz);
+  const prevForward = (P.pos.x - edge.x) * edge.nx + (P.pos.z - edge.z) * edge.nz;
+  let forward = desiredForward;
+  if (desiredForward > prevForward && t < 0.99) {
+    const maxStep = Math.max(0.06, (desiredForward - prevForward) * Math.min(1, dt * 18));
+    forward = Math.min(desiredForward, prevForward + maxStep);
+  }
+  let tx = edge.x + forward * edge.nx;
+  let tz = edge.z + forward * edge.nz;
+  if (typeof collideFn === 'function' && forward > -0.35) {
+    // Sub-step probe at top-out clearance so solid walls behind low lips clamp destination cleanly.
+    const probeY = Math.max(y, edge.y + 0.04);
+    const startFwd = Math.min(prevForward, -0.35);
+    const span = forward - startFwd;
+    const steps = span > 0.16 ? Math.min(12, Math.ceil(span / 0.16)) : 1;
+    let safeX = edge.x + startFwd * edge.nx;
+    let safeZ = edge.z + startFwd * edge.nz;
+    for (let i = 1; i <= steps; i++) {
+      const f = startFwd + (span * i) / steps;
+      const candX = edge.x + f * edge.nx;
+      const candZ = edge.z + f * edge.nz;
+      _climbProbe.x = candX;
+      _climbProbe.y = probeY;
+      _climbProbe.z = candZ;
+      collideFn(_climbProbe);
+      if (Number.isFinite(_climbProbe.x) && Number.isFinite(_climbProbe.z)) {
+        safeX = _climbProbe.x;
+        safeZ = _climbProbe.z;
+        const clampedF = (safeX - edge.x) * edge.nx + (safeZ - edge.z) * edge.nz;
+        if (clampedF < f - 0.02) break;
+      }
+    }
+    tx = safeX;
+    tz = safeZ;
+  }
+  P.pos.set(tx, y, tz);
   P.face = P.faceT = edge.face + edge.turn * reach;
   if (t < 1) return false;
   P.pos.y = edge.y;
@@ -48,13 +86,22 @@ export function poseClimb(pose, t) {
   const set = (key, value) => { pose[key] += (value - pose[key]) * weight; };
   set('hipY', -0.015 - 0.26 * lean);
   set('hipRx', 0.06 - 0.46 * lean);
+  // Shift towards the planted knee, then counterbalance as the back foot comes up.
+  const shift = knee * (1 - 0.72 * trail);
   set('hipRy', -0.14 * knee);
+  set('hipRz', 0.075 * shift);
+  set('chRz', -0.11 * shift);
+  set('lShZ', 0.08 * lean);
+  set('rShZ', -0.055 * lean);
   set('spRx', -0.10 - 0.38 * lean);
   set('chRx', -0.04 - 0.20 * lean);
   set('chRy', 0.10 * knee);
   set('hdRx', 0.3 + 0.30 * lean);
-  set('hdRy', 0);
-  set('lArmX', arm); set('rArmX', arm);
+  set('hdRy', -0.095 * shift);
+  set('hdRz', 0.035 * shift);
+  set('lArmX', arm); set('rArmX', arm + 0.24 * trail);
+  set('lHandX', -0.30 * lean);
+  set('rHandX', -0.30 * lean * (1 - trail));
   set('lArmZ', 1.31); set('rArmZ', -1.31);
   set('lElY', -bend); set('rElY', bend);
   set('lLegX', 0.44 + 1.42 * knee);
@@ -65,49 +112,8 @@ export function poseClimb(pose, t) {
   set('rFoot', -0.36 + 0.50 * trail);
 }
 
-// Two-bone IK in world space. The avatar's actual joint distances determine
-// the elbow arc. No bone translations or scaling, even for shorter avatars.
 export function createLedgeIK(T) {
-  const start = new T.Vector3(), mid = new T.Vector3(), end = new T.Vector3();
-  const axis = new T.Vector3(), pole = new T.Vector3(), goal = new T.Vector3();
-  const joint = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3();
-  const rotation = new T.Quaternion(), parent = new T.Quaternion();
-
-  function aim(bone, a, b, weight) {
-    if (a.lengthSq() < 1e-10 || b.lengthSq() < 1e-10) return;
-    rotation.setFromUnitVectors(a.normalize(), b.normalize());
-    bone.parent.getWorldQuaternion(parent);
-    rotation.multiply(parent).premultiply(parent.invert()).multiply(bone.quaternion);
-    bone.quaternion.slerp(rotation, weight);
-  }
-
-  function solve(upper, lower, tip, weight, grip = false) {
-    upper.getWorldPosition(start);
-    lower.getWorldPosition(mid);
-    tip.getWorldPosition(end);
-    const a = start.distanceTo(mid), b = mid.distanceTo(end);
-    if (a < 0.01 || b < 0.01) return;
-    if (grip && weight < 1) {
-      // Blend the wrist path instead of sweeping the hand through the
-      // platform when the elbow straightens or releases the grip.
-      const minY = goal.y;
-      goal.lerp(end, 1 - weight);
-      goal.y = Math.max(goal.y, minY);
-      pole.normalize().lerp(from.subVectors(mid, start).normalize(), 1 - weight);
-      weight = 1;
-    }
-    axis.subVectors(goal, start);
-    const d = Math.min(a + b - 0.001, Math.max(Math.abs(a - b) + 0.001, axis.length()));
-    axis.normalize();
-    const along = (a * a + d * d - b * b) / (2 * d);
-    pole.addScaledVector(axis, -axis.dot(pole)).normalize();
-    joint.copy(start).addScaledVector(axis, along).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
-    aim(upper, from.subVectors(mid, start), to.subVectors(joint, start), weight);
-    lower.getWorldPosition(mid);
-    tip.getWorldPosition(end);
-    aim(lower, from.subVectors(end, mid), to.subVectors(goal, mid), weight);
-  }
-
+  const { solve, aim, goal, pole, start, mid, end, from, to, rotation } = createLimbIK(T);
   return function applyClimbIK(edge, bones, proc) {
     const { t, x, y, z, nx, nz } = edge;
     for (let i = 0; i < 2; i++) {

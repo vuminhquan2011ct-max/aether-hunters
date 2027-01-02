@@ -11,6 +11,11 @@
 //    1,800 drifting golden pollen/chaff/firefly motes, solid collisions, and clean disposal.
 // GLSL Safety: pure multiplication only (strictly zero exponentiation builtins).
 
+import {
+  createRealmHouseSystem,
+  appendHollowWallBoxParts,
+} from './realm_house_kit.js';
+
 export const RICE_REALM_DEF = {
   id: 'rice',
   name: 'Golden Rice Terraces',
@@ -1692,7 +1697,9 @@ export function createRiceRealm(ctx = {}) {
     return null;
   }
 
-  function floorAt(x, z) {
+  let houseSys = null;
+
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     const lx = x - cX;
     const lz = z - cZ;
@@ -1730,7 +1737,11 @@ export function createRiceRealm(ctx = {}) {
       if (portalH > surf) surf = portalH;
     }
 
-    const worldY = fY + surf;
+    let worldY = fY + surf;
+    if (houseSys) {
+      const hy = houseSys.floorAt(x, z, feetY);
+      if (hy !== null && hy > worldY) worldY = hy;
+    }
     return Number.isFinite(worldY) ? worldY : fY + 0.6;
   }
 
@@ -2977,8 +2988,8 @@ export function createRiceRealm(ctx = {}) {
     wm.castShadow = true;
     realmGroup.add(wm);
     waterwheelMeshes.push(wm);
-    // Solid cylinder collider for each waterwheel mill
-    colliders.push({ type: 'cyl', x: cX + ww.x, z: cZ + ww.z, r: 3.1 * sc });
+    // Solid cylinder collider for each waterwheel mill (height-banded!)
+    colliders.push({ type: 'cyl', x: cX + ww.x, z: cZ + ww.z, r: 3.1 * sc, minY: fY + ww.waterY - 2, maxY: fY + ww.centerY + ww.radius + 1.5 });
   }
 
   // Sparkling water droplets dripping from ALL 3 turning waterwheels (240 particles in 1 THREE.Points!)
@@ -3022,9 +3033,23 @@ export function createRiceRealm(ctx = {}) {
   splashPoints.frustumCulled = false;
   realmGroup.add(splashPoints);
 
-  // 8. Four Warm-Lit Thatched-Roof Vietnamese Harvest Farmhouses (Nhà Tranh Mái Rạ) across 3 Hamlets!
-  //    EVERY farmhouse roof is built in local house space directly seated on the walls & verandah beam,
-  //    then transformed together with its walls so ZERO roofs can EVER float!
+  // 8. Four Enterable Warm-Lit Thatched-Roof Harvest Farmhouses across 3 Hamlets!
+  //    EVERY farmhouse roof is built in local house space directly seated on hollow walls & verandah beam,
+  //    instanced in 1 draw call for instant Sims-style roof cutaway when entered!
+  houseSys = createRealmHouseSystem({
+    THREE,
+    realmId: 'rice',
+    realmGroup,
+    centerX: cX,
+    centerZ: cZ,
+    floorY: fY,
+    doorTheme: 'rice',
+    streamThemes: ['rice'],
+    lightColor: 0xffb85c,
+    lightIntensity: 2.5,
+    lightRange: 22,
+  });
+
   const farmWallParts = [];
   const farmWoodParts = [];
   const farmThatchParts = [];
@@ -3032,13 +3057,10 @@ export function createRiceRealm(ctx = {}) {
   const farmLights = [];
 
   const fPlinthProto = new THREE.BoxGeometry(12.2, 1.0, 9.2);
-  const fBodyProto = new THREE.BoxGeometry(10.2, 4.1, 6.8);
   const vPostProto = new THREE.CylinderGeometry(0.18, 0.21, 3.9, 7);
   const vBeamProto = new THREE.BoxGeometry(10.8, 0.30, 0.32);
-  const doorFrameProto = new THREE.BoxGeometry(2.1, 2.85, 0.35);
   const dryingMatProto = new THREE.BoxGeometry(6.8, 0.10, 4.2);
   const winProto = new THREE.BoxGeometry(1.55, 1.35, 0.22);
-  const doorGlowProto = new THREE.BoxGeometry(1.55, 2.35, 0.22);
 
   // Reusable local-space curved thatched roof (baseY = 4.55, thickness = 0.42 -> soffit at 4.13 overlaps wall top 4.85!)
   const localFarmRoofParts = [];
@@ -3052,13 +3074,29 @@ export function createRiceRealm(ctx = {}) {
     segsZ: 8,
     thickness: 0.42,
   });
-  const localFarmRoofGeo = mergeBufferGeometries(THREE, localFarmRoofParts);
+  const localFarmRoofGeo = trackGeo(mergeBufferGeometries(THREE, localFarmRoofParts));
   for (let i = 0; i < localFarmRoofParts.length; i++) localFarmRoofParts[i].dispose();
 
-  // Reusable local-space wall, wood & glow assemblies for exact unified placement across all 4 farmhouses
+  const farmRoofIM = new THREE.InstancedMesh(localFarmRoofGeo, thatchRoofMat, FARMHOUSE_DEFS.length);
+  farmRoofIM.castShadow = true;
+  farmRoofIM.receiveShadow = true;
+  farmRoofIM.frustumCulled = false;
+  realmGroup.add(farmRoofIM);
+
+  // Reusable local-space hollow wall, wood & glow assemblies for exact unified placement across all 4 farmhouses
   const localWallParts = [];
   pushTransformedPart(THREE, localWallParts, fPlinthProto, { y: 0.30 });
-  pushTransformedPart(THREE, localWallParts, fBodyProto, { y: 2.80, z: -0.60 });
+  appendHollowWallBoxParts(THREE, localWallParts, {
+    w: 10.2,
+    h: 4.1,
+    d: 6.8,
+    wallT: 0.42,
+    doorW: 2.15,
+    doorH: 2.75,
+    doorFace: '+z',
+    localY: 0.78,
+    localZ: -0.60,
+  });
   const localWallGeo = mergeBufferGeometries(THREE, localWallParts);
   for (let i = 0; i < localWallParts.length; i++) localWallParts[i].dispose();
 
@@ -3067,7 +3105,14 @@ export function createRiceRealm(ctx = {}) {
     pushTransformedPart(THREE, localWoodParts, vPostProto, { x: p * 2.4, y: 2.75, z: 4.0 });
   }
   pushTransformedPart(THREE, localWoodParts, vBeamProto, { y: 4.70, z: 4.0 });
-  pushTransformedPart(THREE, localWoodParts, doorFrameProto, { y: 2.25, z: 2.82 });
+  // Open doorframe posts & top lintel framing the hollow doorway
+  const jambProto = new THREE.BoxGeometry(0.18, 2.85, 0.48);
+  pushTransformedPart(THREE, localWoodParts, jambProto, { x: -1.12, y: 2.20, z: 2.80 });
+  pushTransformedPart(THREE, localWoodParts, jambProto, { x: 1.12, y: 2.20, z: 2.80 });
+  jambProto.dispose();
+  const lintelProto = new THREE.BoxGeometry(2.42, 0.22, 0.50);
+  pushTransformedPart(THREE, localWoodParts, lintelProto, { y: 3.60, z: 2.80 });
+  lintelProto.dispose();
   const localWoodGeo = mergeBufferGeometries(THREE, localWoodParts);
   for (let i = 0; i < localWoodParts.length; i++) localWoodParts[i].dispose();
 
@@ -3075,18 +3120,20 @@ export function createRiceRealm(ctx = {}) {
   for (const wx of [-3.2, 3.2]) {
     pushTransformedPart(THREE, localGlowParts, winProto, { x: wx, y: 2.95, z: 2.84 });
   }
-  pushTransformedPart(THREE, localGlowParts, doorGlowProto, { y: 2.05, z: 2.92 });
   const localGlowGeo = mergeBufferGeometries(THREE, localGlowParts);
   for (let i = 0; i < localGlowParts.length; i++) localGlowParts[i].dispose();
 
   fPlinthProto.dispose();
-  fBodyProto.dispose();
   vPostProto.dispose();
   vBeamProto.dispose();
-  doorFrameProto.dispose();
   winProto.dispose();
-  doorGlowProto.dispose();
 
+  const FARMHOUSE_NAMES = [
+    'East Waterwheel Farmhouse',
+    'West River Farmhouse',
+    'Bamboo Grove Farmhouse',
+    'Highland Terrace Farmhouse',
+  ];
   const farmhouseMeta = [];
   for (let i = 0; i < FARMHOUSE_DEFS.length; i++) {
     const fh = FARMHOUSE_DEFS[i];
@@ -3096,10 +3143,18 @@ export function createRiceRealm(ctx = {}) {
 
     pushTransformedPart(THREE, farmWallParts, localWallGeo, xform);
     pushTransformedPart(THREE, farmWoodParts, localWoodGeo, xform);
-    pushTransformedPart(THREE, farmThatchParts, localFarmRoofGeo, xform);
     pushTransformedPart(THREE, farmGlowParts, localGlowGeo, xform);
 
-    // Golden sun-drying paddy rice mat (sân phơi thóc vàng) in front of each farmhouse!
+    // Place instanced thatched roof for Sims-style cutaway
+    _p.set(fh.x, fy, fh.z);
+    _e.set(0, fh.ry, 0);
+    _q.setFromEuler(_e);
+    _s.set(sc, sc, sc);
+    _m.compose(_p, _q, _s);
+    farmRoofIM.setMatrixAt(i, _m);
+    const savedRoofMat = _m.clone();
+
+    // Golden sun-drying paddy rice mat in front of each farmhouse!
     const cosY = Math.cos(fh.ry);
     const sinY = Math.sin(fh.ry);
     const matLx = -1.8 * sc;
@@ -3125,16 +3180,37 @@ export function createRiceRealm(ctx = {}) {
       farmLights.push(fl);
     }
 
-    // Solid rotated-box collider for every farmhouse!
-    const offZ = -0.3 * sc;
-    colliders.push({
-      type: 'box',
-      cx: cX + fh.x + offZ * sinY,
-      cz: cZ + fh.z + offZ * cosY,
-      hx: 5.8 * sc,
-      hz: 4.2 * sc,
-      cosR: cosY,
-      sinR: sinY,
+    // Register enterable thatched farmhouse with hollow 4-wall + double-slide door OBB colliders!
+    const offZ = -0.60 * sc;
+    houseSys.addHouse({
+      id: `rice_farmhouse_${i}`,
+      name: FARMHOUSE_NAMES[i] || `Harvest Farmhouse ${i + 1}`,
+      theme: 'rice',
+      x: fh.x + offZ * sinY,
+      z: fh.z + offZ * cosY,
+      baseY: fy,
+      floorOffsetY: 0.80 * sc,
+      yaw: fh.ry,
+      width: 10.2 * sc,
+      depth: 6.8 * sc,
+      wallHeight: 4.1 * sc,
+      roofHeight: 4.2 * sc,
+      wallThick: 0.42 * sc,
+      doorWidth: 2.15 * sc,
+      doorHeight: 2.75 * sc,
+      doorStyle: 'double_slide',
+      interiorScale: [sc, sc, sc],
+      porchBounds: {
+        minX: -6.0 * sc,
+        maxX: 6.0 * sc,
+        minZ: 3.2 * sc,
+        maxZ: 5.8 * sc,
+        rampZ0: 4.7 * sc,
+        rampZ1: 5.8 * sc,
+        y0: 0.80 * sc,
+        y1: 0.04 * sc,
+      },
+      cutawayTarget: { type: 'instanced', mesh: farmRoofIM, index: i, matrix: savedRoofMat },
     });
 
     farmhouseMeta.push({
@@ -3146,9 +3222,10 @@ export function createRiceRealm(ctx = {}) {
       roofPeakY: fy + 8.65 * sc,
     });
   }
+  farmRoofIM.instanceMatrix.needsUpdate = true;
+  houseSys.finalize();
   localWallGeo.dispose();
   localWoodGeo.dispose();
-  localFarmRoofGeo.dispose();
   localGlowGeo.dispose();
   dryingMatProto.dispose();
 
@@ -3205,7 +3282,7 @@ export function createRiceRealm(ctx = {}) {
     _s.set(sc, sc, sc);
     _m.compose(_p, _q, _s);
     haystackIM.setMatrixAt(i, _m);
-    colliders.push({ type: 'cyl', x: cX + hx, z: cZ + hz, r: 2.05 * sc });
+    colliders.push({ type: 'cyl', x: cX + hx, z: cZ + hz, r: 2.05 * sc, minY: fY + hy - 1, maxY: fY + hy + 4.9 * sc });
   }
   haystackIM.instanceMatrix.needsUpdate = true;
   realmGroup.add(haystackIM);
@@ -3455,8 +3532,8 @@ export function createRiceRealm(ctx = {}) {
   realmGroup.add(returnPortalGroup);
 
   // Solid colliders for twin return portal columns (leaving the center archway wide open!)
-  colliders.push({ type: 'cyl', x: cX + retLocalX - 5.8, z: cZ + retLocalZ, r: 1.95 });
-  colliders.push({ type: 'cyl', x: cX + retLocalX + 5.8, z: cZ + retLocalZ, r: 1.95 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX - 5.8, z: cZ + retLocalZ, r: 1.95, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX + 5.8, z: cZ + retLocalZ, r: 1.95, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
 
   // 14. Live Golden Harvest Breeze (1,800 sunlit pollen, chaff & evening firefly motes wrapping around player!)
   const breezeCount = 1800;
@@ -3517,9 +3594,12 @@ export function createRiceRealm(ctx = {}) {
       hit = true;
     }
 
-    // 2. Smooth push-out around ALL 4 farmhouses (rotated boxes!), ALL 3 waterwheels, ALL 24 haystacks & portal pillars
+    // 2. Smooth push-out around enterable farmhouses (4-wall + doors), waterwheels, haystacks & portal pillars (height-aware!)
+    const py = Number.isFinite(pos.y) ? pos.y : null;
+    if (houseSys && houseSys.collide(pos, safeRad)) hit = true;
     for (let i = 0; i < colliders.length; i++) {
       const col = colliders[i];
+      if (py !== null && col.maxY != null && col.minY != null && (py >= col.maxY || py + 1.8 <= col.minY)) continue;
       if (col.type === 'cyl') {
         const dx = pos.x - col.x;
         const dz = pos.z - col.z;
@@ -3572,8 +3652,8 @@ export function createRiceRealm(ctx = {}) {
       hit = true;
     }
 
-    // 4. Floor clamp (never sink beneath rice paddies, terraces, or footbridges)
-    const fy = floorAt(pos.x, pos.z);
+    // 4. Floor clamp (never sink beneath rice paddies, terraces, footbridges, or farmhouse floors)
+    const fy = floorAt(pos.x, pos.z, pos.y);
     if (fy !== null && Number.isFinite(pos.y) && pos.y < fy) {
       pos.y = fy;
       hit = true;
@@ -3718,6 +3798,7 @@ export function createRiceRealm(ctx = {}) {
         bArr[i3 + 2] = z;
       }
       bAttr.needsUpdate = true;
+      if (houseSys) houseSys.update(safeDt, safeT, playerPos);
     } else {
       prevBreezeLx = null;
       prevBreezeLy = null;
@@ -3813,6 +3894,7 @@ export function createRiceRealm(ctx = {}) {
   }
 
   function dispose() {
+    if (houseSys) houseSys.dispose();
     if (portalGroup.parent) portalGroup.parent.remove(portalGroup);
     if (realmGroup.parent) realmGroup.parent.remove(realmGroup);
 
@@ -3840,6 +3922,12 @@ export function createRiceRealm(ctx = {}) {
     overworldFloorAt,
     floorAt,
     collide,
+    isIndoor: (pos) => (houseSys ? houseSys.isIndoor(pos) : false),
+    houseAt: (x, z, y) => (houseSys ? houseSys.houseAt(x, z, y) : null),
+    getInteractPrompt: (pos) => (houseSys ? houseSys.getInteractPrompt(pos) : null),
+    interact: (pos) => (houseSys ? houseSys.interact(pos) : null),
+    constrainCamera: (eye, focus, dt, player) => { if (houseSys) houseSys.constrainCamera(eye, focus, dt, player); },
+    getEnterableHouses: () => (houseSys ? houseSys.getHouses() : []),
     update,
     getStats,
     dispose,

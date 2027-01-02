@@ -433,6 +433,7 @@ export function createSupercarSystem({
   WATER_Y = -1.2,
   collide = null,
   metroCity = null,
+  isIndoor = null,
   worldAudio = null,
   onToast = null,
   onDriveChange = null,
@@ -774,17 +775,23 @@ export function createSupercarSystem({
   syncCarTransform();
 
   function isSpotIndoor(x, y, z) {
-    if (!metroCity || typeof metroCity.isIndoor !== 'function') return false;
     _probe.set(x, y, z);
+    if (typeof isIndoor === 'function' && isIndoor(_probe)) return true;
+    if (!metroCity || typeof metroCity.isIndoor !== 'function') return false;
     return Boolean(metroCity.isIndoor(_probe));
   }
 
   function applyWorldCollisions(posVec, rad = CAR_COLLIDE_RAD) {
     const ox = posVec.x;
     const oz = posVec.z;
-    if (typeof collide === 'function') collide(posVec, rad);
-    if (metroCity && typeof metroCity.collideWalls === 'function') {
-      metroCity.collideWalls(posVec, rad, false);
+    for (let pass = 0; pass < 2; pass++) {
+      const px = posVec.x;
+      const pz = posVec.z;
+      if (typeof collide === 'function') collide(posVec, rad);
+      if (metroCity && typeof metroCity.collideWalls === 'function') {
+        metroCity.collideWalls(posVec, rad, false);
+      }
+      if (Math.abs(posVec.x - px) + Math.abs(posVec.z - pz) < 1e-5) break;
     }
     return Math.hypot(posVec.x - ox, posVec.z - oz);
   }
@@ -1159,7 +1166,7 @@ export function createSupercarSystem({
       nitroActive = false;
     }
 
-    // Integrate world motion with water & building collision guards
+    // Integrate world motion with sub-stepped (<= 0.45m) water & building collision guards
     const sinY = Math.sin(carYaw);
     const cosY = Math.cos(carYaw);
     // Forward = (sinY, cosY), Left = (cosY, -sinY)
@@ -1167,26 +1174,41 @@ export function createSupercarSystem({
     const moveVz = cosY * speed - sinY * lateralVel;
     const stepX = moveVx * dt;
     const stepZ = moveVz * dt;
+    const totalStepDist = Math.hypot(stepX, stepZ);
 
-    if (Math.abs(stepX) > 1e-6 || Math.abs(stepZ) > 1e-6) {
-      const nextX = carPos.x + stepX;
-      const nextZ = carPos.z + stepZ;
-      const rWorld = Math.hypot(nextX, nextZ);
-      const nextGround = sampleGround(nextX, nextZ);
+    if (totalStepDist > 1e-6) {
+      const MAX_CAR_SUBSTEP = 0.45;
+      const subSteps = Math.min(24, Math.max(1, Math.ceil(totalStepDist / MAX_CAR_SUBSTEP)));
+      let subDx = stepX / subSteps;
+      let subDz = stepZ / subSteps;
+      let hitWallThisFrame = false;
+      let hitDampedThisFrame = false;
+      let hitNx = 0;
+      let hitNz = 0;
 
-      if (rWorld > MAX_WORLD_R) {
-        // World boundary bounce
-        speed = -Math.sign(speed) * Math.min(Math.abs(speed) * 0.35, 8);
-        lateralVel = 0;
-      } else if (nextGround <= WATER_Y + 0.25) {
-        // Strict water safety — never drives underwater!
-        waterBlocks++;
-        speed = -Math.sign(speed || 1) * Math.min(Math.max(Math.abs(speed) * 0.3, 3.5), 8.5);
-        lateralVel = 0;
-        if (driving && Math.abs(prevSpeed) > 6) {
-          onToast?.('🌊 Cannot drive supercar into water!');
+      for (let sub = 0; sub < subSteps; sub++) {
+        const nextX = carPos.x + subDx;
+        const nextZ = carPos.z + subDz;
+        const rWorld = Math.hypot(nextX, nextZ);
+        const nextGround = sampleGround(nextX, nextZ);
+
+        if (rWorld > MAX_WORLD_R) {
+          // World boundary bounce
+          speed = -Math.sign(speed) * Math.min(Math.abs(speed) * 0.35, 8);
+          lateralVel = 0;
+          break;
         }
-      } else {
+        if (nextGround <= WATER_Y + 0.25) {
+          // Strict water safety — never drives underwater!
+          waterBlocks++;
+          speed = -Math.sign(speed || 1) * Math.min(Math.max(Math.abs(speed) * 0.3, 3.5), 8.5);
+          lateralVel = 0;
+          if (driving && Math.abs(prevSpeed) > 6) {
+            onToast?.('🌊 Cannot drive supercar into water!');
+          }
+          break;
+        }
+
         _tmpVec.set(nextX, nextGround, nextZ);
         const pushDist = applyWorldCollisions(_tmpVec, CAR_COLLIDE_RAD);
         const resolvedY = sampleGround(_tmpVec.x, _tmpVec.z);
@@ -1196,37 +1218,52 @@ export function createSupercarSystem({
           wallHits++;
           speed = -speed * 0.28;
           lateralVel = 0;
-        } else {
-          const moved = Math.hypot(_tmpVec.x - carPos.x, _tmpVec.z - carPos.z);
-          totalDistance += moved;
-          carPos.set(_tmpVec.x, resolvedY, _tmpVec.z);
+          break;
+        }
 
-          if (pushDist > 0.08) {
+        const moved = Math.hypot(_tmpVec.x - carPos.x, _tmpVec.z - carPos.z);
+        totalDistance += moved;
+        carPos.set(_tmpVec.x, resolvedY, _tmpVec.z);
+
+        if (pushDist > 0.015) {
+          const nx = (_tmpVec.x - nextX) / pushDist;
+          const nz = (_tmpVec.z - nextZ) / pushDist;
+          hitWallThisFrame = true;
+          hitNx = nx;
+          hitNz = nz;
+          const headOn = -(sinY * nx + cosY * nz);
+          if (headOn > 0.55) {
             wallHits++;
-            // Compute collision normal and deflect cleanly (slide along glancing walls, bounce head-on)
-            const nx = (_tmpVec.x - nextX) / pushDist;
-            const nz = (_tmpVec.z - nextZ) / pushDist;
-            const headOn = -(sinY * nx + cosY * nz);
-            if (headOn > 0.55) {
-              speed = -speed * 0.25;
-            } else {
-              speed *= 0.84;
-            }
-            lateralVel *= 0.4;
-            if (Math.abs(prevSpeed) > 10) {
-              for (let s = 0; s < 5; s++) {
-                emitSpark(
-                  carPos.x - nx * 1.1,
-                  carPos.y + 0.55,
-                  carPos.z - nz * 1.1,
-                  nx * (4 + s * 1.4) + (Math.sin(t * 37 + s) * 2.5),
-                  2.5 + s * 0.8,
-                  nz * (4 + s * 1.4) + (Math.cos(t * 29 + s) * 2.5),
-                  carYaw
-                );
-              }
-            }
+            speed = -speed * 0.25;
+            lateralVel = 0;
+            break;
           }
+          // Slide cleanly along glancing walls without tunneling on remaining substeps
+          const subDot = subDx * nx + subDz * nz;
+          if (subDot < 0) {
+            subDx -= subDot * nx;
+            subDz -= subDot * nz;
+          }
+          if (!hitDampedThisFrame && pushDist > 0.04) {
+            hitDampedThisFrame = true;
+            wallHits++;
+            speed *= 0.84;
+            lateralVel *= 0.4;
+          }
+        }
+      }
+
+      if (hitWallThisFrame && Math.abs(prevSpeed) > 10) {
+        for (let s = 0; s < 5; s++) {
+          emitSpark(
+            carPos.x - hitNx * 1.1,
+            carPos.y + 0.55,
+            carPos.z - hitNz * 1.1,
+            hitNx * (4 + s * 1.4) + (Math.sin(t * 37 + s) * 2.5),
+            2.5 + s * 0.8,
+            hitNz * (4 + s * 1.4) + (Math.cos(t * 29 + s) * 2.5),
+            carYaw
+          );
         }
       }
     } else {

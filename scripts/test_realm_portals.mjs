@@ -1,5 +1,5 @@
 // node scripts/test_realm_portals.mjs
-// Full headless verification suite for 8 Colossal Realm Portals & 1,300m × 1,300m Mega-Realms
+// Full headless verification suite for 8 Colossal Realm Portals & Mega-Realms
 // (Snow / Egypt / Ocean / Forest / Rice / Meadow / Celestia / Pirate) + Interactive Physical Doorway Suite
 // + unified realm_portals.js manager + static & runtime GLSL uniform audit
 // + real THREE.MeshToonMaterial warning audit.
@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
+import { CELESTIA_ISLANDS } from '../src/world/realm_celestia.js';
 
 const threeUrl = new URL('../src/vendor/three/build/three.module.min.js', import.meta.url);
 const hooks = registerHooks({
@@ -264,7 +265,7 @@ function assertSceneFinite(label) {
   });
 }
 
-// 4. Verify 8 colossal portals/doors build cleanly, mega-world scale (radius === 650),
+// 4. Verify 8 colossal portals/doors build cleanly, mega-world scale,
 //    pairwise separation >= 3,200m, drawEstimate <= 75, portalHeight >= 20m, initial hidden realmGroups
 assert.deepEqual(REALM_ORDER, REALM_IDS, 'REALM_ORDER must match 8 realms in order');
 assert.equal(realmPortals.realms.length, REALM_IDS.length, 'expected 8 dimensional realms');
@@ -284,7 +285,7 @@ for (const id of REALM_IDS) {
   assert.ok(r, `missing realm instance for ${id}`);
   assert.equal(r.portalGroup.visible, true, `${id} portalGroup must start visible`);
   assert.equal(r.realmGroup.visible, false, `${id} realmGroup must start hidden`);
-  assert.equal(r.def.radius, 650, `${id} mega-realm radius must be === 650m (1,300m diameter), got ${r.def.radius}`);
+  assert.equal(r.def.radius, id === 'celestia' ? 900 : 650, `${id} mega-realm radius`);
   assert.ok(r.def.centerX <= -3000, `${id} pocket centerX must be <= -3000`);
   assert.ok(
     r.def.centerX + r.def.radius + 80 < -2000,
@@ -348,7 +349,7 @@ for (let i = 0; i < REALM_IDS.length; i++) {
 const sysStats = realmPortals.getStats();
 assert.equal(sysStats.realmCount, REALM_IDS.length, 'manager getStats().realmCount');
 assert.equal(sysStats.minRadius, 650, `manager getStats().minRadius ${sysStats.minRadius} must be 650`);
-assert.equal(sysStats.maxRadius, 650, `manager getStats().maxRadius ${sysStats.maxRadius} must be 650`);
+assert.equal(sysStats.maxRadius, 900, 'Celestia sets the maximum realm radius');
 assert.ok(sysStats.minCenterSeparation >= 3200, `manager getStats().minCenterSeparation ${sysStats.minCenterSeparation} must be >= 3200`);
 
 // Verify key overworld landmarks are NOT excluded by any portals
@@ -362,7 +363,7 @@ for (const id of REALM_IDS) {
   assert.ok(m, `missing minimap marker for ${id}`);
   assert.equal(m.mapLabel, EXPECTED_MAP_LABELS[id], `unexpected mapLabel for ${id}: ${m.mapLabel}`);
 }
-console.log('PASS 8 colossal portals/doors (>=20m) & mega-realm radii (650m, sep>=3200m):', JSON.stringify({ realmRadii, minPairSep: Math.round(minPairSep), drawEstimates, portalHeights }));
+console.log('PASS 8 colossal portals/doors (>=20m) & mega-realm radii (sep>=3200m):', JSON.stringify({ realmRadii, minPairSep: Math.round(minPairSep), drawEstimates, portalHeights }));
 
 // 5. Verify Overworld Ocean sea-dais & southern pier walkability
 const oceanRealm = realmPortals.realms.find((r) => r.def.id === 'ocean');
@@ -544,7 +545,7 @@ for (const id of REALM_IDS) {
   assert.ok(maxStepJump < 4.5, `${id} floorAt discontinuity detected: maxStepJump=${maxStepJump.toFixed(2)}m over 0.5m`);
   assert.ok(maxSeamJump < 4.5, `${id} dual-tier terrain seam cliff at r=165..190m: maxSeamJump=${maxSeamJump.toFixed(2)}m over 0.5m`);
 
-  // 6e. collide() enforces radial boundary at ~648m (<= radius) AND detects solid landmarks in BOTH inner AND outer zones
+  // 6e. collide() enforces radial boundary and detects landmarks in both inner and outer zones.
   const farProbe = new THREE.Vector3(def.centerX + def.radius + 120, def.floorY - 10, def.centerZ - def.radius - 90);
   const clamped = realmPortals.collide(farProbe, 0.45);
   assert.equal(clamped, true, `${id} collide must clamp out-of-bounds probe`);
@@ -848,7 +849,7 @@ for (const id of REALM_IDS) {
   assert.equal(realmPortals.getActiveRealm()?.id, 'celestia', 'active realm must be celestia after auto walk-in');
 
   // 7c. Inside celestia: return door starts CLOSED; verify floorAt finite & continuous across
-  //     Central Sanctuary, ALL 6 Starlight Bridges, ALL 6 Satellite Sky-Islands, and outer cloud-sea up to r = 650m!
+  //     Central Sanctuary, all 6 bridges, all 6 satellite islands and the outer cloud sea.
   assert.equal(cel.isDoorOpen('return'), false, 'celestia return door must start CLOSED on entry');
   const retClosedSt = realmPortals.getRealmDoorState('celestia', 'return');
   assert.ok(retClosedSt && retClosedSt.open === false && retClosedSt.progress === 0, `expected closed return door state, got ${JSON.stringify(retClosedSt)}`);
@@ -857,15 +858,18 @@ for (const id of REALM_IDS) {
   const retRightPivot = cel.realmGroup.getObjectByName('celestia_ret_right_door_pivot');
   assert.ok(retLeftPivot && retRightPivot, 'celestia return hinged door leaf pivots must exist');
 
-  const CELESTIA_ISLANDS = [
-    { id: 'central', cx: 0, cz: 0, r: 215 },
-    { id: 'east', cx: 340, cz: -20, r: 105 },
-    { id: 'west', cx: -340, cz: -15, r: 105 },
-    { id: 'north', cx: 0, cz: -370, r: 135 },
-    { id: 'south', cx: 0, cz: 310, r: 95 },
-    { id: 'ne', cx: 260, cz: -270, r: 95 },
-    { id: 'nw', cx: -260, cz: -270, r: 95 },
-  ];
+  assert.deepEqual(CELESTIA_ISLANDS.map(i => i.r), [320, 160, 160, 200, 145, 145, 145]);
+  const { modelTreeCount, treeSpecies } = cel.getStats();
+  assert.ok(modelTreeCount > 1000 && Object.keys(treeSpecies).length === 4);
+  assert.equal(Object.values(treeSpecies).reduce((total, n) => total + n, 0), modelTreeCount);
+  const centralR = CELESTIA_ISLANDS[0].r;
+  for (const [idx, island] of CELESTIA_ISLANDS.entries()) {
+    assert.ok(Math.hypot(island.cx, island.cz) + island.r + 28 < cDef.radius, island.id + ' fits inside realm');
+    for (const other of CELESTIA_ISLANDS.slice(idx + 1)) {
+      assert.ok(Math.hypot(island.cx - other.cx, island.cz - other.cz) > island.r + other.r,
+        island.id + ' must be separate from ' + other.id);
+    }
+  }
   let skyFloorSamples = 0;
   let maxSkyJump = 0;
   function checkSkyPoint(lx, lz, tag) {
@@ -883,9 +887,9 @@ for (const id of REALM_IDS) {
   }
 
   // Central Sanctuary (plaza, twin pools, citadel, return dais, rim)
-  for (let gx = -210; gx <= 210; gx += 15) {
-    for (let gz = -210; gz <= 210; gz += 15) {
-      if (Math.hypot(gx, gz) <= 212) checkSkyPoint(gx, gz, 'central-sanctuary');
+  for (let gx = -centralR; gx <= centralR; gx += 15) {
+    for (let gz = -centralR; gz <= centralR; gz += 15) {
+      if (Math.hypot(gx, gz) <= centralR - 4) checkSkyPoint(gx, gz, 'central-sanctuary');
     }
   }
   const citFloor = checkSkyPoint(0, -125, 'citadel-crest');
@@ -907,7 +911,7 @@ for (const id of REALM_IDS) {
     const dist = Math.hypot(sat.cx, sat.cz);
     const ux = sat.cx / dist;
     const uz = sat.cz / dist;
-    const startD = 215 - 14;
+    const startD = centralR - 14;
     const endD = dist - (sat.r - 14);
     for (let step = 0; step <= 24; step++) {
       const dAlong = startD + ((endD - startD) * step) / 24;
@@ -916,8 +920,8 @@ for (const id of REALM_IDS) {
     }
   }
 
-  // Outer cloud-sea floor up to r = 650m (every 15 deg across r = 240..650m)
-  for (const rad of [240, 320, 440, 540, 620, 648, 650]) {
+  // Outer cloud-sea floor up to the expanded boundary.
+  for (const rad of [240, 320, 440, 540, 620, 650, 760, 840, cDef.radius - 2, cDef.radius]) {
     for (let k = 0; k < 24; k++) {
       const a = (k / 24) * Math.PI * 2;
       checkSkyPoint(Math.cos(a) * rad, Math.sin(a) * rad, `cloud-sea-r${rad}`);

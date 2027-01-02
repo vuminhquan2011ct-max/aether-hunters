@@ -718,6 +718,46 @@ console.log('--- PART 3: All 5 Postures (stand, sit, crawl, lie, sleep) ---');
   h.kaitoActions.dispose();
 }
 
+// Check world-space furniture contact on both rigs, including reversing
+// the transition, pausing halfway and leaving the solid via a movement key.
+for (const fps of [30, 60, 120]) {
+  const h = createHarness({ vrmVersion: fps === 60 ? '1' : '0' });
+  const frames = n => { for (let i = 0; i < Math.round(n * fps); i++) h.stepFrame(1 / fps); };
+  frames(0.3);
+  const origin = h.P.pos.clone();
+  for (const bed of [false, true]) {
+    const target = { kind: bed ? 'bed' : 'seat', x: 0.88, z: -0.42, y: bed ? 0.64 : 0.53, yaw: Math.PI / 2 };
+    const posture = bed ? 'sleep' : 'sit';
+    assert.ok(h.loco.setPosture(posture, target));
+    frames(0.39);
+    const beforePause = h.hero.root.position.clone();
+    assert.ok(beforePause.distanceTo(origin) > 0.02 && beforePause.distanceTo(target) > 0.15);
+    h.loco.animateHero(0, h.clock);
+    h.loco.syncVRM(0, h.clock);
+    assert.ok(h.hero.root.position.distanceTo(beforePause) < 0.001);
+    if (bed) assert.ok(h.AP.hipRx < 0.6, 'Kaito sits before reclining');
+    frames(1.6);
+    assert.ok(h.loco.isUsingFurniture());
+    assert.equal(h.hero.sword.visible, false);
+    assert.equal(h.hero.scabbard.visible, false);
+    assert.ok(h.hero.root.position.distanceTo(target) < 0.001);
+    assert.ok(h.P.pos.distanceTo(origin) < 0.01, 'collision capsule stays outside furniture');
+    assert.ok(Math.abs(h.hero.root.rotation.y - target.yaw) < 0.02);
+    assert.ok(bed ? h.AP.hipRx > 1.45 : Math.abs(h.AP.rKnee + 1.53) < 0.08);
+    h.keys.KeyW = true;
+    h.stepFrame(1 / fps);
+    h.clearKeys();
+    frames(0.9);
+    assert.equal(h.loco.getPosture(), 'stand');
+    assert.ok(h.hero.root.position.distanceTo(h.P.pos) < 0.02);
+    assert.ok(!h.loco.isUsingFurniture());
+    assert.equal(h.hero.sword.visible, true);
+    assert.equal(h.hero.scabbard.visible, true);
+  }
+  h.kaitoActions.dispose();
+  console.log('  PASS: bed and seat contact, pause and dismount at ' + fps + ' FPS');
+}
+
 /* ============================================================================
  * PART 4: ALL 5 EMOTES (dance, wave, bow, cheer, meditate)
  * ==========================================================================*/

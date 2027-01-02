@@ -160,7 +160,9 @@ const mockSpots = {
   ]
 };
 
+let deepWater = false;
 const npcSys = createNPCSystem({
+  heightAt: (x, z) => deepWater ? -4.5 : groundY(x, z),
   THREE,
   scene,
   groundY,
@@ -419,6 +421,42 @@ for (const distance of [38, 52, 60]) {
     assert.equal(walker.root.position.x, walker.pos.x, 'Visible patrol lagged behind simulation');
   }
 }
+
+// Exercise Haku's activity layer on the real articulated fallback rig.
+P.pos.set(0, groundY(0, 0), 0);
+P.speed = 0;
+P.face = 0;
+haku.pos.set(1.5, groundY(1.5, -2.4), -2.4);
+const advanceHaku = seconds => {
+  for (let i = 0; i < seconds * 60; i++) npcSys.update(1 / 60, simT += 1 / 60, P.pos, []);
+};
+P.posture = 'sit';
+advanceHaku(2.1);
+assert.ok(haku.rig.hips.position.y < haku.rig.hipBaseY - 0.69);
+P.holdPose = { active: true, propId: 'water', blend: 1, useT: 1 };
+advanceHaku(0.8);
+const glass = scene.getObjectByName('HakuWater');
+assert.ok(glass?.visible);
+const distanceTo = joint => glass.getWorldPosition(new THREE.Vector3()).distanceTo(joint.getWorldPosition(new THREE.Vector3()));
+assert.ok(distanceTo(haku.rig.head) < 0.33 && distanceTo(haku.rig.arm[1].hand) < 0.02);
+P.holdPose = null;
+P.posture = 'sleep';
+advanceHaku(1.6);
+assert.ok(haku.rig.hips.rotation.x < -1.35 && haku.companionPose.blink > 0.95);
+assert.equal(glass.visible, false);
+P.posture = 'stand';
+advanceHaku(1);
+deepWater = true;
+advanceHaku(1);
+assert.ok(haku.swimming && haku.companionPose.swim > 0.99);
+assert.ok(Math.abs(haku.pos.y + 2.28) < 0.015);
+P.pos.z += 9;
+advanceHaku(0.45);
+assert.ok(haku.rig.hips.rotation.x > 0.7 && haku.companionPose.stroke.rBend > 0.2);
+deepWater = false;
+advanceHaku(1);
+assert.ok(!haku.swimming && haku.companionPose.swim < 0.01);
+console.log('PASS Haku seated sip, sleep, water entry, swimming and shore recovery');
 
 // 1.7 Clean dispose()
 const childrenBeforeDispose = scene.children.length;

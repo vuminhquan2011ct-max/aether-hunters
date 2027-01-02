@@ -165,6 +165,7 @@ body.aw-domain-view .aw-npc-tag{visibility:hidden}
 #glideBadge.show{opacity:1}
 #doorPrompt{position:fixed;left:50%;bottom:112px;transform:translateX(-50%) translateY(6px);z-index:22;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 9px;border:1px solid rgba(232,212,162,.78);border-radius:6px;background:rgba(18,24,40,.84);backdrop-filter:blur(8px);color:var(--gi-ivory);font-size:12px;font-weight:600;letter-spacing:.05em;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(6,10,24,.50),inset 0 0 0 1px rgba(232,212,162,.16);opacity:0;pointer-events:none;cursor:pointer;white-space:nowrap;transition:opacity .18s,transform .18s,border-color .15s}
 #doorPrompt.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+body.aw-door-prompt-active #awNpcPrompt{display:none!important;opacity:0!important;pointer-events:none!important}
 #liftPanel{margin:auto;width:min(420px,94vw);max-height:94dvh;padding:22px;color:#f5f1e7;border:1px solid #bca678;border-radius:16px;background:linear-gradient(145deg,#25364a,#101b2b 74%);box-shadow:0 18px 80px #060c1ace,inset 0 0 0 5px #151d2d;font:500 14px/1.4 "Segoe UI",sans-serif}
 #liftPanel::backdrop{background:#07111c80;backdrop-filter:blur(4px)}
 #liftPanel header{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -1109,22 +1110,27 @@ function fbm(x,z,o){let s=0,a=0.5,f=1;for(let i=0;i<o;i++){s+=vnoise(x*f,z*f)*a;
 const WATER_Y=-1.2;
 const baseHeightAt=expandedHeightAt;
 const baseGroundY=expandedGroundY;
-let earthShatter=null;
+let earthShatter=null,villageSys=null,portCity=null,metroCity=null,cyberCity=null;
 function craterHeightAt(x,z){
   const bh=baseHeightAt(x,z);
   const off=(earthShatter&&earthShatter.getCraterOffset)?earthShatter.getCraterOffset(x,z):0;
   const v=bh+(Number.isFinite(off)?off:0);
   return Number.isFinite(v)?v:(Number.isFinite(bh)?bh:0);
 }
-function craterGroundY(x,z){
+function craterGroundY(x,z,feetY){
   if(trainingArena?.isActive?.()&&trainingArena.ARENA_POS&&Math.hypot(x-trainingArena.ARENA_POS.x,z-trainingArena.ARENA_POS.z)<=(trainingArena.ARENA_RADIUS||44)+12)return trainingArena.ARENA_POS.y;
   if(shadowGauntlet?.isActive?.()&&shadowGauntlet.ARENA_POS&&Math.hypot(x-shadowGauntlet.ARENA_POS.x,z-shadowGauntlet.ARENA_POS.z)<=46)return shadowGauntlet.ARENA_POS.y;
   const bossArenaY=bossPortals?.floorAt(x,z);
   if(bossArenaY!=null)return bossArenaY;
-  const realmY=realmPortals?.floorAt(x,z);
+  const realmY=realmPortals?.floorAt(x,z,feetY);
   if(realmY!=null)return realmY;
   const ch=craterHeightAt(x,z);
-  return Number.isFinite(ch)?Math.max(ch,WATER_Y-0.4):WATER_Y-0.4;
+  let y=Number.isFinite(ch)?Math.max(ch,WATER_Y-0.4):WATER_Y-0.4;
+  const portY=portCity?.floorHeightAt?.(x,z,feetY);
+  if(Number.isFinite(portY)&&portY>y)y=portY;
+  const pavY=typeof sanctuaryPavilionFloorAt==='function'?sanctuaryPavilionFloorAt(x,z,feetY):null;
+  if(Number.isFinite(pavY)&&pavY>y)y=pavY;
+  return y;
 }
 const heightAt=craterHeightAt;
 const groundY=craterGroundY;
@@ -1962,6 +1968,7 @@ function decorate(ch,cx,cz){
     const x=(r()-0.5)*CH,z=(r()-0.5)*CH,wx=ox+x,wz=oz+z,h=baseHeightAt(wx,wz),q=r(),d=Math.hypot(wx,wz);
     if(h<WATER_Y+0.85||h>56||d<8)continue;
     if(isInsideVillage(wx,wz)||isInsideArena(wx,wz)||isInsideMetropolis(wx,wz)||isNearRelic(wx,wz)||isNearOverworldRealmPortal(wx,wz,4))continue;
+    if(PORT_CITY&&Math.hypot(wx-PORT_CITY.x,wz-PORT_CITY.z)<PORT_CITY.r)continue;
     if(Math.hypot(wx-52,wz-16)<7.5||Math.hypot(wx+36,wz+52)<5.8||Math.hypot(wx-34,wz+48)<11.5)continue;
     const zn=zoneAt(wx,wz);
     const slope=Math.hypot(baseHeightAt(wx+1,wz)-baseHeightAt(wx-1,wz),baseHeightAt(wx,wz+1)-baseHeightAt(wx,wz-1));
@@ -2049,7 +2056,7 @@ function decorate(ch,cx,cz){
   }
   applyDens(ch);
 }
-let villageSys=null,metroCity=null,cyberCity=null;
+const STATIC_COLS_3D=[];
 function collideTrees(p,rad){
   if(trainingArena?.isActive?.()&&trainingArena.ARENA_POS){
     const ap=trainingArena.ARENA_POS,dx=p.x-ap.x,dz=p.z-ap.z,d=Math.hypot(dx,dz),maxR=Math.max(8,(trainingArena.ARENA_RADIUS||44)-1.5);
@@ -2062,24 +2069,44 @@ function collideTrees(p,rad){
     return;
   }
   if(bossPortals?.isInArena()){bossPortals.collide(p,rad);return;}
-  if(realmPortals?.isInRealm()){realmPortals.collide(p,rad);return;}
-  const altAboveBase=p.y-baseGroundY(p.x,p.z);
-  if(altAboveBase<=11.5||p===P.pos)realmPortals?.collideOverworld?.(p,rad);
-  if(altAboveBase<=5.5){
-    for(let i=0;i<STATIC_COLS.length;i+=3){
-      const dx=p.x-STATIC_COLS[i],dz=p.z-STATIC_COLS[i+1],m=rad+STATIC_COLS[i+2],d2=dx*dx+dz*dz;
-      if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2);p.x=STATIC_COLS[i]+dx/d*m;p.z=STATIC_COLS[i+1]+dz/d*m;}
+  if(realmPortals?.isInRealm()){
+    for(let pass=0;pass<2;pass++){
+      const sx=p.x,sz=p.z;
+      realmPortals.collide(p,rad);
+      if(Math.abs(p.x-sx)+Math.abs(p.z-sz)<1e-6)break;
     }
-    const cx=Math.floor(p.x/CH),cz=Math.floor(p.z/CH);
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-      const c=chunks.get((cx+a)+','+(cz+b)),t=c&&c.userData.trees;if(!t)continue;
-      for(let i=0;i<t.length;i+=3){const dx=p.x-t[i],dz=p.z-t[i+1],m=rad+t[i+2],d2=dx*dx+dz*dz;if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2);p.x=t[i]+dx/d*m;p.z=t[i+1]+dz/d*m;}}
-    }
-    if(villageSys&&villageSys.collideWalls)villageSys.collideWalls(p,rad);
+    return;
   }
-  if(altAboveBase<45||(metroCity&&metroCity.isIndoor&&metroCity.isIndoor(p))){
-    if(metroCity)metroCity.collideWalls(p,rad,p===P.pos&&(P.flying||P.skyUlt>0));
-    if(cyberCity)cyberCity.collide(p,rad);
+  const airborne=(p===P.pos)&&!!(P.flying||P.skyUlt>0)&&!metroCity?.isIndoor?.(p);
+  for(let pass=0;pass<2;pass++){
+    const sx=p.x,sz=p.z;
+    const baseY=baseGroundY(p.x,p.z);
+    const altAboveBase=p.y-baseY;
+    realmPortals?.collideOverworld?.(p,rad);
+    if(altAboveBase<=6.5){
+      for(let i=0;i<STATIC_COLS.length;i+=3){
+        const dx=p.x-STATIC_COLS[i],dz=p.z-STATIC_COLS[i+1],m=rad+STATIC_COLS[i+2],d2=dx*dx+dz*dz;
+        if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2);p.x=STATIC_COLS[i]+dx/d*m;p.z=STATIC_COLS[i+1]+dz/d*m;}
+      }
+      const cx=Math.floor(p.x/CH),cz=Math.floor(p.z/CH);
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+        const c=chunks.get((cx+a)+','+(cz+b)),t=c&&c.userData.trees;if(!t)continue;
+        for(let i=0;i<t.length;i+=3){const dx=p.x-t[i],dz=p.z-t[i+1],m=rad+t[i+2],d2=dx*dx+dz*dz;if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2);p.x=t[i]+dx/d*m;p.z=t[i+1]+dz/d*m;}}
+      }
+    }
+    for(let i=0;i<STATIC_COLS_3D.length;i++){
+      const c=STATIC_COLS_3D[i];
+      if(Number.isFinite(c.maxY)&&p.y>=c.maxY)continue;
+      if(Number.isFinite(c.minY)&&p.y+1.8<=c.minY)continue;
+      const dx=p.x-c.x,dz=p.z-c.z,m=rad+c.r,d2=dx*dx+dz*dz;
+      if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2);p.x=c.x+dx/d*m;p.z=c.z+dz/d*m;}
+    }
+    sanctuaryPavilionCollide(p,rad);
+    villageSys?.collideWalls?.(p,rad);
+    portCity?.collideWalls?.(p,rad);
+    metroCity?.collideWalls?.(p,rad,airborne);
+    cyberCity?.collide?.(p,rad);
+    if(Math.abs(p.x-sx)+Math.abs(p.z-sz)<1e-6)break;
   }
 }
 
@@ -2091,7 +2118,96 @@ water.position.y=WATER_Y;
 scene.add(water);
 
 /* ===== STARTING SANCTUARY 3D LANDMARKS (SAKURA VILLAGE - AETHER SHRINE) ===== */
-const SANCT={crystals:[],rings:[],shides:[],lanterns:[],lanternMats:[],shadowMeshes:[],shOn:true};
+const SANCT={crystals:[],rings:[],shides:[],lanterns:[],lanternMats:[],shadowMeshes:[],shOn:true,bell:null,bellSwing:0,bellPhase:0,prayCd:0,pavBaseY:0};
+const PAV_CX=11.8,PAV_CZ=-16.8,PAV_ROT=-0.52,PAV_COS=Math.cos(PAV_ROT),PAV_SIN=Math.sin(PAV_ROT);
+function sanctuaryPavilionFloorAt(x,z,feetY){
+  if(!Number.isFinite(x)||!Number.isFinite(z))return null;
+  const dx=x-PAV_CX,dz=z-PAV_CZ;
+  if(dx*dx+dz*dz>4.6*4.6)return null;
+  const lx=dx*PAV_COS-dz*PAV_SIN;
+  const lz=dx*PAV_SIN+dz*PAV_COS;
+  const baseY=SANCT.pavBaseY||baseGroundY(PAV_CX,PAV_CZ);
+  const deckY=baseY+0.81;
+  if(Math.abs(lx)<=2.72&&Math.abs(lz)<=2.32){
+    if(feetY!=null&&Number.isFinite(feetY)&&feetY>deckY+2.6)return null;
+    return deckY;
+  }
+  if(Math.abs(lx)<=1.38&&lz>=2.18&&lz<=3.48){
+    const frac=clamp((3.48-lz)/(3.48-2.18),0,1);
+    return baseY+frac*0.81;
+  }
+  return null;
+}
+function sanctuaryPavilionCollide(p,rad){
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+  const dx=p.x-PAV_CX,dz=p.z-PAV_CZ;
+  if(dx*dx+dz*dz>(4.2+rad)*(4.2+rad))return false;
+  const baseY=SANCT.pavBaseY||baseGroundY(PAV_CX,PAV_CZ);
+  const py=Number.isFinite(p.y)?p.y:baseY;
+  if(py>=baseY+4.3||py+1.8<=baseY-0.2)return false;
+  let lx=dx*PAV_COS-dz*PAV_SIN;
+  let lz=dx*PAV_SIN+dz*PAV_COS;
+  let moved=false;
+  const pillars=[[-2.1,1.7],[2.1,1.7],[-2.1,-1.7],[2.1,-1.7]];
+  const pr=0.24+rad,pr2=pr*pr;
+  for(let i=0;i<4;i++){
+    const ox=lx-pillars[i][0],oz=lz-pillars[i][1],d2=ox*ox+oz*oz;
+    if(d2<pr2&&d2>1e-8){
+      const d=Math.sqrt(d2);
+      lx=pillars[i][0]+(ox/d)*pr;
+      lz=pillars[i][1]+(oz/d)*pr;
+      moved=true;
+    }
+  }
+  if(py<baseY+2.35&&py+1.8>baseY+0.70){
+    const minX=-1.08,maxX=1.08,minZ=-1.58,maxZ=-0.78;
+    const qx=lx<minX?minX:(lx>maxX?maxX:lx);
+    const qz=lz<minZ?minZ:(lz>maxZ?maxZ:lz);
+    const ox=lx-qx,oz=lz-qz,d2=ox*ox+oz*oz;
+    if(d2<rad*rad){
+      if(d2>1e-8){
+        const d=Math.sqrt(d2);
+        lx+=(ox/d)*(rad-d);
+        lz+=(oz/d)*(rad-d);
+      }else{
+        const penX=1.08-Math.abs(lx),penZ=0.40-Math.abs(lz+1.18);
+        if(penX<penZ)lx+=(lx>=0?1:-1)*(penX+rad);
+        else lz+=(lz>=-1.18?1:-1)*(penZ+rad);
+      }
+      moved=true;
+    }
+  }
+  if(moved){
+    p.x=PAV_CX+lx*PAV_COS+lz*PAV_SIN;
+    p.z=PAV_CZ-lx*PAV_SIN+lz*PAV_COS;
+  }
+  return moved;
+}
+function isNearSanctuaryPavilion(pos){
+  if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.z))return false;
+  if(bossPortals?.isInArena?.()||realmPortals?.isInRealm?.()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.())return false;
+  const dx=pos.x-PAV_CX,dz=pos.z-PAV_CZ;
+  if(dx*dx+dz*dz>3.7*3.7)return false;
+  const baseY=SANCT.pavBaseY||baseGroundY(PAV_CX,PAV_CZ);
+  return Math.abs((Number.isFinite(pos.y)?pos.y:baseY)-baseY)<3.6;
+}
+function getSanctuaryPavilionPrompt(pos){
+  if(!isNearSanctuaryPavilion(pos))return null;
+  return SANCT.prayCd<=0?'[E] Ring Shrine Bell & Offer Prayer (+30 HP)':'[E] Ring Shrine Bell';
+}
+function interactSanctuaryPavilion(pos){
+  if(!isNearSanctuaryPavilion(pos))return null;
+  SANCT.bellSwing=1.0;
+  SANCT.bellPhase=0;
+  const baseY=SANCT.pavBaseY||baseGroundY(PAV_CX,PAV_CZ);
+  const bellWx=PAV_CX+0.35*PAV_SIN,bellWz=PAV_CZ+0.35*PAV_COS;
+  burst(bellWx,baseY+3.1,bellWz,22,0xffe484,4.2,2.0);
+  if(SANCT.prayCd<=0){
+    SANCT.prayCd=6.0;
+    return {handled:true,message:'Rang Shrine Bell & offered a prayer (+30 HP)',hpDelta:30,stDelta:25};
+  }
+  return {handled:true,message:'Rang the Shrine Bell — serene chimes echo across the sanctuary'};
+}
 function batchSanctuaryStatic(root){
   root.updateMatrixWorld(true);
   const buckets=new Map(),toRemove=[];
@@ -2175,6 +2291,9 @@ function buildSanctuary(){
     gold:toon(0xffd77a,{emissive:0x664408,emissiveIntensity:0.28}),
     rope:toon(0xe6c88a),
     paper:toon(0xffffff,{side:THREE.DoubleSide}),
+    tatami:toon(0xcbb982,{map:worldTex.plankMap,bumpMap:worldTex.plankBump,bumpScale:0.05}),
+    silk:toon(0xb82236,{side:THREE.DoubleSide}),
+    mirror:toon(0xeaf6ff,{emissive:0x60a8d8,emissiveIntensity:0.42}),
     lantern:new THREE.MeshBasicMaterial({color:0xffe9a6}),
     aether:toon(0x70ecff,{emissive:0x32b8ff,emissiveIntensity:1.15}),
     rune:new THREE.MeshBasicMaterial({color:0x78f0ff,transparent:true,opacity:0.78,side:THREE.DoubleSide})
@@ -2289,16 +2408,67 @@ function buildSanctuary(){
   SANCT.crystals.push(crysG);SANCT.rings.push(halo1,halo2);
   root.add(wp);STATIC_COLS.push(8.6,-8.2,1.85);
 
-  // 6. Japanese Timber Shrine Pavilion at (+11.8, y, -16.8)
+  // 6. Walkable Japanese Timber Shrine Pavilion at (+11.8, y, -16.8) with Ornate Sanctuary Interior
   const pav=new THREE.Group();
-  pav.position.set(11.8,baseGroundY(11.8,-16.8),-16.8);pav.rotation.y=-0.52;
-  mesh(new THREE.BoxGeometry(5.6,0.65,4.8),M.stone,0,0.32,0,pav,OUT_THIN).castShadow=false;
+  SANCT.pavBaseY=baseGroundY(PAV_CX,PAV_CZ);
+  pav.position.set(PAV_CX,SANCT.pavBaseY,PAV_CZ);pav.rotation.y=PAV_ROT;
+  // Raised stone foundation, wooden deck & smooth 3-tier front entry stairs
+  mesh(new THREE.BoxGeometry(5.6,0.65,4.8),M.stone,0,0.325,0,pav,OUT_THIN).castShadow=false;
   mesh(new THREE.BoxGeometry(5.2,0.18,4.4),M.wood,0,0.72,0,pav,OUT_FINE).castShadow=false;
-  mesh(new THREE.BoxGeometry(2.2,0.32,0.8),M.stone,0,0.16,2.65,pav,OUT_FINE).castShadow=false;
-  [[-2.1,1.7],[2.1,1.7],[-2.1,-1.7],[2.1,-1.7]].forEach(q=>mesh(new THREE.CylinderGeometry(0.16,0.18,3.2,8),M.vermilion,q[0],2.35,q[1],pav,OUT_FINE));
-  // Offering box (saisen-bako) + golden shrine bell
-  mesh(new THREE.BoxGeometry(1.4,0.85,0.85),M.darkWood,0,1.22,0.7,pav,OUT_FINE).castShadow=false;
-  mesh(new THREE.SphereGeometry(0.22,8,6),M.gold,0,3.45,1.4,pav,OUT_FINE).castShadow=false;
+  mesh(new THREE.BoxGeometry(2.4,0.22,0.46),M.stone,0,0.11,3.06,pav,OUT_FINE).castShadow=false;
+  mesh(new THREE.BoxGeometry(2.3,0.44,0.46),M.stone,0,0.22,2.68,pav,OUT_FINE).castShadow=false;
+  mesh(new THREE.BoxGeometry(2.2,0.66,0.38),M.stone,0,0.33,2.34,pav,OUT_FINE).castShadow=false;
+  // 4 Vermilion corner pillars with stone plinth bases & timber tie beams
+  [[-2.1,1.7],[2.1,1.7],[-2.1,-1.7],[2.1,-1.7]].forEach(q=>{
+    mesh(new THREE.CylinderGeometry(0.24,0.27,0.18,8),M.darkStone,q[0],0.88,q[1],pav,OUT_FINE).castShadow=false;
+    mesh(new THREE.CylinderGeometry(0.16,0.18,3.2,8),M.vermilion,q[0],2.40,q[1],pav,OUT_FINE);
+  });
+  mesh(new THREE.BoxGeometry(4.5,0.20,0.20),M.vermilion,0,3.82,1.7,pav,OUT_FINE).castShadow=false;
+  mesh(new THREE.BoxGeometry(4.5,0.20,0.20),M.vermilion,0,3.82,-1.7,pav,OUT_FINE).castShadow=false;
+  // Woven tatami mat with deep indigo brocade trim
+  mesh(new THREE.BoxGeometry(3.55,0.035,2.95),M.roof,0,0.822,0.10,pav).castShadow=false;
+  mesh(new THREE.BoxGeometry(3.25,0.042,2.65),M.tatami,0,0.826,0.10,pav).castShadow=false;
+  // Draped crimson silk sanctuary curtains (tobari) framing the rear corners & upper lintel
+  mesh(new THREE.BoxGeometry(4.1,0.48,0.08),M.silk,0,3.52,-1.68,pav).castShadow=false;
+  [-1.62,1.62].forEach(sx=>{
+    mesh(new THREE.BoxGeometry(0.76,2.55,0.10),M.silk,sx,2.14,-1.66,pav,OUT_FINE).castShadow=false;
+    mesh(new THREE.CylinderGeometry(0.06,0.06,0.22,6),M.gold,sx,1.62,-1.58,pav).castShadow=false;
+  });
+  // Ornate Sacred Offering Altar, Saisen-bako, Sacred Mirror (Yata-no-Kagami) & Gohei streamers
+  mesh(new THREE.BoxGeometry(2.05,0.74,0.68),M.darkWood,0,1.18,-1.24,pav,OUT_FINE).castShadow=false;
+  mesh(new THREE.BoxGeometry(2.16,0.09,0.76),M.vermilion,0,1.56,-1.24,pav,OUT_FINE).castShadow=false;
+  mesh(new THREE.BoxGeometry(0.84,0.03,0.80),M.silk,0,1.61,-1.20,pav).castShadow=false;
+  // Saisen-bako offering box integrated at altar front
+  mesh(new THREE.BoxGeometry(1.18,0.52,0.44),M.darkWood,0,1.07,-0.82,pav,OUT_FINE).castShadow=false;
+  for(let k=-2;k<=2;k++){
+    mesh(new THREE.BoxGeometry(0.04,0.04,0.38),M.gold,k*0.18,1.34,-0.82,pav).castShadow=false;
+  }
+  // Sacred Mirror on gilded pedestal atop altar
+  mesh(new THREE.BoxGeometry(0.46,0.14,0.26),M.darkWood,0,1.68,-1.30,pav).castShadow=false;
+  mesh(new THREE.CylinderGeometry(0.05,0.07,0.34,8),M.gold,0,1.88,-1.30,pav).castShadow=false;
+  const mirFrame=mesh(new THREE.TorusGeometry(0.32,0.045,8,20),M.gold,0,2.14,-1.30,pav,OUT_FINE);mirFrame.castShadow=false;
+  const mirDisc=mesh(new THREE.CylinderGeometry(0.28,0.28,0.04,18),M.mirror,0,2.14,-1.30,pav);mirDisc.rotation.x=Math.PI/2;mirDisc.castShadow=false;
+  // Pair of sacred offering vessels & gohei wands flanking the mirror
+  [-0.72,0.72].forEach(sx=>{
+    mesh(new THREE.CylinderGeometry(0.09,0.11,0.26,8),M.paper,sx,1.72,-1.22,pav).castShadow=false;
+    mesh(new THREE.CylinderGeometry(0.025,0.025,0.42,6),M.gold,sx,1.98,-1.22,pav).castShadow=false;
+    mesh(new THREE.BoxGeometry(0.14,0.24,0.03),M.paper,sx,2.08,-1.20,pav).castShadow=false;
+  });
+  // Pair of warm glowing interior paper lanterns flanking the sanctuary altar
+  [-1.62,1.62].forEach(sx=>{
+    mesh(new THREE.CylinderGeometry(0.16,0.20,0.12,8),M.darkWood,sx,0.87,-1.05,pav).castShadow=false;
+    mesh(new THREE.CylinderGeometry(0.05,0.06,1.12,6),M.darkWood,sx,1.46,-1.05,pav).castShadow=false;
+    const ilBulb=mesh(new THREE.SphereGeometry(0.20,8,6),M.lantern,sx,2.16,-1.05,pav,OUT_FINE);ilBulb.scale.set(0.88,1.22,0.88);ilBulb.castShadow=false;
+    mesh(new THREE.CylinderGeometry(0.14,0.14,0.06,8),M.darkWood,sx,2.39,-1.05,pav).castShadow=false;
+    mesh(new THREE.CylinderGeometry(0.14,0.14,0.06,8),M.darkWood,sx,1.93,-1.05,pav).castShadow=false;
+  });
+  // Interactive swinging Golden Shrine Bell (Suzu) & braided rope hanging inside front sanctuary
+  const bellG=joint(pav,0,3.62,0.35);bellG.userData.dynamic=true;
+  mesh(new THREE.CylinderGeometry(0.025,0.025,0.36,6),M.darkWood,0,-0.18,0,bellG).castShadow=false;
+  mesh(new THREE.SphereGeometry(0.24,10,8),M.gold,0,-0.46,0,bellG,OUT_FINE).castShadow=false;
+  mesh(new THREE.CylinderGeometry(0.045,0.055,1.25,8),M.rope,0,-1.25,0,bellG,OUT_FINE).castShadow=false;
+  mesh(new THREE.TorusGeometry(0.09,0.03,6,12),M.silk,0,-1.88,0,bellG).castShadow=false;
+  SANCT.bell=bellG;
   // Curved Japanese tiled roof (irimoya)
   const rfG=new THREE.ConeGeometry(4.6,2.1,4,4);rfG.rotateY(Math.PI/4);
   const rfp=rfG.attributes.position;
@@ -2313,7 +2483,7 @@ function buildSanctuary(){
   mesh(new THREE.CylinderGeometry(0.14,0.14,0.08,8),M.darkWood,0,-0.28,0,lan).castShadow=false;
   mesh(new THREE.CylinderGeometry(0.14,0.14,0.08,8),M.darkWood,0,-0.82,0,lan).castShadow=false;
   SANCT.lanterns.push(lan);
-  root.add(pav);STATIC_COLS.push(11.8,-16.8,2.9);
+  root.add(pav);
 
   // 7. Adventurer Guild Noticeboard & Fence Posts at (-7.2, y, -6.2)
   const nb=new THREE.Group();nb.position.set(-7.2,baseGroundY(-7.2,-6.2),-6.2);nb.rotation.y=0.68;
@@ -2335,7 +2505,7 @@ let realisticSky=null;try{realisticSky=createRealisticSky({THREE,scene});}catch(
 const worldDetails=buildRichWorldDetails({THREE,scene,groundY:baseGroundY,heightAt:baseHeightAt,WATER_Y,toonGrad,tex:worldTex,OUT_THIN,OUT_FINE,STATIC_COLS});
 villageSys=buildAnimeVillage({THREE,scene,heightAt:baseHeightAt,groundY:baseGroundY,WATER_Y,toon,toonGrad,tex:worldTex,OUT_FINE,OUT_THIN,STATIC_COLS});
 const expandedLandmarks=buildExpandedLandmarks({THREE,scene,heightAt:baseHeightAt,groundY:baseGroundY,toonGrad,tex:worldTex,STATIC_COLS});
-let portCity=null;try{portCity=buildPortCity({THREE,scene,groundY:baseGroundY,toon,OUT_THIN,city:PORT_CITY});}catch(e){console.warn('[city_port] build failed',e);}
+try{portCity=buildPortCity({THREE,scene,groundY:baseGroundY,toon,OUT_THIN,city:PORT_CITY});}catch(e){console.warn('[city_port] build failed',e);}
 try{metroCity=buildMetropolis({THREE,renderer,scene,groundY:baseGroundY,toon,OUT_THIN,city:METROPOLIS,quality:S.preset,onLiftArrival,extraKeeps:[{x:CYBERPUNK_CITY.x,z:CYBERPUNK_CITY.z,r:CYBERPUNK_CITY.keepR}]});}catch(e){console.warn('[city_metropolis] build failed',e);}
 let weatherSys=null;try{weatherSys=createWeatherWildlife({THREE,scene,groundY:baseGroundY,WATER_Y,PORT_CITY,METROPOLIS,S});}catch(e){console.warn('[weather_wildlife] build failed',e);}
 let weatherState=weatherSys?.getState?.()||{mode:'auto',activeMode:'clear',wetness:0,rain:0,overcast:0,fogBoost:0,wind:0.22,lightning:0};
@@ -2462,15 +2632,22 @@ function syncEconomyPlayerStats(){
 }
 const isStoryBusy=()=>!!(storySys&&(storySys.isDialogueOpen()||storySys.isCutsceneActive()));
 
+function isMetroInRange(px,pz,inSubZone){
+  if(inSubZone||!METROPOLIS)return false;
+  const d=Math.hypot(px-METROPOLIS.x,pz-METROPOLIS.z);
+  const r=METROPOLIS.r||1000;
+  return d<r+115||(pz>160&&d<r+260);
+}
+
 function updateWorldProps(dt,t){
   const su=sky.material.uniforms;
   const inSubZone=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
   hdWater.update(t,su.sunDir.value,su.mid.value,su.top.value,su.night.value,P.pos,P.speed,P.swimming);
   if(portCity)portCity.update(dt,t,P.pos,su.night.value);
   if(metroCity){
-    const mdx=P.pos.x-METROPOLIS.x,mdz=P.pos.z-330;
-    const metroInRange=!inSubZone&&(mdx*mdx+mdz*mdz<680*680);
+    const metroInRange=isMetroInRange(P.pos.x,P.pos.z,inSubZone);
     if(metroInRange){
+      if(metroCity.root&&!metroCity.root.visible)metroCity.root.visible=true;
       metroCity.update(dt,t,P.pos,su.night.value);
     }else if(metroCity.root&&metroCity.root.visible){
       metroCity.root.visible=false;
@@ -2491,6 +2668,18 @@ function updateWorldProps(dt,t){
     if(SANCT.rings[1]){SANCT.rings[1].rotation.y=-t*0.9;SANCT.rings[1].rotation.z=-t*0.35;}
     SANCT.shides.forEach(s=>{s.g.rotation.z=Math.sin(t*2.8+s.ph)*0.14;s.g.rotation.x=Math.cos(t*2.1+s.ph)*0.08;});
     SANCT.lanterns.forEach(l=>{l.rotation.z=Math.sin(t*1.9)*0.07;l.rotation.x=Math.cos(t*1.5)*0.05;});
+    if(SANCT.prayCd>0)SANCT.prayCd=Math.max(0,SANCT.prayCd-dt);
+    if(SANCT.bell){
+      if(SANCT.bellSwing>0.001){
+        SANCT.bellPhase+=dt*13.5;
+        SANCT.bellSwing=Math.max(0,SANCT.bellSwing-dt*0.75);
+        SANCT.bell.rotation.x=Math.sin(SANCT.bellPhase)*SANCT.bellSwing*0.36;
+        SANCT.bell.rotation.z=Math.cos(SANCT.bellPhase*0.7)*SANCT.bellSwing*0.12;
+      }else{
+        SANCT.bell.rotation.x=Math.sin(t*1.2)*0.02;
+        SANCT.bell.rotation.z=0;
+      }
+    }
   }
 }
 
@@ -2709,8 +2898,7 @@ function updateWorldCulling(px,pz,force=false){
   for(const ch of chunks.values())applyChunkDistanceLOD(ch,px,pz,inSubZone,playerInMetro);
   // 1. Far-Hub visibility culling
   if(metroCity?.root){
-    const mdx=px-METROPOLIS.x,mdz=pz-330;
-    const metroVis=!inSubZone&&(mdx*mdx+mdz*mdz<680*680);
+    const metroVis=isMetroInRange(px,pz,inSubZone);
     if(metroCity.root.visible!==metroVis)metroCity.root.visible=metroVis;
   }
   if(supercar?.root){
@@ -5820,7 +6008,7 @@ function doAoEAt(originPos,range,dmg,pow,forceCrit,element='aether'){
 function computeSafeBlinkEnd(startPos,face,desiredDist,outVec,maxCap=11.5){
   const fx=Math.sin(face),fz=Math.cos(face);
   const maxD=clamp(Number.isFinite(desiredDist)?desiredDist:9.5,1.5,maxCap);
-  const steps=16,stepLen=maxD/steps;
+  const steps=Math.max(16,Math.ceil(maxD/0.14)),stepLen=maxD/steps;
   const startIndoor=!!playerIndoors();
   outVec.copy(startPos);
   _exProbeTmp.copy(startPos);
@@ -5837,7 +6025,7 @@ function computeSafeBlinkEnd(startPos,face,desiredDist,outVec,maxCap=11.5){
     collideTrees(_exProbeTmp,0.48);
     const movedFwd=(_exProbeTmp.x-prevX)*fx+(_exProbeTmp.z-prevZ)*fz;
     if(movedFwd<stepLen*0.35)break;
-    const probeIndoor=!!(metroCity?.isIndoor(_exProbeTmp)||villageSys?.houseAt?.(_exProbeTmp.x,_exProbeTmp.z,_exProbeTmp.y)>=0);
+    const probeIndoor=isPosIndoors(_exProbeTmp);
     if(probeIndoor!==startIndoor)break;
     if(!P.flying){
       const gy=locoGroundY(_exProbeTmp.x,_exProbeTmp.z);
@@ -5871,7 +6059,7 @@ function _validateSafeTpPoint(px,py,pz,startIndoor,inBossArena,inRealm,refY,outV
   if(inBossArena&&bossPortals.floorAt(_tpProbeTmp.x,_tpProbeTmp.z)==null)return false;
   if(inRealm&&realmPortals.floorAt(_tpProbeTmp.x,_tpProbeTmp.z)==null)return false;
   if(trainingArena?.isActive?.()&&trainingArena.ARENA_POS&&Math.hypot(_tpProbeTmp.x-trainingArena.ARENA_POS.x,_tpProbeTmp.z-trainingArena.ARENA_POS.z)>(trainingArena.ARENA_RADIUS||44)-2)return false;
-  const probeIndoor=!!(metroCity?.isIndoor(_tpProbeTmp)||villageSys?.houseAt?.(_tpProbeTmp.x,_tpProbeTmp.z,_tpProbeTmp.y)>=0);
+  const probeIndoor=isPosIndoors(_tpProbeTmp);
   if(probeIndoor!==startIndoor)return false;
   if(!P.flying){
     const gy2=locoGroundY(_tpProbeTmp.x,_tpProbeTmp.z);
@@ -5901,7 +6089,7 @@ function computeSafeTeleportDest(startPos,face,maxDist,outPos,outArriveFace,scan
     const effD=Math.max(0,d-rad);
     if(effD>scanRange)return;
     _tpProbeTmp.set(tx,safeTy,tz);
-    const tIndoor=!!(metroCity?.isIndoor(_tpProbeTmp)||villageSys?.houseAt?.(tx,tz,safeTy)>=0);
+    const tIndoor=isPosIndoors(_tpProbeTmp);
     if(tIndoor!==startIndoor)return;
     const dot=d>0.05?(dx*afx+dz*afz)/d:1.0;
     const dirWeight=dot>=0.25?0.68:(dot>=-0.15?1.0:1.38);
@@ -5979,7 +6167,7 @@ function computeSafeTeleportDest(startPos,face,maxDist,outPos,outArriveFace,scan
     arriveFace=(faceDx*faceDx+faceDz*faceDz>1e-4)?Math.atan2(faceDx,faceDz):fwdYaw;
   }else{
     const travelD=clamp(Number.isFinite(maxDist)?maxDist:22.0,2.0,28.0);
-    const steps=24,stepLen=travelD/steps;
+    const steps=Math.max(24,Math.ceil(travelD/0.14)),stepLen=travelD/steps;
     _exProbeTmp.copy(startPos);
     for(let i=1;i<=steps;i++){
       const prevX=_exProbeTmp.x,prevY=_exProbeTmp.y,prevZ=_exProbeTmp.z;
@@ -5999,7 +6187,7 @@ function computeSafeTeleportDest(startPos,face,maxDist,outPos,outArriveFace,scan
       if(movedFwd<stepLen*0.35)break;
       if(inBossArena&&bossPortals.floorAt(_exProbeTmp.x,_exProbeTmp.z)==null)break;
       if(inRealm&&realmPortals.floorAt(_exProbeTmp.x,_exProbeTmp.z)==null)break;
-      const probeIndoor=!!(metroCity?.isIndoor(_exProbeTmp)||villageSys?.houseAt?.(_exProbeTmp.x,_exProbeTmp.z,_exProbeTmp.y)>=0);
+      const probeIndoor=isPosIndoors(_exProbeTmp);
       if(probeIndoor!==startIndoor)break;
       if(!P.flying){
         const gy=locoGroundY(_exProbeTmp.x,_exProbeTmp.z);
@@ -6727,7 +6915,7 @@ function updateCombat(dt,worldDt=dt){
     if(keys.Digit1)skillSpin();
     if(keys.Digit2)skillWave();
     if(keys.Digit3||keys.KeyQ)skillUlt();
-    if((keys.Digit4||keys.KeyV)&&!metroCity?.isIndoor(P.pos))skillSkyUlt();
+    if((keys.Digit4||keys.KeyV)&&!playerIndoors())skillSkyUlt();
     if(keys.Digit5)castExtraSkill('blinkSlash');
     if(keys.Digit6)castExtraSkill('phoenixSpin');
     if(keys.Digit7)castExtraSkill('frostLotus');
@@ -6856,13 +7044,37 @@ function updateCombat(dt,worldDt=dt){
       if(el>=rushStart&&el<=rushEnd){
         const u=clamp((el-rushStart)/Math.max(0.01,rushEnd-rushStart),0,1);
         const ease=1-(1-u)*(1-u);
-        P.pos.x=lerp(P.heroSkillStart.x,P.heroSkillEnd.x,ease);
-        P.pos.z=lerp(P.heroSkillStart.z,P.heroSkillEnd.z,ease);
-        if(!P.flying){
-          const gy=locoGroundY(P.pos.x,P.pos.z);
-          if(Number.isFinite(gy))P.pos.y=Math.max(gy,WATER_Y-0.25);
-        }else{
-          P.pos.y=lerp(P.heroSkillStart.y,P.heroSkillEnd.y,ease);
+        const targetX=lerp(P.heroSkillStart.x,P.heroSkillEnd.x,ease);
+        const targetZ=lerp(P.heroSkillStart.z,P.heroSkillEnd.z,ease);
+        const curX=P.pos.x,curZ=P.pos.z;
+        const dx=targetX-curX,dz=targetZ-curZ;
+        const stepDist=Math.hypot(dx,dz);
+        const subSteps=stepDist>0.14?Math.min(24,Math.ceil(stepDist/0.14)):1;
+        const startInd=!!playerIndoors();
+        for(let si=1;si<=subSteps;si++){
+          const prevX=P.pos.x,prevZ=P.pos.z;
+          P.pos.x=curX+(dx*si)/subSteps;
+          P.pos.z=curZ+(dz*si)/subSteps;
+          if(!P.flying){
+            const gy=locoGroundY(P.pos.x,P.pos.z);
+            if(Number.isFinite(gy))P.pos.y=Math.max(gy,WATER_Y-0.25);
+          }else{
+            P.pos.y=lerp(P.heroSkillStart.y,P.heroSkillEnd.y,ease);
+          }
+          collideTrees(P.pos,0.45);
+          if(!!playerIndoors()!==startInd){
+            P.pos.x=prevX;P.pos.z=prevZ;
+            P.heroSkillEnd.x=prevX;P.heroSkillEnd.z=prevZ;
+            break;
+          }
+          const segLen=stepDist/subSteps;
+          if(segLen>1e-4){
+            const prog=((P.pos.x-prevX)*dx+(P.pos.z-prevZ)*dz)/(stepDist*segLen);
+            if(prog<0.25){
+              P.heroSkillEnd.x=P.pos.x;P.heroSkillEnd.z=P.pos.z;
+              break;
+            }
+          }
         }
         P.vel.set(0,0,0);P.vy=0;
       }
@@ -6884,9 +7096,11 @@ function updateCombat(dt,worldDt=dt){
 }
 
 /* ===== SMOOTH LOCOMOTION, ANIMATION BLENDING, PERFECT DODGE & SWIMMING CONTROLLER ===== */
-function portPierFloorAt(x,z){
+function portPierFloorAt(x,z,feetY){
   if(!PORT_CITY||!Number.isFinite(x)||!Number.isFinite(z))return null;
-  if(portCity?.floorAt){const py=portCity.floorAt(x,z);if(Number.isFinite(py))return py;}
+  const fy=Number.isFinite(feetY)?feetY:(typeof P!=='undefined'&&P?.pos&&Number.isFinite(P.pos.y)?P.pos.y:undefined);
+  if(portCity?.floorHeightAt){const py=portCity.floorHeightAt(x,z,fy);if(Number.isFinite(py))return py;}
+  if(portCity?.floorAt){const py=portCity.floorAt(x,z,fy);if(Number.isFinite(py))return py;}
   const plx=x-PORT_CITY.x,plz=z-PORT_CITY.z;
   if(plz>=29.5&&plz<=61.0&&((plz<=57.4&&Math.abs(plx)<=2.35)||(plz>57.4&&Math.abs(plx)<=4.35)))return PORT_CITY.y+0.36;
   if(plz>=25.5&&plz<29.5&&Math.abs(plx)<=10.5)return PORT_CITY.y+0.12;
@@ -6900,13 +7114,19 @@ function walkableFloor(x,z,terrain){
   const realmY=realmPortals?.floorAt(x,z,P.pos.y);
   if(realmY!=null)return realmY;
   const city=cyberCity?.floorAt(x,z);
-  const portPier=portPierFloorAt(x,z);
+  const portFloor=portPierFloorAt(x,z,P.pos.y);
   const house=villageSys?.floorHeightAt?.(x,z,P.pos.y);
+  const pavFloor=sanctuaryPavilionFloorAt(x,z,P.pos.y);
   const lobby=metroCity?.floorAt(x,z,P.flying?undefined:P.pos.y);
-  return shrines.floorAt(x,z,Math.max(terrain,city??-Infinity,portPier??-Infinity,house??-Infinity,lobby??-Infinity));
+  return shrines.floorAt(x,z,Math.max(terrain,city??-Infinity,portFloor??-Infinity,house??-Infinity,pavFloor??-Infinity,lobby??-Infinity));
+}
+function isPosIndoors(p){
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+  const py=Number.isFinite(p.y)?p.y:0;
+  return !!(metroCity?.isIndoor?.(p)||portCity?.isIndoor?.(p)||realmPortals?.isIndoor?.(p)||villageSys?.houseAt?.(p.x,p.z,py)>=0);
 }
 function playerIndoors(){
-  return metroCity?.isIndoor(P.pos)||villageSys?.houseAt?.(P.pos.x,P.pos.z,P.pos.y)>=0;
+  return isPosIndoors(P.pos);
 }
 const locoHeightAt=(x,z)=>walkableFloor(x,z,craterHeightAt(x,z));
 const locoGroundY=(x,z)=>walkableFloor(x,z,craterGroundY(x,z));
@@ -6964,6 +7184,7 @@ function detectFootstepSurface(pos,ws){
   const wet=ws&&Number.isFinite(ws.wetness)?ws.wetness:0;
   const activeRealm=realmPortals?.getActiveRealm?.();
   if(activeRealm){
+    if(realmPortals?.isIndoor?.(pos))return 'wood';
     const rid=activeRealm.id;
     if(rid==='pirate')return sea.walking?'wood':(y<(activeRealm.waterY??WATER_Y)+0.25?'water':'sand');
     if(rid==='snow')return 'snow';
@@ -6975,7 +7196,7 @@ function detectFootstepSurface(pos,ws){
   }
   if(bossPortals?.isInArena()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.())return 'stone';
   if(P.swimming||y<WATER_Y+0.18)return 'water';
-  if(villageSys?.houseAt?.(x,z,y)>=0)return 'wood';
+  if(villageSys?.houseAt?.(x,z,y)>=0||portCity?.isIndoor?.(pos))return 'wood';
   if(metroCity?.isIndoor?.(pos))return 'stone';
   if(isInsideMetropolis(x,z)||(cyberCity&&Math.hypot(x-CYBERPUNK_CITY.x,z-CYBERPUNK_CITY.z)<(CYBERPUNK_CITY.keepR||80))){
     if(wet>0.42&&vnoise(x*0.35,z*0.35)>0.56)return 'puddle';
@@ -7009,7 +7230,9 @@ loco=createLocomotionController({
     if(realmPortals?.pirateRealm.walking){realmPortals.pirateRealm.deckCamera(eye,focus);return;}
     shrines.constrainCamera(eye,focus,dt);
     villageSys?.constrainCamera(eye,focus,dt,P.pos);
+    portCity?.constrainCamera?.(focus,eye);
     metroCity?.constrainCamera(eye,focus,dt);
+    realmPortals?.constrainCamera?.(eye,focus,dt,P.pos);
     realmPortals?.pirateRealm.gateCamera(eye,focus,camera.fov,camera.aspect);
   },
   getCameraDomain:()=>animeHeroSkills.getActiveDomain(),
@@ -7092,6 +7315,7 @@ handGripSys=createHandGripSystem({
   }
 });
 kaitoActions=createKaitoActionUI({
+  hero,
   THREE,scene,P,G,loco,burst,toast,
   triggerSlashAction(){
     if(P.dead||isStoryBusy())return;
@@ -7292,6 +7516,10 @@ worldMapUI=createWorldMapUI({
     if(realmPortals?.isInRealm()&&realmPortals.floorAt(tx,tz)==null){
       realmPortals.exitRealm({keepPosition:true,silent:true});
     }
+    if(f&&METROPOLIS&&Math.hypot(tx-(-103),tz-290)<6){
+      P.face=P.faceT=Math.atan2(METROPOLIS.x-tx,METROPOLIS.z-tz);
+      CAM.yaw=P.face+Math.PI;CAM.freeYaw=0;CAM.pitch=Math.min(CAM.pitch,0.16);
+    }
     updateTerrain(tx,tz,f);
   },
   groundY,burst,toast,logMsg,
@@ -7378,6 +7606,7 @@ commerceUI=createCommerceUI({
       const hasRamen=!!handGripSys.HOLDABLE_PROPS?.some?.(p=>p.id==='ramen');
       let propId=null;
       if(cat==='cafe'||iid.startsWith('cafe_')||iid==='patisserie_tra_chieu_hoang_gia')propId='coffee';
+      else if(it?.type==='drink')propId='water';
       else if(cat==='bakery'||cat==='patisserie'||iid.includes('croissant'))propId='croissant';
       else if((cat==='ramen'||iid.startsWith('ramen_'))&&hasRamen)propId='ramen';
       if(propId&&handGripSys.equipProp(propId)){
@@ -7407,7 +7636,7 @@ supercar=createSupercarSystem({
   THREE,scene,GLTFLoader,
   groundY:craterGroundY,WATER_Y,
   collide:collideTrees,
-  metroCity,worldAudio,
+  metroCity,isIndoor:isPosIndoors,worldAudio,
   canAutoLoad:()=>!!G.run,
   onToast:toast,
   onDriveChange:(driving)=>{
@@ -8019,7 +8248,49 @@ function syncHeroSkillBar(entry){
 }
 const doorPromptEl=$('doorPrompt'),doorPromptTxt=$('doorPromptTxt');
 const doorPromptCache={vis:false,txt:'',t:0};
+function extractPromptText(raw){
+  if(!raw)return null;
+  if(typeof raw==='string')return raw;
+  if(typeof raw==='object'){
+    if(typeof raw.prompt==='string'&&raw.prompt)return raw.prompt;
+    if(typeof raw.text==='string'&&raw.text)return raw.text;
+    if(typeof raw.label==='string'&&raw.label)return raw.label;
+  }
+  return null;
+}
+function applyZoneInteractResult(res){
+  if(!res)return false;
+  if(res===true)return true;
+  if(typeof res==='string'){
+    toast(res);
+    return true;
+  }
+  if(typeof res==='object'){
+    if(res.handled===false)return false;
+    if(!res.applied){
+      const hpD=Number.isFinite(res.hpDelta)?res.hpDelta:0;
+      const stD=Number.isFinite(res.stDelta)?res.stDelta:0;
+      if(hpD!==0&&!P.dead){
+        P.hp=clamp(P.hp+hpD,1,P.maxHp);
+        if(hpD>0){
+          burst(P.pos.x,P.pos.y+1.15,P.pos.z,18,0x8cf8c6,4.0,1.8);
+          spawnDmg(P.pos.x,P.pos.y+2.05,P.pos.z,Math.round(hpD),false,'+'+Math.round(hpD)+' HP');
+        }
+      }
+      if(stD!==0&&!P.dead){
+        P.st=clamp(P.st+stD,0,100);
+      }
+      if(typeof res.message==='string'&&res.message)toast(res.message);
+    }
+    return true;
+  }
+  return false;
+}
 function interactDoor(){
+  if(loco?.isUsingFurniture()){
+    doorPromptCache.t=0;
+    return loco.setPosture('stand');
+  }
   if(trainingArena?.isActive()){
     if(trainingArena.isNearReturnPortal(P.pos))return exitTrainingArena();
     if(trainingArena.interact(P.pos))return true;
@@ -8032,7 +8303,7 @@ function interactDoor(){
     doorPromptCache.t=0;
     return true;
   }
-  if(realmPortals?.interact(P.pos)){
+  if(applyZoneInteractResult(realmPortals?.interact?.(P.pos))){
     doorPromptCache.t=0;
     return true;
   }
@@ -8042,11 +8313,15 @@ function interactDoor(){
   }
   const panel=metroCity?.liftPanelAt(P.pos);
   if(panel){chooseLiftFloor(panel);return true;}
-  const mRes=metroCity?.interact(P.pos,P);
+  let furniture=false;
+  const mRes=metroCity?.interact(P.pos,P,undefined,target=>{
+    furniture=true;
+    return loco.setPosture(target.kind==='bed'?'sleep':'sit',target);
+  });
   if(mRes){
     if(typeof mRes==='string'){
       toast(mRes);
-      if(metroCity?.isIndoor?.(P.pos)&&commerceUI?.openShop){
+      if(!furniture&&metroCity?.isIndoor?.(P.pos)&&commerceUI?.openShop){
         const bld=metroCity.getBuildingAt?.(P.pos.x,P.pos.z);
         const brand=bld?.brand||null;
         const cat=brand?.category||brand?.propKit||'general';
@@ -8057,9 +8332,19 @@ function interactDoor(){
     doorPromptCache.t=0;
     return true;
   }
-  if(!villageSys?.interact?.(P.pos,P.face))return false;
-  doorPromptCache.t=0;
-  return true;
+  if(applyZoneInteractResult(portCity?.interact?.(P.pos,P.face))){
+    doorPromptCache.t=0;
+    return true;
+  }
+  if(applyZoneInteractResult(villageSys?.interact?.(P.pos,P.face))){
+    doorPromptCache.t=0;
+    return true;
+  }
+  if(applyZoneInteractResult(interactSanctuaryPavilion(P.pos))){
+    doorPromptCache.t=0;
+    return true;
+  }
+  return false;
 }
 let wasIndoor=false,savedOutdoorDist=null;
 const INDOOR_CAM_DIST=3.0,INDOOR_CAM_MAX=3.2;
@@ -8480,21 +8765,27 @@ function updateHUD(real){
     const hideDoor=!G.run||P.dead||P.flying||UI.open||isStoryBusy()||isMapOpen()||liftPanel.open;
     const gpPrompt=(!hideDoor&&genshinGameplay&&genshinGameplay.getNearbyPrompt)?genshinGameplay.getNearbyPrompt():null;
     const gpText=gpPrompt?(typeof gpPrompt==='string'?gpPrompt:gpPrompt.text):null;
-    const trPrompt=hideDoor?null:trainingArena?.getInteractPrompt(P.pos);
-    const sgPrompt=!hideDoor?(shadowGauntlet?.getInteractPrompt?.(P.pos)||((shadowGauntlet?.isActive?.()?shadowGauntlet.isNearReturnPortal?.(P.pos):shadowGauntlet?.isNearPortal?.(P.pos))?(shadowGauntlet.isActive()?'Leave Shadow Gauntlet':'Enter Shadow Gauntlet'):null)):null;
-    const highPrompt=hideDoor?null:(trPrompt||sgPrompt||realmPortals?.getInteractPrompt(P.pos)||bossPortals?.getInteractPrompt(P.pos)||metroCity?.getInteractPrompt(P.pos)||villageSys?.getInteractPrompt?.(P.pos,P.face)||gpText);
+    const trPrompt=hideDoor?null:extractPromptText(trainingArena?.getInteractPrompt?.(P.pos));
+    const sgPrompt=!hideDoor?(extractPromptText(shadowGauntlet?.getInteractPrompt?.(P.pos))||((shadowGauntlet?.isActive?.()?shadowGauntlet.isNearReturnPortal?.(P.pos):shadowGauntlet?.isNearPortal?.(P.pos))?(shadowGauntlet.isActive()?'Leave Shadow Gauntlet':'Enter Shadow Gauntlet'):null)):null;
+    const highPrompt=hideDoor?null:(trPrompt||sgPrompt||extractPromptText(realmPortals?.getInteractPrompt?.(P.pos))||extractPromptText(bossPortals?.getInteractPrompt?.(P.pos))||(loco?.isUsingFurniture()?'[E] Stand up':extractPromptText(metroCity?.getInteractPrompt?.(P.pos)))||extractPromptText(portCity?.getInteractPrompt?.(P.pos,P.face))||extractPromptText(villageSys?.getInteractPrompt?.(P.pos,P.face))||getSanctuaryPavilionPrompt(P.pos)||gpText);
     const storyNpcNear=!hideDoor&&!highPrompt&&!!(npcSys?.group?.visible&&npcSys.getNearestInteractable?.(P.pos,3.5));
     const wnpcNear=(!hideDoor&&!highPrompt&&!storyNpcNear&&!_wnpcDlg.open&&worldGlbNpcs)
       ?worldGlbNpcs.getNearestInteractable(P.pos,getActiveWorldNpcZone(),3.8):null;
     const wnpcPrompt=wnpcNear?(wnpcNear.npc?.title?('Talk to '+wnpcNear.npc.name+' · '+wnpcNear.npc.title):(wnpcNear.prompt||('Talk to '+(wnpcNear.npc?.name||'Traveler')))):null;
     const rawPrompt=highPrompt||wnpcPrompt;
-    const showDoor=!!rawPrompt;
+    const sealPromptEl=$('sealPrompt');
+    const sealPromptVis=!!(sealPromptEl&&!sealPromptEl.hidden);
+    const showDoor=!!rawPrompt&&!sealPromptVis;
     if(showDoor){
       const rawTrim=rawPrompt.trim();
       const cleanTxt=rawTrim.startsWith('[E]')?rawTrim.slice(3).trim():rawTrim;
       if(cleanTxt!==doorPromptCache.txt){doorPromptCache.txt=cleanTxt;if(doorPromptTxt)doorPromptTxt.textContent=cleanTxt;}
     }
-    if(showDoor!==doorPromptCache.vis){doorPromptCache.vis=showDoor;if(doorPromptEl)doorPromptEl.classList.toggle('show',showDoor);}
+    if(showDoor!==doorPromptCache.vis){
+      doorPromptCache.vis=showDoor;
+      if(doorPromptEl)doorPromptEl.classList.toggle('show',showDoor);
+    }
+    document.body.classList.toggle('aw-door-prompt-active',showDoor||sealPromptVis);
     const expShopCtx=$('awExpShopCtx');
     if(expShopCtx){
       const inShop=!hideDoor&&!!metroCity?.isIndoor?.(P.pos);
@@ -8944,7 +9235,7 @@ function frame(frameMs=performance.now()){
           P.st=Math.min(100,P.st+10*(ecoM.staminaMult-1)*dt);
         }
         if(trainingArena?.isActive?.())clampPosInTrainingArena(P.pos,1.5);
-        else if(bossPortals?.isInArena())bossPortals.collide(P.pos,0.45);else if(realmPortals?.isInRealm())realmPortals.collide(P.pos,0.45);else if(!P.flying)realmPortals?.collideOverworld?.(P.pos,0.45);
+        else if(bossPortals?.isInArena())bossPortals.collide(P.pos,0.45);else if(realmPortals?.isInRealm())realmPortals.collide(P.pos,0.45);else realmPortals?.collideOverworld?.(P.pos,0.45);
       }
       if(!sea.sailing&&!drivingCar)updateCombat(dt,worldDt);
       if(trainingArena?.isActive?.()&&trainingArena?.isImmortal?.()&&P.hp<P.maxHp&&P.hurtT<=0.1){
@@ -9017,9 +9308,9 @@ function frame(frameMs=performance.now()){
   }
   if(handGripSys){
     const gripAvatar=hero.vrmWrap&&hero.vrmWrap.visible?activeAvatar:null;
-    const gripCombatBusy=Boolean(P.dead||P.atk>0||P.spin>0||P.wave>0||P.ult>0||P.skyUlt>0||P.exSkillT>0||P.heroSkillT>0||P.flying||P.swimming||P.gliding||P.plunging||drivingCar||sea.sailing||(P.posture&&P.posture!=='stand'&&P.posture!=='sit'));
+    const gripCombatBusy=Boolean(P.dead||P.atk>0||P.spin>0||P.wave>0||P.ult>0||P.skyUlt>0||P.exSkillT>0||P.heroSkillT>0||P.flying||P.swimming||P.gliding||P.plunging||P.climbing||drivingCar||sea.sailing||(P.posture&&P.posture!=='stand'&&P.posture!=='sit'));
     const gripHidden=Boolean(!hero.root.visible||drivingCar||sea.sailing||cutsceneActive);
-    handGripSys.update(worldAnimDt,worldClockT,{avatar:gripAvatar,hero,playerPos:heroRenderPos,playerFace:P.face,speed:P.speed,turnRate:P.turnRate||0,night:sky.material.uniforms.night.value,combatBusy:gripCombatBusy,hidden:gripHidden});
+    handGripSys.update(worldAnimDt,worldClockT,{avatar:gripAvatar,hero,playerPos:hero.root.position,playerFace:hero.root.rotation.y,speed:P.speed,turnRate:P.turnRate||0,night:sky.material.uniforms.night.value,combatBusy:gripCombatBusy,hidden:gripHidden});
   }
   updateWindGlider(animDt,t);if(kaitoActions)kaitoActions.update(animDt,t,P);if(P.flying)flightLandNotified=false;else if(!flightLandNotified){flightLandNotified=true;if(flightFX&&!P.winglessFlight&&flightFX.onLand)flightFX.onLand(P.pos);}if(flightFX){const fs=loco.getFlightState?loco.getFlightState():null;if(fs)fs.wingless=!!P.winglessFlight;flightFX.update(animDt,t,fs);}updateVisionCharm(animDt,t);updateSlashTrail(animDt);if(skillFX)skillFX.update(animDt,t);if(earthShatter)earthShatter.update(animDt,t);if(waterBurst)waterBurst.update(animDt,t);if(skyBurst)skyBurst.update(animDt,t);if(kaitoSkills)kaitoSkills.update(animDt,t);if(animeHeroSkills){animeHeroSkills.update(animDt,t,(paused||photoFrozen)?0:raw);animeHeroSkills.updatePassiveAura((P.posture&&P.posture!=='stand')?null:P.heroProfile,heroRenderPos,P.face,animDt,t);if(animeHeroSkills.updateLevitationFX)animeHeroSkills.updateLevitationFX(P.heroProfile,heroRenderPos,P.face,!!P.flying,!!P.gliding,!!P.flyBoost,animDt,t);}
   if(!worldFrozen&&!paused&&!P.dead&&!storyBusy&&P.grounded&&!P.swimming&&P.posture==='stand'&&P.speed>9.6&&(P.heroProfile==='gojo'||P.heroProfile==='sukuna'||P.heroProfile==='shanks')){
@@ -9071,7 +9362,7 @@ function frame(frameMs=performance.now()){
   GRASS_WIND.value=wWind;
   if(treeLib)treeLib.update(worldAnimDt,worldClockT,sky.material.uniforms.night.value);
   updateWorldProps(worldAnimDt,worldClockT);if(worldDetails?.root?.visible)worldDetails.update(worldAnimDt,worldClockT,P.pos,sky.material.uniforms.night.value,zoneAt(P.pos.x,P.pos.z));if(genshinAtmo)genshinAtmo.update(worldAnimDt,worldClockT,P.pos,camera,sky.material.uniforms.sunDir.value,sky.material.uniforms.night.value,indoorsNow);updateDrops(worldAnimDt);
-  worldDetails.petalsMesh.visible=!metroCity?.isIndoor(P.pos)&&!inSubZone;
+  worldDetails.petalsMesh.visible=!indoorsNow&&!inSubZone;
   updateSparks(animDt);updateSwordGlints(animDt);updateDmg(animDt);updateTime(worldAnimDt);updateBiomeAtmosphere(worldAnimDt);
   if(worldAudio){
     const znNow=zoneAt(P.pos.x,P.pos.z);
@@ -9293,7 +9584,7 @@ function worldNpcFloorY(x,z,zone){
     const my=metroCity.floorAt(x,z,baseGroundY(x,z)+0.9);
     if(Number.isFinite(my))return my;
   }
-  const portPierY=portPierFloorAt(x,z);
+  const portPierY=portPierFloorAt(x,z,baseGroundY(x,z)+0.9);
   if(Number.isFinite(portPierY))return portPierY;
   if(PORT_CITY){
     const plx=x-PORT_CITY.x,plz=z-PORT_CITY.z;
@@ -9302,6 +9593,8 @@ function worldNpcFloorY(x,z,zone){
       return Number.isFinite(bg)?Math.max(bg,PORT_CITY.y+0.08):PORT_CITY.y+0.08;
     }
   }
+  const pavY=sanctuaryPavilionFloorAt(x,z,baseGroundY(x,z)+0.9);
+  if(Number.isFinite(pavY))return pavY;
   if(villageSys?.floorHeightAt){
     const vy=villageSys.floorHeightAt(x,z,baseGroundY(x,z)+0.9);
     if(Number.isFinite(vy))return vy;
@@ -9652,7 +9945,7 @@ function getTreeStats(){
   };
 }
 window.__aw=Object.assign(window.__aw||{},{
-  P,G,CAM,scene,camera,renderer,chunks,treeLib,treePool,treeChopper,metroCity,cyberCity,BIOMES,creatureSys,bossSys,bossPortals,realmPortals,forestMonsters,
+  P,G,CAM,scene,camera,renderer,chunks,treeLib,treePool,treeChopper,villageSys,portCity,metroCity,cyberCity,BIOMES,creatureSys,bossSys,bossPortals,realmPortals,forestMonsters,
   updateTerrain,groundY,heightAt,
   tpBoss:(id,opts)=>bossSys?.teleportToBoss?.(id,opts)||null,
   tpCyber:()=>{
@@ -9704,7 +9997,7 @@ window.__aw=Object.assign(window.__aw||{},{
     if(id==='spin')return skillSpin();
     if(id==='wave')return skillWave();
     if(id==='ult')return skillUlt();
-    if(id==='skyUlt')return !metroCity?.isIndoor(P.pos)?skillSkyUlt():false;
+    if(id==='skyUlt')return !playerIndoors()?skillSkyUlt():false;
     if(KAITO_EXTRA_SKILL_MAP[id])return castExtraSkill(id);
     return false;
   },
@@ -10007,6 +10300,59 @@ window.__aw=Object.assign(window.__aw||{},{
     worldGlbNpcs.update?.(0.016,worldClockT,P.pos,camera,targetZone,targetZone!=='overworld',true);
     doorPromptCache.t=0;
     return {id:entry.id,name:entry.name,title:entry.title,zone:targetZone,npcPos:{x:nx,y:ny,z:nz},playerPos:{x:P.pos.x,y:P.pos.y,z:P.pos.z}};
+  },
+  isIndoor:()=>!!playerIndoors(),
+  testWallPush:(x,z,y,rad=0.45)=>{
+    const py=Number.isFinite(y)?y:locoGroundY(x,z);
+    const probe=new THREE.Vector3(x,py,z);
+    const before={x:probe.x,y:probe.y,z:probe.z};
+    collideTrees(probe,rad);
+    const dx=probe.x-before.x,dz=probe.z-before.z;
+    const pushDist=Math.hypot(dx,dz);
+    return {pushed:pushDist>1e-4,pushDist,dx,dz,before,after:{x:probe.x,y:probe.y,z:probe.z},indoor:isPosIndoors(probe)};
+  },
+  tpPortHouse:(indexOrId=0,opts={})=>{
+    const houses=portCity?.enterableHouses||[];
+    if(!houses.length)return null;
+    let idx=-1;
+    if(typeof indexOrId==='number'&&Number.isFinite(indexOrId)){
+      idx=clamp(Math.floor(indexOrId),0,houses.length-1);
+    }else if(typeof indexOrId==='string'){
+      const q=indexOrId.trim().toLowerCase();
+      idx=houses.findIndex(h=>String(h.id||'').toLowerCase()===q||String(h.name||'').toLowerCase().includes(q));
+    }
+    if(idx<0||!houses[idx])return null;
+    const h=houses[idx];
+    if(supercar?.isDriving?.())supercar.exitCar(P.pos);
+    if(bossPortals?.isInArena?.())bossPortals.exitArena({keepPosition:true,silent:true});
+    if(realmPortals?.isInRealm?.())realmPortals.exitRealm({keepPosition:true,silent:true});
+    if(shadowGauntlet?.isActive?.())exitShadowGauntlet();
+    if(trainingArena?.isActive?.())exitTrainingArena();
+    const hx=Number.isFinite(h.worldX)?h.worldX:(Number.isFinite(h.x)?h.x:PORT_CITY.x);
+    const hz=Number.isFinite(h.worldZ)?h.worldZ:(Number.isFinite(h.z)?h.z:PORT_CITY.z);
+    const dp=h.doorWorldPos||h.doorPos||null;
+    let tx=hx,tz=hz;
+    if(!opts?.inside&&dp&&Number.isFinite(dp.x)&&Number.isFinite(dp.z)){
+      const ox=dp.x-hx,oz=dp.z-hz,ol=Math.hypot(ox,oz)||1;
+      const dist=Number.isFinite(opts?.offset)?opts.offset:1.65;
+      tx=dp.x+(ox/ol)*dist;
+      tz=dp.z+(oz/ol)*dist;
+    }
+    const ty=Number.isFinite(opts?.y)?opts.y:(Number.isFinite(h.floorY)&&opts?.inside?h.floorY:locoGroundY(tx,tz));
+    window.__aw.teleport(tx,tz,ty);
+    if(!opts?.inside&&dp&&Number.isFinite(dp.x)&&Number.isFinite(dp.z)){
+      P.face=P.faceT=Math.atan2(dp.x-P.pos.x,dp.z-P.pos.z);
+      CAM.yaw=P.face+Math.PI;
+    }
+    return {index:idx,id:h.id||null,name:h.name||null,pos:{x:P.pos.x,y:P.pos.y,z:P.pos.z},house:h};
+  },
+  tpShrinePavilion:()=>{
+    const tx=PAV_CX+2.9*PAV_SIN,tz=PAV_CZ+2.9*PAV_COS;
+    const ty=locoGroundY(tx,tz);
+    window.__aw.teleport(tx,tz,ty);
+    P.face=P.faceT=Math.atan2(PAV_CX-P.pos.x,PAV_CZ-P.pos.z);
+    CAM.yaw=P.face+Math.PI;
+    return {x:P.pos.x,y:P.pos.y,z:P.pos.z};
   }
 });
 window.__aetherBootStage?.('Finalizing...',90);

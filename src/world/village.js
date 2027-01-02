@@ -995,10 +995,29 @@ export function buildAnimeVillage(ctx = {}) {
   const duskLights = [];
   const enterableHouses = [];
   const slidingDoors = [];
+  const hingedDoors = [];
+  const interiorStations = [];
   const dynamicBatchGroups = [];
   let rowboatGroup = null;
   let wellBucketGroup = null;
   let forgeFlameGroup = null;
+  let watchtowerBellPivot = null;
+  let watchtowerBellSwing = 0;
+
+  function registerInteriorStation(houseIdx, cx, cz, baseY, rotY, lx, ly, lz, opts) {
+    const [wx, wz] = localToWorldXZ(cx, cz, rotY, lx, lz);
+    interiorStations.push({
+      houseIdx,
+      x: wx,
+      y: baseY + ly,
+      z: wz,
+      radius: Number.isFinite(opts.radius) ? opts.radius : 1.85,
+      prompt: opts.prompt,
+      toast: opts.toast,
+      heal: opts.heal || 0,
+      onUse: opts.onUse || null,
+    });
+  }
 
   function addSoftHalo(parent, x, y, z, colorHex, baseScale, alwaysOn = false, isOutpost = false) {
     if (!tex || !tex.softGlowSprite) return;
@@ -2376,6 +2395,11 @@ export function buildAnimeVillage(ctx = {}) {
       addPotteryShelf(interior1F, 1.98, floor1LocalY + 0.03, 1.96, Math.PI);
       addAndonLamp(interior1F, -2.88, tatami1LocalY, -1.85);
       addAndonLamp(interior1F, 2.78, floor1LocalY + 0.03, 1.88);
+      // Warm wall-mounted shoji lantern sconce & blossom vase accent
+      addIntBox(interior1F, M.cedarDark, -3.14, floor1LocalY + 1.88, -0.45, 0.08, 0.36, 0.24);
+      addIntBox(interior1F, M.shojiWindow, -3.10, floor1LocalY + 1.88, -0.45, 0.05, 0.26, 0.16);
+      addMesh(G.vaseCyl, M.ceramicBlue, -2.82, tatami1LocalY + 1.16, 0.80, interior1F, null, false);
+      addMesh(G.flowerPuff, M.flowerCoral, -2.82, tatami1LocalY + 1.32, 0.80, interior1F, null, false);
 
       // Walkable interior hako-kaidan stair ramp (smooth step-up <= 0.20m per sample!)
       surfaces.push({
@@ -2432,6 +2456,10 @@ export function buildAnimeVillage(ctx = {}) {
       addCompactTeaNook(interior2F, 1.32, tatami2LocalY, 0.58, masterCushion, M.zabutonMatcha, 0);
       addTokonomaAlcove(interior2F, 2.26, tatami2LocalY, 0.58, -Math.PI * 0.5);
       addAndonLamp(interior2F, -2.22, tatami2LocalY, -1.48);
+      // Warm 2F wall scroll & blossom vase accent
+      const scr2F = addMesh(G.scrollPlane, M.interiorArt, -2.62, tatami2LocalY + 1.18, -0.30, interior2F, null, false);
+      scr2F.rotation.y = Math.PI * 0.5;
+      scr2F.scale.set(0.56, 1.04, 1);
 
       // Walkable 2F flat surface with exact stairwell cutout!
       surfaces.push({
@@ -2450,6 +2478,7 @@ export function buildAnimeVillage(ctx = {}) {
       // 1F solid hako-kaidan cabinet underside collider (only under upper half of stairs so climbing is 100% unobstructed!)
       const y1Min = fp.baseY + floor1LocalY - 0.5;
       const y1CabMax = fp.baseY + floor1LocalY + 0.92;
+      const y1FurnMin = fp.baseY + tatami1LocalY;
       colliders.push({
         cx: (0.20 + stX1) * 0.5,
         cz: stZMid,
@@ -2463,22 +2492,64 @@ export function buildAnimeVillage(ctx = {}) {
         cx: (-0.65 + stX1) * 0.5,
         cz: stZMax + 0.05,
         hx: (stX1 - (-0.65)) * 0.5,
-        hz: 0.06,
+        hz: 0.08,
         minY: y1Min,
-        maxY: fp.baseY + floor2LocalY - 0.35,
+        maxY: fp.baseY + floor2LocalY - 0.30,
       });
-
-      // 2F exterior walls & stairwell rail colliders (active only when near/on 2F!)
-      const y2Min = fp.baseY + floor2LocalY - 0.45;
-      const y2Max = fp.baseY + floor2LocalY + wallH2 + 1.5;
+      // 1F Machiya interior furniture & partition colliders (flush to backing walls, leaving >= 1.1m walkable aisles!)
       colliders.push(
-        { cx: 0, cz: z2Off + d2 * 0.5, hx: w2 * 0.5 + 0.1, hz: 0.14, minY: y2Min, maxY: y2Max },
-        { cx: 0, cz: z2Off - d2 * 0.5, hx: w2 * 0.5 + 0.1, hz: 0.14, minY: y2Min, maxY: y2Max },
-        { cx: -w2 * 0.5, cz: z2Off, hx: 0.14, hz: d2 * 0.5 + 0.1, minY: y2Min, maxY: y2Max },
-        { cx: w2 * 0.5, cz: z2Off, hx: 0.14, hz: d2 * 0.5 + 0.1, minY: y2Min, maxY: y2Max },
-        // Stairwell guard rail on 2F (leaves x > stX1 - 0.12 completely open for landing & descent!)
-        { cx: (stX0 + (stX1 - 0.18)) * 0.5, cz: stZMax + 0.06, hx: ((stX1 - 0.18) - stX0) * 0.5, hz: 0.06, minY: y2Min, maxY: y2Max },
+        { cx: 2.65, cz: -1.72, hx: 0.67, hz: 0.70, minY: y1FurnMin, maxY: y1FurnMin + 1.55 }, // Hinoki bath & washroom
+        { cx: 2.60, cz: -0.93, hx: 0.44, hz: 0.07, minY: y1FurnMin, maxY: y1FurnMin + 1.60 }, // Bath front shoji screen
+        { cx: 1.58, cz: -1.78, hx: 0.07, hz: 0.34, minY: y1FurnMin, maxY: y1FurnMin + 1.60 }, // Bath side shoji screen
+        { cx: 2.86, cz: 0.62, hx: 0.46, hz: 0.78, minY: y1FurnMin, maxY: y1FurnMin + 1.60 },  // Kamado kitchenette
+        { cx: -0.62, cz: 0.25, hx: 0.50, hz: 0.34, minY: y1FurnMin, maxY: y1FurnMin + 0.55 }, // Chabudai low table
+        { cx: 0.98, cz: 0.25, hx: 0.30, hz: 0.30, minY: y1FurnMin, maxY: y1FurnMin + 0.55 },  // Irori hearth core
+        { cx: -2.96, cz: 0.52, hx: 0.35, hz: 0.52, minY: y1FurnMin, maxY: y1FurnMin + 1.25 }, // Tansu chest
+        { cx: -2.28, cz: 2.12, hx: 0.46, hz: 0.30, minY: y1FurnMin, maxY: y1FurnMin + 1.05 }, // Getabako cabinet
+        { cx: 2.38, cz: 2.12, hx: 0.93, hz: 0.30, minY: y1FurnMin, maxY: y1FurnMin + 1.50 },  // Pottery shelf
       );
+
+      // 2F exterior walls (widened 0.34m + overlapping corners + side-preserving wall flag) & 2F furniture colliders!
+      const y2Min = fp.baseY + floor2LocalY - 0.06;
+      const y2Max = fp.baseY + floor2LocalY + wallH2 + 1.65;
+      const y2FurnMin = fp.baseY + tatami2LocalY;
+      colliders.push(
+        // 2F Loft interior furniture colliders (resolved before perimeter walls!)
+        { cx: -1.82, cz: 1.05, hx: 1.04, hz: 0.91, minY: y2FurnMin, maxY: y2FurnMin + 0.85 }, // Master futon bed
+        { cx: 0.18, cz: 1.54, hx: 0.44, hz: 0.41, minY: y2FurnMin, maxY: y2FurnMin + 0.65 },  // Study desk
+        { cx: 0.18, cz: -0.64, hx: 0.50, hz: 0.17, minY: y2FurnMin, maxY: y2FurnMin + 1.50 }, // Pottery shelf
+        { cx: 1.32, cz: 0.58, hx: 0.42, hz: 0.28, minY: y2FurnMin, maxY: y2FurnMin + 0.55 },  // Compact tea table
+        { cx: 2.49, cz: 0.58, hx: 0.37, hz: 0.72, minY: y2FurnMin, maxY: y2FurnMin + 1.80 },  // Tokonoma alcove
+        // 2F exterior perimeter walls & stairwell guard rail
+        { cx: 0, cz: z2Off + d2 * 0.5, hx: w2 * 0.5 + 0.16, hz: 0.17, minY: y2Min, maxY: y2Max, wall: true },
+        { cx: 0, cz: z2Off - d2 * 0.5, hx: w2 * 0.5 + 0.16, hz: 0.17, minY: y2Min, maxY: y2Max, wall: true },
+        { cx: -w2 * 0.5, cz: z2Off, hx: 0.17, hz: d2 * 0.5 + 0.16, minY: y2Min, maxY: y2Max, wall: true },
+        { cx: w2 * 0.5, cz: z2Off, hx: 0.17, hz: d2 * 0.5 + 0.16, minY: y2Min, maxY: y2Max, wall: true },
+        // Stairwell guard rail on 2F (leaves x > stX1 - 0.12 completely open for landing & descent!)
+        { cx: (stX0 + (stX1 - 0.18)) * 0.5, cz: stZMax + 0.06, hx: ((stX1 - 0.18) - stX0) * 0.5, hz: 0.08, minY: y2Min, maxY: y2Max },
+      );
+
+      // Interactive [E] interior stations for 2-story Machiya
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, 1.55, tatami1LocalY, -1.05, {
+        prompt: '[E] Soak in Hinoki Bath (+25 HP)',
+        toast: 'Soaked in the fragrant hinoki bath (+25 HP)',
+        heal: 25,
+      });
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, -0.62, tatami1LocalY, 0.75, {
+        prompt: '[E] Brew Matcha Tea (+15 HP)',
+        toast: 'Brewed freshly whisked matcha tea (+15 HP)',
+        heal: 15,
+      });
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, -0.62, tatami2LocalY, 0.52, {
+        prompt: '[E] Rest on Futon (+30 HP)',
+        toast: 'Rested on the warm loft futon (+30 HP)',
+        heal: 30,
+      });
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, 1.32, tatami2LocalY, 0.05, {
+        prompt: '[E] Brew Matcha Tea (+15 HP)',
+        toast: 'Shared warm matcha tea in the loft nook (+15 HP)',
+        heal: 15,
+      });
     } else {
       // --- 1-STORY MINKA FULL HOME-LIVING INTERIOR (Bedroom + Bath + Kitchen + Dining + Study + Craft!) ---
       const minkaCraftIdx = houseVariantIdx === 0 ? 0 : (houseVariantIdx === 2 ? 1 : 2);
@@ -2500,6 +2571,45 @@ export function buildAnimeVillage(ctx = {}) {
       addGetabako(interior1F, -2.18, floor1LocalY + 0.03, 1.86, Math.PI);
       // Right-front genkan wing: Unique Craft Corner (0=Weaver, 1=Herbalist, 2=Woodcarver)
       addMinkaCraftCorner(interior1F, 2.02, floor1LocalY + 0.03, 1.76, Math.PI, minkaCraftIdx);
+      // Warm wall-mounted shoji lantern sconce & ceramic blossom vase on left wall
+      addIntBox(interior1F, M.cedarDark, -2.96, floor1LocalY + 1.88, -0.18, 0.08, 0.36, 0.24);
+      addIntBox(interior1F, M.shojiWindow, -2.92, floor1LocalY + 1.88, -0.18, 0.05, 0.26, 0.16);
+      const sideScr = addMesh(G.scrollPlane, M.interiorArt, -2.95, floor1LocalY + 1.56, 1.26, interior1F, null, false);
+      sideScr.rotation.y = Math.PI * 0.5;
+      sideScr.scale.set(0.54, 1.02, 1);
+
+      // 1F Minka interior furniture & partition colliders (flush to backing walls, leaving >= 1.1m walkable aisles!)
+      const y1FurnMin = fp.baseY + tatami1LocalY;
+      colliders.push(
+        { cx: -2.40, cz: -1.35, hx: 0.72, hz: 0.96, minY: y1FurnMin, maxY: y1FurnMin + 0.85 }, // Bed / futon nook
+        { cx: -0.10, cz: -1.96, hx: 0.72, hz: 0.35, minY: y1FurnMin, maxY: y1FurnMin + 1.80 }, // Tokonoma alcove
+        { cx: 2.46, cz: -1.62, hx: 0.66, hz: 0.70, minY: y1FurnMin, maxY: y1FurnMin + 1.55 },  // Hinoki ofuro tub
+        { cx: 2.40, cz: -0.85, hx: 0.44, hz: 0.07, minY: y1FurnMin, maxY: y1FurnMin + 1.60 },  // Bath front screen
+        { cx: 1.38, cz: -1.70, hx: 0.07, hz: 0.34, minY: y1FurnMin, maxY: y1FurnMin + 1.60 },  // Bath left screen
+        { cx: 2.66, cz: 0.62, hx: 0.46, hz: 0.78, minY: y1FurnMin, maxY: y1FurnMin + 1.60 },   // Kamado kitchenette
+        { cx: -0.05, cz: 0.18, hx: 0.52, hz: 0.35, minY: y1FurnMin, maxY: y1FurnMin + 0.55 },  // Chabudai low table
+        { cx: 1.25, cz: 0.15, hx: 0.32, hz: 0.32, minY: y1FurnMin, maxY: y1FurnMin + 0.55 },   // Irori hearth core
+        { cx: -2.75, cz: 0.56, hx: 0.37, hz: 0.44, minY: y1FurnMin, maxY: y1FurnMin + 0.65 },  // Study desk
+        { cx: -2.18, cz: 2.02, hx: 0.46, hz: 0.30, minY: y1FurnMin, maxY: y1FurnMin + 1.05 },  // Getabako cabinet
+        { cx: 2.32, cz: 1.98, hx: 0.79, hz: 0.34, minY: y1FurnMin, maxY: y1FurnMin + 1.35 },   // Artisan craft corner
+      );
+
+      // Interactive [E] interior stations for 1-story Minka
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, -1.35, tatami1LocalY, -1.05, {
+        prompt: '[E] Rest on Futon (+30 HP)',
+        toast: 'Rested on the cozy futon (+30 HP)',
+        heal: 30,
+      });
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, 1.45, tatami1LocalY, -0.95, {
+        prompt: '[E] Soak in Hinoki Bath (+25 HP)',
+        toast: 'Soaked in the fragrant hinoki bath (+25 HP)',
+        heal: 25,
+      });
+      registerInteriorStation(houseIdx, x, z, fp.baseY, rotY, -0.05, tatami1LocalY, 0.78, {
+        prompt: '[E] Brew Matcha Tea (+15 HP)',
+        toast: 'Brewed freshly whisked matcha tea (+15 HP)',
+        heal: 15,
+      });
     }
 
     // 7. Cozy Exterior Props: Flower Planters & Oak Barrels (Static-batched globally)
@@ -2508,29 +2618,31 @@ export function buildAnimeVillage(ctx = {}) {
 
     villageGroup.add(hg);
 
-    // 8. Oriented-Box Wall Colliders (1F walls with doorway gap + closed-door blocker + low plinth sides!)
+    // 8. Oriented-Box Wall Colliders (widened 0.34m walls + overlapping corners + 0.34m closed-door blocker + low plinth sides!)
     const y1FloorMin = fp.baseY + plinthBottom;
-    const y1WallMax = twoStory ? (fp.baseY + floor2LocalY - 0.38) : (fp.baseY + floor1LocalY + wallH1 + 1.5);
-    // Back, Left, Right exterior walls
+    const y1WallMax = twoStory ? (fp.baseY + floor2LocalY - 0.14) : (fp.baseY + floor1LocalY + wallH1 + 1.5);
+    const wallColHalf = 0.17; // 0.34m effective anti-clip wall thickness
+    // Back, Left, Right exterior walls (overlapping corners + side-preserving wall flag eliminate corner leaks!)
     colliders.push(
-      { cx: 0, cz: backZ, hx: w * 0.5 + 0.04, hz: wallT * 0.5 + 0.04, minY: y1FloorMin, maxY: y1WallMax },
-      { cx: leftX, cz: 0, hx: wallT * 0.5 + 0.04, hz: d * 0.5 + 0.04, minY: y1FloorMin, maxY: y1WallMax },
-      { cx: rightX, cz: 0, hx: wallT * 0.5 + 0.04, hz: d * 0.5 + 0.04, minY: y1FloorMin, maxY: y1WallMax },
+      { cx: 0, cz: backZ, hx: w * 0.5 + 0.12, hz: wallColHalf, minY: y1FloorMin, maxY: y1WallMax, wall: true },
+      { cx: leftX, cz: 0, hx: wallColHalf, hz: d * 0.5 + 0.12, minY: y1FloorMin, maxY: y1WallMax, wall: true },
+      { cx: rightX, cz: 0, hx: wallColHalf, hz: d * 0.5 + 0.12, minY: y1FloorMin, maxY: y1WallMax, wall: true },
     );
     // Front wall left & right of doorway gap
     colliders.push(
-      { cx: -(doorHalfW + sideSegW * 0.5), cz: frontZ, hx: sideSegW * 0.5 + 0.02, hz: wallT * 0.5 + 0.04, minY: y1FloorMin, maxY: y1WallMax },
-      { cx: (doorHalfW + sideSegW * 0.5), cz: frontZ, hx: sideSegW * 0.5 + 0.02, hz: wallT * 0.5 + 0.04, minY: y1FloorMin, maxY: y1WallMax },
+      { cx: -(doorHalfW + sideSegW * 0.5), cz: frontZ, hx: sideSegW * 0.5 + 0.04, hz: wallColHalf, minY: y1FloorMin, maxY: y1WallMax, wall: true },
+      { cx: (doorHalfW + sideSegW * 0.5), cz: frontZ, hx: sideSegW * 0.5 + 0.04, hz: wallColHalf, minY: y1FloorMin, maxY: y1WallMax, wall: true },
     );
-    // Sliding door gap collider (blocks ONLY when door is closed!)
+    // Sliding door gap collider (0.34m thick, blocks ONLY when door is closed!)
     colliders.push({
       cx: 0,
       cz: frontZ,
-      hx: doorHalfW + 0.05,
-      hz: wallT * 0.5 + 0.06,
+      hx: doorHalfW + 0.08,
+      hz: wallColHalf,
       minY: y1FloorMin,
       maxY: y1WallMax,
       doorRef: doorObj,
+      wall: true,
     });
     // Low stone plinth front-veranda skirts flanking stairs (so player climbs stairs instead of clipping under plinth!)
     const plinthBlockMaxY = fp.baseY + floor1LocalY - 0.38;
@@ -2669,23 +2781,58 @@ export function buildAnimeVillage(ctx = {}) {
     // Stone smithy floor plinth + wide front stone work apron
     const plinth = addMesh(G.unitBox, M.darkStone, 0, plinthBottom + plinthH * 0.5, 0.25, fg, OUT_THIN);
     plinth.scale.set(w + 0.4, plinthH, d + 0.9);
-    addGroundedStairs(fg, 0.3, deckY, d * 0.5 + 0.72, 3.6, fp.frontRel, M.stone);
+    const forgeStairW = 3.6;
+    const forgeStairs = addGroundedStairs(fg, 0.3, deckY, d * 0.5 + 0.72, forgeStairW, fp.frontRel, M.stone);
 
-    // Half-wall back & left enclosure + heavy open timber columns
+    // Back wall, sturdy stone-and-plaster side workshop walls & heavy timber columns
     const postH = 3.25;
-    for (const [px, pz] of [[-w * 0.46, -d * 0.44], [w * 0.46, -d * 0.44], [-w * 0.46, d * 0.44], [w * 0.46, d * 0.44], [0, -d * 0.44]]) {
+    for (const [px, pz] of [[-w * 0.46, -d * 0.44], [w * 0.46, -d * 0.44], [-w * 0.46, d * 0.44], [w * 0.46, d * 0.44], [0, -d * 0.44], [-w * 0.46, 0.55], [w * 0.46, 0.55]]) {
       const p = addMesh(G.unitBox, M.cedarDark, px, deckY + postH * 0.5, pz, fg, OUT_FINE);
       p.scale.set(0.24, postH, 0.24);
     }
     const backWall = addMesh(G.unitBox, M.plaster, 0, deckY + 1.45, -d * 0.44, fg, OUT_THIN);
-    backWall.scale.set(w - 0.2, 2.85, 0.22);
+    backWall.scale.set(w - 0.16, 2.85, 0.22);
+    // Side stone-and-plaster half-enclosure walls (left & right rear 65% of smithy, keeping front bay open!)
+    for (const sx of [-1, 1]) {
+      const sideBase = addMesh(G.unitBox, M.stone, sx * (w * 0.46), deckY + 0.65, -0.58, fg, OUT_FINE);
+      sideBase.scale.set(0.22, 1.30, 3.65);
+      const sideUpper = addMesh(G.unitBox, M.plaster, sx * (w * 0.46), deckY + 2.08, -0.58, fg, OUT_THIN);
+      sideUpper.scale.set(0.20, 1.56, 3.65);
+      const sideBeam = addMesh(G.unitBox, M.cedarDark, sx * (w * 0.46), deckY + 1.32, -0.58, fg, null, false);
+      sideBeam.scale.set(0.25, 0.12, 3.74);
+    }
+    // Back wall hanging tongs, hammers & tempered ingot rack (lush workshop interior details!)
+    addIntBox(fg, M.cedarDark, 1.12, deckY + 1.92, -d * 0.40, 2.05, 0.08, 0.08);
+    for (let ti = 0; ti < 5; ti++) {
+      const txOff = 0.34 + ti * 0.38;
+      addIntBox(fg, M.iron, txOff, deckY + 1.62, -d * 0.39, 0.045, 0.56, 0.035);
+      if (ti % 2 === 0) {
+        addIntBox(fg, M.iron, txOff, deckY + 1.34, -d * 0.39, 0.18, 0.08, 0.08);
+      } else {
+        addIntBox(fg, M.steelBlade, txOff, deckY + 1.32, -d * 0.39, 0.06, 0.22, 0.025);
+      }
+    }
+    // Right-wall timber smithy workbench with whetstone, tamahagane steel billets & hot tongs
+    addIntBox(fg, M.cedarDark, 2.75, deckY + 0.42, -1.55, 0.72, 0.80, 1.48);
+    addIntBox(fg, M.cedarWarm, 2.75, deckY + 0.84, -1.55, 0.78, 0.06, 1.56);
+    addIntBox(fg, M.stone, 2.72, deckY + 0.92, -1.85, 0.26, 0.10, 0.44);
+    addIntBox(fg, M.steelBlade, 2.74, deckY + 0.91, -1.25, 0.14, 0.06, 0.36);
+    addIntBox(fg, M.forgeHotMetal, 2.76, deckY + 0.90, -0.96, 0.18, 0.04, 0.22);
 
-    // Open timber smithy roof + smoke-vent monitor rooflet
+    // Open timber smithy roof + exposed timber rafters + smoke-vent monitor (in cutaway group so roof lifts on entry!)
+    const forgeRoofGroup = new T.Group();
+    forgeRoofGroup.userData.dynamic = true;
+    for (const rz of [-1.45, 0.0, 1.45]) {
+      const raft = addMesh(G.unitBox, M.cedarDark, 0, deckY + postH - 0.10, rz, forgeRoofGroup, null, true);
+      raft.scale.set(w - 0.2, 0.16, 0.16);
+    }
     const smithRoof = trackGeo(buildCurvedKawaraRoofGeo(T, w + 1.5, d + 1.7, 1.55, 0.28));
-    addMesh(smithRoof, M.roofSlate, 0, deckY + postH, 0.15, fg, OUT_THIN);
-    craft.trimRoof(fg,deckY+postH,0.15,w+1.5,d+1.7,1.55,0.28);
+    addMesh(smithRoof, M.roofSlate, 0, deckY + postH, 0.15, forgeRoofGroup, OUT_THIN);
+    craft.trimRoof(forgeRoofGroup,deckY+postH,0.15,w+1.5,d+1.7,1.55,0.28);
     const ventRoof = trackGeo(buildCurvedKawaraRoofGeo(T, 2.8, 2.2, 0.65, 0.14));
-    addMesh(ventRoof, M.roofSlate, 0.6, deckY + postH + 1.42, 0.15, fg, OUT_FINE);
+    addMesh(ventRoof, M.roofSlate, 0.6, deckY + postH + 1.42, 0.15, forgeRoofGroup, OUT_FINE);
+    fg.add(forgeRoofGroup);
+    dynamicBatchGroups.push(forgeRoofGroup);
 
     // Forge Noren sign curtain & warm lantern
     addNorenCurtain(fg, 0.35, deckY + postH - 0.18, d * 0.44, 4, M.norenForge);
@@ -2809,17 +2956,96 @@ export function buildAnimeVillage(ctx = {}) {
     // Stamp exact Forge stone floor top height so Renji stands cleanly ON TOP of the plinth
     VILLAGE_SPOTS.renji.y = fp.baseY + deckY;
 
-    // Colliders: back furnace/structure + anvil block (leaving Renji at (-15.5, -5.1) completely clear!)
-    const [b1x, b1z] = localToWorldXZ(fx, fz, fRot, -1.2, -0.8);
-    const [b2x, b2z] = localToWorldXZ(fx, fz, fRot, 1.4, -0.6);
-    addCol(b1x, b1z, 2.2);
-    addCol(b2x, b2z, 2.0);
-    addCol(anvWX, anvWZ, 0.55);
+    // Walkable Renji's Forge deck & front stairs + solid OBB colliders (replaces old loose circles!)
+    const forgeHouseIdx = enterableHouses.length;
+    const [fBotWX, fBotWZ] = localToWorldXZ(fx, fz, fRot, 0.3, forgeStairs.endZ + 0.18);
+    const forgeBotWorldY = groundY(fBotWX, fBotWZ) - 0.05;
+    const forgeYMin = fp.baseY + plinthBottom;
+    const forgeYMax = fp.baseY + deckY + postH + 1.4;
+    const forgePlinthMaxY = fp.baseY + deckY - 0.30;
+
+    createHouseRecord({
+      name: 'Renji\'s Forge',
+      kind: 'forge',
+      cx: fx,
+      cz: fz,
+      baseY: fp.baseY,
+      rotY: fRot,
+      w,
+      d,
+      twoStory: false,
+      boundR: Math.hypot(w * 0.5 + 1.2, d * 0.5 + 3.2),
+      floor1Y: fp.baseY + deckY,
+      floor2Y: null,
+      ceilingTopY: fp.baseY + deckY + postH + 2.2,
+      insideBounds: {
+        minX: -w * 0.48,
+        maxX: w * 0.48,
+        minZ: -d * 0.44,
+        maxZ: d * 0.52,
+      },
+      surfaces: [
+        {
+          kind: 'rampZ',
+          minX: 0.3 - forgeStairW * 0.5 - 0.16,
+          maxX: 0.3 + forgeStairW * 0.5 + 0.16,
+          z0: d * 0.5 + 0.45,
+          z1: forgeStairs.endZ + 0.18,
+          y0: fp.baseY + deckY,
+          y1: forgeBotWorldY,
+        },
+        {
+          kind: 'flat',
+          minX: -w * 0.5 - 0.16,
+          maxX: w * 0.5 + 0.16,
+          minZ: -d * 0.5 - 0.16,
+          maxZ: d * 0.5 + 0.72,
+          y: fp.baseY + deckY,
+        },
+      ],
+      colliders: [
+        // Furnace hearth, bellows, anvil, weapon racks & workbenches (resolved before perimeter walls!)
+        { cx: furX, cz: furZ, hx: 1.20, hz: 0.96, minY: forgeYMin, maxY: forgeYMax },
+        { cx: furX + 1.58, cz: furZ, hx: 0.40, hz: 0.60, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.15 },
+        // Heavy Horn Anvil on Oak Stump
+        { cx: anvX, cz: anvZ, hx: 0.46, hz: 0.34, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.20 },
+        // Weapon Rack, Right Workbench, Grindstone, Water-Quench Barrel & Cooled Katana Rack
+        { cx: -2.25, cz: 1.35, hx: 0.85, hz: 0.32, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.65 },
+        { cx: 2.86, cz: -1.55, hx: 0.48, hz: 0.78, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.25 },
+        { cx: 2.25, cz: -0.35, hx: 0.48, hz: 0.32, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.10 },
+        { cx: 1.85, cz: 1.35, hx: 0.36, hz: 0.36, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.05 },
+        { cx: 2.68, cz: 1.55, hx: 0.48, hz: 0.30, minY: fp.baseY + deckY, maxY: fp.baseY + deckY + 1.30 },
+        // Solid Back Wall (0.36m thick) & Reinforced Left/Right Side Walls (0.36m thick, side-preserving)
+        { cx: 0, cz: -d * 0.44, hx: w * 0.5 + 0.12, hz: 0.18, minY: forgeYMin, maxY: forgeYMax, wall: true },
+        { cx: -w * 0.46, cz: -0.58, hx: 0.18, hz: 1.92, minY: forgeYMin, maxY: forgeYMax, wall: true },
+        { cx: w * 0.46, cz: -0.58, hx: 0.18, hz: 1.92, minY: forgeYMin, maxY: forgeYMax, wall: true },
+        // Front heavy timber corner columns
+        { cx: -w * 0.46, cz: d * 0.44, hx: 0.18, hz: 0.18, minY: forgeYMin, maxY: forgeYMax },
+        { cx: w * 0.46, cz: d * 0.44, hx: 0.18, hz: 0.18, minY: forgeYMin, maxY: forgeYMax },
+        // Low stone plinth front skirts flanking stairs (forces stepping up stairs cleanly!)
+        { cx: -2.68, cz: d * 0.5 + 0.35, hx: 1.06, hz: 0.42, minY: forgeYMin, maxY: forgePlinthMaxY },
+        { cx: 3.00, cz: d * 0.5 + 0.35, hx: 0.76, hz: 0.42, minY: forgeYMin, maxY: forgePlinthMaxY },
+      ],
+      extClosedGroup: forgeRoofGroup,
+      cutawayGroup: null,
+      cutWalls: null,
+      interior1F: null,
+      interior2F: null,
+      doorRef: null,
+    });
+
+    registerInteriorStation(forgeHouseIdx, fx, fz, fp.baseY, fRot, 0.35, deckY, 1.25, {
+      radius: 2.2,
+      prompt: '[E] Inspect Renji\'s Master Forge',
+      toast: 'Inspected Renji\'s Master Forge — white-hot tamahagane steel rings true!',
+      heal: 10,
+    });
+
     buildingsMeta.push({
       name: 'Renji\'s Forge', kind: 'forge', x: fx, z: fz, baseY: fp.baseY, rotY: fRot,
       w, d, verandaD: 0, deckY, floor1LocalY: deckY, wallH1: postH,
       topRoofBaseY: deckY + postH, topW: w + 1.5, topD: d + 1.7, topZOff: 0.15,
-      roofRise: 1.55, curveLift: 0.28, extClosedGroup: null, interior1F: null,
+      roofRise: 1.55, curveLift: 0.28, extClosedGroup: forgeRoofGroup, interior1F: null,
     });
     buildings.push({ name: 'Renji\'s Forge', kind: 'forge', x: fx, z: fz, r: 4.2 });
   }
@@ -2860,6 +3086,19 @@ export function buildAnimeVillage(ctx = {}) {
       const p = addMesh(G.postCyl, M.vermilion, px, deckY + wallH * 0.5, pz, tg, OUT_FINE);
       p.scale.set(1.1, wallH, 1.1);
     }
+    // Cedar-and-shoji side walls enclosing left & right flanks while keeping front veranda 100% open!
+    for (const sx of [-1, 1]) {
+      const sideX = sx * (w * 0.46);
+      const lowPanel = addMesh(G.unitBox, M.cedarWarm, sideX, floorTeaY + 0.52, -0.02, tg, OUT_FINE);
+      lowPanel.scale.set(0.16, 1.04, d * 0.84);
+      const sideLattice = addMesh(G.unitBox, M.shojiWindow, sideX, floorTeaY + 1.76, -0.02, tg, null, false);
+      sideLattice.scale.set(0.08, 1.38, d * 0.72);
+      const sideTop = addMesh(G.unitBox, M.cedarDark, sideX, floorTeaY + 2.52, -0.02, tg, null, false);
+      sideTop.scale.set(0.18, 0.14, d * 0.88);
+    }
+    // Back wall ikebana calligraphy scroll accent
+    const teaScroll = addMesh(G.scrollPlane, M.interiorArt, -0.10, floorTeaY + 1.65, -d * 0.39, tg, null, false);
+    teaScroll.scale.set(0.62, 1.18, 1);
 
     // Tea House Roof inside dynamic cutaway group (hides smoothly when Kaito steps onto deck!)
     const teaRoofGroup = new T.Group();
@@ -2963,11 +3202,13 @@ export function buildAnimeVillage(ctx = {}) {
 
     villageGroup.add(tg);
 
-    // Walkable Tea House stairs & deck + exact OBB colliders (replaces old blocking circles!)
+    // Walkable Tea House stairs & deck + exact OBB colliders (solid walls, corner/aisle pillars, counters & furnishings!)
+    const teaHouseIdx = enterableHouses.length;
     const [tBotWX, tBotWZ] = localToWorldXZ(tx, tz, tRot, 0, teaStairs.endZ + 0.18);
     const teaBotWorldY = groundY(tBotWX, tBotWZ) - 0.05;
     const teaYMin = fp.baseY + plinthBottom;
     const teaYMax = fp.baseY + floorTeaY + wallH + 1.0;
+    const teaPlinthMaxY = fp.baseY + floorTeaY - 0.34;
     createHouseRecord({
       name: 'Sora\'s Teahouse & Alchemy',
       kind: 'teahouse',
@@ -3008,12 +3249,25 @@ export function buildAnimeVillage(ctx = {}) {
         },
       ],
       colliders: [
-        // Back wall + back apothecary shelf
-        { cx: 0, cz: -d * 0.42, hx: w * 0.5, hz: 0.16, minY: teaYMin, maxY: teaYMax },
-        { cx: acX, cz: -d * 0.26, hx: 1.15, hz: 0.22, minY: teaYMin, maxY: teaYMax },
-        // Alchemy counter & Tea counter (clean 1.38m wide aisle down center!)
+        // Back apothecary shelf, Alchemy counter, Tea counter & interior furnishings (resolved before perimeter walls!)
+        { cx: acX, cz: -d * 0.34, hx: 1.15, hz: 0.36, minY: teaYMin, maxY: teaYMax },
         { cx: acX, cz: acZ, hx: 1.12, hz: 0.42, minY: teaYMin, maxY: teaYMax },
         { cx: tcX, cz: tcZ, hx: 0.98, hz: 0.38, minY: teaYMin, maxY: teaYMax },
+        { cx: 1.68, cz: -0.45, hx: 0.42, hz: 0.28, minY: fp.baseY + floorTeaY, maxY: fp.baseY + floorTeaY + 0.55 },
+        { cx: 1.35, cz: -1.92, hx: 0.50, hz: 0.32, minY: fp.baseY + floorTeaY, maxY: fp.baseY + floorTeaY + 1.05 },
+        { cx: -2.92, cz: -0.02, hx: 0.34, hz: 0.86, minY: fp.baseY + floorTeaY, maxY: fp.baseY + floorTeaY + 1.40 },
+        // Solid Back Wall (0.36m thick) + Left & Right Side Walls (0.34m thick, overlapping corners, side-preserving)
+        { cx: 0, cz: -d * 0.42, hx: w * 0.5 + 0.10, hz: 0.18, minY: teaYMin, maxY: teaYMax, wall: true },
+        { cx: -w * 0.46, cz: 0.02, hx: 0.17, hz: d * 0.47, minY: teaYMin, maxY: teaYMax, wall: true },
+        { cx: w * 0.46, cz: 0.02, hx: 0.17, hz: d * 0.47, minY: teaYMin, maxY: teaYMax, wall: true },
+        // Front Corner Pillars & Central Entrance Aisle Pillars (1.36m clear central walkway!)
+        { cx: -w * 0.46, cz: d * 0.46, hx: 0.18, hz: 0.18, minY: teaYMin, maxY: teaYMax },
+        { cx: w * 0.46, cz: d * 0.46, hx: 0.18, hz: 0.18, minY: teaYMin, maxY: teaYMax },
+        { cx: -0.82, cz: d * 0.46, hx: 0.14, hz: 0.14, minY: teaYMin, maxY: teaYMax },
+        { cx: 0.82, cz: d * 0.46, hx: 0.14, hz: 0.14, minY: teaYMin, maxY: teaYMax },
+        // Low plinth front skirts flanking stairs
+        { cx: -2.85, cz: d * 0.5 + 0.30, hx: 0.72, hz: 0.36, minY: teaYMin, maxY: teaPlinthMaxY },
+        { cx: 2.85, cz: d * 0.5 + 0.30, hx: 0.72, hz: 0.36, minY: teaYMin, maxY: teaPlinthMaxY },
       ],
       extClosedGroup: teaRoofGroup,
       cutawayGroup: null,
@@ -3021,6 +3275,13 @@ export function buildAnimeVillage(ctx = {}) {
       interior1F: null,
       interior2F: null,
       doorRef: null,
+    });
+
+    registerInteriorStation(teaHouseIdx, tx, tz, fp.baseY, tRot, 1.68, floorTeaY + 0.04, 0.22, {
+      radius: 1.9,
+      prompt: '[E] Brew Matcha Tea (+15 HP)',
+      toast: 'Enjoyed freshly brewed Sakura Matcha Tea (+15 HP)',
+      heal: 15,
     });
     buildingsMeta.push({
       name: 'Sora\'s Teahouse & Alchemy', kind: 'teahouse', x: tx, z: tz, baseY: fp.baseY, rotY: tRot,
@@ -3402,12 +3663,15 @@ export function buildAnimeVillage(ctx = {}) {
 
     villageGroup.add(eg);
 
-    // Elder Hall Walkable Surfaces & Exact Oriented-Box Colliders (replaces old blocking circles!)
+    // Elder Hall Walkable Surfaces & Exact Oriented-Box Colliders (widened 0.36m walls + full furniture & partition colliders!)
     const [eStBotWX, eStBotWZ] = localToWorldXZ(ex, ez, eRot, 0, elderStairs.endZ + 0.18);
     const eStBotWorldY = groundY(eStBotWX, eStBotWZ) - 0.05;
     const eYMin = fp.baseY + plinthBottom;
-    const eYMax = fp.baseY + floorE1 + h1 + 1.5;
+    const eYMax = fp.baseY + floorE1 + h1 + 0.8;
     const ePlinthMaxY = fp.baseY + floorE1 - 0.38;
+    const eFurnY = fp.baseY + tatamiE1;
+    const eDaisY = fp.baseY + daisTopY;
+    const eWallHalf = 0.18; // 0.36m anti-clip exterior wall thickness
 
     dynamicBatchGroups.push(eExtClosed, eInterior, eCutWalls.F, eCutWalls.B, eCutWalls.L, eCutWalls.R);
 
@@ -3471,23 +3735,43 @@ export function buildAnimeVillage(ctx = {}) {
         },
       ],
       colliders: [
-        // Back, Left, Right hall walls
-        { cx: 0, cz: backZE, hx: w * 0.5 + 0.04, hz: wallTE * 0.5 + 0.04, minY: eYMin, maxY: eYMax },
-        { cx: leftXE, cz: 0, hx: wallTE * 0.5 + 0.04, hz: d * 0.5 + 0.04, minY: eYMin, maxY: eYMax },
-        { cx: rightXE, cz: 0, hx: wallTE * 0.5 + 0.04, hz: d * 0.5 + 0.04, minY: eYMin, maxY: eYMax },
+        // Interior furniture & partition colliders (resolved before perimeter walls, flush to backing walls!)
+        { cx: 0, cz: -3.18, hx: 1.32, hz: 0.42, minY: eDaisY, maxY: eDaisY + 1.80 },           // Golden Byobu screen
+        { cx: 0, cz: -1.82, hx: 0.66, hz: 0.28, minY: eDaisY, maxY: eDaisY + 0.65 },           // Elder dais desk
+        { cx: -2.38, cz: -1.45, hx: 0.22, hz: 0.22, minY: eFurnY, maxY: eFurnY + 0.75 },       // Left bronze brazier
+        { cx: 2.38, cz: -1.45, hx: 0.22, hz: 0.22, minY: eFurnY, maxY: eFurnY + 0.75 },        // Right bronze brazier
+        { cx: -3.54, cz: 0.04, hx: 0.70, hz: 0.12, minY: eFurnY, maxY: eFurnY + 2.10 },        // Left fusuma partition
+        { cx: 3.54, cz: 0.04, hx: 0.70, hz: 0.12, minY: eFurnY, maxY: eFurnY + 2.10 },         // Right fusuma partition
+        { cx: -3.89, cz: -2.61, hx: 0.71, hz: 0.99, minY: eFurnY, maxY: eFurnY + 0.85 },       // Elder private futon bed
+        { cx: -4.16, cz: -0.78, hx: 0.44, hz: 0.44, minY: eFurnY, maxY: eFurnY + 0.65 },       // Elder study desk
+        { cx: 3.89, cz: -2.86, hx: 0.71, hz: 0.74, minY: eFurnY, maxY: eFurnY + 1.55 },        // Elder hinoki bath
+        { cx: 3.80, cz: -2.03, hx: 0.44, hz: 0.07, minY: eFurnY, maxY: eFurnY + 1.60 },        // Bath privacy screen
+        { cx: 4.10, cz: -0.91, hx: 0.50, hz: 0.76, minY: eFurnY, maxY: eFurnY + 1.60 },        // Elder kitchenette
+        { cx: -1.48, cz: 0.55, hx: 0.22, hz: 1.28, minY: eFurnY, maxY: eFurnY + 0.55 },        // Left council table
+        { cx: 1.48, cz: 0.55, hx: 0.22, hz: 1.28, minY: eFurnY, maxY: eFurnY + 0.55 },         // Right council table
+        { cx: -4.19, cz: 1.35, hx: 0.41, hz: 0.52, minY: eFurnY, maxY: eFurnY + 1.50 },        // Left pottery shelf
+        { cx: 4.19, cz: 1.35, hx: 0.41, hz: 0.52, minY: eFurnY, maxY: eFurnY + 1.50 },         // Right pottery shelf
+        { cx: -2.25, cz: 3.27, hx: 0.46, hz: 0.33, minY: eFurnY, maxY: eFurnY + 1.05 },        // Left getabako
+        { cx: 2.25, cz: 3.27, hx: 0.46, hz: 0.33, minY: eFurnY, maxY: eFurnY + 1.05 },         // Right getabako
+        // Back, Left, Right hall walls (0.36m thick + overlapping corners + side-preserving wall flag)
+        { cx: 0, cz: backZE, hx: w * 0.5 + 0.12, hz: eWallHalf, minY: eYMin, maxY: eYMax, wall: true },
+        { cx: leftXE, cz: 0, hx: eWallHalf, hz: d * 0.5 + 0.12, minY: eYMin, maxY: eYMax, wall: true },
+        { cx: rightXE, cz: 0, hx: eWallHalf, hz: d * 0.5 + 0.12, minY: eYMin, maxY: eYMax, wall: true },
         // Front wall left & right of grand doorway
-        { cx: -(doorHalfWE + sideSegWE * 0.5), cz: frontZE, hx: sideSegWE * 0.5 + 0.02, hz: wallTE * 0.5 + 0.04, minY: eYMin, maxY: eYMax },
-        { cx: (doorHalfWE + sideSegWE * 0.5), cz: frontZE, hx: sideSegWE * 0.5 + 0.02, hz: wallTE * 0.5 + 0.04, minY: eYMin, maxY: eYMax },
-        // Sliding double doors collider (blocks ONLY when closed!)
-        { cx: 0, cz: frontZE, hx: doorHalfWE + 0.06, hz: wallTE * 0.5 + 0.06, minY: eYMin, maxY: eYMax, doorRef: elderDoor },
+        { cx: -(doorHalfWE + sideSegWE * 0.5), cz: frontZE, hx: sideSegWE * 0.5 + 0.04, hz: eWallHalf, minY: eYMin, maxY: eYMax, wall: true },
+        { cx: (doorHalfWE + sideSegWE * 0.5), cz: frontZE, hx: sideSegWE * 0.5 + 0.04, hz: eWallHalf, minY: eYMin, maxY: eYMax, wall: true },
+        // Sliding double doors collider (0.36m thick, blocks ONLY when closed!)
+        { cx: 0, cz: frontZE, hx: doorHalfWE + 0.08, hz: eWallHalf, minY: eYMin, maxY: eYMax, doorRef: elderDoor, wall: true },
+        // 2nd-tier noble upper chamber solid exterior block (prevents flight clipping through upper tier!)
+        { cx: 0, cz: 0, hx: w2 * 0.5 + 0.10, hz: d2 * 0.5 + 0.10, minY: fp.baseY + floorE1 + h1 + 0.2, maxY: fp.baseY + base2 + h2 + 1.6 },
         // Stair stone cheek-walls flanking grand stairs
         { cx: -1.85, cz: d * 0.5 + verandaD + 0.95, hx: 0.22, hz: 0.95, minY: eYMin, maxY: eYMax },
         { cx: 1.85, cz: d * 0.5 + verandaD + 0.95, hx: 0.22, hz: 0.95, minY: eYMin, maxY: eYMax },
         // Front & side vermilion veranda railings + low plinth sides
-        { cx: -w * 0.34, cz: d * 0.5 + verandaD - 0.06, hx: w * 0.16, hz: 0.12, minY: eYMin, maxY: eYMax },
-        { cx: w * 0.34, cz: d * 0.5 + verandaD - 0.06, hx: w * 0.16, hz: 0.12, minY: eYMin, maxY: eYMax },
-        { cx: -(w * 0.5 + 0.36), cz: verandaD * 0.3, hx: 0.12, hz: (d + verandaD) * 0.5 + 0.2, minY: eYMin, maxY: eYMax },
-        { cx: (w * 0.5 + 0.36), cz: verandaD * 0.3, hx: 0.12, hz: (d + verandaD) * 0.5 + 0.2, minY: eYMin, maxY: eYMax },
+        { cx: -w * 0.34, cz: d * 0.5 + verandaD - 0.06, hx: w * 0.16, hz: 0.14, minY: eYMin, maxY: eYMax },
+        { cx: w * 0.34, cz: d * 0.5 + verandaD - 0.06, hx: w * 0.16, hz: 0.14, minY: eYMin, maxY: eYMax },
+        { cx: -(w * 0.5 + 0.36), cz: verandaD * 0.3, hx: 0.14, hz: (d + verandaD) * 0.5 + 0.2, minY: eYMin, maxY: eYMax },
+        { cx: (w * 0.5 + 0.36), cz: verandaD * 0.3, hx: 0.14, hz: (d + verandaD) * 0.5 + 0.2, minY: eYMin, maxY: eYMax },
         // Low plinth front skirts flanking stairs
         { cx: -3.55, cz: d * 0.5 + verandaD * 0.55, hx: 1.75, hz: verandaD * 0.55, minY: eYMin, maxY: ePlinthMaxY },
         { cx: 3.55, cz: d * 0.5 + verandaD * 0.55, hx: 1.75, hz: verandaD * 0.55, minY: eYMin, maxY: ePlinthMaxY },
@@ -3498,6 +3782,23 @@ export function buildAnimeVillage(ctx = {}) {
       interior1F: eInterior,
       interior2F: null,
       doorRef: elderDoor,
+    });
+
+    // Interactive [E] stations inside Elder's Hall
+    registerInteriorStation(elderHouseIdx, ex, ez, fp.baseY, eRot, -2.78, tatamiE1, -2.35, {
+      prompt: '[E] Rest on Futon (+30 HP)',
+      toast: 'Rested in the Elder\'s quiet chamber (+30 HP)',
+      heal: 30,
+    });
+    registerInteriorStation(elderHouseIdx, ex, ez, fp.baseY, eRot, 2.78, tatamiE1, -2.15, {
+      prompt: '[E] Soak in Hinoki Bath (+25 HP)',
+      toast: 'Soaked in the Elder\'s fragrant hinoki bath (+25 HP)',
+      heal: 25,
+    });
+    registerInteriorStation(elderHouseIdx, ex, ez, fp.baseY, eRot, 0.0, tatamiE1, 0.55, {
+      prompt: '[E] Brew Matcha Tea (+15 HP)',
+      toast: 'Shared ceremonial matcha tea in the Elder\'s Hall (+15 HP)',
+      heal: 15,
     });
     buildingsMeta.push({
       name: 'Village Elder\'s Hall', kind: 'hall', x: ex, z: ez, baseY: fp.baseY, rotY: eRot,
@@ -3558,94 +3859,426 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /* --------------------------------------------------------------------------
-   * 5G. TIMBER WATCHTOWER (Timber Watchtower at (-5.6, -35.5) Guarding North Road)
+   * 5G. TIMBER WATCHTOWER (Enterable Guardhouse + Climbable Interior Stairs at (-5.6, -35.5))
    * -------------------------------------------------------------------------- */
   {
     const tx = -5.6, tz = -35.5, tRot = 0.18;
-    const fp = sampleFootprint(tx, tz, tRot, 1.8, 1.8, 2.0);
+    const wtW = 3.8, wtD = 3.8;
+    const fp = sampleFootprint(tx, tz, tRot, wtW * 0.5 + 0.2, wtD * 0.5 + 0.2, wtD * 0.5 + 0.5);
+    const deckY = Math.max(0.36, fp.maxRel + 0.14);
+    const plinthBottom = Math.min(-1.85, fp.minRel - 1.65);
+    const plinthH = deckY - plinthBottom;
+    const floor1LocalY = deckY + 0.10;
+    const deckH = 4.45;
+    const roofH = 7.25;
+    const guardH = deckH - floor1LocalY;
+    const wallT = 0.18;
+    const doorHalfW = 0.70; // 1.40m wide guardhouse doorway
+    const doorH = 2.15;
+    const frontZ = wtD * 0.5 - wallT * 0.5;
+    const backZ = -wtD * 0.5 + wallT * 0.5;
+    const leftX = -wtW * 0.5 + wallT * 0.5;
+    const rightX = wtW * 0.5 - wallT * 0.5;
+    const sideSegW = wtW * 0.5 - doorHalfW;
+
     const tg = new T.Group();
     tg.position.set(tx, fp.baseY, tz);
     tg.rotation.y = tRot;
 
-    const span = 1.48;
-    const deckH = 4.65;
-    const roofH = 7.35;
+    // 1. Stone Foundation Plinth + Timber Ground Floor Deck + Grounded Front Entry Steps
+    const plinth = addMesh(G.unitBox, M.darkStone, 0, plinthBottom + plinthH * 0.5, 0, tg, OUT_THIN);
+    plinth.scale.set(wtW + 0.36, plinthH, wtD + 0.36);
+    const baseDeck = addMesh(G.unitBox, M.cedarWarm, 0, deckY + 0.05, 0, tg, OUT_FINE);
+    baseDeck.scale.set(wtW + 0.12, 0.10, wtD + 0.12);
+    const wtStairW = 1.56;
+    const wtEntryStairs = addGroundedStairs(tg, 0, floor1LocalY, wtD * 0.5 + 0.22, wtStairW, fp.frontRel, M.stone);
 
-    // Deep stone corner piers (-1.8m down) + battered 4-post timber frame
+    // Corner heavy timber framing posts (full height from ground plinth up to lookout roof!)
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const pier = addMesh(G.unitBox, M.darkStone, sx * span, -0.65, sz * span, tg, OUT_FINE);
-        pier.scale.set(0.68, 2.1, 0.68);
-        const leg = addMesh(G.postCyl, M.cedarDark, sx * span * 0.90, deckH * 0.5 + 0.2, sz * span * 0.90, tg, OUT_THIN);
-        leg.scale.set(1.35, deckH, 1.35);
-        leg.rotation.z = sx * 0.045;
-        leg.rotation.x = sz * -0.045;
-
-        const uPost = addMesh(G.postCyl, M.cedarDark, sx * span * 0.80, (deckH + roofH) * 0.5, sz * span * 0.80, tg, OUT_FINE);
-        uPost.scale.set(1.05, roofH - deckH, 1.05);
+        const post1 = addMesh(G.unitBox, M.cedarDark, sx * (wtW * 0.5 - 0.04), floor1LocalY + guardH * 0.5, sz * (wtD * 0.5 - 0.04), tg, OUT_THIN);
+        post1.scale.set(0.24, guardH + 0.08, 0.24);
+        const uPost = addMesh(G.postCyl, M.cedarDark, sx * 1.58, (deckH + roofH) * 0.5, sz * 1.58, tg, OUT_FINE);
+        uPost.scale.set(1.08, roofH - deckH, 1.08);
       }
     }
 
-    // Cross-bracing X-timbers on tower sides
-    for (const face of [0, 1, 2, 3]) {
-      const brG = new T.Group();
-      brG.rotation.y = face * Math.PI * 0.5;
+    // Cutaway & Interior Dynamic Groups for Watchtower
+    const wtExtClosed = new T.Group();
+    wtExtClosed.userData.dynamic = true;
+    tg.add(wtExtClosed);
+
+    const wtCutaway = new T.Group();
+    wtCutaway.userData.dynamic = true;
+    wtCutaway.visible = false;
+    tg.add(wtCutaway);
+
+    const wtCutWalls = {};
+    for (const k of ['F', 'B', 'L', 'R']) {
+      const wg = new T.Group();
+      wg.userData.dynamic = true;
+      wtCutaway.add(wg);
+      wtCutWalls[k] = wg;
+    }
+
+    const wtInterior1F = new T.Group();
+    wtInterior1F.userData.dynamic = true;
+    tg.add(wtInterior1F);
+
+    const wtInterior2F = new T.Group();
+    wtInterior2F.userData.dynamic = true;
+    wtInterior2F.visible = false;
+    tg.add(wtInterior2F);
+
+    function addWtWall(sideKey, fn) {
+      fn(wtExtClosed, true);
+      fn(wtCutWalls[sideKey], false);
+    }
+
+    const guardMidY = floor1LocalY + guardH * 0.5;
+    // Front guardhouse wall (+Z) with doorway opening & lintel
+    addWtWall('F', (p, isExt) => {
+      const out = isExt ? OUT_THIN : null;
+      const cs = isExt;
+      for (const sx of [-1, 1]) {
+        const cxW = sx * (doorHalfW + sideSegW * 0.5);
+        const seg = addMesh(G.unitBox, M.cedarWarm, cxW, guardMidY, frontZ, p, out, cs);
+        seg.scale.set(sideSegW, guardH, wallT);
+        const jb = addMesh(G.unitBox, M.cedarDark, sx * (doorHalfW + 0.05), floor1LocalY + doorH * 0.5, frontZ + 0.02, p, null, cs);
+        jb.scale.set(0.11, doorH, wallT + 0.06);
+        // Upper cross-bracing beam accent
+        const br = addMesh(G.unitBox, M.cedarDark, cxW, floor1LocalY + guardH - 0.14, wtD * 0.5 + 0.02, p, null, cs);
+        br.scale.set(sideSegW + 0.08, 0.14, 0.10);
+      }
+      const linH = Math.max(0.25, guardH - doorH);
+      const lin = addMesh(G.unitBox, M.cedarWarm, 0, floor1LocalY + doorH + linH * 0.5, frontZ, p, out, cs);
+      lin.scale.set(doorHalfW * 2 + 0.04, linH, wallT);
+      const headBm = addMesh(G.unitBox, M.cedarDark, 0, floor1LocalY + doorH + 0.05, frontZ + 0.02, p, null, cs);
+      headBm.scale.set(doorHalfW * 2 + 0.24, 0.12, wallT + 0.06);
+      const winTop = addMesh(G.unitBox, M.shojiWindow, 0, floor1LocalY + doorH + linH * 0.55, wtD * 0.5 + 0.02, p, null, false);
+      winTop.scale.set(1.10, 0.72, 0.06);
+    });
+
+    // Back wall (-Z) & Left/Right side walls with guardhouse windows & exterior X-bracing
+    addWtWall('B', (p, isExt) => {
+      const bw = addMesh(G.unitBox, M.cedarWarm, 0, guardMidY, backZ, p, isExt ? OUT_THIN : null, isExt);
+      bw.scale.set(wtW, guardH, wallT);
       for (const s of [-1, 1]) {
-        const xb = addMesh(G.unitBox, M.cedarWarm, 0, 2.35, span * 0.88, brG);
-        xb.scale.set(2.75, 0.11, 0.11);
-        xb.rotation.z = s * 0.68;
+        const xb = addMesh(G.unitBox, M.cedarDark, 0, guardMidY, -wtD * 0.5 - 0.03, p, null, isExt);
+        xb.scale.set(2.95, 0.12, 0.09);
+        xb.rotation.z = s * 0.76;
       }
-      tg.add(brG);
+    });
+    for (const [key, sx, wxP] of [['L', -1, leftX], ['R', 1, rightX]]) {
+      addWtWall(key, (p, isExt) => {
+        const sw = addMesh(G.unitBox, M.cedarWarm, wxP, guardMidY, 0, p, isExt ? OUT_THIN : null, isExt);
+        sw.scale.set(wallT, guardH, wtD - wallT * 2 + 0.04);
+        const gw = addMesh(G.unitBox, M.shojiWindow, sx * (wtW * 0.5 + 0.02), floor1LocalY + 1.55, 0.25, p, null, false);
+        gw.scale.set(0.06, 0.86, 0.96);
+        for (const s of [-1, 1]) {
+          const xb = addMesh(G.unitBox, M.cedarDark, sx * (wtW * 0.5 + 0.03), guardMidY, 0, p, null, isExt);
+          xb.scale.set(0.09, 0.12, 2.95);
+          xb.rotation.x = s * 0.76;
+        }
+      });
     }
 
-    // Angled Wooden Ladder on +Z side
-    const ladG = new T.Group();
-    ladG.position.set(0, 0, span + 0.95);
-    ladG.rotation.x = -0.32;
-    for (const lx of [-0.32, 0.32]) {
-      const rail = addMesh(G.unitBox, M.cedarWarm, lx, 2.55, 0, ladG, OUT_FINE);
-      rail.scale.set(0.08, 5.1, 0.10);
+    // Animated Hinged Banded Cedar Timber Door (pivots cleanly outward around left jamb!)
+    const wtHouseIdx = enterableHouses.length;
+    const wtDoorPivot = new T.Group();
+    wtDoorPivot.position.set(-doorHalfW + 0.04, floor1LocalY, frontZ + 0.02);
+    wtDoorPivot.userData.dynamic = true;
+    const doorLeafW = doorHalfW * 2 - 0.06;
+    const leafCx = doorLeafW * 0.5;
+    addIntBox(wtDoorPivot, M.cedarDark, leafCx, doorH * 0.5, 0, doorLeafW, doorH - 0.04, 0.075);
+    addIntBox(wtDoorPivot, M.cedarWarm, leafCx, doorH * 0.5, 0, doorLeafW - 0.16, doorH - 0.22, 0.088);
+    // Horizontal iron strap hinges & brass pull ring
+    for (const hy of [0.42, doorH - 0.42]) {
+      addIntBox(wtDoorPivot, M.iron, leafCx - 0.14, hy, 0.048, doorLeafW * 0.65, 0.09, 0.025);
+      addIntBox(wtDoorPivot, M.iron, leafCx - 0.14, hy, -0.048, doorLeafW * 0.65, 0.09, 0.025);
     }
-    for (let r = 0; r < 11; r++) {
-      const rung = addMesh(G.unitBox, M.cedarDark, 0, 0.42 + r * 0.42, 0, ladG, null, false);
-      rung.scale.set(0.64, 0.05, 0.05);
-    }
-    tg.add(ladG);
+    addIntBox(wtDoorPivot, M.gold, doorLeafW - 0.18, 1.02, 0.065, 0.09, 0.14, 0.05);
+    addIntBox(wtDoorPivot, M.gold, doorLeafW - 0.18, 1.02, -0.065, 0.09, 0.14, 0.05);
+    tg.add(wtDoorPivot);
+    dynamicBatchGroups.push(wtDoorPivot);
 
-    // Lookout Deck + Defensive Parapet Railings & Woven Shields
-    const deck = addMesh(G.unitBox, M.cedarWarm, 0, deckH, 0, tg, OUT_THIN);
-    deck.scale.set(3.55, 0.20, 3.55);
-    for (let side = 0; side < 4; side++) {
-      const rg = new T.Group();
-      rg.rotation.y = side * Math.PI * 0.5;
-      const topR = addMesh(G.unitBox, M.cedarDark, 0, deckH + 0.96, 1.65, rg, OUT_FINE);
-      topR.scale.set(3.45, 0.12, 0.12);
-      const shield = addMesh(G.unitBox, M.straw, 0, deckH + 0.48, 1.65, rg, OUT_FINE);
-      shield.scale.set(3.25, 0.72, 0.08);
-      tg.add(rg);
+    const [wtDoorWX, wtDoorWZ] = localToWorldXZ(tx, tz, tRot, 0, frontZ + 0.02);
+    const wtDoorObj = {
+      houseIdx: wtHouseIdx,
+      houseName: 'Timber Watchtower',
+      cx: tx,
+      cz: tz,
+      baseY: fp.baseY,
+      rotY: tRot,
+      cosR: Math.cos(tRot),
+      sinR: Math.sin(tRot),
+      worldX: wtDoorWX,
+      worldY: fp.baseY + floor1LocalY,
+      worldZ: wtDoorWZ,
+      isOpen: false,
+      targetOpen: 0,
+      openT: 0,
+      hiddenByCutaway: false,
+      hinged: true,
+      hingePivot: wtDoorPivot,
+      openAngle: -Math.PI * 0.56, // Swings cleanly outward (+Z)
+      leaves: [],
+    };
+    slidingDoors.push(wtDoorObj);
+    hingedDoors.push(wtDoorObj);
+
+    // 2. Cozy 1F Guardroom Interior + L-Shaped Walkable Interior Wooden Staircase to Upper Lookout Deck!
+    const midY = (floor1LocalY + deckH) * 0.5;
+    // Woven straw patrol mat in center of guardroom
+    addIntBox(wtInterior1F, M.straw, -0.10, floor1LocalY + 0.014, 0.25, 1.95, 0.024, 1.85);
+    // Guard Table with Valley Patrol Map Scroll, Inkstone & Brass Lantern (left-front)
+    addIntBox(wtInterior1F, M.cedarDark, -1.08, floor1LocalY + 0.36, 0.65, 0.72, 0.70, 0.58);
+    addIntBox(wtInterior1F, M.cedarWarm, -1.08, floor1LocalY + 0.73, 0.65, 0.78, 0.05, 0.64);
+    addIntBox(wtInterior1F, M.futonCream, -1.06, floor1LocalY + 0.77, 0.65, 0.46, 0.018, 0.36, 0.08);
+    addIntBox(wtInterior1F, M.vermilion, -1.16, floor1LocalY + 0.785, 0.58, 0.07, 0.015, 0.07);
+    addIntBox(wtInterior1F, M.iron, -0.84, floor1LocalY + 0.78, 0.78, 0.10, 0.03, 0.12);
+    addIntBox(wtInterior1F, M.shojiWindow, -1.28, floor1LocalY + 0.90, 0.48, 0.14, 0.24, 0.14);
+    addIntBox(wtInterior1F, M.lampGlow, -1.28, floor1LocalY + 0.89, 0.48, 0.07, 0.10, 0.07);
+    // Guard Weapon Rack with Yari Spears & Patrol Katana (right-front)
+    addIntBox(wtInterior1F, M.cedarDark, 1.38, floor1LocalY + 0.66, 1.05, 0.28, 1.30, 0.78);
+    for (const sz of [0.80, 1.05, 1.30]) {
+      addIntBox(wtInterior1F, M.cedarWarm, 1.36, floor1LocalY + 0.96, sz, 0.04, 1.85, 0.04);
+      addIntBox(wtInterior1F, M.steelBlade, 1.36, floor1LocalY + 1.96, sz, 0.045, 0.32, 0.03);
+    }
+    addAndonLamp(wtInterior1F, -1.32, floor1LocalY, -1.32);
+
+    // Interior L-Shaped Wooden Staircase:
+    // Flight 1 (along Back wall -Z: x from -1.25 -> +0.78, z in [-1.68, -0.80], rising floor1LocalY -> midY)
+    {
+      const n1 = 8;
+      const run1 = 0.78 - (-1.25);
+      const rise1 = midY - floor1LocalY;
+      for (let i = 0; i < n1; i++) {
+        const sx = -1.25 + (i + 0.5) * (run1 / n1);
+        const topY = floor1LocalY + (i + 1) * (rise1 / n1);
+        const stepH = topY - floor1LocalY;
+        addIntBox(wtInterior1F, M.cedarDark, sx, floor1LocalY + stepH * 0.5, -1.24, run1 / n1 + 0.02, stepH, 0.86);
+        addIntBox(wtInterior1F, M.cedarWarm, sx, topY - 0.02, -1.24, run1 / n1 + 0.04, 0.045, 0.90);
+      }
+      // Mid-Landing platform in Back-Right corner (x in [0.76, 1.70], z in [-1.68, -0.78], height midY)
+      addIntBox(wtInterior1F, M.cedarDark, 1.23, (floor1LocalY + midY) * 0.5, -1.23, 0.94, midY - floor1LocalY, 0.90);
+      addIntBox(wtInterior1F, M.cedarWarm, 1.23, midY - 0.03, -1.23, 0.96, 0.06, 0.92);
+      // Flight 2 (along Right wall +X: z from -0.78 -> +1.22, x in [+0.78, +1.68], rising midY -> deckH)
+      const n2 = 8;
+      const run2 = 1.22 - (-0.78);
+      const rise2 = deckH - midY;
+      for (let i = 0; i < n2; i++) {
+        const sz = -0.78 + (i + 0.5) * (run2 / n2);
+        const topY = midY + (i + 1) * (rise2 / n2);
+        addIntBox(wtInterior1F, M.cedarDark, 1.23, topY - 0.14, sz, 0.88, 0.24, run2 / n2 + 0.02);
+        addIntBox(wtInterior1F, M.cedarWarm, 1.23, topY - 0.02, sz, 0.92, 0.045, run2 / n2 + 0.04);
+      }
+      // Inner wooden handrail posts along Flight 2
+      for (const u of [0.1, 0.5, 0.9]) {
+        addIntBox(wtInterior1F, M.cedarDark, 0.78, midY + rise2 * u + 0.45, -0.78 + run2 * u, 0.06, 0.90, 0.06);
+      }
     }
 
-    // Watchtower Curved Roof, Alarm Bell, Lanterns & Fluttering Guard Banner
-    const wtRoof = trackGeo(buildCurvedKawaraRoofGeo(T, 4.5, 4.5, 1.45, 0.32));
-    addMesh(wtRoof, M.roofSlate, 0, roofH, 0, tg, OUT_THIN);
-    craft.trimRoof(tg,roofH,0,4.5,4.5,1.45,0.32);
-    addMesh(trackGeo(new T.ConeGeometry(0.28, 0.42, 10)), M.copper, 0, roofH - 0.35, 0, tg, OUT_FINE, false);
-    addHangingChochin(tg, -1.55, roofH - 0.05, 1.55, true);
-    addHangingChochin(tg, 1.55, roofH - 0.05, 1.55, true);
+    // 3. Upper Lookout Deck (with exact Flight 2 stairwell cutout!), Parapet Railings, Woven Shields & Curved Roof
+    function addLookoutDeckShell(parent, isExt) {
+      const out = isExt ? OUT_THIN : null;
+      const outF = isExt ? OUT_FINE : null;
+      // Split lookout deck slabs around Flight 2 opening (x in [0.74, 1.74], z in [-1.70, 1.18])
+      // Main left & center slab (x in [-1.85, +0.74], z in [-1.85, +1.85])
+      const mainD = addMesh(G.unitBox, M.cedarWarm, -0.555, deckH - 0.09, 0, parent, out, isExt);
+      mainD.scale.set(2.59, 0.18, 3.70);
+      // Front landing slab at top of Flight 2 (x in [0.74, +1.85], z in [1.18, +1.85])
+      const frontD = addMesh(G.unitBox, M.cedarWarm, 1.295, deckH - 0.09, 1.515, parent, outF, isExt);
+      frontD.scale.set(1.11, 0.18, 0.67);
+      // Interior stairwell safety balustrade on lookout deck (along x = 0.72, z in [-1.62, +1.12])
+      addIntBox(parent, M.cedarDark, 0.72, deckH + 0.86, -0.25, 0.08, 0.08, 2.76);
+      for (const pz of [-1.58, -0.25, 1.08]) {
+        addIntBox(parent, M.cedarDark, 0.72, deckH + 0.44, pz, 0.08, 0.88, 0.08);
+      }
+      // 4 Defensive Parapet Railings & Woven Shields around perimeter
+      for (let side = 0; side < 4; side++) {
+        const rg = new T.Group();
+        rg.rotation.y = side * Math.PI * 0.5;
+        const topR = addMesh(G.unitBox, M.cedarDark, 0, deckH + 0.96, 1.74, rg, outF, isExt);
+        topR.scale.set(3.64, 0.12, 0.12);
+        const shield = addMesh(G.unitBox, M.straw, 0, deckH + 0.48, 1.74, rg, outF, isExt);
+        shield.scale.set(3.42, 0.72, 0.08);
+        parent.add(rg);
+      }
+      // Lookout stool & glowing guard lantern on lookout deck
+      addIntBox(parent, M.cedarDark, -1.15, deckH + 0.24, -1.10, 0.46, 0.46, 0.46);
+      addAndonLamp(parent, -1.18, deckH, 1.18);
+    }
+    addLookoutDeckShell(wtExtClosed, true);
+    addLookoutDeckShell(wtInterior2F, false);
+
+    // Watchtower Curved Roof (in wtExtClosed so cutaway lifts roof cleanly; eaves & banners stay iconic!)
+    const wtRoof = trackGeo(buildCurvedKawaraRoofGeo(T, 4.7, 4.7, 1.48, 0.32));
+    addMesh(wtRoof, M.roofSlate, 0, roofH, 0, wtExtClosed, OUT_THIN);
+    craft.trimRoof(wtExtClosed, roofH, 0, 4.7, 4.7, 1.48, 0.32);
+
+    // Suspended Ringable Bronze Alarm Bell (stays visible on lookout deck & swings when rung!)
+    addIntBox(tg, M.cedarDark, 0, roofH - 0.10, 0, 3.25, 0.14, 0.14);
+    watchtowerBellPivot = new T.Group();
+    watchtowerBellPivot.position.set(0, roofH - 0.12, 0);
+    watchtowerBellPivot.userData.dynamic = true;
+    addIntBox(watchtowerBellPivot, M.iron, 0, -0.14, 0, 0.05, 0.26, 0.05);
+    addMesh(trackGeo(new T.ConeGeometry(0.32, 0.48, 10)), M.copper, 0, -0.44, 0, watchtowerBellPivot, OUT_FINE, false);
+    addMesh(trackGeo(new T.SphereGeometry(0.08, 8, 6)), M.gold, 0, -0.68, 0, watchtowerBellPivot, null, false);
+    tg.add(watchtowerBellPivot);
+
+    addHangingChochin(tg, -1.62, roofH - 0.05, 1.62, true);
+    addHangingChochin(tg, 1.62, roofH - 0.05, 1.62, true);
 
     // Tall Banner Mast on Watchtower
-    addMesh(trackGeo(new T.CylinderGeometry(0.05, 0.06, 3.2, 7)), M.cedarDark, 1.55, deckH + 1.8, -1.55, tg, OUT_FINE);
-    registerSwayingCloth(tg, 1.55, deckH + 3.25, -1.55, G.bannerPanel, M.norenSakura, 1.9, 0.12, false);
+    addMesh(trackGeo(new T.CylinderGeometry(0.05, 0.06, 3.2, 7)), M.cedarDark, 1.62, deckH + 1.8, -1.62, tg, OUT_FINE);
+    registerSwayingCloth(tg, 1.62, deckH + 3.25, -1.62, G.bannerPanel, M.norenSakura, 1.9, 0.12, false);
 
     villageGroup.add(tg);
-    addCol(tx, tz, 2.05);
+
+    dynamicBatchGroups.push(wtExtClosed, wtInterior1F, wtInterior2F, wtCutWalls.F, wtCutWalls.B, wtCutWalls.L, wtCutWalls.R);
+
+    // 4. Register Timber Watchtower as Fully Enterable 2-Level Structure (replaces old sealed r=2.05 circle!)
+    const [wtStBotWX, wtStBotWZ] = localToWorldXZ(tx, tz, tRot, 0, wtEntryStairs.endZ + 0.18);
+    const wtStBotWorldY = groundY(wtStBotWX, wtStBotWZ) - 0.05;
+    const wtYMin = fp.baseY + plinthBottom;
+    const wt1MaxY = fp.baseY + deckH - 0.16;
+    const wt2MinY = fp.baseY + deckH - 0.10;
+    const wt2MaxY = fp.baseY + deckH + 1.55;
+    const wtWallHalf = 0.17; // 0.34m solid anti-clip walls & railings
+
+    createHouseRecord({
+      name: 'Timber Watchtower',
+      kind: 'watchtower',
+      cx: tx,
+      cz: tz,
+      baseY: fp.baseY,
+      rotY: tRot,
+      w: wtW,
+      d: wtD,
+      twoStory: true,
+      boundR: Math.hypot(wtW * 0.5 + 1.0, wtD * 0.5 + 2.6),
+      floor1Y: fp.baseY + floor1LocalY,
+      floor2Y: fp.baseY + deckH,
+      ceilingTopY: fp.baseY + roofH + 1.6,
+      insideBounds: {
+        minX: -wtW * 0.5 + 0.06,
+        maxX: wtW * 0.5 - 0.06,
+        minZ: -wtD * 0.5 + 0.06,
+        maxZ: wtD * 0.5 - 0.06,
+      },
+      insideBounds2F: {
+        minX: -wtW * 0.5 + 0.04,
+        maxX: wtW * 0.5 - 0.04,
+        minZ: -wtD * 0.5 + 0.04,
+        maxZ: wtD * 0.5 - 0.04,
+      },
+      surfaces: [
+        // Exterior front entry stone steps ramp
+        {
+          kind: 'rampZ',
+          minX: -wtStairW * 0.5 - 0.14,
+          maxX: wtStairW * 0.5 + 0.14,
+          z0: wtD * 0.5 - 0.05,
+          z1: wtEntryStairs.endZ + 0.18,
+          y0: fp.baseY + floor1LocalY,
+          y1: wtStBotWorldY,
+        },
+        // 1F Guardroom floor
+        {
+          kind: 'flat',
+          minX: -wtW * 0.5,
+          maxX: wtW * 0.5,
+          minZ: -wtD * 0.5,
+          maxZ: wtD * 0.5 + 0.12,
+          y: fp.baseY + floor1LocalY,
+        },
+        // Interior Stair Flight 1 (along Back wall -Z, climbing Left -> Right)
+        {
+          kind: 'rampX',
+          minZ: -1.72,
+          maxZ: -0.76,
+          x0: -1.28,
+          x1: 0.80,
+          y0: fp.baseY + floor1LocalY,
+          y1: fp.baseY + midY,
+        },
+        // Interior Mid-Landing (Back-Right corner)
+        {
+          kind: 'flat',
+          minX: 0.72,
+          maxX: 1.74,
+          minZ: -1.74,
+          maxZ: -0.74,
+          y: fp.baseY + midY,
+        },
+        // Interior Stair Flight 2 (along Right wall +X, climbing Back -> Front to Lookout Deck!)
+        {
+          kind: 'rampZ',
+          minX: 0.74,
+          maxX: 1.74,
+          z0: -0.82,
+          z1: 1.24,
+          y0: fp.baseY + midY,
+          y1: fp.baseY + deckH,
+        },
+        // Upper Lookout Deck (with exact Flight 2 stairwell cutout!)
+        {
+          kind: 'flat',
+          minX: -1.82,
+          maxX: 1.82,
+          minZ: -1.82,
+          maxZ: 1.82,
+          y: fp.baseY + deckH,
+          cutMinX: 0.74,
+          cutMaxX: 1.74,
+          cutMinZ: -1.70,
+          cutMaxZ: 1.18,
+        },
+      ],
+      colliders: [
+        // 1F Guardroom interior furniture colliders (flush to walls, keeping stairs & doorway wide open!)
+        { cx: -1.26, cz: 0.65, hx: 0.56, hz: 0.32, minY: fp.baseY + floor1LocalY, maxY: fp.baseY + floor1LocalY + 0.95 },
+        { cx: 1.49, cz: 1.21, hx: 0.33, hz: 0.60, minY: fp.baseY + floor1LocalY, maxY: fp.baseY + floor1LocalY + 1.55 },
+        // 1F Guardhouse 4 solid walls (0.34m thick + overlapping corners + side-preserving wall flag)
+        { cx: 0, cz: backZ, hx: wtW * 0.5 + 0.12, hz: wtWallHalf, minY: wtYMin, maxY: wt1MaxY, wall: true },
+        { cx: leftX, cz: 0, hx: wtWallHalf, hz: wtD * 0.5 + 0.12, minY: wtYMin, maxY: wt1MaxY, wall: true },
+        { cx: rightX, cz: 0, hx: wtWallHalf, hz: wtD * 0.5 + 0.12, minY: wtYMin, maxY: wt1MaxY, wall: true },
+        { cx: -(doorHalfW + sideSegW * 0.5), cz: frontZ, hx: sideSegW * 0.5 + 0.04, hz: wtWallHalf, minY: wtYMin, maxY: wt1MaxY, wall: true },
+        { cx: (doorHalfW + sideSegW * 0.5), cz: frontZ, hx: sideSegW * 0.5 + 0.04, hz: wtWallHalf, minY: wtYMin, maxY: wt1MaxY, wall: true },
+        // Hinged Watchtower Door collider (0.34m thick, blocks ONLY when closed!)
+        { cx: 0, cz: frontZ, hx: doorHalfW + 0.06, hz: wtWallHalf, minY: wtYMin, maxY: wt1MaxY, doorRef: wtDoorObj, wall: true },
+        // Upper Lookout Deck 4 solid parapet railing colliders + interior stairwell safety rail
+        { cx: 0, cz: 1.80, hx: 1.96, hz: wtWallHalf, minY: wt2MinY, maxY: wt2MaxY, wall: true },
+        { cx: 0, cz: -1.80, hx: 1.96, hz: wtWallHalf, minY: wt2MinY, maxY: wt2MaxY, wall: true },
+        { cx: -1.80, cz: 0, hx: wtWallHalf, hz: 1.96, minY: wt2MinY, maxY: wt2MaxY, wall: true },
+        { cx: 1.80, cz: 0, hx: wtWallHalf, hz: 1.96, minY: wt2MinY, maxY: wt2MaxY, wall: true },
+        { cx: 0.72, cz: -0.25, hx: 0.08, hz: 1.36, minY: wt2MinY, maxY: wt2MaxY },
+      ],
+      extClosedGroup: wtExtClosed,
+      cutawayGroup: wtCutaway,
+      cutWalls: wtCutWalls,
+      interior1F: wtInterior1F,
+      interior2F: wtInterior2F,
+      doorRef: wtDoorObj,
+    });
+
+    // Interactive [E] Watchtower Alarm Bell on Upper Lookout Deck
+    registerInteriorStation(wtHouseIdx, tx, tz, fp.baseY, tRot, 0, deckH, 0.25, {
+      radius: 2.3,
+      prompt: '[E] Ring Watchtower Bell',
+      toast: 'Rang the Sakura Watchtower alarm bell — clear skies over the valley!',
+      heal: 0,
+      onUse: () => { watchtowerBellSwing = 1.0; },
+    });
+
     buildingsMeta.push({
       name: 'Timber Watchtower', kind: 'watchtower', x: tx, z: tz, baseY: fp.baseY, rotY: tRot,
-      w: 3.55, d: 3.55, verandaD: 0, deckY: deckH, floor1LocalY: deckH, wallH1: roofH - deckH,
-      topRoofBaseY: roofH, topW: 4.5, topD: 4.5, topZOff: 0,
-      roofRise: 1.45, curveLift: 0.32, extClosedGroup: null, interior1F: null,
+      w: wtW, d: wtD, verandaD: 0, deckY: deckH, floor1LocalY: floor1LocalY, wallH1: roofH - deckH,
+      topRoofBaseY: roofH, topW: 4.7, topD: 4.7, topZOff: 0,
+      roofRise: 1.48, curveLift: 0.32, extClosedGroup: wtExtClosed, interior1F: wtInterior1F,
     });
-    buildings.push({ name: 'Timber Watchtower', kind: 'watchtower', x: tx, z: tz, r: 2.5 });
+    buildings.push({ name: 'Timber Watchtower', kind: 'watchtower', x: tx, z: tz, r: 2.7 });
 
     // Flanking North Road Wooden Gate-Posts & Palisade Logs
     for (const gx of [-2.8, 2.8]) {
@@ -4537,9 +5170,10 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /**
-   * Resolves circle vs oriented-box wall/railing/counter/closed-door collisions in place,
-   * mutating pos.x and pos.z. Open doors allow clean passage through their gap.
+   * Resolves circle vs oriented-box wall/railing/counter/furniture/closed-door collisions in place,
+   * mutating pos.x and pos.z using full player capsule [py, py + 1.8] vertical overlap and 2 passes.
    */
+  const PLAYER_CAPSULE_H = 1.8;
   function collideWalls(pos, rad = 0.45) {
     if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return;
     const r = (Number.isFinite(rad) && rad > 0) ? rad : 0.45;
@@ -4557,18 +5191,52 @@ export function buildAnimeVillage(ctx = {}) {
 
         let lx = dx * h.cosR - dz * h.sinR;
         let lz = dx * h.sinR + dz * h.cosR;
+        const origLx = lx;
+        const origLz = lz;
         let localMoved = false;
         const cols = h.colliders;
 
         for (let j = 0; j < cols.length; j++) {
           const c = cols[j];
           if (c.doorRef && c.doorRef.openT >= 0.55) continue;
-          if (py !== null && (py < c.minY || py > c.maxY)) continue;
+          if (py !== null && (py >= c.maxY || py + PLAYER_CAPSULE_H <= c.minY)) continue;
 
           const minX = c.cx - c.hx;
           const maxX = c.cx + c.hx;
           const minZ = c.cz - c.hz;
           const maxZ = c.cz + c.hz;
+
+          // Side-preserving clamp for exterior structural walls: furniture or corner slides can never eject player across a wall!
+          if (c.wall) {
+            if (c.hx > c.hz) {
+              if (origLx >= minX - r * 0.5 && origLx <= maxX + r * 0.5 && lx >= minX - r && lx <= maxX + r) {
+                if (origLz < c.cz && lz > minZ - r) {
+                  lz = minZ - r;
+                  localMoved = true;
+                  continue;
+                }
+                if (origLz > c.cz && lz < maxZ + r) {
+                  lz = maxZ + r;
+                  localMoved = true;
+                  continue;
+                }
+              }
+            } else if (c.hz > c.hx) {
+              if (origLz >= minZ - r * 0.5 && origLz <= maxZ + r * 0.5 && lz >= minZ - r && lz <= maxZ + r) {
+                if (origLx < c.cx && lx > minX - r) {
+                  lx = minX - r;
+                  localMoved = true;
+                  continue;
+                }
+                if (origLx > c.cx && lx < maxX + r) {
+                  lx = maxX + r;
+                  localMoved = true;
+                  continue;
+                }
+              }
+            }
+          }
+
           const qx = lx < minX ? minX : (lx > maxX ? maxX : lx);
           const qz = lz < minZ ? minZ : (lz > maxZ ? maxZ : lz);
           const ox = lx - qx;
@@ -4606,7 +5274,7 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /**
-   * Returns the nearest interactable sliding door within 2.2m (preferring the door in front of face).
+   * Returns the nearest interactable sliding or hinged door within 2.2m (preferring the door in front of face).
    */
   function findNearestDoor(pos, face) {
     if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return null;
@@ -4640,27 +5308,68 @@ export function buildAnimeVillage(ctx = {}) {
   }
 
   /**
-   * Toggles the nearest sliding Shōji door within 2.2m (preferring the one in front).
-   * Returns true if a door was toggled.
+   * Returns the nearest interactive interior station (Futon, Hinoki Bath, Tea Nook, Forge, Watchtower Bell).
    */
-  function interact(pos, face) {
-    const door = findNearestDoor(pos, face);
-    if (!door) return false;
-    door.isOpen = !door.isOpen;
-    door.targetOpen = door.isOpen ? 1 : 0;
-    doorsDirty = true;
-    return true;
+  function findNearestStation(pos) {
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return null;
+    const py = Number.isFinite(pos.y) ? pos.y : null;
+    let best = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < interiorStations.length; i++) {
+      const st = interiorStations[i];
+      if (py !== null && Math.abs(py - st.y) > 1.65) continue;
+      const dist = Math.hypot(st.x - pos.x, st.z - pos.z);
+      if (dist <= st.radius && dist < bestDist) {
+        bestDist = dist;
+        best = st;
+      }
+    }
+    return best;
   }
 
   /**
-   * Returns localized English prompt string for the nearest sliding door within 2.2m, or null.
+   * Toggles the nearest door (returns strict true) or activates a nearby interior station
+   * (Rest on Futon, Soak in Hinoki Bath, Brew Matcha Tea, Inspect Forge, Ring Watchtower Bell).
+   */
+  function interact(pos, face, player) {
+    const door = findNearestDoor(pos, face);
+    if (door) {
+      door.isOpen = !door.isOpen;
+      door.targetOpen = door.isOpen ? 1 : 0;
+      doorsDirty = true;
+      return true;
+    }
+    const st = findNearestStation(pos);
+    if (!st) return false;
+    const targetPlayer = (player && typeof player === 'object')
+      ? player
+      : (face && typeof face === 'object' ? face : null);
+    let applied = false;
+    if (st.heal > 0 && targetPlayer && Number.isFinite(targetPlayer.hp) && Number.isFinite(targetPlayer.maxHp)) {
+      targetPlayer.hp = Math.min(targetPlayer.maxHp, targetPlayer.hp + st.heal);
+      applied = true;
+    }
+    if (typeof st.onUse === 'function') st.onUse();
+    return {
+      handled: true,
+      applied,
+      message: st.toast || '',
+      hpDelta: st.heal || 0,
+    };
+  }
+
+  /**
+   * Returns localized English prompt string for the nearest door or interior station, or null.
    */
   function getInteractPrompt(pos, face) {
     const door = findNearestDoor(pos, face);
-    if (!door) return null;
-    return door.isOpen
-      ? `[E] Close Door — ${door.houseName}`
-      : `[E] Open Door — ${door.houseName}`;
+    if (door) {
+      return door.isOpen
+        ? `[E] Close Door — ${door.houseName}`
+        : `[E] Open Door — ${door.houseName}`;
+    }
+    const st = findNearestStation(pos);
+    return st ? st.prompt : null;
   }
 
   /**
@@ -4887,7 +5596,25 @@ export function buildAnimeVillage(ctx = {}) {
         }
       }
 
-      if (doorsDirty) updateDoorInstances();
+      if (doorsDirty) {
+        updateDoorInstances();
+        for (let i = 0; i < hingedDoors.length; i++) {
+          const hd = hingedDoors[i];
+          if (!hd.hingePivot) continue;
+          const ht = hd.openT;
+          const ease = ht * ht * (3 - 2 * ht);
+          hd.hingePivot.rotation.y = ease * (hd.openAngle || -Math.PI * 0.56);
+          hd.hingePivot.visible = !hd.hiddenByCutaway;
+        }
+      }
+      if (watchtowerBellPivot && watchtowerBellSwing > 0) {
+        watchtowerBellSwing = Math.max(0, watchtowerBellSwing - safeDt * 0.36);
+        watchtowerBellPivot.rotation.z = Math.sin(safeT * 14.0) * 0.38 * watchtowerBellSwing;
+        watchtowerBellPivot.rotation.x = Math.cos(safeT * 9.5) * 0.10 * watchtowerBellSwing;
+        if (watchtowerBellSwing <= 0.001) {
+          watchtowerBellPivot.rotation.set(0, 0, 0);
+        }
+      }
     }
 
     // 1. Warm Golden Shōji Window & Chōchin Lantern Dusk/Night Glow

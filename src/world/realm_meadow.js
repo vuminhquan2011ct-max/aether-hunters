@@ -14,6 +14,11 @@
 
 import { createMeadowHills } from './meadow_hills.js';
 import { createForestVegetation } from './forest_vegetation.js';
+import {
+  createRealmHouseSystem,
+  mergeColoredGeometries,
+  pushColoredPart,
+} from './realm_house_kit.js';
 
 export const MEADOW_REALM_DEF = {
   id: 'meadow',
@@ -1321,7 +1326,9 @@ export function createMeadowRealm(ctx = {}) {
     return null;
   }
 
-  function floorAt(x, z) {
+  let houseSys = null;
+
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     const lx = x - cX;
     const lz = z - cZ;
@@ -1379,7 +1386,12 @@ export function createMeadowRealm(ctx = {}) {
       if (portalH > surf) surf = portalH;
     }
 
-    return Number.isFinite(fY + surf) ? fY + surf : fY + 2.0;
+    let worldY = Number.isFinite(fY + surf) ? fY + surf : fY + 2.0;
+    if (houseSys) {
+      const hy = houseSys.floorAt(x, z, feetY);
+      if (hy !== null && hy > worldY) worldY = hy;
+    }
+    return worldY;
   }
 
   const overworldPos = { x: owX, y: owY, z: owZ };
@@ -2501,10 +2513,10 @@ export function createMeadowRealm(ctx = {}) {
   gtCanopyMesh.castShadow = true;
   realmGroup.add(gtCanopyMesh);
 
-  // Solid cylinder colliders for all 3 Giant Sacred Tree trunks
-  colliders.push({ type: 'cyl', x: cX + TREE_CX, z: cZ + TREE_CZ, r: 4.2 });
-  colliders.push({ type: 'cyl', x: cX + BLOSSOM_OAK_CX, z: cZ + BLOSSOM_OAK_CZ, r: 5.1 });
-  colliders.push({ type: 'cyl', x: cX + ANCIENT_WILLOW_CX, z: cZ + ANCIENT_WILLOW_CZ, r: 3.8 });
+  // Solid cylinder colliders for all 3 Giant Sacred Tree trunks (height-banded!)
+  colliders.push({ type: 'cyl', x: cX + TREE_CX, z: cZ + TREE_CZ, r: 4.2, minY: fY + treeBaseY - 2, maxY: fY + treeBaseY + 40 });
+  colliders.push({ type: 'cyl', x: cX + BLOSSOM_OAK_CX, z: cZ + BLOSSOM_OAK_CZ, r: 5.1, minY: fY + localTerrainH(BLOSSOM_OAK_CX, BLOSSOM_OAK_CZ) - 2, maxY: fY + localTerrainH(BLOSSOM_OAK_CX, BLOSSOM_OAK_CZ) + 48 });
+  colliders.push({ type: 'cyl', x: cX + ANCIENT_WILLOW_CX, z: cZ + ANCIENT_WILLOW_CZ, r: 3.8, minY: fY + localTerrainH(ANCIENT_WILLOW_CX, ANCIENT_WILLOW_CZ) - 2, maxY: fY + localTerrainH(ANCIENT_WILLOW_CX, ANCIENT_WILLOW_CZ) + 38 });
 
   // Peaceful Stone Shrine (Great Oak), Celtic Meadow Standing-Stone Circle (-310, -80),
   // Wooden Picnic Terrace (Great Oak) & Highland Lake Wooden Pier (+188, -230 -> +211, -239)
@@ -2588,8 +2600,8 @@ export function createMeadowRealm(ctx = {}) {
       color: 0x8ea882,
     });
 
-    // Solid cylinder collider for each megalith standing stone
-    colliders.push({ type: 'cyl', x: cX + sx, z: cZ + sz, r: 1.75 });
+    // Solid cylinder collider for each megalith standing stone (height-banded!)
+    colliders.push({ type: 'cyl', x: cX + sx, z: cZ + sz, r: 1.75, minY: fY + sy - 2, maxY: fY + sy + sh + 2 });
   }
   monolithGeo.dispose();
   capStoneGeo.dispose();
@@ -2622,7 +2634,7 @@ export function createMeadowRealm(ctx = {}) {
   const altarTable = new THREE.CylinderGeometry(2.1, 2.5, 1.25, 8);
   pushTransformedPart(THREE, shrineStoneParts, altarTable, { x: STONE_CIRCLE_CX, y: circleBaseY + 1.35, z: STONE_CIRCLE_CZ, color: 0xa0b494 });
   altarTable.dispose();
-  colliders.push({ type: 'cyl', x: cX + STONE_CIRCLE_CX, z: cZ + STONE_CIRCLE_CZ, r: 2.6 });
+  colliders.push({ type: 'cyl', x: cX + STONE_CIRCLE_CX, z: cZ + STONE_CIRCLE_CZ, r: 2.6, minY: fY + circleBaseY - 1, maxY: fY + circleBaseY + 3.2 });
 
   // Glowing Celtic Emerald-Gold Floating Sun-Rune Crystal hovering above the Stone Circle Altar (1 draw call)
   const celticRuneGeo = buildWindBloomEmblemGeo(0.85);
@@ -2996,28 +3008,76 @@ export function createMeadowRealm(ctx = {}) {
   if (flowerIM.instanceColor) flowerIM.instanceColor.needsUpdate = true;
   realmGroup.add(flowerIM);
 
-  // 7. FOUR TURNING WHITE-AND-TIMBER MEADOW WINDMILLS (26-32m tall) via InstancedMesh + animated sails!
+  // 7. FOUR ENTERABLE TURNING WHITE-AND-TIMBER MEADOW WINDMILLS (26-32m tall) via InstancedMesh + animated sails & cutaway!
   //    Locations: (+62, -28), (-280, +140), (+310, +210), (-140, -420)
+  houseSys = createRealmHouseSystem({
+    THREE,
+    realmId: 'meadow',
+    realmGroup,
+    centerX: cX,
+    centerZ: cZ,
+    floorY: fY,
+    doorTheme: 'meadow',
+    streamThemes: ['meadow'],
+    lightColor: 0xffc86a,
+    lightIntensity: 2.6,
+    lightRange: 22,
+  });
+
   const millWallParts = [];
   const millTimberParts = [];
+  const millUpperCutParts = [];
 
-  const mBase = new THREE.CylinderGeometry(4.9, 5.5, 4.4, 12);
-  pushTransformedPart(THREE, millWallParts, mBase, { y: 0.2, color: 0xcbc2b0 });
-  mBase.dispose();
-  const mTower = new THREE.CylinderGeometry(3.2, 4.8, 15.2, 12);
-  pushTransformedPart(THREE, millWallParts, mTower, { y: 10.0, color: 0xfbf6ea });
+  // Ground-floor hollow octagonal millhouse base (y = -1.2 .. 4.6) with open front +Z doorway!
+  const mFloorSlab = new THREE.CylinderGeometry(4.95, 5.45, 1.5, 8);
+  pushTransformedPart(THREE, millWallParts, mFloorSlab, { y: -0.45, color: 0xcbc2b0 });
+  mFloorSlab.dispose();
+  const mSegWall = new THREE.BoxGeometry(3.98, 4.4, 0.56);
+  const mWallApothem = 4.92 * Math.cos(Math.PI / 8) - 0.24;
+  for (let k = 1; k < 8; k++) {
+    const ang = (k * Math.PI) / 4;
+    pushTransformedPart(THREE, millWallParts, mSegWall, {
+      x: Math.sin(ang) * mWallApothem,
+      y: 2.45,
+      z: Math.cos(ang) * mWallApothem,
+      ry: ang,
+      color: 0xd9d1c0,
+    });
+  }
+  mSegWall.dispose();
+  // Front +Z doorway jambs & lintel (2.05m wide x 3.05m tall arched timber entrance!)
+  const mFrontJamb = new THREE.BoxGeometry(1.05, 3.15, 0.58);
+  pushTransformedPart(THREE, millWallParts, mFrontJamb, { x: -1.52, y: 1.85, z: mWallApothem, color: 0xd9d1c0 });
+  pushTransformedPart(THREE, millWallParts, mFrontJamb, { x: 1.52, y: 1.85, z: mWallApothem, color: 0xd9d1c0 });
+  mFrontJamb.dispose();
+  const mFrontLintel = new THREE.BoxGeometry(4.12, 1.35, 0.58);
+  pushTransformedPart(THREE, millWallParts, mFrontLintel, { x: 0, y: 4.0, z: mWallApothem, color: 0xd9d1c0 });
+  mFrontLintel.dispose();
+
+  // Arched timber doorway surround on front +Z face
+  const mFramePost = new THREE.BoxGeometry(0.24, 3.15, 0.66);
+  pushTransformedPart(THREE, millTimberParts, mFramePost, { x: -1.08, y: 1.85, z: mWallApothem + 0.04, color: 0x6b4322 });
+  pushTransformedPart(THREE, millTimberParts, mFramePost, { x: 1.08, y: 1.85, z: mWallApothem + 0.04, color: 0x6b4322 });
+  mFramePost.dispose();
+  const mFrameTop = new THREE.BoxGeometry(2.42, 0.30, 0.68);
+  pushTransformedPart(THREE, millTimberParts, mFrameTop, { x: 0, y: 3.42, z: mWallApothem + 0.04, color: 0x6b4322 });
+  mFrameTop.dispose();
+
+  // Upper windmill tower, balcony, windows, conical roof & hub merged into 1 cutaway InstancedMesh (+1 DC for all 4!)
+  const mTower = new THREE.CylinderGeometry(3.2, 4.72, 13.0, 12);
+  pushColoredPart(THREE, millUpperCutParts, mTower, { y: 11.1, color: 0xfbf6ea, shadeY: true });
   mTower.dispose();
 
   const mBalcony = new THREE.CylinderGeometry(4.3, 4.1, 0.36, 12);
-  pushTransformedPart(THREE, millTimberParts, mBalcony, { y: 12.2, color: 0x8a5b32 });
+  pushColoredPart(THREE, millUpperCutParts, mBalcony, { y: 12.2, color: 0x8a5b32 });
   mBalcony.dispose();
   const mRail = new THREE.TorusGeometry(4.15, 0.11, 6, 24);
-  pushTransformedPart(THREE, millTimberParts, mRail, { y: 13.15, rx: Math.PI * 0.5, color: 0x764c28 });
+  pushColoredPart(THREE, millUpperCutParts, mRail, { y: 13.15, rx: Math.PI * 0.5, color: 0x764c28 });
   mRail.dispose();
   const mPost = new THREE.CylinderGeometry(0.09, 0.09, 1.0, 5);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    pushTransformedPart(THREE, millTimberParts, mPost, {
+    pushColoredPart(THREE, millUpperCutParts, mPost, {
       x: Math.cos(a) * 4.12,
       y: 12.7,
       z: Math.sin(a) * 4.12,
@@ -3026,40 +3086,42 @@ export function createMeadowRealm(ctx = {}) {
   }
   mPost.dispose();
 
-  const mBand = new THREE.TorusGeometry(4.28, 0.16, 6, 24);
-  pushTransformedPart(THREE, millTimberParts, mBand, { y: 6.4, rx: Math.PI * 0.5, color: 0x6c4626 });
+  const mBand = new THREE.TorusGeometry(4.55, 0.16, 6, 24);
+  pushColoredPart(THREE, millUpperCutParts, mBand, { y: 6.4, rx: Math.PI * 0.5, color: 0x6c4626 });
   mBand.dispose();
-  const mDoor = new THREE.BoxGeometry(1.75, 3.0, 0.45);
-  pushTransformedPart(THREE, millTimberParts, mDoor, { y: 1.65, z: 4.85, color: 0x6b4322 });
-  mDoor.dispose();
   const mWin = new THREE.BoxGeometry(1.15, 1.55, 0.35);
-  pushTransformedPart(THREE, millTimberParts, mWin, { y: 8.6, z: 4.05, color: 0x4b7496 });
-  pushTransformedPart(THREE, millTimberParts, mWin, { x: 4.05, y: 8.6, z: 0, ry: Math.PI * 0.5, color: 0x4b7496 });
-  pushTransformedPart(THREE, millTimberParts, mWin, { x: -4.05, y: 8.6, z: 0, ry: Math.PI * 0.5, color: 0x4b7496 });
+  pushColoredPart(THREE, millUpperCutParts, mWin, { y: 8.6, z: 4.15, color: 0x4b7496 });
+  pushColoredPart(THREE, millUpperCutParts, mWin, { x: 4.15, y: 8.6, z: 0, ry: Math.PI * 0.5, color: 0x4b7496 });
+  pushColoredPart(THREE, millUpperCutParts, mWin, { x: -4.15, y: 8.6, z: 0, ry: Math.PI * 0.5, color: 0x4b7496 });
   mWin.dispose();
 
   const mRoof = new THREE.ConeGeometry(3.85, 4.4, 12);
-  pushTransformedPart(THREE, millTimberParts, mRoof, { y: 19.6, color: 0xb65238 });
+  pushColoredPart(THREE, millUpperCutParts, mRoof, { y: 19.6, color: 0xb65238, shadeY: true });
   mRoof.dispose();
   const mSpire = new THREE.CylinderGeometry(0.08, 0.16, 1.8, 6);
-  pushTransformedPart(THREE, millTimberParts, mSpire, { y: 22.3, color: 0xdca84a });
+  pushColoredPart(THREE, millUpperCutParts, mSpire, { y: 22.3, color: 0xdca84a });
   mSpire.dispose();
-
   const mHubBox = new THREE.CylinderGeometry(0.68, 0.82, 2.2, 8);
-  pushTransformedPart(THREE, millTimberParts, mHubBox, { y: 16.0, z: 3.3, rx: Math.PI * 0.5, color: 0x664022 });
+  pushColoredPart(THREE, millUpperCutParts, mHubBox, { y: 16.0, z: 3.3, rx: Math.PI * 0.5, color: 0x664022 });
   mHubBox.dispose();
 
   const millWallGeo = trackGeo(mergeBufferGeometries(THREE, millWallParts));
   const millTimberGeo = trackGeo(mergeBufferGeometries(THREE, millTimberParts));
+  const millUpperCutGeo = trackGeo(mergeColoredGeometries(THREE, millUpperCutParts));
   for (let i = 0; i < millWallParts.length; i++) millWallParts[i].dispose();
   for (let i = 0; i < millTimberParts.length; i++) millTimberParts[i].dispose();
+  for (let i = 0; i < millUpperCutParts.length; i++) millUpperCutParts[i].dispose();
 
   const windmillCount = WINDMILLS.length;
   const millWallIM = new THREE.InstancedMesh(millWallGeo, shrineStoneMat, windmillCount);
   const millTimberIM = new THREE.InstancedMesh(millTimberGeo, shrineWoodMat, windmillCount);
+  const millUpperMat = trackMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }));
+  const millUpperCutIM = new THREE.InstancedMesh(millUpperCutGeo, millUpperMat, windmillCount);
   millWallIM.castShadow = true;
   millWallIM.receiveShadow = true;
   millTimberIM.castShadow = true;
+  millUpperCutIM.castShadow = true;
+  millUpperCutIM.frustumCulled = false;
 
   const sailWoodParts = [];
   const sailCanvasParts = [];
@@ -3115,6 +3177,12 @@ export function createMeadowRealm(ctx = {}) {
   millSailWoodIM.castShadow = true;
   millSailCanvasIM.castShadow = true;
 
+  const WINDMILL_NAMES = [
+    'East Meadow Windmill',
+    'West Ridge Windmill',
+    'South Pasture Windmill',
+    'North Highland Windmill',
+  ];
   const windmillAnim = [];
   for (let wi = 0; wi < windmillCount; wi++) {
     const wm = WINDMILLS[wi];
@@ -3127,6 +3195,8 @@ export function createMeadowRealm(ctx = {}) {
     _m.compose(_p, _q, _s);
     millWallIM.setMatrixAt(wi, _m);
     millTimberIM.setMatrixAt(wi, _m);
+    millUpperCutIM.setMatrixAt(wi, _m);
+    const savedUpperMat = _m.clone();
 
     const hubX = wm.x + Math.sin(wm.yaw) * (4.35 * sc);
     const hubY = baseY + 16.0 * sc;
@@ -3141,12 +3211,33 @@ export function createMeadowRealm(ctx = {}) {
       phase: wm.phase,
     });
 
-    // Solid cylinder collider for every windmill tower
-    colliders.push({ type: 'cyl', x: cX + wm.x, z: cZ + wm.z, r: 5.5 * sc });
+    // Register enterable millhouse with octagonal hollow walls, swinging arched door & upper cutaway!
+    houseSys.addHouse({
+      id: `meadow_windmill_${wi}`,
+      name: WINDMILL_NAMES[wi] || `Hill Windmill ${wi + 1}`,
+      theme: 'meadow',
+      x: wm.x,
+      z: wm.z,
+      baseY,
+      floorOffsetY: 0.30 * sc,
+      yaw: wm.yaw,
+      shape: 'oct',
+      radius: 4.92 * sc,
+      wallHeight: 4.6 * sc,
+      roofHeight: 19.0 * sc,
+      wallThick: 0.48 * sc,
+      doorWidth: 2.0 * sc,
+      doorHeight: 3.0 * sc,
+      doorStyle: 'swing',
+      interiorScale: [sc, sc, sc],
+      cutawayTarget: { type: 'instanced', mesh: millUpperCutIM, index: wi, matrix: savedUpperMat },
+    });
   }
   millWallIM.instanceMatrix.needsUpdate = true;
   millTimberIM.instanceMatrix.needsUpdate = true;
-  realmGroup.add(millWallIM, millTimberIM, millSailWoodIM, millSailCanvasIM);
+  millUpperCutIM.instanceMatrix.needsUpdate = true;
+  houseSys.finalize();
+  realmGroup.add(millWallIM, millTimberIM, millUpperCutIM, millSailWoodIM, millSailCanvasIM);
 
   // 8. TWO SPARKLING TURQUOISE MEADOW LAKES:
   //    (a) West Crystal Pond (-46, -16) with Stepping Stones
@@ -3677,8 +3768,8 @@ export function createMeadowRealm(ctx = {}) {
   realmGroup.add(returnPortalGroup);
 
   // Colliders for the twin Return Portal pillars (leaving center arch wide open!)
-  colliders.push({ type: 'cyl', x: cX + retLocalX - 6.08, z: cZ + retLocalZ, r: 1.95 });
-  colliders.push({ type: 'cyl', x: cX + retLocalX + 6.08, z: cZ + retLocalZ, r: 1.95 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX - 6.08, z: cZ + retLocalZ, r: 1.95, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX + 6.08, z: cZ + retLocalZ, r: 1.95, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
 
   // Add both groups to scene
   if (scene && typeof scene.add === 'function') {
@@ -3705,9 +3796,12 @@ export function createMeadowRealm(ctx = {}) {
       hit = true;
     }
 
-    // 2. Smooth push-out around Great Tree trunk, Windmill tower & Return Portal pillars
+    // 2. Smooth push-out around enterable windmills, Great Tree trunks, Standing Stones & Return Portal pillars (height-aware!)
+    const py = Number.isFinite(pos.y) ? pos.y : null;
+    if (houseSys && houseSys.collide(pos, safeRad)) hit = true;
     for (let i = 0; i < colliders.length; i++) {
       const col = colliders[i];
+      if (py !== null && col.maxY != null && col.minY != null && (py >= col.maxY || py + 1.8 <= col.minY)) continue;
       if (col.type === 'cyl') {
         const dx = pos.x - col.x;
         const dz = pos.z - col.z;
@@ -3738,8 +3832,8 @@ export function createMeadowRealm(ctx = {}) {
       hit = true;
     }
 
-    // 4. Floor clamp (never sink below meadow terrain or stepping stones)
-    const fy = floorAt(pos.x, pos.z);
+    // 4. Floor clamp (never sink below meadow terrain, stepping stones, or millhouse interior floors)
+    const fy = floorAt(pos.x, pos.z, pos.y);
     if (fy !== null && Number.isFinite(pos.y) && pos.y < fy) {
       pos.y = fy;
       hit = true;
@@ -3928,6 +4022,7 @@ export function createMeadowRealm(ctx = {}) {
         arr[i3 + 2] = z;
       }
       dAttr.needsUpdate = true;
+      if (houseSys) houseSys.update(safeDt, safeT, playerPos);
     } else {
       // Distance-cull Overworld gate animation when player is far away
       if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
@@ -4038,6 +4133,7 @@ export function createMeadowRealm(ctx = {}) {
   }
 
   function dispose() {
+    if (houseSys) houseSys.dispose();
     vegetation.dispose();
     hills.dispose();
     if (portalGroup.parent) portalGroup.parent.remove(portalGroup);
@@ -4067,6 +4163,12 @@ export function createMeadowRealm(ctx = {}) {
     overworldFloorAt,
     floorAt,
     collide,
+    isIndoor: (pos) => (houseSys ? houseSys.isIndoor(pos) : false),
+    houseAt: (x, z, y) => (houseSys ? houseSys.houseAt(x, z, y) : null),
+    getInteractPrompt: (pos) => (houseSys ? houseSys.getInteractPrompt(pos) : null),
+    interact: (pos) => (houseSys ? houseSys.interact(pos) : null),
+    constrainCamera: (eye, focus, dt, player) => { if (houseSys) houseSys.constrainCamera(eye, focus, dt, player); },
+    getEnterableHouses: () => (houseSys ? houseSys.getHouses() : []),
     update,
     getStats,
     dispose,

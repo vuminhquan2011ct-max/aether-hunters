@@ -11,11 +11,10 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(process.argv[2] || 'http://localhost:4400/?test&watch=0', {waitUntil:'domcontentloaded'});
   await page.waitForFunction(() => window.__aw?.realmPortals);
-  await page.evaluate(() => {
-    const a = window.__aw;
-    a.enterRealm('meadow');
-    a.G.run = true;
-  });
+  // The meadow borrows the overworld grass meshes when its vegetation loads.
+  await page.evaluate(() => { window.__aw.G.run = true; });
+  await page.waitForFunction(() => window.__aw.isGrassUpgraded(), null, {timeout:90000});
+  await page.evaluate(() => { window.__aw.enterRealm('meadow'); });
   await page.waitForFunction(() => {
     const a = window.__aw;
     return a.scene.getObjectByName('SacredTree_leaves') &&

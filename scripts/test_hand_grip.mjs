@@ -11,7 +11,7 @@
 //      getHandSocket scale~1.0) + Young Gojo & Son Goku universal sockets & grip/pinch/carry gestures
 //   5. VRM 30-Finger Staggered Cascade + 24-Finger Null-Safety (Sora/Fenrir) + Frame-6 Unarmed Punch
 //      (|indexProximal.z| > 1.0 on VRM 0.x & 1.0) + Procedural Kaito 3-Axis Wrist & Layer 4.95 P.holdPose
-//   6. createHandGripSystem Full Lifecycle: all 9 props (1H + 2H), pendulum physics, smooth reach/settle/drop,
+//   6. createHandGripSystem Full Lifecycle: all 10 props (1H + 2H), pendulum physics, smooth reach/settle/drop,
 //      useHeldProp + onHeal, 6 gestures, combatBusy yield/restore, 0 DC idle, 0 NaN, clean dispose() -> 0 children
 
 import assert from 'node:assert/strict';
@@ -792,9 +792,9 @@ console.log('--- PART 5: VRM 30f/24f Staggered Cascade, Frame-6 Punch & Proc Kai
 }
 
 /* ============================================================================
- * PART 6: createHandGripSystem FULL LIFECYCLE (ALL 9 PROPS, 1H+2H, YIELD, 0 DC, DISPOSE)
+ * PART 6: createHandGripSystem FULL LIFECYCLE (ALL 10 PROPS, 1H+2H, YIELD, 0 DC, DISPOSE)
  * ==========================================================================*/
-console.log('--- PART 6: createHandGripSystem Full Lifecycle (9 Props, Pendulum, Yield, 0 DC, Dispose) ---');
+console.log('--- PART 6: createHandGripSystem Full Lifecycle (10 Props, Pendulum, Yield, 0 DC, Dispose) ---');
 {
   const scene = new THREE.Scene();
   const P = { pos: new THREE.Vector3(0, 0, 0), face: 0, speed: 0, dead: false, handSignR: null, handSignL: null };
@@ -824,7 +824,7 @@ console.log('--- PART 6: createHandGripSystem Full Lifecycle (9 Props, Pendulum,
   });
 
   // 6A. Strictly 0 DC when idle
-  assert.equal(HOLDABLE_PROPS.length, 9, `Expected 9 HOLDABLE_PROPS, got ${HOLDABLE_PROPS.length}`);
+  assert.equal(HOLDABLE_PROPS.length, 10, `Expected 10 HOLDABLE_PROPS, got ${HOLDABLE_PROPS.length}`);
   assert.equal(HAND_GESTURE_PRESETS.length, 6, `Expected 6 HAND_GESTURE_PRESETS, got ${HAND_GESTURE_PRESETS.length}`);
   assert.equal(gripSys.isHolding(), false);
   assert.equal(gripSys.getHeldProp(), null);
@@ -851,7 +851,7 @@ console.log('--- PART 6: createHandGripSystem Full Lifecycle (9 Props, Pendulum,
     }
   };
 
-  // 6B. Equip, ramp smoothly, track sockets, useHeldProp across ALL 9 props (1H + 2H)
+  // 6B. Equip, ramp smoothly, track sockets, useHeldProp across ALL 10 props (1H + 2H)
   let lanternSwingPeak = 0;
   for (const prop of HOLDABLE_PROPS) {
     assert.equal(gripSys.equipProp(prop.id), true, `equipProp(${prop.id}) must return true`);
@@ -969,9 +969,59 @@ console.log('--- PART 6: createHandGripSystem Full Lifecycle (9 Props, Pendulum,
   assert.equal(scene.children.length, 0, 'Post-dispose calls must be idempotent no-ops');
 
   console.log(
-    `  PASS: All 9 props (1H+2H), pendulumSwing=${lanternSwingPeak.toFixed(3)}rad, heals=${JSON.stringify(heals)}, ` +
+    `  PASS: All 10 props (1H+2H), pendulumSwing=${lanternSwingPeak.toFixed(3)}rad, heals=${JSON.stringify(heals)}, ` +
     `6 gestures, combatBusy yield/restore, smooth drop -> 0 DC, NaN safety & dispose() -> 0 scene children.`
   );
 }
 
+// The glass follows a real articulated palm throughout the sip. Rotate
+// the root and vary the seat height to catch world/local-space mixups.
+for (const fps of [30, 60, 120]) {
+  const scene = new THREE.Scene();
+  const root = new THREE.Group();
+  scene.add(root);
+  root.position.set(12, 2.4, -7);
+  root.rotation.y = 1.35;
+  const joint = (parent, x, y, z) => {
+    const j = new THREE.Group();
+    parent.add(j);
+    j.position.set(x, y, z);
+    return j;
+  };
+  const head = joint(root, 0, 1.57, 0);
+  const sh = joint(root, -0.19, 1.39, 0);
+  const el = joint(sh, 0, -0.31, 0);
+  const hand = joint(el, 0, -0.26, 0);
+  const palm = joint(hand, 0, -0.04, 0.01);
+  const hero = { head, arm: [{ sh, el, hand }], getHandSocket: side => side === 'right' ? palm : null };
+  const P = { pos: root.position, face: root.rotation.y, speed: 0 };
+  const grip = createHandGripSystem({ THREE, scene, P });
+  const context = { hero, playerPos: P.pos, playerFace: P.face };
+  const tick = dt => {
+    sh.rotation.set(0, 0, 0);
+    el.rotation.set(0, 0, 0);
+    grip.update(dt, 0, context);
+  };
+  grip.equipProp('water');
+  for (let i = 0; i < fps; i++) tick(1 / fps);
+  const cup = scene.getObjectByName('prop_water');
+  const world = joint => joint.getWorldPosition(new THREE.Vector3());
+  assert.ok(grip.useHeldProp());
+  for (let i = 1; i <= fps * 2; i++) {
+    root.position.y = 2.4 - Math.min(1, i / fps) * 0.28;
+    tick(1 / fps);
+    assert.ok(world(cup).distanceTo(world(palm)) < 0.018, 'glass stays in palm');
+    assert.ok(Math.abs(world(hand).distanceTo(world(el)) - 0.26) < 1e-6);
+    if (i === Math.round(fps * 0.86)) {
+      const distance = world(cup).distanceTo(world(head));
+      assert.ok(distance < 0.25 && distance > 0.13);
+      const use = P.holdPose.useT;
+      for (let n = 0; n < 60; n++) tick(0);
+      assert.equal(P.holdPose.useT, use);
+    }
+  }
+  assert.ok(world(cup).distanceTo(world(head)) > 0.4);
+  grip.dispose();
+}
+console.log('PASS: sip contact, pause and lowering at 30/60/120 FPS');
 console.log('\nALL WAVE 51 HAND GRIP & UNIVERSAL ARTICULATION TESTS PASSED!');

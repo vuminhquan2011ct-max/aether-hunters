@@ -279,16 +279,17 @@ function computeRoleAction(kind, ap) {
   }
 
   if (kind === 'play_hop') {
-    const hop = Math.abs(Math.sin(ap * 1.7));
-    const sw = Math.sin(ap * 3.4);
-    ACT.hipY = -0.05 + hop * 0.14;
-    ACT.spFwd = 0.03;
+    const hop = Math.max(0, Math.sin(ap * 1.45)) ** 2;
+    const load = ease(0.32, 1, Math.cos(ap * 2.9 + 0.52));
+    const sw = Math.sin(ap * 2.9);
+    ACT.hipY = -0.085 * load + hop * 0.15;
+    ACT.spFwd = 0.03 + 0.15 * load;
     ACT.chFwd = -0.03 + hop * 0.05;
     ACT.hdRoll = sw * 0.10;
     ACT.lArmFwd = 0.48 + sw * 0.18; ACT.lArmDrop = 0.24 + sw * 0.22; ACT.lArmIn = 0.10; ACT.lElbow = 0.68 + hop * 0.26;
     ACT.rArmFwd = 0.48 - sw * 0.18; ACT.rArmDrop = 0.24 - sw * 0.22; ACT.rArmIn = 0.10; ACT.rElbow = 0.68 + hop * 0.26;
     ACT.lLegFwd = 0.12 + hop * 0.18; ACT.rLegFwd = 0.12 - hop * 0.12;
-    ACT.lKnee = 0.16 + (1 - hop) * 0.36; ACT.rKnee = 0.16 + (1 - hop) * 0.36;
+    ACT.lKnee = 0.12 + load * 0.55 + hop * 0.28; ACT.rKnee = 0.12 + load * 0.55 + hop * 0.45;
     ACT.lFoot = hop * 0.32; ACT.rFoot = hop * 0.32;
     ACT.curlL = 0.14; ACT.curlR = 0.14;
     ACT.blendLegs = 0.85;
@@ -369,6 +370,14 @@ function computeRoleAction(kind, ap) {
   ACT.rArmFwd = 0.40 + c1 * 0.08; ACT.rArmDrop = 1.10; ACT.rArmIn = 0.16; ACT.rElbow = 0.82;
   ACT.lArmFwd = 0.22; ACT.lArmDrop = 1.18; ACT.lArmIn = 0.10; ACT.lElbow = 0.56;
 }
+
+import { ease } from './human_motion.js';
+
+const COMPANION_JOINTS = [
+  'hipY', 'hipFwd', 'hipYaw', 'spFwd', 'chFwd', 'chYaw', 'hdPitch', 'hdYaw',
+  'rArmFwd', 'lArmFwd', 'rArmDrop', 'lArmDrop', 'rElbow', 'lElbow',
+  'rLegFwd', 'lLegFwd', 'rKnee', 'lKnee', 'rFoot', 'lFoot'
+];
 
 export function createNPCVRMManager(ctx = {}) {
   const { THREE, GLTFLoader } = ctx;
@@ -574,7 +583,6 @@ export function createNPCVRMManager(ctx = {}) {
         poseInit: false,
         wWalk: 0, wRun: 0, wDash: 0, wAction: 0, wWave: 0, wAtk: 0,
         walkPh: finite(npc.walkPh, 0),
-        lastNpcWalkPh: finite(npc.walkPh, NaN),
         actionPh: finite(npc.actionPh, seed),
         lastNpcActionPh: finite(npc.actionPh, NaN),
         sameActionPhFrames: 0,
@@ -687,12 +695,7 @@ export function createNPCVRMManager(ctx = {}) {
 
     // 2. Advance / synchronize stride, action & attack phases safely
     if (typeof npc.walkPh === 'number' && Number.isFinite(npc.walkPh)) {
-      if (!Number.isFinite(s.lastNpcWalkPh) || Math.abs(npc.walkPh - s.lastNpcWalkPh) > 1e-6) {
-        s.walkPh = npc.walkPh;
-        s.lastNpcWalkPh = npc.walkPh;
-      } else if (nwWalk + nwRun > 0.04) {
-        s.walkPh += safeDt * (4.6 + Math.max(spd, nwWalk * 1.8 + nwRun * 5.2) * 1.45);
-      }
+      s.walkPh = npc.walkPh;
     } else if (nwWalk + nwRun > 0.04) {
       s.walkPh += safeDt * (4.6 + Math.max(spd, nwWalk * 1.8 + nwRun * 5.2) * 1.45);
     }
@@ -735,6 +738,8 @@ export function createNPCVRMManager(ctx = {}) {
     const shift = Math.sin(time * 0.72 + idlePh);
     const sw = Math.sin(s.walkPh);
     const cw = Math.cos(s.walkPh);
+    const lSwing = ease(-0.22, 1, cw - 0.26 * sw);
+    const rSwing = ease(-0.22, 1, -cw + 0.26 * sw);
 
     // 3. Layer 1-4 Blended Locomotion: Idle + Walk + Run/Sprint + Dash/Wind-Glide
     // --- Idle base ---
@@ -782,9 +787,9 @@ export function createNPCVRMManager(ctx = {}) {
 
     // --- Walk contribution (graceful heel-to-toe anime stroll) ---
     if (nwWalk > 0.0005) {
-      const wLKnee = 0.06 + Math.max(0, -sw * 0.65 + cw * 0.45) * 0.68;
-      const wRKnee = 0.06 + Math.max(0, sw * 0.65 - cw * 0.45) * 0.68;
-      hipY += (-Math.abs(cw) * 0.026 + 0.008) * nwWalk;
+      const wLKnee = 0.06 + lSwing * 0.62;
+      const wRKnee = 0.06 + rSwing * 0.62;
+      hipY += (-sw * sw * 0.026 + 0.008) * nwWalk;
       hipFwd += 0.02 * nwWalk;
       hipYaw += sw * 0.11 * nwWalk;
       hipRoll += (-sw * 0.045 + turnLean * 0.24) * nwWalk;
@@ -822,9 +827,9 @@ export function createNPCVRMManager(ctx = {}) {
 
     // --- Run / Sprint contribution (dynamic anime athletic sprint with ~85 deg pumping elbows) ---
     if (nwRun > 0.0005) {
-      const rLKnee = 0.14 + Math.max(0, -sw * 0.82 + cw * 0.42) * 1.22;
-      const rRKnee = 0.14 + Math.max(0, sw * 0.82 - cw * 0.42) * 1.22;
-      hipY += (-0.055 - Math.abs(cw) * 0.048) * nwRun;
+      const rLKnee = 0.14 + lSwing * 1.15;
+      const rRKnee = 0.14 + rSwing * 1.15;
+      hipY += (-0.055 - sw * sw * 0.048) * nwRun;
       hipFwd += 0.06 * nwRun;
       hipYaw += sw * 0.18 * nwRun;
       hipRoll += (-sw * 0.065 + turnLean * 0.48) * nwRun;
@@ -1060,6 +1065,13 @@ export function createNPCVRMManager(ctx = {}) {
     POSE.rLegFwd = rLegFwd; POSE.rLegOut = rLegOut; POSE.rKnee = clamp(rKnee, 0.02, 2.15); POSE.rFoot = clamp(rFoot, -0.65, 0.75);
     POSE.curlL = clamp(curlL, 0, 1); POSE.curlR = clamp(curlR, 0, 1);
 
+    const motion = npc.companionPose;
+    if (motion?.weight > 0.001) {
+      for (const key of COMPANION_JOINTS) POSE[key] = lerp(POSE[key], motion[key], motion.weight);
+    }
+
+    if (motion?.drinkW) POSE.curlL = lerp(POSE.curlL, 0.81, motion.drinkW);
+
     // 7. Apply Full Humanoid Articulation using Auto-Detected Rig Signs (ZERO inverted knees/elbows!)
     const as = s.armSign || 1;
     const ls = s.legFwdSign || 1;
@@ -1145,6 +1157,7 @@ export function createNPCVRMManager(ctx = {}) {
         if (safeDt > 0) s.blinkP = Math.max(0, s.blinkP - safeDt * 7.2);
         blinkVal = Math.sin(s.blinkP * Math.PI);
       }
+      if (motion?.blink) blinkVal = Math.max(blinkVal, motion.blink);
       if (actionKind === 'pray' && effActionW > 0.15) {
         blinkVal = Math.max(blinkVal, effActionW * 0.36);
       }

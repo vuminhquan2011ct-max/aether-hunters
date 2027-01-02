@@ -14,6 +14,12 @@
 //    22.5m Return Portal, 1,480m player-centered Blazing Sahara Sun Sky Dome, and 1,800 live wind-blown sand particles.
 //  - Pure multiplication only in GLSL (no pow), 100% NaN-sanitized geometries, headless Node-safe, and leak-free dispose().
 
+import {
+  createRealmHouseSystem,
+  appendEgyptPavilionInterior,
+  mergeColoredGeometries,
+} from './realm_house_kit.js';
+
 export const EGYPT_REALM_DEF = {
   id: 'egypt',
   name: "Pharaoh's Pyramid Desert",
@@ -2631,44 +2637,99 @@ export function createEgyptRealm(ctx = {}) {
   realmGroup.add(palmTrunkInst);
   realmGroup.add(palmFrondInst);
 
-  // 8 Colorful Woven Bedouin Nomad Pavilions across all 3 Desert Oases (2 East + 3 West + 3 South)
-  const tentCanopyParts = [];
+  // 8 Lush Furnished Bedouin Nomad Pavilions across all 3 Desert Oases (2 East + 3 West + 3 South)
+  // Solid corner-pole & banquet-table colliders + simultaneous Arabian oasis interiors + cutaway canopy IM!
+  const houseSys = createRealmHouseSystem({
+    THREE,
+    realmId: 'egypt',
+    realmGroup,
+    centerX,
+    centerZ,
+    floorY,
+    doorTheme: 'egypt',
+    streamThemes: [],
+    lightColor: 0xffc456,
+    lightIntensity: 2.2,
+    lightRange: 20,
+  });
+
   const tentPoleParts = [];
+  const pavSolidParts = [];
+  const pavGlowParts = [];
   const tentSpots = [
     // East Oasis (preserved!)
-    { x: OASIS_SPECS[0].x - 16.5, z: OASIS_SPECS[0].z - 8.5, yaw:  0.45 },
-    { x: OASIS_SPECS[0].x - 11.5, z: OASIS_SPECS[0].z + 13.5, yaw: -0.62 },
+    { x: OASIS_SPECS[0].x - 16.5, z: OASIS_SPECS[0].z - 8.5, yaw:  0.45, name: 'East Oasis Silk Pavilion' },
+    { x: OASIS_SPECS[0].x - 11.5, z: OASIS_SPECS[0].z + 13.5, yaw: -0.62, name: 'East Oasis Caravan Tent' },
     // Distant Western Palm Oasis
-    { x: OASIS_SPECS[1].x - 24.0, z: OASIS_SPECS[1].z - 6.0, yaw:  0.30 },
-    { x: OASIS_SPECS[1].x - 16.0, z: OASIS_SPECS[1].z + 18.0, yaw: -0.75 },
-    { x: OASIS_SPECS[1].x + 21.0, z: OASIS_SPECS[1].z - 16.0, yaw:  2.20 },
+    { x: OASIS_SPECS[1].x - 24.0, z: OASIS_SPECS[1].z - 6.0, yaw:  0.30, name: 'West Oasis Nomad Pavilion' },
+    { x: OASIS_SPECS[1].x - 16.0, z: OASIS_SPECS[1].z + 18.0, yaw: -0.75, name: 'West Palm Spice Pavilion' },
+    { x: OASIS_SPECS[1].x + 21.0, z: OASIS_SPECS[1].z - 16.0, yaw:  2.20, name: 'West Spring Canopy' },
     // Southern Caravan Oasis
-    { x: OASIS_SPECS[2].x - 24.5, z: OASIS_SPECS[2].z - 10.0, yaw:  0.55 },
-    { x: OASIS_SPECS[2].x + 24.0, z: OASIS_SPECS[2].z + 12.0, yaw: -2.40 },
-    { x: OASIS_SPECS[2].x - 10.0, z: OASIS_SPECS[2].z + 22.5, yaw: -0.25 },
+    { x: OASIS_SPECS[2].x - 24.5, z: OASIS_SPECS[2].z - 10.0, yaw:  0.55, name: 'South Caravan Pavilion' },
+    { x: OASIS_SPECS[2].x + 24.0, z: OASIS_SPECS[2].z + 12.0, yaw: -2.40, name: 'South Mirage Pavilion' },
+    { x: OASIS_SPECS[2].x - 10.0, z: OASIS_SPECS[2].z + 22.5, yaw: -0.25, name: 'Southern Palm Sanctuary' },
   ];
+
+  // Single instanced Bedouin canopy mesh (replaces merged canopy mesh -> 0 extra DCs + cutaway support!)
+  const canopyProto = new THREE.ConeGeometry(4.6, 2.5, 4);
+  canopyProto.rotateY(Math.PI * 0.25);
+  canopyProto.translate(0, 3.6, 0);
+  trackGeo(canopyProto);
+  const tentCanopyIM = new THREE.InstancedMesh(canopyProto, tentFabricMat, tentSpots.length);
+  tentCanopyIM.castShadow = true;
+  tentCanopyIM.frustumCulled = false;
+
   for (let i = 0; i < tentSpots.length; i++) {
     const ts = tentSpots[i];
     const ty = localSandHeight(ts.x, ts.z);
-    const roof = new THREE.ConeGeometry(4.6, 2.5, 4);
-    roof.rotateY(Math.PI * 0.25 + ts.yaw);
-    roof.translate(ts.x, ty + 3.6, ts.z);
-    tentCanopyParts.push(roof);
 
-    const rug = new THREE.BoxGeometry(5.4, 0.16, 5.4);
-    rug.rotateY(ts.yaw);
-    rug.translate(ts.x, ty + 0.08, ts.z);
-    tentCanopyParts.push(rug);
+    dummy.position.set(ts.x, ty, ts.z);
+    dummy.rotation.set(0, ts.yaw, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    tentCanopyIM.setMatrixAt(i, dummy.matrix);
+    const savedCanopyMat = dummy.matrix.clone();
 
     for (let c = 0; c < 4; c++) {
       const a = ts.yaw + Math.PI * 0.25 + c * Math.PI * 0.5;
-      const pole = new THREE.CylinderGeometry(0.11, 0.13, 3.8, 6);
+      const pole = new THREE.CylinderGeometry(0.12, 0.14, 3.8, 6);
       pole.translate(ts.x + Math.cos(a) * 2.95, ty + 1.4, ts.z + Math.sin(a) * 2.95);
       tentPoleParts.push(pole);
     }
+
+    appendEgyptPavilionInterior(THREE, pavSolidParts, pavGlowParts, ts.x, ty, ts.z, ts.yaw);
+
+    houseSys.addHouse({
+      id: `egypt_pavilion_${i}`,
+      name: ts.name,
+      theme: 'egypt',
+      x: ts.x,
+      z: ts.z,
+      baseY: ty,
+      floorOffsetY: 0.24,
+      yaw: ts.yaw,
+      openPavilion: true,
+      poleDist: 2.95,
+      poleRadius: 0.28,
+      width: 5.8,
+      depth: 5.8,
+      wallHeight: 3.8,
+      roofHeight: 2.5,
+      doorStyle: 'none',
+      cutawayTarget: { type: 'instanced', mesh: tentCanopyIM, index: i, matrix: savedCanopyMat },
+    });
   }
-  realmGroup.add(new THREE.Mesh(trackGeo(mergeBufferGeometries(THREE, tentCanopyParts)), tentFabricMat));
+  tentCanopyIM.instanceMatrix.needsUpdate = true;
+  houseSys.finalize();
+  realmGroup.add(tentCanopyIM);
   realmGroup.add(new THREE.Mesh(trackGeo(mergeBufferGeometries(THREE, tentPoleParts)), palmTrunkMat));
+
+  const pavSolidMat = trackMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }));
+  const pavGlowMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }));
+  realmGroup.add(new THREE.Mesh(trackGeo(mergeColoredGeometries(THREE, pavSolidParts)), pavSolidMat));
+  realmGroup.add(new THREE.Mesh(trackGeo(mergeColoredGeometries(THREE, pavGlowParts)), pavGlowMat));
+  for (let i = 0; i < pavSolidParts.length; i++) pavSolidParts[i].dispose();
+  for (let i = 0; i < pavGlowParts.length; i++) pavGlowParts[i].dispose();
 
   // 9. COLOSSAL MATCHING RETURN PORTAL (22.5m tall at [0, 56], facing -Z toward spawn & Great Pyramid!)
   const retX = EGYPT_REALM_DEF.returnOffset[0];
@@ -2749,67 +2810,89 @@ export function createEgyptRealm(ctx = {}) {
     return lerp(terraceY, baseG, t);
   }
 
-  function floorAt(x, z) {
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     const lx = x - centerX;
     const lz = z - centerZ;
     if (Math.hypot(lx, lz) > EGYPT_REALM_DEF.radius + 40) return null;
     const ly = localSandHeight(lx, lz);
     // Keep walkable oasis pool beds gently wadeable
-    return floorY + Math.max(ly, -0.85);
+    let y = floorY + Math.max(ly, -0.85);
+    const hy = houseSys.floorAt(x, z, feetY);
+    if (hy !== null && hy > y) y = hy;
+    return y;
   }
 
-  // Solid collision push-out helpers (zero trapping, zero NaN)
+  // Solid height-banded collision push-out helpers (zero trapping, zero NaN, rooftop flyover supported!)
   const circleObstacles = [];
   for (let i = 0; i < avenueObeliskSpots.length; i++) {
-    circleObstacles.push({ x: avenueObeliskSpots[i].x, z: avenueObeliskSpots[i].z, r: 1.35 });
+    const oy = localSandHeight(avenueObeliskSpots[i].x, avenueObeliskSpots[i].z);
+    circleObstacles.push({ x: avenueObeliskSpots[i].x, z: avenueObeliskSpots[i].z, r: 1.35, minY: oy - 2, maxY: oy + 19 });
   }
   for (let i = 0; i < ruinsColumns.length; i++) {
-    circleObstacles.push(ruinsColumns[i]);
+    const rc = ruinsColumns[i];
+    const ry = localSandHeight(rc.x, rc.z);
+    circleObstacles.push({ ...rc, minY: ry - 2, maxY: ry + 15 });
   }
   for (let i = 0; i < karnakColumns.length; i++) {
-    circleObstacles.push(karnakColumns[i]);
+    const kc = karnakColumns[i];
+    const ky = localSandHeight(kc.x, kc.z);
+    circleObstacles.push({ ...kc, minY: ky - 2, maxY: ky + 22 });
   }
   for (let i = 0; i < archPierObstacles.length; i++) {
-    circleObstacles.push(archPierObstacles[i]);
+    const ap = archPierObstacles[i];
+    const ay = localSandHeight(ap.x, ap.z);
+    circleObstacles.push({ ...ap, minY: ay - 2, maxY: ay + 16 });
   }
   for (let i = 0; i < palmSpots.length; i++) {
-    circleObstacles.push({ x: palmSpots[i].x, z: palmSpots[i].z, r: 0.55 });
+    const pm = palmSpots[i];
+    circleObstacles.push({ x: pm.x, z: pm.z, r: 0.55, minY: pm.y - 2, maxY: pm.y + 11.5 * pm.scale });
   }
   // Return portal flanking obelisks
-  circleObstacles.push({ x: retX - 8.05, z: retZ - 4.65, r: 1.25 });
-  circleObstacles.push({ x: retX + 8.05, z: retZ - 4.65, r: 1.25 });
+  circleObstacles.push({ x: retX - 8.05, z: retZ - 4.65, r: 1.25, minY: retLocalY - 2, maxY: retLocalY + 15 });
+  circleObstacles.push({ x: retX + 8.05, z: retZ - 4.65, r: 1.25, minY: retLocalY - 2, maxY: retLocalY + 15 });
 
-  // Solid AABB obstacles: ALL 6 Pyramids (3 Inner Giza + 3 Outer Mega-Sahara) + Grand Karnak Pylons + Return Portal Towers
+  // Solid height-banded AABB obstacles: ALL 6 Pyramids + Grand Karnak Pylons + Return Portal Towers
   const aabbObstacles = [
     // Inner 3 Great Pyramids
-    { cx: PYRAMID_SPECS[0].x, cz: PYRAMID_SPECS[0].z, hx: 36.6, hz: 36.6 },
-    { cx: PYRAMID_SPECS[1].x, cz: PYRAMID_SPECS[1].z, hx: 25.6, hz: 25.6 },
-    { cx: PYRAMID_SPECS[2].x, cz: PYRAMID_SPECS[2].z, hx: 17.6, hz: 17.6 },
+    { cx: PYRAMID_SPECS[0].x, cz: PYRAMID_SPECS[0].z, hx: 36.6, hz: 36.6, minY: localSandHeight(PYRAMID_SPECS[0].x, PYRAMID_SPECS[0].z) - 4, maxY: localSandHeight(PYRAMID_SPECS[0].x, PYRAMID_SPECS[0].z) + 52 },
+    { cx: PYRAMID_SPECS[1].x, cz: PYRAMID_SPECS[1].z, hx: 25.6, hz: 25.6, minY: localSandHeight(PYRAMID_SPECS[1].x, PYRAMID_SPECS[1].z) - 4, maxY: localSandHeight(PYRAMID_SPECS[1].x, PYRAMID_SPECS[1].z) + 38 },
+    { cx: PYRAMID_SPECS[2].x, cz: PYRAMID_SPECS[2].z, hx: 17.6, hz: 17.6, minY: localSandHeight(PYRAMID_SPECS[2].x, PYRAMID_SPECS[2].z) - 4, maxY: localSandHeight(PYRAMID_SPECS[2].x, PYRAMID_SPECS[2].z) + 26 },
     // Outer 3 Pyramids (74m Royal Step Pyramid, 48m NE Companion, 36m SW Companion)
-    { cx: PYRAMID_SPECS[3].x, cz: PYRAMID_SPECS[3].z, hx: 51.8, hz: 51.8 },
-    { cx: PYRAMID_SPECS[4].x, cz: PYRAMID_SPECS[4].z, hx: 33.8, hz: 33.8 },
-    { cx: PYRAMID_SPECS[5].x, cz: PYRAMID_SPECS[5].z, hx: 26.8, hz: 26.8 },
+    { cx: PYRAMID_SPECS[3].x, cz: PYRAMID_SPECS[3].z, hx: 51.8, hz: 51.8, minY: localSandHeight(PYRAMID_SPECS[3].x, PYRAMID_SPECS[3].z) - 4, maxY: localSandHeight(PYRAMID_SPECS[3].x, PYRAMID_SPECS[3].z) + 76 },
+    { cx: PYRAMID_SPECS[4].x, cz: PYRAMID_SPECS[4].z, hx: 33.8, hz: 33.8, minY: localSandHeight(PYRAMID_SPECS[4].x, PYRAMID_SPECS[4].z) - 4, maxY: localSandHeight(PYRAMID_SPECS[4].x, PYRAMID_SPECS[4].z) + 50 },
+    { cx: PYRAMID_SPECS[5].x, cz: PYRAMID_SPECS[5].z, hx: 26.8, hz: 26.8, minY: localSandHeight(PYRAMID_SPECS[5].x, PYRAMID_SPECS[5].z) - 4, maxY: localSandHeight(PYRAMID_SPECS[5].x, PYRAMID_SPECS[5].z) + 38 },
     // Return portal twin battered towers (leaves central 7.5m gateway wide open!)
-    { cx: retX - 6.6, cz: retZ, hx: 3.3, hz: 2.5 },
-    { cx: retX + 6.6, cz: retZ, hx: 3.3, hz: 2.5 },
+    { cx: retX - 6.6, cz: retZ, hx: 3.3, hz: 2.5, minY: retLocalY - 2, maxY: retLocalY + 23 },
+    { cx: retX + 6.6, cz: retZ, hx: 3.3, hz: 2.5, minY: retLocalY - 2, maxY: retLocalY + 23 },
   ];
   for (let i = 0; i < karnakPylonAabbs.length; i++) {
-    aabbObstacles.push(karnakPylonAabbs[i]);
+    const kp = karnakPylonAabbs[i];
+    const ky = localSandHeight(kp.cx, kp.cz);
+    aabbObstacles.push({ ...kp, minY: ky - 3, maxY: ky + 28 });
   }
 
   const spCos = Math.cos(SPHINX_SPEC.yaw);
   const spSin = Math.sin(SPHINX_SPEC.yaw);
+  const sphinxBaseY = localSandHeight(SPHINX_SPEC.x, SPHINX_SPEC.z);
+  const memnonBaseY = localSandHeight(MEMNON_SPEC.x, MEMNON_SPEC.z);
 
   function collide(pos, rad = 0.45) {
-    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return;
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return false;
     const r = Number.isFinite(rad) ? clamp(rad, 0.1, 4.0) : 0.45;
+    const prevX = pos.x, prevZ = pos.z;
+    const ly = Number.isFinite(pos.y) ? (pos.y - floorY) : null;
+
+    // 0. Bedouin Nomad Pavilion corner poles & low banquet tables
+    let hit = houseSys.collide(pos, r);
+
     let lx = pos.x - centerX;
     let lz = pos.z - centerZ;
 
-    // 1. Axis-aligned solid monuments (ALL 6 Pyramids + Karnak Pylons + Return Portal Towers)
+    // 1. Axis-aligned solid monuments (ALL 6 Pyramids + Karnak Pylons + Return Portal Towers, height-aware!)
     for (let i = 0; i < aabbObstacles.length; i++) {
       const b = aabbObstacles[i];
+      if (ly !== null && b.maxY != null && b.minY != null && (ly >= b.maxY || ly + 1.8 <= b.minY)) continue;
       const dx = lx - b.cx;
       const dz = lz - b.cz;
       const ox = (b.hx + r) - Math.abs(dx);
@@ -2820,46 +2903,51 @@ export function createEgyptRealm(ctx = {}) {
       }
     }
 
-    // 2. Rotated Great Sphinx OBB collision (exact Three.js Y-rotation inverse & forward)
-    const sdx = lx - SPHINX_SPEC.x;
-    const sdz = lz - SPHINX_SPEC.z;
-    let slx = sdx * spCos - sdz * spSin;
-    let slz = sdx * spSin + sdz * spCos;
-    const sox = (5.8 + r) - Math.abs(slx);
-    const soz = (11.6 + r) - Math.abs(slz - 0.5);
-    if (sox > 0 && soz > 0) {
-      if (sox < soz) slx += slx >= 0 ? sox : -sox;
-      else slz += (slz - 0.5) >= 0 ? soz : -soz;
-      lx = SPHINX_SPEC.x + (slx * spCos + slz * spSin);
-      lz = SPHINX_SPEC.z + (-slx * spSin + slz * spCos);
+    // 2. Rotated Great Sphinx OBB collision (height-aware!)
+    if (ly === null || (ly < sphinxBaseY + 21 && ly + 1.8 > sphinxBaseY - 3)) {
+      const sdx = lx - SPHINX_SPEC.x;
+      const sdz = lz - SPHINX_SPEC.z;
+      let slx = sdx * spCos - sdz * spSin;
+      let slz = sdx * spSin + sdz * spCos;
+      const sox = (5.8 + r) - Math.abs(slx);
+      const soz = (11.6 + r) - Math.abs(slz - 0.5);
+      if (sox > 0 && soz > 0) {
+        if (sox < soz) slx += slx >= 0 ? sox : -sox;
+        else slz += (slz - 0.5) >= 0 ? soz : -soz;
+        lx = SPHINX_SPEC.x + (slx * spCos + slz * spSin);
+        lz = SPHINX_SPEC.z + (-slx * spSin + slz * spCos);
+      }
     }
 
-    // 3. Rotated Twin 36m Colossi of Memnon OBB collisions (leaves sweeping 20m avenue wide open!)
-    const mdx = lx - MEMNON_SPEC.x;
-    const mdz = lz - MEMNON_SPEC.z;
-    if (mdx * mdx + mdz * mdz < 1600) {
-      let mlx = mdx * mmCos - mdz * mmSin;
-      let mlz = mdx * mmSin + mdz * mmCos;
-      let pushedMemnon = false;
-      for (let i = 0; i < memnonLocalCenters.length; i++) {
-        const cx = memnonLocalCenters[i];
-        const mox = (5.9 + r) - Math.abs(mlx - cx);
-        const moz = (7.7 + r) - Math.abs(mlz - 0.5);
-        if (mox > 0 && moz > 0) {
-          if (mox < moz) mlx += (mlx - cx) >= 0 ? mox : -mox;
-          else mlz += (mlz - 0.5) >= 0 ? moz : -moz;
-          pushedMemnon = true;
+    // 3. Rotated Twin 36m Colossi of Memnon OBB collisions (height-aware!)
+    if (ly === null || (ly < memnonBaseY + 38 && ly + 1.8 > memnonBaseY - 3)) {
+      const mdx = lx - MEMNON_SPEC.x;
+      const mdz = lz - MEMNON_SPEC.z;
+      if (mdx * mdx + mdz * mdz < 1600) {
+        let mlx = mdx * mmCos - mdz * mmSin;
+        let mlz = mdx * mmSin + mdz * mmCos;
+        let pushedMemnon = false;
+        for (let i = 0; i < memnonLocalCenters.length; i++) {
+          const cx = memnonLocalCenters[i];
+          const mox = (5.9 + r) - Math.abs(mlx - cx);
+          const moz = (7.7 + r) - Math.abs(mlz - 0.5);
+          if (mox > 0 && moz > 0) {
+            if (mox < moz) mlx += (mlx - cx) >= 0 ? mox : -mox;
+            else mlz += (mlz - 0.5) >= 0 ? moz : -moz;
+            pushedMemnon = true;
+          }
+        }
+        if (pushedMemnon) {
+          lx = MEMNON_SPEC.x + (mlx * mmCos + mlz * mmSin);
+          lz = MEMNON_SPEC.z + (-mlx * mmSin + mlz * mmCos);
         }
       }
-      if (pushedMemnon) {
-        lx = MEMNON_SPEC.x + (mlx * mmCos + mlz * mmSin);
-        lz = MEMNON_SPEC.z + (-mlx * mmSin + mlz * mmCos);
-      }
     }
 
-    // 4. Cylindrical solid obstacles (28 Obelisks, 32 Karnak Columns, 12 West Ruins Columns, 16 Arch Piers, 84 Palms)
+    // 4. Cylindrical solid obstacles (Obelisks, Karnak Columns, Ruins Columns, Arch Piers, Palms, height-aware!)
     for (let i = 0; i < circleObstacles.length; i++) {
       const c = circleObstacles[i];
+      if (ly !== null && c.maxY != null && c.minY != null && (ly >= c.maxY || ly + 1.8 <= c.minY)) continue;
       const dx = lx - c.x;
       const dz = lz - c.z;
       const minD = c.r + r;
@@ -2888,6 +2976,7 @@ export function createEgyptRealm(ctx = {}) {
     pos.x = centerX + lx;
     pos.z = centerZ + lz;
     if (!Number.isFinite(pos.y)) pos.y = floorY + localSandHeight(lx, lz);
+    return hit || Math.abs(pos.x - prevX) > 1e-6 || Math.abs(pos.z - prevZ) > 1e-6;
   }
 
   /* ===== ANIMATION UPDATE LOOP ===== */
@@ -2952,6 +3041,7 @@ export function createEgyptRealm(ctx = {}) {
         arr[i3 + 2] = sz;
       }
       posAttr.needsUpdate = true;
+      houseSys.update(safeDt, safeT, playerPos);
     } else {
       // Distance-cull Overworld Portal VFX when player is > 280m away
       let nearGate = true;
@@ -3018,6 +3108,7 @@ export function createEgyptRealm(ctx = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    houseSys.dispose();
     const disposeInstanced = (root) => {
       root.traverse((obj) => {
         if (obj && obj.isInstancedMesh && typeof obj.dispose === 'function') {
@@ -3064,6 +3155,12 @@ export function createEgyptRealm(ctx = {}) {
     overworldFloorAt,
     floorAt,
     collide,
+    isIndoor: (pos) => houseSys.isIndoor(pos),
+    houseAt: (x, z, y) => houseSys.houseAt(x, z, y),
+    getInteractPrompt: (pos) => houseSys.getInteractPrompt(pos),
+    interact: (pos) => houseSys.interact(pos),
+    constrainCamera: (eye, focus, dt, player) => houseSys.constrainCamera(eye, focus, dt, player),
+    getEnterableHouses: () => houseSys.getHouses(),
     update,
     getStats,
     dispose,

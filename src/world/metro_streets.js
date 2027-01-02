@@ -360,14 +360,15 @@ function makeWedgeBox(T, lenBot, lenTop, h, widBot, widTop, shiftTopX = 0) {
 }
 
 function addSculptedWheels(part, wheelGeo, xs, halfTrack, wheelR, rubber, alloy, hub) {
-  void hub;
   for (const s of [-1, 1]) {
     for (const x of xs) {
       // Recessed dark wheel well shadow arch
       part('trim', [x, wheelR + 0.06, s * (halfTrack - 0.07)], [wheelR * 2.26, wheelR * 1.48, 0.16], 0x0b0e13);
-      // Rubber tire + bright alloy rim face (2 clean cylinders per wheel instead of 3 -> 33% fewer wheel tris)
+      // Rubber tire
       part('trim', [x, wheelR, s * halfTrack], [wheelR, 0.25, wheelR], rubber, [0, 0, 0], wheelGeo);
-      part('trim', [x, wheelR, s * (halfTrack + 0.122)], [wheelR * 0.64, 0.032, wheelR * 0.64], alloy, [0, 0, 0], wheelGeo);
+      // Bright multi-spoke alloy rim face + dark brake rotor center + chrome hubcap
+      part('trim', [x, wheelR, s * (halfTrack + 0.12)], [wheelR * 0.66, 0.03, wheelR * 0.66], alloy, [0, 0, 0], wheelGeo);
+      part('trim', [x, wheelR, s * (halfTrack + 0.132)], [wheelR * 0.30, 0.035, wheelR * 0.30], hub, [0, 0, 0], wheelGeo);
     }
   }
 }
@@ -375,7 +376,7 @@ function addSculptedWheels(part, wheelGeo, xs, halfTrack, wheelR, rubber, alloy,
 // 1. Sleek Modern Sports Sedan (backwards-compatible return [paint, trim, headLamps, brakeLamps])
 export function carGeometry(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const wheel = new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
+  const wheel = new T.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
   const lowerHull = makeWedgeBox(T, 4.46, 4.62, 0.44, 1.84, 1.92, 0.02);
   const upperHood = makeWedgeBox(T, 1.54, 1.32, 0.24, 1.90, 1.78, -0.10);
   const rearDeck = makeWedgeBox(T, 1.06, 0.90, 0.22, 1.88, 1.76, 0.06);
@@ -446,7 +447,7 @@ export function carGeometry(T) {
 // 2. Tokyo-Style Modern City Taxi (sleek sedan + glowing roof TAXI sign + side checker stripe + chrome trim)
 export function taxiGeometry(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const wheel = new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
+  const wheel = new T.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
   const lowerHull = makeWedgeBox(T, 4.44, 4.58, 0.46, 1.84, 1.90, 0.0);
   const hood = makeWedgeBox(T, 1.48, 1.28, 0.22, 1.88, 1.78, -0.08);
   const trunk = makeWedgeBox(T, 1.04, 0.92, 0.22, 1.86, 1.76, 0.06);
@@ -504,7 +505,7 @@ export function taxiGeometry(T) {
 // 3. Sleek City Shuttle / Modern Minivan (longer tall silhouette, panoramic windows, roof AC pod, LED destination strip)
 export function vanGeometry(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const wheel = new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
+  const wheel = new T.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
   const lowerBody = makeWedgeBox(T, 5.25, 5.38, 0.64, 1.98, 2.04, 0.0);
   const upperCabin = makeWedgeBox(T, 5.18, 4.68, 0.82, 1.98, 1.82, -0.18);
   const roofPod = makeWedgeBox(T, 2.40, 2.05, 0.16, 1.38, 1.24, 0);
@@ -635,8 +636,8 @@ export function createHeadlightPoolResources(T) {
 
 export function streetFurnitureGeometries(T) {
   const box = new T.BoxGeometry(1, 1, 1);
-  const cyl = new T.CylinderGeometry(0.5, 0.5, 1, 6);
-  const sph = new T.OctahedronGeometry(0.5, 0);
+  const cyl = new T.CylinderGeometry(0.5, 0.5, 1, 10);
+  const sph = new T.IcosahedronGeometry(0.5, 0);
 
   const push = (list, pos, scale, color, geo = box, rot = [0, 0, 0]) =>
     list.push({ geo, pos, scale, color, rot });
@@ -751,7 +752,7 @@ export function streetFurnitureGeometries(T) {
 }
 
 export function crossingGeometry(T) {
-  const box = new T.BoxGeometry(), tube = new T.CylinderGeometry(.5, .5, 1, 6);
+  const box = new T.BoxGeometry(), tube = new T.CylinderGeometry(.5, .5, 1, 10);
   const parts = [], bench = [];
   const steel = 0x344452, trim = 0x94a6ae, enamel = 0x17232b;
   const add = (pos, scale, color, geo = box, rot) => parts.push({ geo, pos, scale, color, rot });
@@ -783,7 +784,7 @@ export function crossingGeometry(T) {
   }
   const pole = mergeStaticParts(T, parts);
   const seat = mergeStaticParts(T, bench);
-  const lens = new T.CylinderGeometry(.155, .155, .025, 8).rotateZ(Math.PI / 2).translate(-.235, 0, -4.22);
+  const lens = new T.CylinderGeometry(.155, .155, .025, 12).rotateZ(Math.PI / 2).translate(-.235, 0, -4.22);
   box.dispose();
   tube.dispose();
   return { pole, seat, lens };

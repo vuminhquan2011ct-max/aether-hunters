@@ -13,6 +13,11 @@
 // GLSL Safety: pure multiplication only (strictly zero exponentiation builtins).
 
 import { createForestVegetation } from './forest_vegetation.js';
+import {
+  createRealmHouseSystem,
+  mergeColoredGeometries,
+  pushColoredPart,
+} from './realm_house_kit.js';
 
 export const FOREST_REALM_DEF = {
   id: 'forest',
@@ -1370,7 +1375,9 @@ export function createForestRealm(ctx = {}) {
     return null;
   }
 
-  function floorAt(x, z) {
+  let houseSys = null;
+
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     const lx = x - cX;
     const lz = z - cZ;
@@ -1411,7 +1418,12 @@ export function createForestRealm(ctx = {}) {
       if (portalH > surf) surf = portalH;
     }
 
-    return fY + surf;
+    let worldY = fY + surf;
+    if (houseSys) {
+      const hy = houseSys.floorAt(x, z, feetY);
+      if (hy !== null && hy > worldY) worldY = hy;
+    }
+    return worldY;
   }
 
   const overworldPos = { x: owX, y: owY, z: owZ };
@@ -2453,14 +2465,14 @@ export function createForestRealm(ctx = {}) {
         const oz = -6.5;
         const wx = cx + ox * cosY + oz * sinY;
         const wz = cz - ox * sinY + oz * cosY;
-        colliders.push({ type: 'cyl', x: cX + wx, z: cZ + wz, r: colliderR });
+        colliders.push({ type: 'cyl', x: cX + wx, z: cZ + wz, r: colliderR, minY: fY - 4, maxY: fY + 72 * scaleH });
       }
     }
   }
 
   // 6a. Central Sheer 44m Waterfall Cliff Amphitheater directly north at (0, -65) local
   pushStratifiedCliffWall(0, -65.0, 0, 1.0, 1.0, 0);
-  colliders.push({ type: 'box', cx: cX, cz: cZ - 70, hx: 36, hz: 7.5 });
+  colliders.push({ type: 'box', cx: cX, cz: cZ - 70, hx: 36, hz: 7.5, minY: fY - 4, maxY: fY + 52 });
 
   // 3 Additional Towering Waterfall Cliffs behind the 3 outer cascading waterfalls!
   pushStratifiedCliffWall(-240, -290, 0.62, 1.38, 1.50, 14.5);
@@ -2554,7 +2566,7 @@ export function createForestRealm(ctx = {}) {
         rz: -side * 0.12,
       });
       pier.dispose();
-      colliders.push({ type: 'cyl', x: cX + px, z: cZ + pz, r: ar.pierR });
+      colliders.push({ type: 'cyl', x: cX + px, z: cZ + pz, r: ar.pierR, minY: fY + baseGroundY - 4, maxY: fY + baseGroundY + pierH + 4 });
     }
   }
 
@@ -2643,7 +2655,7 @@ export function createForestRealm(ctx = {}) {
     });
     mCap.dispose();
 
-    colliders.push({ type: 'cyl', x: cX + os.x, z: cZ + os.z, r: os.colR });
+    colliders.push({ type: 'cyl', x: cX + os.x, z: cZ + os.z, r: os.colR, minY: fY + gy - 4, maxY: fY + gy + os.h + 2 });
   }
 
   const cliffGraniteGeo = trackGeo(mergeBufferGeometries(THREE, cliffRockParts));
@@ -2812,17 +2824,31 @@ export function createForestRealm(ctx = {}) {
   bridgeMossMesh.receiveShadow = true;
   realmGroup.add(bridgeMossMesh);
 
-  // 8. Woodland Stone Shrine (+28, -42) + Ancient 3-Tier Mountain-Top Pagoda Sanctuary (+210, -160)!
+  // 8. Enterable Woodland Stone Shrine (+28, -42) + Ancient 3-Tier Mountain-Top Pagoda Sanctuary (+210, -160)!
+  houseSys = createRealmHouseSystem({
+    THREE,
+    realmId: 'forest',
+    realmGroup,
+    centerX: cX,
+    centerZ: cZ,
+    floorY: fY,
+    doorTheme: 'forest',
+    streamThemes: ['forest'],
+    lightColor: 0xffd27a,
+    lightIntensity: 2.6,
+    lightRange: 26,
+  });
+
   const shX = 28;
   const shZ = -42;
   const shY = localTerrainH(shX, shZ);
 
   const shrineStoneParts = [];
   const shrineWoodParts = [];
-  const shrineRoofMossParts = [];
   const shrineGlowParts = [];
+  const cutRoofMat = trackMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }));
 
-  // 8a. Central Moss-Roofed Woodland Stone Shrine Pavilion beside the plunge pool at (+28, -42)
+  // 8a. Enterable Moss-Roofed Woodland Stone Shrine Sanctuary beside the plunge pool at (+28, -42)
   const shBase = new THREE.CylinderGeometry(5.6, 6.4, 1.5, 8);
   pushTransformedPart(THREE, shrineStoneParts, shBase, { x: shX, y: shY + 0.35, z: shZ });
   shBase.dispose();
@@ -2837,14 +2863,6 @@ export function createForestRealm(ctx = {}) {
     st.dispose();
   }
 
-  const altar = new THREE.CylinderGeometry(0.95, 1.25, 1.45, 8);
-  pushTransformedPart(THREE, shrineStoneParts, altar, { x: shX, y: shY + 1.82, z: shZ });
-  altar.dispose();
-
-  const relicOrb = new THREE.OctahedronGeometry(0.68, 0);
-  pushTransformedPart(THREE, shrineGlowParts, relicOrb, { x: shX, y: shY + 3.25, z: shZ, sy: 1.35 });
-  relicOrb.dispose();
-
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
     const cx = shX + Math.cos(a) * 4.4;
@@ -2858,6 +2876,28 @@ export function createForestRealm(ctx = {}) {
     plinth.dispose();
   }
 
+  // Hollow octagonal cedar walls enclosing 7 sides (leaving -X facing steps open for sliding shoji doors!)
+  const shWallPanel = new THREE.BoxGeometry(3.55, 4.6, 0.36);
+  for (let k = 1; k < 8; k++) {
+    const ang = -Math.PI * 0.5 + (k * Math.PI) / 4; // k=0 is -X entrance!
+    const rMid = 4.4 * Math.cos(Math.PI / 8) - 0.16;
+    pushTransformedPart(THREE, shrineWoodParts, shWallPanel, {
+      x: shX + Math.sin(ang) * rMid,
+      y: shY + 3.4,
+      z: shZ + Math.cos(ang) * rMid,
+      ry: ang,
+    });
+  }
+  shWallPanel.dispose();
+  // Front -X jamb segments & lintel framing the 2.1m sliding shoji doorway
+  const shLintel = new THREE.BoxGeometry(0.38, 1.8, 3.6);
+  pushTransformedPart(THREE, shrineWoodParts, shLintel, { x: shX - 3.9, y: shY + 4.8, z: shZ });
+  shLintel.dispose();
+  const shJamb = new THREE.BoxGeometry(0.38, 2.85, 0.72);
+  pushTransformedPart(THREE, shrineWoodParts, shJamb, { x: shX - 3.9, y: shY + 2.52, z: shZ - 1.44 });
+  pushTransformedPart(THREE, shrineWoodParts, shJamb, { x: shX - 3.9, y: shY + 2.52, z: shZ + 1.44 });
+  shJamb.dispose();
+
   const beamRing = new THREE.TorusGeometry(4.45, 0.24, 6, 8);
   pushTransformedPart(THREE, shrineWoodParts, beamRing, {
     x: shX,
@@ -2867,17 +2907,22 @@ export function createForestRealm(ctx = {}) {
   });
   beamRing.dispose();
 
+  // Cutaway mossy roof for Woodland Stone Shrine (1 vertex-colored mesh!)
+  const shCutParts = [];
   const roofUnder = new THREE.ConeGeometry(6.8, 2.8, 8);
-  pushTransformedPart(THREE, shrineWoodParts, roofUnder, { x: shX, y: shY + 7.1, z: shZ });
+  pushColoredPart(THREE, shCutParts, roofUnder, { x: shX, y: shY + 7.1, z: shZ, color: 0x4e331f });
   roofUnder.dispose();
-
   const roofLowerMoss = new THREE.ConeGeometry(7.0, 2.75, 8);
-  pushTransformedPart(THREE, shrineRoofMossParts, roofLowerMoss, { x: shX, y: shY + 7.38, z: shZ });
+  pushColoredPart(THREE, shCutParts, roofLowerMoss, { x: shX, y: shY + 7.38, z: shZ, color: 0x3b7a38 });
   roofLowerMoss.dispose();
-
   const roofUpperMoss = new THREE.ConeGeometry(4.2, 2.35, 8);
-  pushTransformedPart(THREE, shrineRoofMossParts, roofUpperMoss, { x: shX, y: shY + 9.25, z: shZ });
+  pushColoredPart(THREE, shCutParts, roofUpperMoss, { x: shX, y: shY + 9.25, z: shZ, color: 0x498e42 });
   roofUpperMoss.dispose();
+  const shCutGeo = trackGeo(mergeColoredGeometries(THREE, shCutParts));
+  for (let i = 0; i < shCutParts.length; i++) shCutParts[i].dispose();
+  const shCutMesh = new THREE.Mesh(shCutGeo, cutRoofMat);
+  shCutMesh.castShadow = true;
+  realmGroup.add(shCutMesh);
 
   const roofFinial = new THREE.OctahedronGeometry(0.52, 0);
   pushTransformedPart(THREE, shrineGlowParts, roofFinial, { x: shX, y: shY + 10.65, z: shZ, sy: 1.5 });
@@ -2894,8 +2939,39 @@ export function createForestRealm(ctx = {}) {
     lan.dispose();
   }
 
-  // 8b. Ancient 3-Tier Mountain-Top Pagoda Sanctuary perched dramatically atop Eastern Granite Ridge (+210, -160)!
-  // Deep octagonal granite cliff foundation & broad walkable sanctuary terrace
+  houseSys.addHouse({
+    id: 'forest_woodland_shrine',
+    name: 'Woodland Stone Shrine',
+    theme: 'forest',
+    x: shX,
+    z: shZ,
+    baseY: shY,
+    floorOffsetY: 1.10,
+    yaw: -Math.PI * 0.5, // house-local +Z faces OUT -X stone entrance steps!
+    shape: 'oct',
+    radius: 4.35,
+    wallHeight: 4.8,
+    roofHeight: 5.0,
+    wallThick: 0.42,
+    doorWidth: 2.15,
+    doorHeight: 2.85,
+    doorStyle: 'double_slide',
+    interiorScale: [0.98, 1.0, 0.98],
+    porchBounds: {
+      minX: -1.9,
+      maxX: 1.9,
+      minZ: 4.0,
+      maxZ: 7.6,
+      rampZ0: 4.8,
+      rampZ1: 7.6,
+      y0: 1.10,
+      y1: 0.06,
+    },
+    cutawayTarget: { type: 'meshes', list: [shCutMesh] },
+  });
+
+  // 8b. Enterable Ancient 3-Tier Mountain-Top Pagoda Sanctuary perched atop Eastern Granite Ridge (+210, -160)!
+  const pagodaDoorYaw = Math.atan2(STAIR_X0 - PAGODA_X, STAIR_Z0 - PAGODA_Z);
   const pagFooting = new THREE.CylinderGeometry(14.4, 17.5, 9.5, 8);
   pushTransformedPart(THREE, shrineStoneParts, pagFooting, { x: PAGODA_X, y: PAGODA_Y - 3.9, z: PAGODA_Z });
   pagFooting.dispose();
@@ -2904,12 +2980,65 @@ export function createForestRealm(ctx = {}) {
   pushTransformedPart(THREE, shrineStoneParts, pagTerrace, { x: PAGODA_X, y: PAGODA_Y + 0.4, z: PAGODA_Z });
   pagTerrace.dispose();
 
-  // Inner carved sanctuary pedestal
   const pagInnerDais = new THREE.CylinderGeometry(9.2, 10.0, 1.2, 8);
   pushTransformedPart(THREE, shrineStoneParts, pagInnerDais, { x: PAGODA_X, y: PAGODA_Y + 1.4, z: PAGODA_Z });
   pagInnerDais.dispose();
 
-  // 3 Rising Octagonal Pagoda Stories with timber columns, curved mossy roofs & glowing lanterns!
+  // Tier 0 (Ground Floor): Hollow octagonal cedar sanctuary with wide sliding shoji doorway facing the stairway!
+  const t0BaseY = PAGODA_Y + 2.0;
+  const t0H = 7.4;
+  const t0ColR = 7.8;
+  const t0WallR = 6.2;
+  const pWallPanel = new THREE.BoxGeometry(5.15, t0H, 0.46);
+  for (let k = 1; k < 8; k++) {
+    const ang = pagodaDoorYaw + (k * Math.PI) / 4;
+    const rMid = t0WallR * Math.cos(Math.PI / 8) - 0.18;
+    pushTransformedPart(THREE, shrineWoodParts, pWallPanel, {
+      x: PAGODA_X + Math.sin(ang) * rMid,
+      y: t0BaseY + t0H * 0.5,
+      z: PAGODA_Z + Math.cos(ang) * rMid,
+      ry: ang,
+    });
+  }
+  pWallPanel.dispose();
+  // Front wall jambs + lintel framing the 2.5m x 3.2m double shoji doorway facing the stairway
+  const pCos = Math.cos(pagodaDoorYaw);
+  const pSin = Math.sin(pagodaDoorYaw);
+  const pFrontR = t0WallR * Math.cos(Math.PI / 8) - 0.18;
+  const pLintel = new THREE.BoxGeometry(5.2, t0H - 3.2, 0.48);
+  pushTransformedPart(THREE, shrineWoodParts, pLintel, {
+    x: PAGODA_X + pSin * pFrontR,
+    y: t0BaseY + 3.2 + (t0H - 3.2) * 0.5,
+    z: PAGODA_Z + pCos * pFrontR,
+    ry: pagodaDoorYaw,
+  });
+  pLintel.dispose();
+  const pJamb = new THREE.BoxGeometry(1.3, 3.2, 0.48);
+  for (const side of [-1, 1]) {
+    const lx = side * 1.9;
+    pushTransformedPart(THREE, shrineWoodParts, pJamb, {
+      x: PAGODA_X + lx * pCos + pFrontR * pSin,
+      y: t0BaseY + 1.6,
+      z: PAGODA_Z - lx * pSin + pFrontR * pCos,
+      ry: pagodaDoorYaw,
+    });
+  }
+  pJamb.dispose();
+
+  for (let c = 0; c < 8; c++) {
+    const a = (c / 8) * Math.PI * 2 + Math.PI / 8;
+    const cx = PAGODA_X + Math.cos(a) * t0ColR;
+    const cz = PAGODA_Z + Math.sin(a) * t0ColR;
+    const col = new THREE.CylinderGeometry(0.30, 0.38, t0H, 7);
+    pushTransformedPart(THREE, shrineWoodParts, col, { x: cx, y: t0BaseY + t0H * 0.5, z: cz });
+    col.dispose();
+    const pl = new THREE.CylinderGeometry(0.52, 0.64, 0.55, 6);
+    pushTransformedPart(THREE, shrineStoneParts, pl, { x: cx, y: t0BaseY + 0.25, z: cz });
+    pl.dispose();
+  }
+
+  // Tier 0 Roof + Upper Tiers 1 & 2 merged into 1 Sims-style cutaway mesh!
+  const pagCutParts = [];
   const pagodaTiers = [
     { baseY: PAGODA_Y + 2.0, h: 7.4, colR: 7.8, roofR: 12.2, roofH: 3.6, lanCount: 8 },
     { baseY: PAGODA_Y + 10.8, h: 6.2, colR: 5.8, roofR: 9.6, roofH: 3.2, lanCount: 8 },
@@ -2917,80 +3046,53 @@ export function createForestRealm(ctx = {}) {
   ];
   for (let tIdx = 0; tIdx < pagodaTiers.length; tIdx++) {
     const pt = pagodaTiers[tIdx];
-    // Core octagonal dark-timber sanctuary chamber wall
-    const coreWall = new THREE.CylinderGeometry(pt.colR * 0.72, pt.colR * 0.76, pt.h, 8);
-    pushTransformedPart(THREE, shrineWoodParts, coreWall, {
-      x: PAGODA_X,
-      y: pt.baseY + pt.h * 0.5,
-      z: PAGODA_Z,
-    });
-    coreWall.dispose();
-
-    // 8 outer carved columns + stone plinths
-    for (let c = 0; c < 8; c++) {
-      const a = (c / 8) * Math.PI * 2 + Math.PI / 8;
-      const cx = PAGODA_X + Math.cos(a) * pt.colR;
-      const cz = PAGODA_Z + Math.sin(a) * pt.colR;
-      const col = new THREE.CylinderGeometry(0.30, 0.38, pt.h, 7);
-      pushTransformedPart(THREE, shrineWoodParts, col, { x: cx, y: pt.baseY + pt.h * 0.5, z: cz });
-      col.dispose();
-
-      if (tIdx === 0) {
-        const pl = new THREE.CylinderGeometry(0.52, 0.64, 0.55, 6);
-        pushTransformedPart(THREE, shrineStoneParts, pl, { x: cx, y: pt.baseY + 0.25, z: cz });
-        pl.dispose();
-      }
-    }
-
-    // Timber eaves beam ring
-    const pRing = new THREE.TorusGeometry(pt.colR * 1.04, 0.34, 6, 8);
-    pushTransformedPart(THREE, shrineWoodParts, pRing, {
-      x: PAGODA_X,
-      y: pt.baseY + pt.h,
-      z: PAGODA_Z,
-      rx: Math.PI * 0.5,
-    });
-    pRing.dispose();
-
-    // Sweeping timber under-eaves + carved eaves trim ring + lush moss-blanketed pagoda roof!
-    const pRoofUnder = new THREE.ConeGeometry(pt.roofR * 0.98, pt.roofH, 8);
-    pushTransformedPart(THREE, shrineWoodParts, pRoofUnder, {
-      x: PAGODA_X,
-      y: pt.baseY + pt.h + pt.roofH * 0.42,
-      z: PAGODA_Z,
-    });
-    pRoofUnder.dispose();
-
-    const pEaveTrim = new THREE.TorusGeometry(pt.roofR * 0.95, 0.22, 6, 8);
-    pushTransformedPart(THREE, shrineWoodParts, pEaveTrim, {
-      x: PAGODA_X,
-      y: pt.baseY + pt.h - 0.04,
-      z: PAGODA_Z,
-      rx: Math.PI * 0.5,
-    });
-    pEaveTrim.dispose();
-
-    // Carved balcony stone balustrade rim between upper tiers for crisp backlit architectural contrast
     if (tIdx > 0) {
+      const coreWall = new THREE.CylinderGeometry(pt.colR * 0.72, pt.colR * 0.76, pt.h, 8);
+      pushColoredPart(THREE, pagCutParts, coreWall, {
+        x: PAGODA_X,
+        y: pt.baseY + pt.h * 0.5,
+        z: PAGODA_Z,
+        color: 0x4b301d,
+      });
+      coreWall.dispose();
+      for (let c = 0; c < 8; c++) {
+        const a = (c / 8) * Math.PI * 2 + Math.PI / 8;
+        const col = new THREE.CylinderGeometry(0.30, 0.38, pt.h, 7);
+        pushColoredPart(THREE, pagCutParts, col, {
+          x: PAGODA_X + Math.cos(a) * pt.colR,
+          y: pt.baseY + pt.h * 0.5,
+          z: PAGODA_Z + Math.sin(a) * pt.colR,
+          color: 0x563822,
+        });
+        col.dispose();
+      }
       const pBalcony = new THREE.TorusGeometry(pt.colR * 1.12, 0.24, 6, 8);
-      pushTransformedPart(THREE, shrineStoneParts, pBalcony, {
+      pushColoredPart(THREE, pagCutParts, pBalcony, {
         x: PAGODA_X,
         y: pt.baseY + 0.42,
         z: PAGODA_Z,
         rx: Math.PI * 0.5,
+        color: 0x9aa4a0,
       });
       pBalcony.dispose();
     }
 
+    const pRing = new THREE.TorusGeometry(pt.colR * 1.04, 0.34, 6, 8);
+    pushColoredPart(THREE, pagCutParts, pRing, { x: PAGODA_X, y: pt.baseY + pt.h, z: PAGODA_Z, rx: Math.PI * 0.5, color: 0x4c301c });
+    pRing.dispose();
+
+    const pRoofUnder = new THREE.ConeGeometry(pt.roofR * 0.98, pt.roofH, 8);
+    pushColoredPart(THREE, pagCutParts, pRoofUnder, { x: PAGODA_X, y: pt.baseY + pt.h + pt.roofH * 0.42, z: PAGODA_Z, color: 0x4e321e });
+    pRoofUnder.dispose();
+
+    const pEaveTrim = new THREE.TorusGeometry(pt.roofR * 0.95, 0.22, 6, 8);
+    pushColoredPart(THREE, pagCutParts, pEaveTrim, { x: PAGODA_X, y: pt.baseY + pt.h - 0.04, z: PAGODA_Z, rx: Math.PI * 0.5, color: 0x5e3e24 });
+    pEaveTrim.dispose();
+
     const pRoofMoss = new THREE.ConeGeometry(pt.roofR, pt.roofH * 0.96, 8);
-    pushTransformedPart(THREE, shrineRoofMossParts, pRoofMoss, {
-      x: PAGODA_X,
-      y: pt.baseY + pt.h + pt.roofH * 0.52,
-      z: PAGODA_Z,
-    });
+    pushColoredPart(THREE, pagCutParts, pRoofMoss, { x: PAGODA_X, y: pt.baseY + pt.h + pt.roofH * 0.52, z: PAGODA_Z, color: 0x3f803c });
     pRoofMoss.dispose();
 
-    // Warm glowing sanctuary lanterns hanging from every corner eave!
     for (let l = 0; l < pt.lanCount; l++) {
       const a = (l / pt.lanCount) * Math.PI * 2 + Math.PI / pt.lanCount;
       const lr = pt.roofR * 0.86;
@@ -3004,8 +3106,13 @@ export function createForestRealm(ctx = {}) {
       lan.dispose();
     }
   }
+  const pagCutGeo = trackGeo(mergeColoredGeometries(THREE, pagCutParts));
+  for (let i = 0; i < pagCutParts.length; i++) pagCutParts[i].dispose();
+  const pagCutMesh = new THREE.Mesh(pagCutGeo, cutRoofMat);
+  pagCutMesh.castShadow = true;
+  realmGroup.add(pagCutMesh);
 
-  // Towering Golden-Emerald Pagoda Apex Spire Finial (reaching y = +54m local / 174m world!)
+  // Towering Golden-Emerald Pagoda Apex Spire Finial
   const pagSpire = new THREE.ConeGeometry(0.95, 5.2, 6);
   pushTransformedPart(THREE, shrineGlowParts, pagSpire, {
     x: PAGODA_X,
@@ -3023,13 +3130,43 @@ export function createForestRealm(ctx = {}) {
   });
   pagOrb.dispose();
 
+  houseSys.addHouse({
+    id: 'forest_mountain_pagoda',
+    name: 'Mountain Pagoda Sanctuary',
+    theme: 'forest',
+    x: PAGODA_X,
+    z: PAGODA_Z,
+    baseY: PAGODA_Y,
+    floorOffsetY: 2.0,
+    yaw: pagodaDoorYaw,
+    shape: 'oct',
+    radius: 6.2,
+    wallHeight: 7.4,
+    roofHeight: 24.0,
+    wallThick: 0.46,
+    doorWidth: 2.5,
+    doorHeight: 3.1,
+    doorStyle: 'double_slide',
+    interiorScale: [1.42, 1.15, 1.42],
+    porchBounds: {
+      minX: -5.5,
+      maxX: 5.5,
+      minZ: 5.8,
+      maxZ: 10.6,
+      rampZ0: 6.4,
+      rampZ1: 10.2,
+      y0: 2.0,
+      y1: 0.85,
+    },
+    cutawayTarget: { type: 'meshes', list: [pagCutMesh] },
+  });
+  houseSys.finalize();
+
   const shrineStoneGeo = trackGeo(mergeBufferGeometries(THREE, shrineStoneParts));
   const shrineWoodGeo = trackGeo(mergeBufferGeometries(THREE, shrineWoodParts));
-  const shrineRoofMossGeo = trackGeo(mergeBufferGeometries(THREE, shrineRoofMossParts));
   const shrineGlowGeo = trackGeo(mergeBufferGeometries(THREE, shrineGlowParts));
   for (let i = 0; i < shrineStoneParts.length; i++) shrineStoneParts[i].dispose();
   for (let i = 0; i < shrineWoodParts.length; i++) shrineWoodParts[i].dispose();
-  for (let i = 0; i < shrineRoofMossParts.length; i++) shrineRoofMossParts[i].dispose();
   for (let i = 0; i < shrineGlowParts.length; i++) shrineGlowParts[i].dispose();
 
   const shrineStoneMesh = new THREE.Mesh(shrineStoneGeo, graniteMat);
@@ -3040,10 +3177,6 @@ export function createForestRealm(ctx = {}) {
   const shrineWoodMesh = new THREE.Mesh(shrineWoodGeo, shrineWoodMat);
   shrineWoodMesh.castShadow = true;
   realmGroup.add(shrineWoodMesh);
-
-  const shrineRoofMossMesh = new THREE.Mesh(shrineRoofMossGeo, richMossMat);
-  shrineRoofMossMesh.castShadow = true;
-  realmGroup.add(shrineRoofMossMesh);
 
   const shrineGlowMesh = new THREE.Mesh(shrineGlowGeo, warmLanternGlowMat);
   realmGroup.add(shrineGlowMesh);
@@ -3056,10 +3189,6 @@ export function createForestRealm(ctx = {}) {
   const pagodaLight = new THREE.PointLight(0xffd888, 2.8, 72, 1.4);
   pagodaLight.position.set(PAGODA_X, PAGODA_Y + 12.0, PAGODA_Z);
   realmGroup.add(pagodaLight);
-
-  // Solid colliders around central shrine core & mountain-top pagoda inner sanctuary core (terraces walkable!)
-  colliders.push({ type: 'cyl', x: cX + shX, z: cZ + shZ, r: 4.8 });
-  colliders.push({ type: 'cyl', x: cX + PAGODA_X, z: cZ + PAGODA_Z, r: 8.6 });
 
   // 9. Mixed forest and understory
   const _m = new THREE.Matrix4();
@@ -3408,8 +3537,8 @@ export function createForestRealm(ctx = {}) {
   realmGroup.add(returnPortalGroup);
 
   // Solid colliders for return portal twin monolith pillars (center passage clear!)
-  colliders.push({ type: 'cyl', x: cX + retLocalX - 6.2, z: cZ + retLocalZ, r: 2.3 });
-  colliders.push({ type: 'cyl', x: cX + retLocalX + 6.2, z: cZ + retLocalZ, r: 2.3 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX - 6.2, z: cZ + retLocalZ, r: 2.3, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX + 6.2, z: cZ + retLocalZ, r: 2.3, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
 
   // 14. 1,800 Drifting Golden Forest Fireflies, Sun-Motes & Floating Green Leaves (`THREE.Points`)
   // Dynamically wrapped in world space around (playerPos.x - cX, playerPos.y - fY, playerPos.z - cZ)!
@@ -3489,9 +3618,12 @@ export function createForestRealm(ctx = {}) {
       hit = true;
     }
 
-    // 2. Smooth push-out around rocky spires, outcrops, waterfall cliffs, pagoda, shrine, arch piers & portal pillars
+    // 2. Smooth push-out around rocky spires, outcrops, waterfall cliffs, enterable shrines/pagoda, arch piers & portal pillars (height-aware!)
+    const py = Number.isFinite(pos.y) ? pos.y : null;
+    if (houseSys && houseSys.collide(pos, safeRad)) hit = true;
     for (let i = 0; i < colliders.length; i++) {
       const col = colliders[i];
+      if (py !== null && col.maxY != null && col.minY != null && (py >= col.maxY || py + 1.8 <= col.minY)) continue;
       if (col.type === 'cyl') {
         const dx = pos.x - col.x;
         const dz = pos.z - col.z;
@@ -3538,8 +3670,8 @@ export function createForestRealm(ctx = {}) {
       hit = true;
     }
 
-    // 4. Floor clamp (never sink beneath terrain, bridges, pagoda stairway, or stream floor)
-    const fy = floorAt(pos.x, pos.z);
+    // 4. Floor clamp (never sink beneath terrain, bridges, pagoda stairway, stream floor, or sanctuary interiors)
+    const fy = floorAt(pos.x, pos.z, pos.y);
     if (fy !== null && Number.isFinite(pos.y) && pos.y < fy) {
       pos.y = fy;
       hit = true;
@@ -3611,6 +3743,7 @@ export function createForestRealm(ctx = {}) {
         arr[i3 + 2] = z;
       }
       mAttr.needsUpdate = true;
+      if (houseSys) houseSys.update(safeDt, safeT, playerPos);
     } else {
       // Distance-cull Overworld gate animation when player is far away
       if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
@@ -3707,6 +3840,7 @@ export function createForestRealm(ctx = {}) {
   }
 
   function dispose() {
+    if (houseSys) houseSys.dispose();
     vegetation.dispose();
     if (portalGroup.parent) portalGroup.parent.remove(portalGroup);
     if (realmGroup.parent) realmGroup.parent.remove(realmGroup);
@@ -3734,6 +3868,12 @@ export function createForestRealm(ctx = {}) {
     overworldFloorAt,
     floorAt,
     collide,
+    isIndoor: (pos) => (houseSys ? houseSys.isIndoor(pos) : false),
+    houseAt: (x, z, y) => (houseSys ? houseSys.houseAt(x, z, y) : null),
+    getInteractPrompt: (pos) => (houseSys ? houseSys.getInteractPrompt(pos) : null),
+    interact: (pos) => (houseSys ? houseSys.interact(pos) : null),
+    constrainCamera: (eye, focus, dt, player) => { if (houseSys) houseSys.constrainCamera(eye, focus, dt, player); },
+    getEnterableHouses: () => (houseSys ? houseSys.getHouses() : []),
     update,
     getStats,
     dispose,

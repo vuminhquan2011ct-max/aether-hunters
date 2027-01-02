@@ -52,6 +52,7 @@ export const KAITO_MENU_ACTIONS = Object.freeze([
   Object.freeze({ id: 'astralCut',   section: 'skill',   icon: '🌌', label: 'Astral Cleave', key: '9', kind: 'skill', accent: '#b488ff', fullTitle: 'Astral Dimension Cleave (9 / G)' }),
   // Section 4: Smooth Hand Gripping, Holdable 3D Props & Hand Gestures
   Object.freeze({ id: 'grip_prop:lantern',     section: 'grip', category: 'grip', icon: '🏮', label: 'Lantern',     key: '`', kind: 'prop',      value: 'lantern',     fullTitle: 'Hold Sakura Lantern (`)' }),
+  Object.freeze({ id: 'grip_prop:water',       section: 'grip', category: 'grip', icon: '🥛', label: 'Water',       key: '',  kind: 'prop',      value: 'water',       fullTitle: 'Hold Water · select again to drink' }),
   Object.freeze({ id: 'grip_prop:coffee',      section: 'grip', category: 'grip', icon: '☕', label: 'Coffee',      key: '',  kind: 'prop',      value: 'coffee',      fullTitle: 'Hold Aether Iced Coffee' }),
   Object.freeze({ id: 'grip_prop:croissant',   section: 'grip', category: 'grip', icon: '🥐', label: 'Croissant',   key: '',  kind: 'prop',      value: 'croissant',   fullTitle: 'Hold Golden Butter Croissant' }),
   Object.freeze({ id: 'grip_prop:umbrella',    section: 'grip', category: 'grip', icon: '☂️', label: 'Umbrella',    key: '',  kind: 'prop',      value: 'umbrella',    fullTitle: 'Hold Sakura Wagasa Umbrella' }),
@@ -288,46 +289,42 @@ export function sampleKaitoActionPose(mode, t, crawlPh, crawlSpeed, out) {
 
   if (mode === 'sleep') {
     resetPoseOut(out);
-    // Curled peaceful side-sleep with slow tranquil breathing & fully closed eyes
+    // Reclined with a slight roll, slow breathing and closed eyes
     const slBr = Math.sin(safeT * 1.15);
     out.hipY = -0.82 + slBr * 0.006;
-    out.hipRx = 1.44;
-    out.hipRz = 0.82; // Cozy side-curled silhouette
-    out.spRx = -0.18 + slBr * 0.025;
-    out.spRz = 0.08;
-    out.chRx = -0.16 + slBr * 0.03;
-    out.chRy = 0.12;
-    out.chRz = 0.06;
+    out.hipRx = 1.54;
+    out.hipRy = 0.12;
+    out.spRx = -0.025 + slBr * 0.014;
+    out.chRx = -0.018 + Math.sin(safeT * 1.15 - 0.26) * 0.018;
+    out.chRy = 0.04;
+    out.hdRx = -0.12;
+    out.hdRy = -0.29;
+    out.hdRz = -0.04;
 
-    out.hdRx = -0.26;
-    out.hdRy = -0.22;
-    out.hdRz = -0.18;
-
-    // Arms resting peacefully folded across torso/stomach (low armX so arms never point skyward while supine!)
-    out.rArmX = 0.22;
-    out.rArmY = 0.42;
-    out.rArmZ = -1.04;
-    out.rElY = 1.06;
-    out.rHandZ = -0.12;
-
-    out.lArmX = 0.20;
-    out.lArmY = -0.42;
-    out.lArmZ = 1.04;
-    out.lElY = -1.02;
-    out.lHandZ = 0.12;
+    // Forearms rest along the duvet with soft elbows and relaxed wrists.
+    out.rArmX = -0.12;
+    out.rArmY = 0.04;
+    out.rArmZ = -1.32;
+    out.rElY = 0.23;
+    out.rHandZ = -0.07;
+    out.lArmX = -0.13;
+    out.lArmY = -0.05;
+    out.lArmZ = 1.26;
+    out.lElY = -0.21;
+    out.lHandZ = 0.09;
 
     // Gently curled legs
-    out.rLegX = 0.82;
+    out.rLegX = 0.40;
     out.rLegY = -0.12;
     out.rLegZ = 0.10;
-    out.rKnee = -1.36;
-    out.rFoot = -0.38;
+    out.rKnee = -0.75;
+    out.rFoot = -0.26;
 
-    out.lLegX = 0.98;
+    out.lLegX = 0.49;
     out.lLegY = 0.06;
     out.lLegZ = -0.06;
-    out.lKnee = -1.52;
-    out.lFoot = -0.42;
+    out.lKnee = -0.94;
+    out.lFoot = -0.28;
 
     out._fistL = 0.08;
     out._fistR = 0.08;
@@ -1537,9 +1534,10 @@ export function createKaitoActionUI(ctx = {}) {
     if (sleepSprites.length > 0) {
       if (sleepAlpha > 0.015) {
         sleepClock += safeDt * 0.42;
-        const face = ps && Number.isFinite(ps.face) ? ps.face : 0;
-        const headOffX = Math.sin(face) * 0.18;
-        const headOffZ = Math.cos(face) * 0.18;
+        const root = ctx.hero?.root;
+        const face = root?.rotation.y ?? ps?.face ?? 0;
+        const headOffX = -Math.sin(face) * 0.64;
+        const headOffZ = -Math.cos(face) * 0.64;
         for (let i = 0; i < sleepSprites.length; i++) {
           const sp = sleepSprites[i];
           const cyc = (sleepClock + sleepPhases[i]) % 1;
@@ -1547,9 +1545,9 @@ export function createKaitoActionUI(ctx = {}) {
           const sc = lerp(0.14, 0.34, cyc);
           const sway = Math.sin(safeT * 2.4 + i * 1.7) * 0.12;
           sp.position.set(
-            px + headOffX + sway,
-            py + 0.48 + cyc * 1.18,
-            pz + headOffZ + Math.cos(safeT * 1.9 + i * 1.3) * 0.08
+            (root?.position.x ?? px) + headOffX + sway,
+            (root?.position.y ?? py) + 0.48 + cyc * 1.18,
+            (root?.position.z ?? pz) + headOffZ + Math.cos(safeT * 1.9 + i * 1.3) * 0.08
           );
           sp.scale.set(sc, sc, 1);
           sp.material.opacity = fade * sleepAlpha * 0.92;

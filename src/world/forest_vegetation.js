@@ -10,6 +10,7 @@ const SPECIES = [
   ['forest_ancient', 20, 0.090, 0.075, 0.81],
   ['pine_tree',      23, 0.025, 0.020, 0.38],
 ];
+const speciesIndex = new Map(SPECIES.map(([name], i) => [name, i]));
 
 // Crop the empty sides of each atlas tile to limit overdraw in dense stands.
 // Dome-biased upward normals let crossed tree cards light smoothly under MeshLambertMaterial
@@ -45,14 +46,16 @@ function distantCrown(THREE, index) {
 
 export function createForestVegetation({
   THREE, realmGroup, terrainGeo, outerTerrainGeo, heroCliffPines, isTreeSpotClear, isTrail,
-  GLTFLoader, grassModels, makeGrassMaterial, randomSource, radius, meadowHills,
+  GLTFLoader, grassModels, makeGrassMaterial, randomSource, radius, meadowHills, treeLayout,
 }) {
   const root = new THREE.Group();
-  root.name = meadowHills ? 'HillsideVegetation' : 'PrimevalVegetation';
-  realmGroup.add(root);
+  root.name = treeLayout?.name ?? (meadowHills ? 'HillsideVegetation' : 'PrimevalVegetation');
+  (treeLayout?.parent ?? realmGroup).add(root);
   const species = SPECIES.map(() => ({ trees: [], detail: [], far: null }));
-  const kinds = meadowHills ? [0, 2, 5] : SPECIES.map((_, i) => i);
-  const range = meadowHills ? 980 : 535;
+  const kinds = treeLayout ? [...new Set(treeLayout.trees.map(t => speciesIndex.get(t.species)))]
+    : meadowHills ? [0, 2, 5] : SPECIES.map((_, i) => i);
+  const range = treeLayout?.range ?? (meadowHills ? 980 : 535);
+  const sunlitTrees = meadowHills || treeLayout?.sunlit;
   const cover = new Map();
   const tiles = new Map();
   const trunks = new Map();
@@ -127,13 +130,18 @@ export function createForestVegetation({
       const transform = new THREE.Matrix4().makeRotationY(yaw)
         .scale(scale.set(width, height, width)).setPosition(x, base, z);
       const tint = new THREE.Color().setHSL(0.18 + random() * 0.15, 0.16 + random() * 0.25, 0.68 + random() * 0.29);
-      if (meadowHills) tint.multiplyScalar(1.48);
+      if (sunlitTrees) tint.multiplyScalar(1.48);
       const tree = { kind, x, z, base, height, r: width * thickness, transform, tint };
       species[kind].trees.push(tree);
       if (cliff) return;
       const key = Math.floor(x / 12) * 256 + Math.floor(z / 12);
       if (!trunks.has(key)) trunks.set(key, []);
       trunks.get(key).push(tree);
+    }
+    // Islands supply their own ground heights and clearings, in realm-local coordinates.
+    if (treeLayout) {
+      for (const t of treeLayout.trees) plant(speciesIndex.get(t.species), t.x, t.y, t.z, t.height, t.yaw);
+      return;
     }
     if (meadowHills) return plantHillside(plant, random);
     for (const [x,y,z,size,yaw] of heroCliffPines) plant(5, x, y, z, size * 11, yaw, true);
@@ -218,7 +226,7 @@ export function createForestVegetation({
       for (const map of Object.values(material)) if (map?.isTexture) owned.add(map);
       if (disposed) return;
       if (kind != null) {
-        if (meadowHills && material.alphaTest) material.emissive.setHex(0x192507);
+        if (sunlitTrees && material.alphaTest) material.emissive.setHex(0x192507);
         species[kind].detail.push(batch(SPECIES[kind][0] + '_' + node.name, geometry, material, 512, true));
       } else {
         const mat = node.name === 'blades' && makeGrassMaterial ? makeGrassMaterial(material.map) : material;
@@ -252,7 +260,7 @@ export function createForestVegetation({
       // (fixing unlit bright-green distant forest cards glowing at night).
       const mat = new THREE.MeshLambertMaterial({
         map,
-        color: meadowHills ? 0xd2d8cc : 0xcdd4c8,
+        color: sunlitTrees ? 0xd2d8cc : 0xcdd4c8,
         alphaTest: 0.27,
         side: THREE.DoubleSide,
       });
@@ -266,7 +274,7 @@ export function createForestVegetation({
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-  ${meadowHills ? 'diffuseColor.rgb += vec3(0.023, 0.041, 0.008);' : ''}
+  ${sunlitTrees ? 'diffuseColor.rgb += vec3(0.023, 0.041, 0.008);' : ''}
   diffuseColor.rgb *= mix(0.76, 1.05, smoothstep(0.0, 0.26, vCardH));`
           )
           .replace(
@@ -283,7 +291,7 @@ export function createForestVegetation({
 #include <opaque_fragment>`
           );
       };
-      mat.customProgramCacheKey = () => meadowHills ? 'forest-distant-lambert-meadow-v1' : 'forest-distant-lambert-v1';
+      mat.customProgramCacheKey = () => sunlitTrees ? 'forest-distant-lambert-meadow-v1' : 'forest-distant-lambert-v1';
       owned.add(mat);
       canopyMaterial = mat;
       buildCanopy();
@@ -300,6 +308,7 @@ export function createForestVegetation({
     buildCanopy();
     preloadCanopy();
     for (const i of kinds) loadPack(loader, 'trees/' + SPECIES[i][0] + '.glb', i).catch(failed);
+    if (!terrainGeo) return;
     loadPack(loader, 'grass/forest.glb').catch(failed);
     // Borrow the overworld grass assets without taking ownership of them.
     for (const { name, geometry, material } of grassModels || []) {
@@ -356,6 +365,21 @@ export function createForestVegetation({
         } else append(far, t.transform, t.tint);
       }
     }
+    if (terrainGeo) updateGroundCover(x, z);
+    for (const mesh of root.children) {
+      mesh.visible = mesh.count > 0;
+      if (!mesh.visible) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+      // All submitted instances are already distance-culled; keep a conservative
+      // local bound rather than scanning every grass matrix again on each step.
+      mesh.boundingSphere ??= new THREE.Sphere();
+      mesh.boundingSphere.center.set(x, 50, z);
+      mesh.boundingSphere.radius = mesh.name.endsWith('_distant') ? range + 65 : 125;
+    }
+  }
+
+  function updateGroundCover(x, z) {
     const active = new Set();
     for (let gx = Math.floor(x/12)-5; gx <= Math.floor(x/12)+5; gx++) {
       for (let gz = Math.floor(z/12)-5; gz <= Math.floor(z/12)+5; gz++) {
@@ -369,17 +393,6 @@ export function createForestVegetation({
       }
     }
     for (const key of tiles.keys()) if (!active.has(key)) tiles.delete(key);
-    for (const mesh of root.children) {
-      mesh.visible = mesh.count > 0;
-      if (!mesh.visible) continue;
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
-      // All submitted instances are already distance-culled; keep a conservative
-      // local bound rather than scanning every grass matrix again on each step.
-      mesh.boundingSphere ??= new THREE.Sphere();
-      mesh.boundingSphere.center.set(x, 50, z);
-      mesh.boundingSphere.radius = mesh.name.endsWith('_distant') ? range + 65 : 125;
-    }
   }
 
   function release() {

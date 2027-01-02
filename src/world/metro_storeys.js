@@ -726,7 +726,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
         floors,
         floorDirectory: brand.floorDirectory,
       });
-      liftGate = bounds(4.4, 0, 0.26, 2.54, lift.shaftTop);
+      liftGate = bounds(4.4, 0, 0.36, 2.54, lift.shaftTop);
       carRoof = bounds(6.64, 0, 4.24, 4, 3.18, 2.95);
       overhead.push(carRoof);
 
@@ -804,7 +804,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
         box(0,.036,matZ+rib*.077,3.68,.011,.037,0x4e4c4d,'fabric');
       box(0, -0.04, z, 4, 0.09, 0.96, 0xb39469);
       overhead.push(bounds(0, z, 4, 0.55, h1, 3.35));
-      door.track = bounds(0, z, 4, 0.24, 3.35);
+      solid(0, z, 4, 0.55, h1, 3.35);
+      door.track = bounds(0, z, 4, 0.36, 3.35);
       door.moving = [];
       for (const s of [-1, 1]) {
         const leaf = (x, y, sx, sy, sz, hex, style = 'matte') => {
@@ -1178,6 +1179,8 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
       const st = room.stations[i];
       if (Math.abs(ly - st.y) > 1.8) continue;
       const dist = Math.hypot(lx - st.x, lz - st.z);
+      // Require a close approach so a sofa cannot steal a nearby shop prompt.
+      if (st.rest && dist > (st.rest.kind === 'seat' ? 1.45 : 1.85)) continue;
       if (dist <= bestD) {
         bestD = dist;
         best = { room, st };
@@ -1193,7 +1196,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     return { name: room.brand.name, current: room.lift.currentFloor, stops: room.lift.stops };
   }
 
-  function interact(pos, player, destination) {
+  function interact(pos, player, destination, onRest) {
     const room = lotAt(pos.x, pos.z)?.room;
     if (room?.lift?.interact(pos.x - room.origin.x, pos.y - floorY, pos.z - room.origin.z, destination)) return true;
     if (destination != null) return false;
@@ -1205,6 +1208,15 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
     const hit = nearbyStation(pos, 2.8);
     if (!hit) return false;
     const { room: stRoom, st } = hit;
+    if (st.rest && onRest) {
+      const target = st.rest;
+      const accepted = onRest({
+        kind: target.kind, yaw: target.yaw,
+        x: stRoom.origin.x + target.x, y: floorY + st.y + target.height,
+        z: stRoom.origin.z + target.z,
+      });
+      if (!accepted) return true;
+    }
     if (st.heal > 0 && player && Number.isFinite(player.hp) && Number.isFinite(player.maxHp)) {
       player.hp = Math.min(player.maxHp, player.hp + st.heal);
     }
@@ -1237,42 +1249,68 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
   }
 
   const local = new T.Vector3();
-  function collide(pos, rad) {
-    const t = lotAt(pos.x, pos.z);
-    if (!t?.room) return;
-    local.set(pos.x - city.x - t.x, pos.y - floorY, pos.z - city.z - t.z);
-    const { walls, lift, liftGate, stairStart, stairEnd } = t.room;
-    const level = upperLevel(t._spec, local.y);
-    const insideLevel = inSkyBounds(level, local.x, local.z);
-    const rawUnderfoot = floorAt(pos.x, pos.z, pos.y);
-    const underfoot = rawUnderfoot != null ? rawUnderfoot - floorY : local.y;
-    for (let i = 0; i < walls.length; i++) {
-      const wall = walls[i];
-      // Treat railings as continuous guards even when jumping near the stairwell.
-      const feet = i >= stairStart && i < stairEnd ? Math.min(local.y, underfoot) : local.y;
-      if (local.y + 1.8 > wall.min.y && feet < wall.max.y) pushOut(local, rad, wall);
-    }
-    if (lift && liftGate) {
-      if (lift.riding || Math.abs(local.y - lift.y) > 0.55 || Math.abs(local.z) + rad > lift.gap) {
-        pushOut(local, rad, liftGate);
-      }
-    }
-    // A planter or cabinet close to a window can push the player back through
-    // the glass after the wall pass. Keep the landing opening clear.
-    if (insideLevel) {
-      local.z = Math.max(level.zMin + rad, Math.min(level.zMax - rad, local.z));
-      local.x = Math.max(level.xMin + rad, local.x);
-      if (level.wrapLift || Math.abs(local.z) + rad > 1.25) local.x = Math.min(level.xMax - rad, local.x);
-    }
-    if (local.y < 3.6) {
-      for (const door of t.doors) {
-        if (door.track && (Math.abs(local.x) + rad > door.gap || local.y + 1.8 > 3.35)) {
-          pushOut(local, rad, door.track);
+  const PLAYER_CAP_H = 1.8;
+  function collide(pos, rad = 0.45) {
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return;
+    const r = Number.isFinite(rad) && rad > 0 ? rad : 0.45;
+    const py = Number.isFinite(pos.y) ? pos.y : floorY;
+    const relY = py - floorY;
+
+    for (let pass = 0; pass < 2; pass++) {
+      let moved = false;
+      const bx = Math.floor((pos.x - city.x) / pitch);
+      const bz = Math.floor((pos.z - city.z) / pitch);
+      for (let di = -1; di <= 1; di++) {
+        for (let dj = -1; dj <= 1; dj++) {
+          const t = lots.get((bx + di) * 128 + (bz + dj));
+          if (!t?.room) continue;
+          // Preserve rooftop flight clearance strictly above tower roof
+          if (relY > t._spec.h - FLOOR + 0.05) continue;
+          const lx0 = pos.x - city.x - t.x;
+          const lz0 = pos.z - city.z - t.z;
+          if (Math.abs(lx0) > t.pw / 2 + r + 1.2 || Math.abs(lz0) > t.pd / 2 + r + 1.2) continue;
+
+          local.set(lx0, relY, lz0);
+          const { walls, lift, liftGate, stairStart, stairEnd } = t.room;
+          const level = upperLevel(t._spec, local.y);
+          const insideLevel = inSkyBounds(level, local.x, local.z);
+          const rawUnderfoot = floorAt(pos.x, pos.z, py);
+          const underfoot = rawUnderfoot != null ? rawUnderfoot - floorY : local.y;
+
+          for (let i = 0; i < walls.length; i++) {
+            const wall = walls[i];
+            // Treat railings as continuous guards even when jumping near the stairwell.
+            const feet = i >= stairStart && i < stairEnd ? Math.min(local.y, underfoot) : local.y;
+            if (local.y + PLAYER_CAP_H > wall.min.y && feet < wall.max.y) pushOut(local, r, wall);
+          }
+          if (lift && liftGate && local.y + PLAYER_CAP_H > liftGate.min.y && local.y < liftGate.max.y) {
+            if (lift.riding || Math.abs(local.y - lift.y) > 0.55 || Math.abs(local.z) + r > lift.gap) {
+              pushOut(local, r, liftGate);
+            }
+          }
+          // A planter or cabinet close to a window can push the player back through
+          // the glass after the wall pass. Keep the landing opening clear.
+          if (insideLevel && local.y < level.ceiling + 0.15) {
+            local.z = Math.max(level.zMin + r, Math.min(level.zMax - r, local.z));
+            local.x = Math.max(level.xMin + r, local.x);
+            if (level.wrapLift || Math.abs(local.z) + r > 1.25) local.x = Math.min(level.xMax - r, local.x);
+          }
+          for (const door of t.doors) {
+            if (door.track && local.y + PLAYER_CAP_H > door.track.min.y && local.y < door.track.max.y) {
+              if (Math.abs(local.x) + r > door.gap) {
+                pushOut(local, r, door.track);
+              }
+            }
+          }
+          if (Math.abs(local.x - lx0) > 1e-6 || Math.abs(local.z - lz0) > 1e-6) {
+            pos.x = local.x + t.x + city.x;
+            pos.z = local.z + t.z + city.z;
+            moved = true;
+          }
         }
       }
+      if (!moved) break;
     }
-    pos.x = local.x + t.x + city.x;
-    pos.z = local.z + t.z + city.z;
   }
 
   const ray = new T.Ray(), hit = new T.Vector3();
@@ -1323,7 +1361,7 @@ export function createStoreys(T, root, city, towers, setDetailed, pitch, quality
   }
 
   return {
-    update, dispose, entrances, floorAt, isIndoor, shopAt, inLift, roomOrigin,
+    update, dispose, entrances, floorAt, isIndoor, shopAt, inLift, roomOrigin, lotAt,
     checkpoint, restoreFloor, interact, liftPanelAt, getInteractPrompt, collide, constrainCamera,
   };
 }

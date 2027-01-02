@@ -10,6 +10,13 @@
 //    2,000 live 3D player-centered snowfall flakes, full collisions, and clean disposal.
 // GLSL Safety: pure multiplication only (strictly zero exponentiation builtins).
 
+import {
+  createRealmHouseSystem,
+  appendHollowWallBoxParts,
+  mergeColoredGeometries,
+  pushColoredPart,
+} from './realm_house_kit.js';
+
 export const SNOW_REALM_DEF = {
   id: 'snow',
   name: 'Frostveil Snow Kingdom',
@@ -1150,7 +1157,9 @@ export function createSnowRealm(ctx = {}) {
     return null;
   }
 
-  function floorAt(x, z) {
+  let houseSys = null;
+
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     const lx = x - cX;
     const lz = z - cZ;
@@ -1199,7 +1208,12 @@ export function createSnowRealm(ctx = {}) {
       if (portalH > surf) surf = portalH;
     }
 
-    return Number.isFinite(fY + surf) ? fY + surf : fY + 1.5;
+    let worldY = Number.isFinite(fY + surf) ? fY + surf : fY + 1.5;
+    if (houseSys) {
+      const hy = houseSys.floorAt(x, z, feetY);
+      if (hy !== null && hy > worldY) worldY = hy;
+    }
+    return worldY;
   }
 
   const overworldPos = { x: owX, y: owY, z: owZ };
@@ -2205,7 +2219,7 @@ export function createSnowRealm(ctx = {}) {
     });
     snowDrift.dispose();
 
-    colliders.push({ type: 'cyl', x: cX + pierX, z: cZ + pierZ, r: 4.8 });
+    colliders.push({ type: 'cyl', x: cX + pierX, z: cZ + pierZ, r: 4.8, minY: fY - 2, maxY: fY + 24 });
   }
 
   // 6b. 2 Additional Giant Walk-Under Glacial Ice Arches at (-190, +160) and (+260, +140)
@@ -2331,7 +2345,7 @@ export function createSnowRealm(ctx = {}) {
       // World position of rotated pier (Three.js Ry: wx = lx*cos + lz*sin, wz = -lx*sin + lz*cos)
       const wx = ar.x + lxPier * cosR;
       const wz = ar.z - lxPier * sinR;
-      colliders.push({ type: 'cyl', x: cX + wx, z: cZ + wz, r: 6.2 });
+      colliders.push({ type: 'cyl', x: cX + wx, z: cZ + wz, r: 6.2, minY: fY + ar.baseH - 2, maxY: fY + ar.baseH + ar.archH + 6 });
     }
   }
 
@@ -2411,7 +2425,7 @@ export function createSnowRealm(ctx = {}) {
       });
       tSnow.dispose();
 
-      colliders.push({ type: 'cyl', x: cX + tx, z: cZ + tz, r: 3.4 });
+      colliders.push({ type: 'cyl', x: cX + tx, z: cZ + tz, r: 3.4, minY: fY + cy - 2, maxY: fY + cy + towerH + 14 });
     }
 
     // Grand Crystal Colonnade: 12 towering faceted ice columns (6 per side) with Gothic ice arches!
@@ -2445,7 +2459,7 @@ export function createSnowRealm(ctx = {}) {
         });
         colGem.dispose();
 
-        colliders.push({ type: 'cyl', x: cX + colX, z: cZ + colZ, r: 1.75 });
+        colliders.push({ type: 'cyl', x: cX + colX, z: cZ + colZ, r: 1.75, minY: fY + cy - 2, maxY: fY + cy + 23 });
       }
 
       // Pointed Gothic crystal vaulting rib spanning across the grand nave
@@ -2489,7 +2503,7 @@ export function createSnowRealm(ctx = {}) {
       });
       bastion.dispose();
 
-      colliders.push({ type: 'cyl', x: cX + bx, z: cZ + bz, r: 3.4 });
+      colliders.push({ type: 'cyl', x: cX + bx, z: cZ + bz, r: 3.4, minY: fY + cy - 2, maxY: fY + cy + bh + 2 });
     }
 
     // Central Glowing Heart of Frost Altar inside the Sanctuary
@@ -2504,8 +2518,8 @@ export function createSnowRealm(ctx = {}) {
       sy: 1.8,
     });
     altarHeart.dispose();
-    colliders.push({ type: 'cyl', x: cX + cx, z: cZ + cz - 3.5, r: 3.6 });
-    colliders.push({ type: 'cyl', x: cX + cx, z: cZ + sanctZ, r: 5.8 });
+    colliders.push({ type: 'cyl', x: cX + cx, z: cZ + cz - 3.5, r: 3.6, minY: fY + cy - 2, maxY: fY + cy + 12 });
+    colliders.push({ type: 'cyl', x: cX + cx, z: cZ + sanctZ, r: 5.8, minY: fY + cy - 2, maxY: fY + cy + 64 });
   }
 
   // Subtle crystalline cyan PointLight illuminating the Glacial Ice Cathedral sanctuary
@@ -2605,6 +2619,8 @@ export function createSnowRealm(ctx = {}) {
         x: cX + icf.x + off * cosI,
         z: cZ + icf.z - off * sinI,
         r: 6.5,
+        minY: fY + fy - 4,
+        maxY: fY + fy + icf.height + 4,
       });
     }
   }
@@ -2673,7 +2689,7 @@ export function createSnowRealm(ctx = {}) {
     });
     cap.dispose();
 
-    colliders.push({ type: 'cyl', x: cX + gs.x, z: cZ + gs.z, r: gs.colR });
+    colliders.push({ type: 'cyl', x: cX + gs.x, z: cZ + gs.z, r: gs.colR, minY: fY + gy - 4, maxY: fY + gy + gs.h + 2 });
   }
 
   const glacierIceGeo = trackGeo(mergeBufferGeometries(THREE, glacierIceParts));
@@ -2699,13 +2715,77 @@ export function createSnowRealm(ctx = {}) {
   const glacierSnowMesh = new THREE.Mesh(glacierSnowGeo, crispSnowMat);
   realmGroup.add(glacierSnowMesh);
 
-  // 7. Cozy Alpine Nordic Timber Chalets (East Lakeside Chalet + 4 NW Nordic Village Chalets + Frost Watchtower!)
+  // 7. Cozy Enterable Alpine Nordic Timber Chalets (East Lakeside Chalet + 4 NW Nordic Village Chalets + Frost Watchtower!)
+  houseSys = createRealmHouseSystem({
+    THREE,
+    realmId: 'snow',
+    realmGroup,
+    centerX: cX,
+    centerZ: cZ,
+    floorY: fY,
+    doorTheme: 'snow',
+    streamThemes: ['snow', 'snow_tower'],
+    lightColor: 0xffaa44,
+    lightIntensity: 2.75,
+    lightRange: 24,
+  });
+
   const chaletWoodParts = [];
   const chaletStoneParts = [];
   const chaletRoofSnowParts = [];
   const chaletGlowParts = [];
 
-  function addAlpineChalet(ox, oz, yaw = 0, sc = 1.0, registerAxisBox = false) {
+  // Single instanced cutaway chalet roof (wood slopes + snow blanket + icicles + ridge + gables = 1 draw call for all 5!)
+  const chaletRoofColorParts = [];
+  const roofPitch = 0.64;
+  for (const side of [-1, 1]) {
+    const slope = new THREE.BoxGeometry(8.8, 0.45, 14.0);
+    pushColoredPart(THREE, chaletRoofColorParts, slope, { x: -0.4 + side * 3.55, y: 7.25, rz: -side * roofPitch, color: 0x523422 });
+    slope.dispose();
+
+    const snowSlope = new THREE.BoxGeometry(9.2, 0.72, 14.4);
+    pushColoredPart(THREE, chaletRoofColorParts, snowSlope, { x: -0.4 + side * 3.55, y: 7.75, rz: -side * roofPitch, color: 0xeef7ff });
+    snowSlope.dispose();
+
+    for (let k = -5; k <= 5; k += 2) {
+      const icH = 0.65 + ((k + 9) % 3) * 0.28;
+      const ic = new THREE.ConeGeometry(0.08, icH, 4);
+      pushColoredPart(THREE, chaletRoofColorParts, ic, {
+        x: -0.4 + side * 7.2,
+        y: 4.9 - icH * 0.45,
+        z: k * 1.25,
+        rx: Math.PI,
+        color: 0xd6f4ff,
+      });
+      ic.dispose();
+    }
+  }
+  const ridgeSnow = new THREE.CylinderGeometry(0.55, 0.55, 14.3, 6);
+  pushColoredPart(THREE, chaletRoofColorParts, ridgeSnow, { x: -0.4, y: 10.1, rx: Math.PI * 0.5, color: 0xf4fbff });
+  ridgeSnow.dispose();
+  for (const gz of [-5.5, 5.5]) {
+    const gable = new THREE.ConeGeometry(5.8, 4.4, 4);
+    pushColoredPart(THREE, chaletRoofColorParts, gable, {
+      x: 0.5,
+      y: 7.8,
+      z: gz,
+      ry: Math.PI * 0.25,
+      sz: 0.16,
+      color: 0x5a3a26,
+    });
+    gable.dispose();
+  }
+  const chaletRoofGeo = trackGeo(mergeColoredGeometries(THREE, chaletRoofColorParts));
+  for (let i = 0; i < chaletRoofColorParts.length; i++) chaletRoofColorParts[i].dispose();
+  const chaletRoofMat = trackMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }));
+  const chaletRoofIM = new THREE.InstancedMesh(chaletRoofGeo, chaletRoofMat, 5);
+  chaletRoofIM.castShadow = true;
+  chaletRoofIM.receiveShadow = true;
+  chaletRoofIM.frustumCulled = false;
+  realmGroup.add(chaletRoofIM);
+
+  let chaletRoofIdx = 0;
+  function addAlpineChalet(ox, oz, yaw = 0, sc = 1.0, chaletId = 'snow_chalet', chaletName = 'Alpine Chalet') {
     const oy = localTerrainH(ox, oz);
 
     // Stone foundation & tall cobblestone chimney
@@ -2714,17 +2794,33 @@ export function createSnowRealm(ctx = {}) {
     chFound.dispose();
 
     const chimney = new THREE.BoxGeometry(1.75, 11.4, 1.75);
-    pushLandmarkPart(chaletStoneParts, chimney, { x: 3.4, y: 5.7, z: -3.6 }, ox, oy, oz, yaw, sc);
+    pushLandmarkPart(chaletStoneParts, chimney, { x: 4.5, y: 5.7, z: -3.6 }, ox, oy, oz, yaw, sc);
     chimney.dispose();
 
     const chimneyCap = new THREE.BoxGeometry(2.15, 0.35, 2.15);
-    pushLandmarkPart(chaletRoofSnowParts, chimneyCap, { x: 3.4, y: 11.55, z: -3.6 }, ox, oy, oz, yaw, sc);
+    pushLandmarkPart(chaletRoofSnowParts, chimneyCap, { x: 4.5, y: 11.55, z: -3.6 }, ox, oy, oz, yaw, sc);
     chimneyCap.dispose();
 
-    // Dark Nordic timber log walls
-    const cabinWall = new THREE.BoxGeometry(9.2, 5.0, 11.4);
-    pushLandmarkPart(chaletWoodParts, cabinWall, { x: 0.5, y: 3.4 }, ox, oy, oz, yaw, sc);
-    cabinWall.dispose();
+    // Hollow dark Nordic timber log walls with wide openable front doorway facing -X porch!
+    appendHollowWallBoxParts(THREE, chaletWoodParts, {
+      w: 9.2,
+      h: 5.0,
+      d: 11.4,
+      wallT: 0.44,
+      doorW: 2.0,
+      doorH: 2.9,
+      doorFace: '-x',
+      localX: 0.5,
+      localY: 0.90,
+      localZ: 0,
+      ox,
+      oy,
+      oz,
+      yaw,
+      sc,
+      includeFloor: true,
+      floorT: 0.14,
+    });
 
     // Wooden porch deck + steps + posts + railings (facing local -X)
     const porchDeck = new THREE.BoxGeometry(3.4, 0.38, 11.8);
@@ -2757,78 +2853,21 @@ export function createSnowRealm(ctx = {}) {
     pushLandmarkPart(chaletWoodParts, railN, { x: -6.6, y: 2.0, z: 3.7 }, ox, oy, oz, yaw, sc);
     railN.dispose();
 
-    // Gabled timber roof + thick overhanging snow blanket + icicles
-    const roofPitch = 0.64;
-    for (const side of [-1, 1]) {
-      const slope = new THREE.BoxGeometry(8.8, 0.45, 14.0);
-      pushLandmarkPart(
-        chaletWoodParts,
-        slope,
-        { x: -0.4 + side * 3.55, y: 7.25, rz: -side * roofPitch },
-        ox,
-        oy,
-        oz,
-        yaw,
-        sc
-      );
-      slope.dispose();
+    // Place roof instance for Sims-style cutaway
+    const rIdx = chaletRoofIdx++;
+    _p.set(ox, oy, oz);
+    _e.set(0, yaw, 0);
+    _q.setFromEuler(_e);
+    _s.set(sc, sc, sc);
+    _m.compose(_p, _q, _s);
+    chaletRoofIM.setMatrixAt(rIdx, _m);
+    const roofSavedMat = _m.clone();
 
-      const snowSlope = new THREE.BoxGeometry(9.2, 0.72, 14.4);
-      pushLandmarkPart(
-        chaletRoofSnowParts,
-        snowSlope,
-        { x: -0.4 + side * 3.55, y: 7.75, rz: -side * roofPitch },
-        ox,
-        oy,
-        oz,
-        yaw,
-        sc
-      );
-      snowSlope.dispose();
-
-      for (let k = -5; k <= 5; k += 2) {
-        const icH = 0.65 + ((k + 9) % 3) * 0.28;
-        const ic = new THREE.ConeGeometry(0.08, icH, 4);
-        pushLandmarkPart(
-          chaletRoofSnowParts,
-          ic,
-          { x: -0.4 + side * 7.2, y: 4.9 - icH * 0.45, z: k * 1.25, rx: Math.PI },
-          ox,
-          oy,
-          oz,
-          yaw,
-          sc
-        );
-        ic.dispose();
-      }
-    }
-
-    const ridgeSnow = new THREE.CylinderGeometry(0.55, 0.55, 14.3, 6);
-    pushLandmarkPart(chaletRoofSnowParts, ridgeSnow, { x: -0.4, y: 10.1, rx: Math.PI * 0.5 }, ox, oy, oz, yaw, sc);
-    ridgeSnow.dispose();
-
-    for (const gz of [-5.5, 5.5]) {
-      const gable = new THREE.ConeGeometry(5.8, 4.4, 4);
-      pushLandmarkPart(
-        chaletWoodParts,
-        gable,
-        { x: 0.5, y: 7.8, z: gz, ry: Math.PI * 0.25, sz: 0.16 },
-        ox,
-        oy,
-        oz,
-        yaw,
-        sc
-      );
-      gable.dispose();
-    }
-
-    // Warm Golden-Amber Glowing Windows, Hearth Door & Porch Lantern
+    // Warm Golden-Amber Glowing Windows & Porch Lantern (doorway kept genuinely hollow!)
     const winPositions = [
       [-4.16, 3.3, -3.3, 0.22, 1.85, 2.2],
       [-4.16, 3.3, 3.3, 0.22, 1.85, 2.2],
-      [-4.16, 2.6, 0, 0.22, 2.6, 1.45],
       [0.5, 3.3, 5.76, 2.4, 1.85, 0.22],
-      [0.5, 7.2, 5.72, 1.8, 1.55, 0.22],
       [0.5, 3.3, -5.76, 2.4, 1.85, 0.22],
     ];
     for (let i = 0; i < winPositions.length; i++) {
@@ -2841,133 +2880,162 @@ export function createSnowRealm(ctx = {}) {
     pushLandmarkPart(chaletGlowParts, porchLantern, { x: -5.8, y: 4.2 }, ox, oy, oz, yaw, sc);
     porchLantern.dispose();
 
-    // Register exact solid cabin collider (leaving porch steps accessible!)
+    // Register enterable chalet with solid 4-wall + closed-door + central banquet table OBB colliders
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
     const cabinOffX = 0.5 * sc;
-    const cxWorld = cX + ox + cabinOffX * cosY;
-    const czWorld = cZ + oz - cabinOffX * sinY;
-    if (registerAxisBox || Math.abs(yaw) < 1e-4) {
-      colliders.push({
-        type: 'box',
-        cx: cxWorld,
-        cz: czWorld,
-        hx: 5.0 * sc,
-        hz: 6.1 * sc,
-      });
-    } else {
-      colliders.push({
-        type: 'obox',
-        cx: cxWorld,
-        cz: czWorld,
-        hx: 5.0 * sc,
-        hz: 6.1 * sc,
-        cos: cosY,
-        sin: sinY,
-      });
-    }
+    const cxLocal = ox + cabinOffX * cosY;
+    const czLocal = oz - cabinOffX * sinY;
+    houseSys.addHouse({
+      id: chaletId,
+      name: chaletName,
+      theme: 'snow',
+      x: cxLocal,
+      z: czLocal,
+      baseY: oy,
+      floorOffsetY: 1.0 * sc,
+      yaw: yaw - Math.PI * 0.5, // house-local +Z faces OUT the -X front porch!
+      width: 11.4 * sc,
+      depth: 9.2 * sc,
+      wallHeight: 5.0 * sc,
+      roofHeight: 4.6 * sc,
+      wallThick: 0.44 * sc,
+      doorWidth: 2.0 * sc,
+      doorHeight: 2.9 * sc,
+      doorStyle: 'swing',
+      interiorScale: [1.18 * sc, sc, 1.05 * sc],
+      porchBounds: {
+        minX: -5.8 * sc,
+        maxX: 5.8 * sc,
+        minZ: 4.5 * sc,
+        maxZ: 9.6 * sc,
+        rampZ0: 7.4 * sc,
+        rampZ1: 9.6 * sc,
+        y0: 1.0 * sc,
+        y1: 0.04 * sc,
+      },
+      furnitureCols: [
+        // Carved oak mead banquet table at hall center (solid interior centerpiece!)
+        {
+          kind: 'box',
+          cx: 0,
+          cz: 0.25 * 1.05 * sc,
+          hx: 1.38 * sc,
+          hz: 0.72 * sc,
+          minY: fY + oy - 1.4,
+          maxY: fY + oy + 2.6 * sc,
+        },
+      ],
+      cutawayTarget: { type: 'instanced', mesh: chaletRoofIM, index: rIdx, matrix: roofSavedMat },
+    });
     return oy;
   }
 
   // 7a. Preserved Hero East Lakeside Alpine Chalet at (+32, -8)
   const chX = 32;
   const chZ = -8;
-  const chY = addAlpineChalet(chX, chZ, 0, 1.0, true);
+  const chY = addAlpineChalet(chX, chZ, 0, 1.0, 'snow_east_chalet', 'East Lakeside Chalet');
 
   // 7b. Second Frozen Alpine Nordic Village / Mountain Outpost around (-220, -210)
   // 4 cozy snow-roofed timber chalets facing the glowing village square & NW frozen lake
   const villageChalets = [
-    { x: -206, z: -226, yaw: 0.62, sc: 1.06 }, // Chief's Mead Hall
-    { x: -237, z: -223, yaw: -2.45, sc: 0.86 }, // Hunter's Lodge
-    { x: -236, z: -193, yaw: 2.38, sc: 0.84 }, // Lakeside Cottage
-    { x: -203, z: -194, yaw: -0.68, sc: 0.88 }, // Mountain Guide's Chalet
+    { x: -206, z: -226, yaw: 0.62, sc: 1.06, id: 'snow_mead_hall', name: "Chief's Mead Hall" },
+    { x: -237, z: -223, yaw: -2.45, sc: 0.86, id: 'snow_hunter_lodge', name: "Hunter's Lodge" },
+    { x: -236, z: -193, yaw: 2.38, sc: 0.84, id: 'snow_lakeside_cottage', name: 'Lakeside Cottage' },
+    { x: -203, z: -194, yaw: -0.68, sc: 0.88, id: 'snow_guide_chalet', name: "Guide's Chalet" },
   ];
   for (let i = 0; i < villageChalets.length; i++) {
     const vc = villageChalets[i];
-    addAlpineChalet(vc.x, vc.z, vc.yaw, vc.sc, false);
+    addAlpineChalet(vc.x, vc.z, vc.yaw, vc.sc, vc.id, vc.name);
   }
+  chaletRoofIM.instanceMatrix.needsUpdate = true;
 
-  // 7c. Wooden Frost Watchtower at (-218, -242) guarding the NW Nordic Village & northern aurora pass
+  // 7c. Enterable Wooden Frost Watchtower at (-218, -242) guarding the NW Nordic Village & northern aurora pass
   {
     const wtX = -218;
     const wtZ = -242;
     const wtY = localTerrainH(wtX, wtZ);
 
-    // Heavy Nordic slate stone plinth base
-    const wtBase = new THREE.BoxGeometry(5.2, 3.6, 5.2);
-    pushTransformedPart(THREE, chaletStoneParts, wtBase, { x: wtX, y: wtY + 1.0, z: wtZ });
-    wtBase.dispose();
+    // Hollow Nordic slate stone ground guardroom with doorway facing +Z village square!
+    appendHollowWallBoxParts(THREE, chaletStoneParts, {
+      w: 5.2,
+      h: 3.8,
+      d: 5.2,
+      wallT: 0.44,
+      doorW: 1.9,
+      doorH: 2.75,
+      doorFace: '+z',
+      localY: -0.2,
+      ox: wtX,
+      oy: wtY,
+      oz: wtZ,
+      yaw: 0,
+      sc: 1.0,
+      includeFloor: true,
+      floorT: 0.42,
+    });
 
-    // 4 stout timber corner columns rising 14m high + cross-beams
+    // Upper tower structure + lookout deck + snow roof merged into 1 cutaway mesh!
+    const wtCutParts = [];
     const legOff = 1.95;
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const leg = new THREE.CylinderGeometry(0.24, 0.34, 13.8, 6);
-        pushTransformedPart(THREE, chaletWoodParts, leg, {
+        const leg = new THREE.CylinderGeometry(0.24, 0.34, 10.6, 6);
+        pushColoredPart(THREE, wtCutParts, leg, {
           x: wtX + sx * legOff,
-          y: wtY + 7.2,
+          y: wtY + 8.8,
           z: wtZ + sz * legOff,
+          color: 0x523422,
         });
         leg.dispose();
       }
     }
-    // Horizontal brace tiers
     for (const by of [5.4, 9.2, 13.0]) {
       const bx1 = new THREE.BoxGeometry(4.4, 0.28, 0.28);
-      pushTransformedPart(THREE, chaletWoodParts, bx1, { x: wtX, y: wtY + by, z: wtZ - legOff });
-      pushTransformedPart(THREE, chaletWoodParts, bx1, { x: wtX, y: wtY + by, z: wtZ + legOff });
+      pushColoredPart(THREE, wtCutParts, bx1, { x: wtX, y: wtY + by, z: wtZ - legOff, color: 0x523422 });
+      pushColoredPart(THREE, wtCutParts, bx1, { x: wtX, y: wtY + by, z: wtZ + legOff, color: 0x523422 });
       bx1.dispose();
       const bz1 = new THREE.BoxGeometry(0.28, 0.28, 4.4);
-      pushTransformedPart(THREE, chaletWoodParts, bz1, { x: wtX - legOff, y: wtY + by, z: wtZ });
-      pushTransformedPart(THREE, chaletWoodParts, bz1, { x: wtX + legOff, y: wtY + by, z: wtZ });
+      pushColoredPart(THREE, wtCutParts, bz1, { x: wtX - legOff, y: wtY + by, z: wtZ, color: 0x523422 });
+      pushColoredPart(THREE, wtCutParts, bz1, { x: wtX + legOff, y: wtY + by, z: wtZ, color: 0x523422 });
       bz1.dispose();
     }
-
-    // Elevated lookout platform & timber parapet walls
     const deck = new THREE.BoxGeometry(5.8, 0.45, 5.8);
-    pushTransformedPart(THREE, chaletWoodParts, deck, { x: wtX, y: wtY + 13.4, z: wtZ });
+    pushColoredPart(THREE, wtCutParts, deck, { x: wtX, y: wtY + 13.4, z: wtZ, color: 0x5a3a26 });
     deck.dispose();
-
     for (const side of [-1, 1]) {
       const paraZ = new THREE.BoxGeometry(5.8, 1.15, 0.28);
-      pushTransformedPart(THREE, chaletWoodParts, paraZ, { x: wtX, y: wtY + 14.1, z: wtZ + side * 2.75 });
+      pushColoredPart(THREE, wtCutParts, paraZ, { x: wtX, y: wtY + 14.1, z: wtZ + side * 2.75, color: 0x523422 });
       paraZ.dispose();
       const paraX = new THREE.BoxGeometry(0.28, 1.15, 5.8);
-      pushTransformedPart(THREE, chaletWoodParts, paraX, { x: wtX + side * 2.75, y: wtY + 14.1, z: wtZ });
+      pushColoredPart(THREE, wtCutParts, paraX, { x: wtX + side * 2.75, y: wtY + 14.1, z: wtZ, color: 0x523422 });
       paraX.dispose();
     }
-
-    // Lookout roof corner posts + steep snow-crowned pyramidal roof
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         const rp = new THREE.CylinderGeometry(0.16, 0.18, 3.2, 6);
-        pushTransformedPart(THREE, chaletWoodParts, rp, {
+        pushColoredPart(THREE, wtCutParts, rp, {
           x: wtX + sx * 2.55,
           y: wtY + 15.2,
           z: wtZ + sz * 2.55,
+          color: 0x523422,
         });
         rp.dispose();
       }
     }
     const wtRoofWood = new THREE.ConeGeometry(4.6, 3.4, 4);
-    pushTransformedPart(THREE, chaletWoodParts, wtRoofWood, {
-      x: wtX,
-      y: wtY + 18.2,
-      z: wtZ,
-      ry: Math.PI * 0.25,
-    });
+    pushColoredPart(THREE, wtCutParts, wtRoofWood, { x: wtX, y: wtY + 18.2, z: wtZ, ry: Math.PI * 0.25, color: 0x523422 });
     wtRoofWood.dispose();
-
     const wtRoofSnow = new THREE.ConeGeometry(4.85, 3.2, 4);
-    pushTransformedPart(THREE, chaletRoofSnowParts, wtRoofSnow, {
-      x: wtX,
-      y: wtY + 18.75,
-      z: wtZ,
-      ry: Math.PI * 0.25,
-    });
+    pushColoredPart(THREE, wtCutParts, wtRoofSnow, { x: wtX, y: wtY + 18.75, z: wtZ, ry: Math.PI * 0.25, color: 0xeef7ff });
     wtRoofSnow.dispose();
 
-    // Glowing golden watch-beacon brazier visible across the whole alpine valley!
+    const wtCutGeo = trackGeo(mergeColoredGeometries(THREE, wtCutParts));
+    for (let i = 0; i < wtCutParts.length; i++) wtCutParts[i].dispose();
+    const wtCutMesh = new THREE.Mesh(wtCutGeo, chaletRoofMat);
+    wtCutMesh.castShadow = true;
+    realmGroup.add(wtCutMesh);
+
     const wtBeacon = new THREE.OctahedronGeometry(0.85, 0);
     pushTransformedPart(THREE, chaletGlowParts, wtBeacon, {
       x: wtX,
@@ -2977,7 +3045,26 @@ export function createSnowRealm(ctx = {}) {
     });
     wtBeacon.dispose();
 
-    colliders.push({ type: 'cyl', x: cX + wtX, z: cZ + wtZ, r: 3.3 });
+    houseSys.addHouse({
+      id: 'snow_watchtower',
+      name: 'Frost Watchtower',
+      theme: 'snow_tower',
+      x: wtX,
+      z: wtZ,
+      baseY: wtY,
+      floorOffsetY: 0.22,
+      yaw: 0,
+      width: 5.2,
+      depth: 5.2,
+      wallHeight: 3.8,
+      roofHeight: 16.5,
+      wallThick: 0.44,
+      doorWidth: 1.9,
+      doorHeight: 2.75,
+      doorStyle: 'swing',
+      interiorScale: [1, 1, 1],
+      cutawayTarget: { type: 'meshes', list: [wtCutMesh] },
+    });
   }
 
   // 7d. Warm Central Nordic Village Hearth Brazier / Bonfire at (-220, -210)
@@ -3000,8 +3087,9 @@ export function createSnowRealm(ctx = {}) {
     });
     hearthGlow.dispose();
 
-    colliders.push({ type: 'cyl', x: cX + VILLAGE_CX, z: cZ + VILLAGE_CZ, r: 2.35 });
+    colliders.push({ type: 'cyl', x: cX + VILLAGE_CX, z: cZ + VILLAGE_CZ, r: 2.35, minY: fY + vbY - 1, maxY: fY + vbY + 3.2 });
   }
+  houseSys.finalize();
 
   const chaletWoodGeo = trackGeo(mergeBufferGeometries(THREE, chaletWoodParts));
   const chaletStoneGeo = trackGeo(mergeBufferGeometries(THREE, chaletStoneParts));
@@ -3379,8 +3467,8 @@ export function createSnowRealm(ctx = {}) {
   realmGroup.add(returnPortalGroup);
 
   // Colliders for the twin return portal pillars (leaving center arch clear!)
-  colliders.push({ type: 'cyl', x: cX + retLocalX - 5.9, z: cZ + retLocalZ, r: 2.1 });
-  colliders.push({ type: 'cyl', x: cX + retLocalX + 5.9, z: cZ + retLocalZ, r: 2.1 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX - 5.9, z: cZ + retLocalZ, r: 2.1, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
+  colliders.push({ type: 'cyl', x: cX + retLocalX + 5.9, z: cZ + retLocalZ, r: 2.1, minY: fY + retLocalY - 2, maxY: fY + retLocalY + 23 });
 
   // 12. Live Swirling 3D Snowfall (2,000 soft snow particles dynamically centered/wrapped around player anywhere in 1,300m x 1,300m!)
   const snowCount = 2000;
@@ -3490,9 +3578,12 @@ export function createSnowRealm(ctx = {}) {
       hit = true;
     }
 
-    // 2. Smooth push-out from ALL inner & outer solid landmarks (chalets, watchtower, cathedral pillars, monoliths, portal pillars)
+    // 2. Smooth push-out from ALL inner & outer solid landmarks (height-aware!) + enterable houses
+    const py = Number.isFinite(pos.y) ? pos.y : null;
+    if (houseSys && houseSys.collide(pos, safeRad)) hit = true;
     for (let i = 0; i < colliders.length; i++) {
       const col = colliders[i];
+      if (py !== null && col.maxY != null && col.minY != null && (py >= col.maxY || py + 1.8 <= col.minY)) continue;
       if (col.type === 'cyl') {
         const dx = pos.x - col.x;
         const dz = pos.z - col.z;
@@ -3556,8 +3647,8 @@ export function createSnowRealm(ctx = {}) {
       hit = true;
     }
 
-    // 4. Floor clamp (never sink beneath snow or lake ice)
-    const fy = floorAt(pos.x, pos.z);
+    // 4. Floor clamp (never sink beneath snow, lake ice, or chalet interior floors)
+    const fy = floorAt(pos.x, pos.z, pos.y);
     if (fy !== null && Number.isFinite(pos.y) && pos.y < fy) {
       pos.y = fy;
       hit = true;
@@ -3634,6 +3725,7 @@ export function createSnowRealm(ctx = {}) {
 
       // Gentle breathing drift on glacial ice-sparkle motes
       motePoints.position.y = Math.sin(safeT * 0.65) * 0.75;
+      if (houseSys) houseSys.update(safeDt, safeT, playerPos);
     } else {
       // Distance-cull Overworld gate animation when player is far away
       if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
@@ -3744,6 +3836,7 @@ export function createSnowRealm(ctx = {}) {
 
   function dispose() {
     disposed = true;
+    if (houseSys) houseSys.dispose();
     if (portalGroup.parent) portalGroup.parent.remove(portalGroup);
     if (realmGroup.parent) realmGroup.parent.remove(realmGroup);
 
@@ -3770,6 +3863,12 @@ export function createSnowRealm(ctx = {}) {
     overworldFloorAt,
     floorAt,
     collide,
+    isIndoor: (pos) => (houseSys ? houseSys.isIndoor(pos) : false),
+    houseAt: (x, z, y) => (houseSys ? houseSys.houseAt(x, z, y) : null),
+    getInteractPrompt: (pos) => (houseSys ? houseSys.getInteractPrompt(pos) : null),
+    interact: (pos) => (houseSys ? houseSys.interact(pos) : null),
+    constrainCamera: (eye, focus, dt, player) => { if (houseSys) houseSys.constrainCamera(eye, focus, dt, player); },
+    getEnterableHouses: () => (houseSys ? houseSys.getHouses() : []),
     update,
     getStats,
     dispose,

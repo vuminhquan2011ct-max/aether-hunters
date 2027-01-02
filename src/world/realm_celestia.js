@@ -1,19 +1,25 @@
-// Aetheria Floating Sky Isles — 7th Explorable 1,300m x 1,300m Celestial Floating Sky-Islands Mega-World
+// Aetheria Floating Sky Isles — Celestia
 // Owns:
 //  - Interactive Physical Double-Leaf Dimensional Doorway ("Horizon Doorway") at Overworld (42, 56)
 //    with real hinged marble-and-lapis double leaves, glowing starlight seam, radiant threshold portal
 //    window + golden god-rays blooming on open, physical closed-door collision, and 6 marble approach steps.
 //  - Matching Interactive Physical Return Doorway inside Aetheria at (centerX, y, centerZ + 48)
 //    with hinged double leaves revealing a sunlit emerald-meadow & sakura-petal portal when opened.
-//  - 1,300m x 1,300m (radius = 650m) Floating Sky-Islands Mega-World at (-4000, 120, -10400):
-//    Central Sanctuary Sky-Island (r = 215m) + Northern Celestial Starlight Citadel & 3 counter-rotating
+//  - 1,800m x 1,800m Floating Sky-Islands Mega-World at (-4000, 120, -10400):
+//    Central Sanctuary Sky-Island (r = 320m) + Northern Celestial Starlight Citadel & 3 counter-rotating
 //    golden astrolabe rings + 6 Walkable Satellite Sky-Islands + 6 Glowing Starlight Bridges +
 //    Sunlit Sea of Clouds lower deck + 24 distant floating sky-islets + underside stalactite rock cones +
-//    golden & sakura celestial trees + floating star-lanterns + 1,480m Celestial Golden-Aurora Sky Dome +
+//    GLB groves, golden & sakura celestial trees + floating star-lanterns + Celestial Golden-Aurora Sky Dome +
 //    2,000 live 3D player-centered floating star-petals & golden sky-motes + full collisions & clean dispose.
 // GLSL Safety: pure multiplication only, every custom uniform explicitly declared.
 
 import { createCelestiaAscent } from './celestia_ascent.js';
+import { createForestVegetation } from './forest_vegetation.js';
+import {
+  createRealmHouseSystem,
+  mergeColoredGeometries,
+  pushColoredPart,
+} from './realm_house_kit.js';
 
 export const CELESTIA_REALM_DEF = {
   id: 'celestia',
@@ -29,7 +35,7 @@ export const CELESTIA_REALM_DEF = {
   centerX: -4000,
   centerZ: -10400,
   floorY: 120.0,
-  radius: 650,
+  radius: 900,
   spawnOffset: [0, 32],
   returnOffset: [0, 48],
   color: 0x7cf0ff,
@@ -764,13 +770,14 @@ function createCelestiaSkyDomeMaterial(THREE) {
   });
 }
 
-function createCloudSeaMaterial(THREE) {
+function createCloudSeaMaterial(THREE, radius) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 },
+      uCloudRadius: { value: radius },
       uTopCol: { value: new THREE.Color(0xfff6e6) },
       uMidCol: { value: new THREE.Color(0xdde4f8) },
       uDeepCol: { value: new THREE.Color(0x9cb2df) },
@@ -792,6 +799,7 @@ function createCloudSeaMaterial(THREE) {
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform float uCloudRadius;
       uniform vec3 uTopCol;
       uniform vec3 uMidCol;
       uniform vec3 uDeepCol;
@@ -801,7 +809,7 @@ function createCloudSeaMaterial(THREE) {
 
       void main() {
         float dist = length(vLocalXZ);
-        float rNorm = clamp(dist / 780.0, 0.0, 1.0);
+        float rNorm = clamp(dist / uCloudRadius, 0.0, 1.0);
 
         float puff1 = sin(vLocalXZ.x * 0.035 + uTime * 0.25) * cos(vLocalXZ.y * 0.032 - uTime * 0.20) * 0.5 + 0.5;
         float puff2 = sin(vLocalXZ.x * 0.078 - vLocalXZ.y * 0.064 + uTime * 0.35) * 0.5 + 0.5;
@@ -959,20 +967,21 @@ function createStarWaterfallMaterial(THREE) {
 
 const ISLANDS = [
   // 0: Central Sanctuary Sky-Island
-  { id: 'central', cx: 0, cz: 0, r: 215, baseH: 3.0, peakH: 22.0, depth: 56, theme: 'sanctuary' },
+  { id: 'central', cx: 0, cz: 0, r: 320, baseH: 3.0, peakH: 22.0, depth: 56, theme: 'sanctuary' },
   // 1: East Blossom Pavilion Island
-  { id: 'east', cx: 340, cz: -20, r: 105, baseH: 10.0, peakH: 16.0, depth: 38, theme: 'blossom' },
+  { id: 'east', cx: 520, cz: -30, r: 160, baseH: 10.0, peakH: 16.0, depth: 38, theme: 'blossom' },
   // 2: West Crystal Spire Island
-  { id: 'west', cx: -340, cz: -15, r: 105, baseH: 12.0, peakH: 18.0, depth: 40, theme: 'crystal' },
+  { id: 'west', cx: -520, cz: -24, r: 160, baseH: 12.0, peakH: 18.0, depth: 40, theme: 'crystal' },
   // 3: North Star-Crown Citadel Peak
-  { id: 'north', cx: 0, cz: -370, r: 135, baseH: 15.0, peakH: 24.0, depth: 48, theme: 'starcrown' },
+  { id: 'north', cx: 0, cz: -560, r: 200, baseH: 15.0, peakH: 24.0, depth: 48, theme: 'starcrown' },
   // 4: South Horizon Overlook
-  { id: 'south', cx: 0, cz: 310, r: 95, baseH: 6.0, peakH: 10.5, depth: 34, theme: 'overlook' },
+  { id: 'south', cx: 0, cz: 500, r: 145, baseH: 6.0, peakH: 10.5, depth: 34, theme: 'overlook' },
   // 5: Northeast Sky-Waterfall Island
-  { id: 'ne', cx: 260, cz: -270, r: 95, baseH: 15.0, peakH: 20.5, depth: 38, theme: 'waterfall' },
+  { id: 'ne', cx: 390, cz: -405, r: 145, baseH: 15.0, peakH: 20.5, depth: 38, theme: 'waterfall' },
   // 6: Northwest Windmill & Lantern Spire Island
-  { id: 'nw', cx: -260, cz: -270, r: 95, baseH: 14.5, peakH: 21.0, depth: 38, theme: 'windmill' },
+  { id: 'nw', cx: -390, cz: -405, r: 145, baseH: 14.5, peakH: 21.0, depth: 38, theme: 'windmill' },
 ];
+export { ISLANDS as CELESTIA_ISLANDS };
 
 const CITADEL_CX = 0;
 const CITADEL_CZ = -125;
@@ -1157,6 +1166,115 @@ function localWorldFloorH(lx, lz) {
   return surf;
 }
 
+function planIslandGroves(THREE) {
+  const treeRng = mulberry32(314159);
+  const treePlacements = [];
+  const treePalette = [
+    new THREE.Color(0xffb4d4), // Sakura Pink
+    new THREE.Color(0xffd97a), // Celestial Gold
+    new THREE.Color(0xffc9e4), // Soft Blossom Rose
+    new THREE.Color(0xffe79e), // Sunlit Amber-Gold
+    new THREE.Color(0x8ff2d8), // Celestial Jade Blossom
+  ];
+
+  const modelTrees = [], treeSpecies = {};
+  // Index the trees by the cells under their crowns for spacing and baked ground shade.
+  const cells = new Map();
+  const cellKey = (x, z) => Math.floor(x / 16) * 256 + Math.floor(z / 16);
+  function shadeAt(x, z) {
+    const trees = cells.get(cellKey(x, z));
+    if (!trees) return 0;
+    let shade = 0;
+    for (const t of trees) {
+      const d2 = (t.x - x) ** 2 + (t.z - z) ** 2;
+      shade = Math.max(shade, 1 - d2 / t.radius2);
+    }
+    return shade * shade;
+  }
+
+  // Keep clear sightlines from both entrances and along all six bridge axes.
+  function canPlant(isl, x, z) {
+    const d = Math.hypot(x - isl.cx, z - isl.cz);
+    if (d > isl.r - 12 || d < 36) return false;
+    if (isl.id === 'central') {
+      if (Math.hypot(x, z - 14) < 61 || Math.hypot(x - CITADEL_CX, z - CITADEL_CZ) < 54) return false;
+      if (Math.abs(x) < 23 && z > CITADEL_CZ && z < 70) return false;
+    }
+    if (isl.id === 'north' && d < 68) return false;
+    if (isl.id === 'west' && d < 58) return false;
+    if (isl.id === 'south' && Math.hypot(x, z - isl.cz - 18) < 36) return false;
+    for (const b of BRIDGES) {
+      if (x * b.ux + z * b.uz > 0 && Math.abs(x * b.px + z * b.pz) < b.halfW + 6) return false;
+    }
+    return true;
+  }
+
+  for (const isl of ISLANDS) {
+    function plant(x, z, species, height) {
+      if (cells.get(cellKey(x, z))?.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 8 ** 2)) return;
+      const y = islandSurfaceH(isl, x, z);
+      const yaw = treeRng() * Math.PI * 2;
+      if (species) {
+        modelTrees.push({ species, x, y, z, height, yaw });
+        treeSpecies[species] = (treeSpecies[species] || 0) + 1;
+      } else {
+        const paletteSize = isl.id === 'east' ? 3 : treePalette.length;
+        const col = treePalette[Math.floor(treeRng() * paletteSize)];
+        treePlacements.push({ x, y, z, sc: height / 10, ry: yaw, col });
+      }
+      const tree = { x, z, radius2: Math.min(16, Math.max(8, height * 0.65)) ** 2 };
+      for (let dx = -16; dx <= 16; dx += 16) {
+        for (let dz = -16; dz <= 16; dz += 16) {
+          const key = cellKey(x + dx, z + dz);
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key).push(tree);
+        }
+      }
+    }
+
+    // Frame the reflection pools and the final parkour landing with mature trees.
+    if (isl.id === 'central') {
+      plant(-22, 32, 'forest_oak', 15);
+      plant(23, 31, 'forest_oak', 13);
+      plant(-25, -11, 'forest_ancient', 17);
+      plant(26, -10, 'forest_banyan', 21);
+      plant(-53, 17, 'forest_banyan', 23);
+      plant(54, 14, 'forest_ancient', 19);
+    } else if (isl.id === 'south') {
+      plant(-16, isl.cz + isl.r - 29, 'forest_oak', 15);
+      plant(18, isl.cz + isl.r - 35, 'pine_tree', 21);
+      plant(27, isl.cz + isl.r - 27, 'forest_oak', 12);
+    }
+
+    // Vary the mix by island. Small groups leave open grass between the crowns.
+    const highland = isl.id === 'north' || isl.id === 'nw' || isl.id === 'west';
+    const groves = Math.ceil(Math.PI * isl.r ** 2 / 2300);
+    for (let i = 0; i < groves; i++) {
+      const a = treeRng() * Math.PI * 2;
+      const r = Math.sqrt(treeRng()) * (isl.r - 14);
+      const cx = isl.cx + Math.cos(a) * r, cz = isl.cz + Math.sin(a) * r;
+      const pines = treeRng() < (highland ? 0.68 : 0.20);
+      const size = 5 + Math.floor(treeRng() * 7);
+      for (let j = 0; j < size; j++) {
+        const angle = treeRng() * Math.PI * 2;
+        const spread = j ? 8 + treeRng() * 22 : 0;
+        const x = cx + Math.cos(angle) * spread, z = cz + Math.sin(angle) * spread;
+        if (!canPlant(isl, x, z)) continue;
+        const scale = 0.70 + treeRng() * 0.56;
+        if (treeRng() < (isl.id === 'east' ? 0.42 : 0.17)) {
+          plant(x, z, null, 12 * scale);
+        } else if (!j && !pines) {
+          plant(x, z, isl.id === 'ne' || treeRng() < 0.4 ? 'forest_banyan' : 'forest_ancient', 22 * scale);
+        } else {
+          const pine = treeRng() < (pines ? 0.82 : 0.13);
+          plant(x, z, pine ? 'pine_tree' : 'forest_oak', (pine ? 21 : 15) * scale);
+        }
+      }
+    }
+  }
+  return { treePlacements, modelTrees, treeSpecies, shadeAt };
+}
+
 /* ===== MAIN FACTORY: createCelestiaRealm ===== */
 
 export function createCelestiaRealm(ctx = {}) {
@@ -1281,13 +1399,20 @@ export function createCelestiaRealm(ctx = {}) {
     return null;
   }
 
-  function floorAt(x, z) {
+  let houseSys = null;
+
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     const lx = x - cX;
     const lz = z - cZ;
     if (Math.hypot(lx, lz) > realmRadius + 40) return null;
     const h = localWorldFloorH(lx, lz);
-    return Number.isFinite(fY + h) ? fY + h : fY;
+    let y = Number.isFinite(fY + h) ? fY + h : fY;
+    if (houseSys) {
+      const hy = houseSys.floorAt(x, z, feetY);
+      if (hy !== null && hy > y) y = hy;
+    }
+    return y;
   }
 
   const rawAppY = overworldFloorAt(owX, owZ + 16);
@@ -1963,7 +2088,7 @@ export function createCelestiaRealm(ctx = {}) {
 
   if (scene) scene.add(portalGroup);
 
-  /* ===== 2. THE 1,300m x 1,300m FLOATING SKY-ISLANDS MEGA-WORLD (realmGroup) ===== */
+  /* ===== 2. FLOATING SKY-ISLANDS (realmGroup) ===== */
 
   const realmGroup = new THREE.Group();
   realmGroup.name = 'celestia_sky_world';
@@ -1979,15 +2104,11 @@ export function createCelestiaRealm(ctx = {}) {
   realmGroup.add(skyDomeMesh);
 
   // 2b. Sea of Clouds Lower Deck (y = -14m relative to floorY)
-  const cloudSeaGeo = trackGeo(sanitizeGeometry(THREE, new THREE.CircleGeometry(780, 56)));
-  cloudSeaGeo.rotateX(-Math.PI * 0.5);
-  // Subdivide via Ring-Grid for smooth cloud vertex billows
-  cloudSeaGeo.dispose();
-  ownedGeos.pop();
+  const cloudRadius = realmRadius * 1.3;
   const cloudGridGeo = (function buildCloudDiscGeo() {
-    const rings = 22;
-    const segs = 48;
-    const maxR = 780;
+    const rings = 30;
+    const segs = 64;
+    const maxR = cloudRadius;
     const verts = [];
     const uvs = [];
     const indices = [];
@@ -2022,7 +2143,7 @@ export function createCelestiaRealm(ctx = {}) {
     g.setIndex(indices);
     return trackGeo(sanitizeGeometry(THREE, g));
   })();
-  const cloudSeaMat = trackMat(createCloudSeaMaterial(THREE));
+  const cloudSeaMat = trackMat(createCloudSeaMaterial(THREE, cloudRadius));
   const cloudSeaMesh = new THREE.Mesh(cloudGridGeo, cloudSeaMat);
   cloudSeaMesh.position.y = -15.2;
   cloudSeaMesh.renderOrder = -2;
@@ -2045,7 +2166,7 @@ export function createCelestiaRealm(ctx = {}) {
   const cloudRng = mulberry32(99104);
   for (let i = 0; i < cloudPuffCount; i++) {
     const a = (i / cloudPuffCount) * Math.PI * 2 + cloudRng() * 0.28;
-    const rad = 180 + cloudRng() * 435;
+    const rad = ISLANDS[0].r - 35 + cloudRng() * (realmRadius - ISLANDS[0].r);
     const px = Math.cos(a) * rad;
     const pz = Math.sin(a) * rad;
     const py = -29.5 + cloudRng() * 7.5;
@@ -2057,6 +2178,7 @@ export function createCelestiaRealm(ctx = {}) {
 
   // 2d. Build All 7 Walkable Floating Sky-Islands (Merged Top Surfaces + Sculpted Stalactite Undersides!)
   const islandTopParts = [];
+  const { treePlacements, modelTrees, treeSpecies, shadeAt } = planIslandGroves(THREE);
   const islandUnderParts = [];
   const underCrystalParts = [];
 
@@ -2071,8 +2193,9 @@ export function createCelestiaRealm(ctx = {}) {
   const tmpCol = new THREE.Color();
 
   function buildIslandTopAndUnderside(isl) {
-    const rings = isl.id === 'central' ? 42 : 20;
-    const segs = isl.id === 'central' ? 64 : 36;
+    // Keep the rendered slopes close to the analytic floor as the islands grow.
+    const rings = Math.ceil(isl.r / 4);
+    const segs = Math.ceil(isl.r / 12) * 8;
     const verts = [];
     const uvs = [];
     const cols = [];
@@ -2106,6 +2229,10 @@ export function createCelestiaRealm(ctx = {}) {
       if (rn > 0.90) {
         out.lerp(cCliffRim, smoothstep(0.90, 1.0, rn));
       }
+      const shade = shadeAt(lx, lz);
+      out.r *= 1 - 0.68 * shade;
+      out.g *= 1 - 0.52 * shade;
+      out.b *= 1 - 0.34 * shade;
     }
 
     const h0 = islandSurfaceH(isl, isl.cx, isl.cz);
@@ -2121,9 +2248,10 @@ export function createCelestiaRealm(ctx = {}) {
       const isOuterSkirt = r === rings;
       for (let s = 0; s < segs; s++) {
         const a = (s / segs) * Math.PI * 2;
-        const wob = isOuterSkirt ? (1.0 + Math.sin(a * 5.0 + isl.cx) * 0.025 + Math.cos(a * 9.0) * 0.015) : 1.0;
-        const lx = isl.cx + Math.cos(a) * rad * wob;
-        const lz = isl.cz + Math.sin(a) * rad * wob;
+        // The skirt must stay outside the last walkable ring, including at the dock.
+        const rim = isOuterSkirt ? 1.8 * Math.sin(a * 5 + isl.cx) + 1.2 * Math.cos(a * 9) : 0;
+        const lx = isl.cx + Math.cos(a) * (rad + rim);
+        const lz = isl.cz + Math.sin(a) * (rad + rim);
         const h = islandSurfaceH(isl, lx, lz) - (isOuterSkirt ? 2.2 : 0);
         sampleIslandColor(lx, lz, rad, rn, h, tmpCol);
         verts.push(lx, h, lz);
@@ -2164,8 +2292,8 @@ export function createCelestiaRealm(ctx = {}) {
       const radScale = Math.max(0.02, (1.0 - t) * (1.0 - t * 0.25));
       for (let s = 0; s < segs; s++) {
         const [rx, ry, rz, a] = rimPts[s];
-        const crag = 1.0 + Math.sin(a * 7.0 + t * 6.0 + isl.cx * 0.1) * 0.10 * (1.0 - t)
-          + Math.cos(a * 11.0 - t * 9.0) * 0.06 * (1.0 - t);
+        const crag = 1.0 + (Math.sin(a * 7.0 + t * 6.0 + isl.cx * 0.1) * 0.10
+          + Math.cos(a * 11.0 - t * 9.0) * 0.06) * Math.sin(t * Math.PI);
         const vx = isl.cx + (rx - isl.cx) * radScale * crag;
         const vz = isl.cz + (rz - isl.cz) * radScale * crag;
         const drop = t * t * isl.depth + Math.sin(a * 6.0 + ur) * 1.4 * t * (1.0 - t);
@@ -2557,14 +2685,40 @@ export function createCelestiaRealm(ctx = {}) {
   astrolabeRing3Mesh.position.set(CITADEL_CX, astrolabeY, CITADEL_CZ);
   realmGroup.add(astrolabeRing1Mesh, astrolabeRing2Mesh, astrolabeRing3Mesh);
 
-  // 3b. Satellite 1 — East Blossom Pavilion Island (+340, -20): Pagoda Pavilion + Floating Torii Arch
+  // Enterable Celestial Sanctuaries (East Blossom Pagoda Pavilion + NW Observatory Tower!)
+  houseSys = createRealmHouseSystem({
+    THREE,
+    realmId: 'celestia',
+    realmGroup,
+    centerX: cX,
+    centerZ: cZ,
+    floorY: fY,
+    doorTheme: 'celestia',
+    streamThemes: ['celestia'],
+    lightColor: 0xffe498,
+    lightIntensity: 2.6,
+    lightRange: 28,
+  });
+
+  // 3b. Satellite 1 — East Blossom Pavilion Island: Enterable Pagoda Pavilion + Floating Torii Arch
   const eastParts = [];
+  const eastCutParts = [];
   const eastIsl = ISLANDS[1];
   const eastY = islandSurfaceH(eastIsl, eastIsl.cx, eastIsl.cz);
-  // Pagoda plinth & 2-tier upturned crimson-gold pavilion
+  // Pagoda plinth (floor at eastY + 1.9) + stepped west approach + 8 outer crimson columns
   const pagPlinth = new THREE.CylinderGeometry(11.5, 13.0, 2.2, 8);
   pushTransformedPart(THREE, eastParts, pagPlinth, { x: eastIsl.cx, y: eastY + 0.8, z: eastIsl.cz, color: 0xf6efe0 });
   pagPlinth.dispose();
+  for (let s = 0; s < 3; s++) {
+    const step = new THREE.BoxGeometry(1.1, 0.52, 4.4);
+    pushTransformedPart(THREE, eastParts, step, {
+      x: eastIsl.cx - 11.4 - s * 0.95,
+      y: eastY + 1.45 - s * 0.48,
+      z: eastIsl.cz,
+      color: 0xf2e9d8,
+    });
+    step.dispose();
+  }
   const pagCol = new THREE.CylinderGeometry(0.55, 0.65, 8.8, 8);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -2574,19 +2728,78 @@ export function createCelestiaRealm(ctx = {}) {
     addCylinderCollider(px, pz, 0.9, eastY - 2, eastY + 14);
   }
   pagCol.dispose();
+  // Hollow octagonal ivory-and-crimson sanctuary wall chamber (r = 6.2, doorway facing west -X toward Torii bridge!)
+  const epWallR = 6.2;
+  const epWallH = 6.4;
+  const epAp = epWallR * Math.cos(Math.PI / 8) - 0.22;
+  const epSegLen = epWallR * Math.sin(Math.PI / 8) * 2 + 0.24;
+  const epPanel = new THREE.BoxGeometry(epSegLen, epWallH, 0.44);
+  for (let k = 1; k < 8; k++) {
+    const ang = -Math.PI * 0.5 + (k * Math.PI) / 4;
+    pushTransformedPart(THREE, eastParts, epPanel, {
+      x: eastIsl.cx + Math.sin(ang) * epAp,
+      y: eastY + 1.9 + epWallH * 0.5,
+      z: eastIsl.cz + Math.cos(ang) * epAp,
+      ry: ang,
+      color: k % 2 === 0 ? 0xf6efe0 : 0xebe0ce,
+    });
+  }
+  epPanel.dispose();
+  // Front -X jambs + lintel framing the 2.6m x 3.2m gilded crystal double doors
+  const epJamb = new THREE.BoxGeometry(0.46, 3.2, 1.3);
+  pushTransformedPart(THREE, eastParts, epJamb, { x: eastIsl.cx - epAp, y: eastY + 1.9 + 1.6, z: eastIsl.cz - 1.95, color: 0xc83e4d });
+  pushTransformedPart(THREE, eastParts, epJamb, { x: eastIsl.cx - epAp, y: eastY + 1.9 + 1.6, z: eastIsl.cz + 1.95, color: 0xc83e4d });
+  epJamb.dispose();
+  const epLintel = new THREE.BoxGeometry(0.46, epWallH - 3.2, epSegLen);
+  pushTransformedPart(THREE, eastParts, epLintel, { x: eastIsl.cx - epAp, y: eastY + 1.9 + 3.2 + (epWallH - 3.2) * 0.5, z: eastIsl.cz, color: 0xf6efe0 });
+  epLintel.dispose();
+
+  // Pagoda 2-tier upper roof placed in 1 cutaway mesh!
   const pagRoof1 = new THREE.ConeGeometry(14.5, 5.2, 8);
-  pushTransformedPart(THREE, eastParts, pagRoof1, { x: eastIsl.cx, y: eastY + 13.0, z: eastIsl.cz, color: 0x304274 });
+  pushColoredPart(THREE, eastCutParts, pagRoof1, { x: eastIsl.cx, y: eastY + 13.0, z: eastIsl.cz, color: 0x304274 });
   pagRoof1.dispose();
   const pagTier2 = new THREE.CylinderGeometry(6.2, 6.8, 5.8, 8);
-  pushTransformedPart(THREE, eastParts, pagTier2, { x: eastIsl.cx, y: eastY + 16.5, z: eastIsl.cz, color: 0xf7f0e2 });
+  pushColoredPart(THREE, eastCutParts, pagTier2, { x: eastIsl.cx, y: eastY + 16.5, z: eastIsl.cz, color: 0xf7f0e2 });
   pagTier2.dispose();
   const pagRoof2 = new THREE.ConeGeometry(10.6, 5.5, 8);
-  pushTransformedPart(THREE, eastParts, pagRoof2, { x: eastIsl.cx, y: eastY + 21.8, z: eastIsl.cz, color: 0xffc864 });
+  pushColoredPart(THREE, eastCutParts, pagRoof2, { x: eastIsl.cx, y: eastY + 21.8, z: eastIsl.cz, color: 0xffc864 });
   pagRoof2.dispose();
   const pagSpire = new THREE.ConeGeometry(0.95, 5.6, 6);
-  pushTransformedPart(THREE, eastParts, pagSpire, { x: eastIsl.cx, y: eastY + 27.0, z: eastIsl.cz, color: 0xffe288 });
+  pushColoredPart(THREE, eastCutParts, pagSpire, { x: eastIsl.cx, y: eastY + 27.0, z: eastIsl.cz, color: 0xffe288 });
   pagSpire.dispose();
-  addCylinderCollider(eastIsl.cx, eastIsl.cz, 4.2, eastY - 2, eastY + 28);
+  const eastPagodaRoofCutMesh = new THREE.Mesh(trackGeo(mergeColoredGeometries(THREE, eastCutParts)), archVertexMat);
+  for (let i = 0; i < eastCutParts.length; i++) eastCutParts[i].dispose();
+
+  houseSys.addHouse({
+    id: 'celestia_east_pagoda',
+    name: 'East Blossom Pagoda Pavilion',
+    theme: 'celestia',
+    x: eastIsl.cx,
+    z: eastIsl.cz,
+    baseY: eastY,
+    floorOffsetY: 1.9,
+    yaw: -Math.PI * 0.5, // house-local +Z faces west -X toward Torii arrival arch!
+    shape: 'oct',
+    radius: epWallR,
+    wallHeight: epWallH,
+    roofHeight: 20.0,
+    wallThick: 0.46,
+    doorWidth: 2.6,
+    doorHeight: 3.2,
+    doorStyle: 'double_swing',
+    interiorScale: [1.04, 1.05, 1.04],
+    porchBounds: {
+      minX: -3.4,
+      maxX: 3.4,
+      minZ: 5.8,
+      maxZ: 14.5,
+      rampZ0: 10.6,
+      rampZ1: 14.5,
+      y0: 1.9,
+      y1: 0.05,
+    },
+    cutawayTarget: { type: 'meshes', list: [eastPagodaRoofCutMesh] },
+  });
 
   // Floating Golden-Ivory Torii Arch at East Island West Arrival (+266, -18)
   const toriiX = eastIsl.cx - 72;
@@ -2610,7 +2823,7 @@ export function createCelestiaRealm(ctx = {}) {
   const eastPagodaMesh = new THREE.Mesh(eastPagodaGeo, archVertexMat);
   realmGroup.add(eastPagodaMesh);
 
-  // 3c. Satellite 2 — West Crystal Spire Island (-340, -15): Aquamarine & Amethyst Crystal Monoliths
+  // 3c. Satellite 2 — West Crystal Spire Island: Aquamarine & Amethyst Crystal Monoliths
   const westParts = [];
   const westIsl = ISLANDS[2];
   const westY = islandSurfaceH(westIsl, westIsl.cx, westIsl.cz);
@@ -2664,7 +2877,7 @@ export function createCelestiaRealm(ctx = {}) {
   realmGroup.add(westHeartMesh);
   addCylinderCollider(westIsl.cx, westIsl.cz, 3.2, westY - 2, westY + 18);
 
-  // 3d. Satellite 3 — North Star-Crown Citadel Peak (0, -370): Amphitheater & 52m Sun-Ring Obelisk
+  // 3d. Satellite 3 — North Star-Crown Citadel Peak: Amphitheater & 52m Sun-Ring Obelisk
   const northParts = [];
   const northIsl = ISLANDS[3];
   const northY = islandSurfaceH(northIsl, northIsl.cx, northIsl.cz);
@@ -2715,7 +2928,7 @@ export function createCelestiaRealm(ctx = {}) {
   northSunHaloMesh.position.set(northIsl.cx, northY + 53.5, northIsl.cz);
   realmGroup.add(northSunHaloMesh);
 
-  // 3e. Satellite 4 — South Horizon Overlook (0, +310): Panoramic Cliffside Terrace & Armillary Sphere
+  // 3e. Satellite 4 — South Horizon Overlook: Panoramic Cliffside Terrace & Armillary Sphere
   const southParts = [];
   const southIsl = ISLANDS[4];
   const southY = islandSurfaceH(southIsl, southIsl.cx, southIsl.cz);
@@ -2746,7 +2959,7 @@ export function createCelestiaRealm(ctx = {}) {
   const southOverlookMesh = new THREE.Mesh(southGeo, archVertexMat);
   realmGroup.add(southOverlookMesh);
 
-  // 3f. Satellite 5 — Northeast Sky-Waterfall Island (+260, -270): Crescent-Moon Rock Grotto & Spring Rim
+  // 3f. Satellite 5 — Northeast Sky-Waterfall Island: Crescent-Moon Rock Grotto & Spring Rim
   const neParts = [];
   const neY = neIsl.peakH - 0.9;
   const grottoRing = new THREE.TorusGeometry(22.0, 1.2, 8, 32);
@@ -2769,23 +2982,96 @@ export function createCelestiaRealm(ctx = {}) {
   const neGrottoMesh = new THREE.Mesh(neGeo, archVertexMat);
   realmGroup.add(neGrottoMesh);
 
-  // 3g. Satellite 6 — Northwest Windmill & Lantern Spire Island (-260, -270): Observatory Tower + Rotating Wind-Sails!
+  // 3g. Satellite 6 — Northwest Windmill & Lantern Spire Island: Enterable Observatory Tower + Rotating Wind-Sails!
   const nwParts = [];
+  const nwCutParts = [];
   const nwIsl = ISLANDS[6];
   const nwY = islandSurfaceH(nwIsl, nwIsl.cx, nwIsl.cz);
-  const nwBase = new THREE.CylinderGeometry(7.2, 9.6, 26.0, 10);
-  pushTransformedPart(THREE, nwParts, nwBase, { x: nwIsl.cx, y: nwY + 12.5, z: nwIsl.cz, color: 0xf6f0e4 });
-  nwBase.dispose();
+  const nwDirToCenter = Math.atan2(-nwIsl.cx, -nwIsl.cz);
+
+  // Ground-floor hollow octagonal ivory marble observatory sanctuary (r = 8.4, doorway facing SE toward Central Sanctuary!)
+  const nwFloor = new THREE.CylinderGeometry(8.8, 9.5, 1.1, 8);
+  pushTransformedPart(THREE, nwParts, nwFloor, { x: nwIsl.cx, y: nwY - 0.1, z: nwIsl.cz, color: 0xefe6d6 });
+  nwFloor.dispose();
+  const nwWallR = 8.4;
+  const nwWallH = 7.0;
+  const nwAp = nwWallR * Math.cos(Math.PI / 8) - 0.28;
+  const nwSegLen = nwWallR * Math.sin(Math.PI / 8) * 2 + 0.30;
+  const nwPanel = new THREE.BoxGeometry(nwSegLen, nwWallH, 0.56);
+  for (let k = 1; k < 8; k++) {
+    const ang = nwDirToCenter + (k * Math.PI) / 4;
+    pushTransformedPart(THREE, nwParts, nwPanel, {
+      x: nwIsl.cx + Math.sin(ang) * nwAp,
+      y: nwY + 0.45 + nwWallH * 0.5,
+      z: nwIsl.cz + Math.cos(ang) * nwAp,
+      ry: ang,
+      color: 0xf6f0e4,
+    });
+  }
+  nwPanel.dispose();
+  // Front SE jambs + lintel framing the 2.8m x 3.4m gilded crystal double doors
+  const nwCos = Math.cos(nwDirToCenter);
+  const nwSin = Math.sin(nwDirToCenter);
+  const nwJambW = (nwSegLen - 2.8) * 0.5;
+  const nwJamb = new THREE.BoxGeometry(nwJambW, 3.4, 0.58);
+  for (const side of [-1, 1]) {
+    const lx = side * (1.4 + nwJambW * 0.5);
+    pushTransformedPart(THREE, nwParts, nwJamb, {
+      x: nwIsl.cx + lx * nwCos + nwAp * nwSin,
+      y: nwY + 0.45 + 1.7,
+      z: nwIsl.cz - lx * nwSin + nwAp * nwCos,
+      ry: nwDirToCenter,
+      color: 0xf6f0e4,
+    });
+  }
+  nwJamb.dispose();
+  const nwLintel = new THREE.BoxGeometry(nwSegLen, nwWallH - 3.4, 0.58);
+  pushTransformedPart(THREE, nwParts, nwLintel, {
+    x: nwIsl.cx + nwAp * nwSin,
+    y: nwY + 0.45 + 3.4 + (nwWallH - 3.4) * 0.5,
+    z: nwIsl.cz + nwAp * nwCos,
+    ry: nwDirToCenter,
+    color: 0xffd772,
+  });
+  nwLintel.dispose();
+
+  // Upper observatory shaft, gallery, sapphire dome & spire in 1 cutaway mesh!
+  const nwUpper = new THREE.CylinderGeometry(7.2, 8.6, 18.2, 10);
+  pushColoredPart(THREE, nwCutParts, nwUpper, { x: nwIsl.cx, y: nwY + 16.4, z: nwIsl.cz, color: 0xf6f0e4 });
+  nwUpper.dispose();
   const nwGallery = new THREE.TorusGeometry(8.2, 0.72, 6, 24);
-  pushTransformedPart(THREE, nwParts, nwGallery, { x: nwIsl.cx, y: nwY + 25.0, z: nwIsl.cz, rx: Math.PI * 0.5, color: 0xffd772 });
+  pushColoredPart(THREE, nwCutParts, nwGallery, { x: nwIsl.cx, y: nwY + 25.0, z: nwIsl.cz, rx: Math.PI * 0.5, color: 0xffd772 });
   nwGallery.dispose();
   const nwDome = new THREE.SphereGeometry(7.4, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  pushTransformedPart(THREE, nwParts, nwDome, { x: nwIsl.cx, y: nwY + 25.2, z: nwIsl.cz, color: 0x2a468a });
+  pushColoredPart(THREE, nwCutParts, nwDome, { x: nwIsl.cx, y: nwY + 25.2, z: nwIsl.cz, color: 0x2a468a });
   nwDome.dispose();
   const nwSpire = new THREE.ConeGeometry(1.1, 8.5, 8);
-  pushTransformedPart(THREE, nwParts, nwSpire, { x: nwIsl.cx, y: nwY + 36.2, z: nwIsl.cz, color: 0xffe28a });
+  pushColoredPart(THREE, nwCutParts, nwSpire, { x: nwIsl.cx, y: nwY + 36.2, z: nwIsl.cz, color: 0xffe28a });
   nwSpire.dispose();
-  addCylinderCollider(nwIsl.cx, nwIsl.cz, 9.6, nwY - 2, nwY + 38);
+  const nwTowerUpperCutMesh = new THREE.Mesh(trackGeo(mergeColoredGeometries(THREE, nwCutParts)), archVertexMat);
+  for (let i = 0; i < nwCutParts.length; i++) nwCutParts[i].dispose();
+
+  houseSys.addHouse({
+    id: 'celestia_nw_observatory',
+    name: 'NW Observatory Tower',
+    theme: 'celestia',
+    x: nwIsl.cx,
+    z: nwIsl.cz,
+    baseY: nwY,
+    floorOffsetY: 0.45,
+    yaw: nwDirToCenter,
+    shape: 'oct',
+    radius: nwWallR,
+    wallHeight: nwWallH,
+    roofHeight: 30.0,
+    wallThick: 0.56,
+    doorWidth: 2.8,
+    doorHeight: 3.4,
+    doorStyle: 'double_swing',
+    interiorScale: [1.35, 1.15, 1.35],
+    cutawayTarget: { type: 'meshes', list: [nwTowerUpperCutMesh] },
+  });
+  houseSys.finalize();
 
   const nwTowerGeo = trackGeo(mergeBufferGeometries(THREE, nwParts));
   for (let i = 0; i < nwParts.length; i++) nwParts[i].dispose();
@@ -2817,7 +3103,6 @@ export function createCelestiaRealm(ctx = {}) {
   const nwSailsGeo = trackGeo(mergeBufferGeometries(THREE, sailParts));
   for (let i = 0; i < sailParts.length; i++) sailParts[i].dispose();
   const nwWindSailsMesh = new THREE.Mesh(nwSailsGeo, archVertexMat);
-  const nwDirToCenter = Math.atan2(-nwIsl.cx, -nwIsl.cz);
   nwWindSailsMesh.position.set(
     nwIsl.cx + Math.sin(nwDirToCenter) * 8.6,
     nwY + 21.5,
@@ -2828,7 +3113,7 @@ export function createCelestiaRealm(ctx = {}) {
 
   /* ===== 4. 24 DISTANT FLOATING SKY-ISLETS, CELESTIAL TREES & FLOATING STAR-LANTERNS ===== */
 
-  // 4a. 24 Distant Floating Sky-Islets hovering in the outer ring (r = 390..625m)
+  // 4a. 24 Distant Floating Sky-Islets beyond the walkable islands
   const isletParts = [];
   const isletCap = new THREE.CylinderGeometry(11.5, 9.2, 3.2, 8);
   pushTransformedPart(THREE, isletParts, isletCap, { y: 0.8, color: 0x62cc8e });
@@ -2849,7 +3134,7 @@ export function createCelestiaRealm(ctx = {}) {
   const isletRng = mulberry32(71024);
   for (let i = 0; i < distantIsletCount; i++) {
     const a = (i / distantIsletCount) * Math.PI * 2 + isletRng() * 0.18;
-    const rad = 435 + isletRng() * 185;
+    const rad = realmRadius - 110 + isletRng() * 85;
     const ix = Math.cos(a) * rad;
     const iz = Math.sin(a) * rad;
     const iy = 14 + isletRng() * 62;
@@ -2880,69 +3165,6 @@ export function createCelestiaRealm(ctx = {}) {
   const treeCanopyGeo = trackGeo(mergeBufferGeometries(THREE, canopyParts));
   for (let i = 0; i < canopyParts.length; i++) canopyParts[i].dispose();
 
-  const treeRng = mulberry32(314159);
-  const treePlacements = [];
-  const treePalette = [
-    new THREE.Color(0xffb4d4), // Sakura Pink
-    new THREE.Color(0xffd97a), // Celestial Gold
-    new THREE.Color(0xffc9e4), // Soft Blossom Rose
-    new THREE.Color(0xffe79e), // Sunlit Amber-Gold
-    new THREE.Color(0x8ff2d8), // Celestial Jade Blossom
-  ];
-
-  function isNearBridgeLanding(tx, tz, pad = 13.5) {
-    for (let bi = 0; bi < BRIDGES.length; bi++) {
-      const b = BRIDGES[bi];
-      if (Math.hypot(tx - b.x0, tz - b.z0) < pad) return true;
-      if (Math.hypot(tx - b.x1, tz - b.z1) < pad) return true;
-    }
-    return false;
-  }
-
-  // Central Sanctuary Island trees (ring outside plaza, citadel & bridgeheads)
-  for (let i = 0; i < 120; i++) {
-    const a = treeRng() * Math.PI * 2;
-    const r = 64 + Math.sqrt(treeRng()) * 136;
-    const tx = Math.cos(a) * r;
-    const tz = Math.sin(a) * r;
-    // Keep grand avenue, citadel rotunda, reflection pools, bridgeheads & return doorway clear!
-    if (Math.abs(tx) < 20 && tz > -140 && tz < 65) continue;
-    if (Math.hypot(tx - CITADEL_CX, tz - CITADEL_CZ) < 42) continue;
-    if (Math.hypot(tx + 34, tz - 12) < 20 || Math.hypot(tx - 34, tz - 12) < 20) continue;
-    if (isNearBridgeLanding(tx, tz, 14.5)) continue;
-    const ty = islandSurfaceH(ISLANDS[0], tx, tz);
-    treePlacements.push({
-      x: tx, y: ty, z: tz,
-      sc: 0.85 + treeRng() * 0.72,
-      ry: treeRng() * Math.PI * 2,
-      col: treePalette[Math.floor(treeRng() * treePalette.length)],
-    });
-  }
-  // Satellite Island groves (extra lush sakura grove on East Blossom Pavilion Island!)
-  for (let si = 1; si < ISLANDS.length; si++) {
-    const isl = ISLANDS[si];
-    const target = isl.id === 'east' ? 44 : 20;
-    for (let k = 0; k < target; k++) {
-      const a = treeRng() * Math.PI * 2;
-      const r = 28 + Math.sqrt(treeRng()) * (isl.r - 36);
-      const tx = isl.cx + Math.cos(a) * r;
-      const tz = isl.cz + Math.sin(a) * r;
-      if (isl.id === 'north' && Math.hypot(tx - isl.cx, tz - isl.cz) < 62) continue;
-      if (isl.id === 'south' && Math.hypot(tx - isl.cx, tz - (isl.cz + 18)) < 28) continue;
-      if (isNearBridgeLanding(tx, tz, 13.5)) continue;
-      const ty = islandSurfaceH(isl, tx, tz);
-      const col = isl.id === 'east'
-        ? treePalette[k % 3 === 0 ? 1 : (k % 2 === 0 ? 0 : 2)]
-        : treePalette[Math.floor(treeRng() * treePalette.length)];
-      treePlacements.push({
-        x: tx, y: ty, z: tz,
-        sc: 0.80 + treeRng() * 0.68,
-        ry: treeRng() * Math.PI * 2,
-        col,
-      });
-    }
-  }
-
   const treeCount = treePlacements.length;
   const celestialTreeTrunksIM = new THREE.InstancedMesh(treeTrunkGeo, treeTrunkMat, treeCount);
   const celestialTreeCanopiesIM = new THREE.InstancedMesh(treeCanopyGeo, treeCanopyMat, treeCount);
@@ -2962,7 +3184,7 @@ export function createCelestiaRealm(ctx = {}) {
     celestialTreeTrunksIM.setMatrixAt(i, _initMat);
     celestialTreeCanopiesIM.setMatrixAt(i, _initMat);
     celestialTreeCanopiesIM.setColorAt(i, tp.col);
-    if (i % 2 === 0) addCylinderCollider(tp.x, tp.z, 0.72 * tp.sc, tp.y - 2, tp.y + 8);
+    addCylinderCollider(tp.x, tp.z, 0.55 * tp.sc, tp.y - 2, tp.y + 7 * tp.sc);
   }
   celestialTreeTrunksIM.instanceMatrix.needsUpdate = true;
   celestialTreeCanopiesIM.instanceMatrix.needsUpdate = true;
@@ -3149,6 +3371,7 @@ export function createCelestiaRealm(ctx = {}) {
     if (w === 'return') {
       retDoorTarget = 1;
     } else {
+      vegetation.preload();
       owDoorTarget = 1;
     }
     return getDoorState(w);
@@ -3284,13 +3507,14 @@ export function createCelestiaRealm(ctx = {}) {
       }
     }
 
-    // 2. Solid architectural & landmark cylinder colliders across both inner & outer islands
+    // 2. Enterable Celestia landmark walls/doors + solid architectural & landmark cylinder colliders (capsule height-aware!)
+    if (houseSys && houseSys.collide(pos, r)) hit = true;
     const lx = pos.x - cX;
     const lz = pos.z - cZ;
     const ly = Number.isFinite(pos.y) ? pos.y - fY : 2.0;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
-      if (ly < c.minY || ly > c.maxY) continue;
+      if (ly >= c.maxY || ly + 1.8 <= c.minY) continue;
       const dx = (pos.x - cX) - c.lx;
       const dz = (pos.z - cZ) - c.lz;
       const minR = c.r + r;
@@ -3307,7 +3531,9 @@ export function createCelestiaRealm(ctx = {}) {
       }
     }
 
-    // 3. Radial world boundary clamp at radius - 2.0m (~648m)
+    if (vegetation.collide(pos, r)) hit = true;
+
+    // 3. Radial world boundary clamp at radius - 2.0m
     const dxC = pos.x - cX;
     const dzC = pos.z - cZ;
     const distC = Math.hypot(dxC, dzC);
@@ -3319,8 +3545,8 @@ export function createCelestiaRealm(ctx = {}) {
       hit = true;
     }
 
-    // 4. Floor safety clamp (never sink below island terrain, starlight bridges, or cloud-sea deck)
-    const fy = floorAt(pos.x, pos.z);
+    // 4. Floor safety clamp (never sink below island terrain, starlight bridges, sanctuary floors, or cloud-sea deck)
+    const fy = floorAt(pos.x, pos.z, pos.y);
     if (fy !== null && Number.isFinite(pos.y) && pos.y < fy) {
       pos.y = fy;
       hit = true;
@@ -3344,6 +3570,15 @@ export function createCelestiaRealm(ctx = {}) {
     const safeDt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0.016;
     const safeT = Number.isFinite(t) ? t : 0;
     islandDetails.visible = isActiveRealm || playerPos?.y > fY - 42;
+    // The same grove travels with the landscape as the player steps off the dock.
+    if (islandDetails.visible && playerPos) {
+      if (isActiveRealm) {
+        vegetation.update(playerPos.x - cX, playerPos.z - cZ);
+      } else if (nearIslands(playerPos.x, playerPos.z)) {
+        vegetation.preload();
+        vegetation.update(playerPos.x - skyX, playerPos.z - skyZ);
+      }
+    }
 
     // Gentle auto-close when player walks > 24m away from the respective doorway
     if (!isActiveRealm) {
@@ -3384,7 +3619,7 @@ export function createCelestiaRealm(ctx = {}) {
       retDoorBuild.haloMesh.rotation.z = safeT * 0.55;
       retDoorBuild.haloMesh.rotation.y = Math.sin(safeT * 0.7) * 0.25;
 
-      // Center 1,480m Celestial Sky Dome on player XZ so sky never clips at r = 650m
+      // Center the Celestial Sky Dome on the player.
       const targetLx = playerPos && Number.isFinite(playerPos.x) ? playerPos.x - cX : 0;
       const targetLy = playerPos && Number.isFinite(playerPos.y) ? playerPos.y - fY : 4.0;
       const targetLz = playerPos && Number.isFinite(playerPos.z) ? playerPos.z - cZ : 32.0;
@@ -3479,6 +3714,7 @@ export function createCelestiaRealm(ctx = {}) {
         arr[i3 + 2] = z;
       }
       pAttr.needsUpdate = true;
+      if (houseSys) houseSys.update(safeDt, safeT, playerPos);
     } else {
       // Distance-cull heavy overworld particle animations when player is far away (> 280m)
       if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
@@ -3553,8 +3789,15 @@ export function createCelestiaRealm(ctx = {}) {
   const islandDetails = new THREE.Group();
   landscape.add(islandsTopMesh, islandsUnderMesh, underCrystalMesh, islandDetails);
   islandDetails.add(bridgesDeckMesh, bridgesTrimMesh,
-    southOverlookMesh, centralArchMarbleMesh, centralArchGoldMesh, eastPagodaMesh, westCrystalsMesh,
-    northAmphitheaterMesh, neGrottoMesh, nwTowerMesh, celestialTreeTrunksIM, celestialTreeCanopiesIM);
+    southOverlookMesh, centralArchMarbleMesh, centralArchGoldMesh, eastPagodaMesh, eastPagodaRoofCutMesh, westCrystalsMesh,
+    northAmphitheaterMesh, neGrottoMesh, nwTowerMesh, nwTowerUpperCutMesh, celestialTreeTrunksIM, celestialTreeCanopiesIM);
+  const vegetation = createForestVegetation({
+    THREE, realmGroup, GLTFLoader: ctx.GLTFLoader, randomSource: mulberry32,
+    treeLayout: {
+      name: 'CelestiaGroves', parent: islandDetails, trees: modelTrees,
+      range: CELESTIA_REALM_DEF.atmosphere.fogFar, sunlit: true,
+    },
+  });
 
   // The ground fog ends before the island on short view distances. Retain
   // the rock colours at altitude without extending the terrain draw distance.
@@ -3570,6 +3813,7 @@ export function createCelestiaRealm(ctx = {}) {
     mat.customProgramCacheKey = () => key + '_islandFog';
   }
   function enter() {
+    vegetation.preload();
     fogScale.value = 1;
     islandDetails.visible = true;
     landscape.position.set(0, 0, 0);
@@ -3635,7 +3879,9 @@ export function createCelestiaRealm(ctx = {}) {
       islandCount: ISLANDS.length,
       bridgeCount: BRIDGES.length,
       distantIsletCount,
-      treeCount,
+      treeCount: treeCount + modelTrees.length,
+      modelTreeCount: modelTrees.length,
+      treeSpecies: { ...treeSpecies },
       lanternCount,
       particleCount,
       overworldDoorOpen: owDoorT >= DOOR_OPEN_THRESHOLD,
@@ -3655,7 +3901,9 @@ export function createCelestiaRealm(ctx = {}) {
   }
 
   function dispose() {
+    if (houseSys) houseSys.dispose();
     ascent.dispose();
+    vegetation.dispose();
     if (portalGroup.parent) portalGroup.parent.remove(portalGroup);
     if (realmGroup.parent) realmGroup.parent.remove(realmGroup);
 
@@ -3690,6 +3938,12 @@ export function createCelestiaRealm(ctx = {}) {
     overworldFloorAt,
     collide,
     collideOverworld,
+    isIndoor: (pos) => (houseSys ? houseSys.isIndoor(pos) : false),
+    houseAt: (x, z, y) => (houseSys ? houseSys.houseAt(x, z, y) : null),
+    getInteractPrompt: (pos) => (houseSys ? houseSys.getInteractPrompt(pos) : null),
+    interact: (pos) => (houseSys ? houseSys.interact(pos) : null),
+    constrainCamera: (eye, focus, dt, player) => { if (houseSys) houseSys.constrainCamera(eye, focus, dt, player); },
+    getEnterableHouses: () => (houseSys ? houseSys.getHouses() : []),
     update,
     openDoor,
     closeDoor,

@@ -417,61 +417,110 @@ function palm(b,x,y,z,h,angle){
   for(let j=0;j<3;j++)b.rock(0x8d4923,tx+.38*sin(j*2),ty-.32,tz+.38*cos(j*2),.34,.44,.34);
 }
 
-function cottage(b,x,y,z,w,stories,tile){
-  const h=stories*3.55;
-  b.box(0xf9cc87,x,y+h/2-.64,z,w,h+1.45,w*.84);
+function cottage(b,x,y,z,w,stories,tile,houseOut){
+  const d=w*.84, wt=.40, gh=3.55;
+  const hx=w*.5, hz=d*.5, dw=1.9, dh=2.85;
+  // Deeply grounded stone foundation + full-width wooden interior floor slab extended into walls (zero terrain peek!)
+  b.box(0xb58d64,x,y-1.02,z,w+.24,2.32,d+.24);
+  b.box(0x8d5732,x,y+.15,z,w+.06,.24,d+.06);
+  // Front wooden entry step outside doorway
+  b.box(wood,x,y+.02,z+hz+.46,dw+.6,.28,.92);
+  // Hollow 1F exterior stucco walls (back, left, right, and front split around doorway!)
+  b.box(0xf9cc87,x,y+gh*.5,z-hz+wt*.5,w,gh,wt);
+  b.box(0xf9cc87,x-hx+wt*.5,y+gh*.5,z,wt,gh,d-wt*2+.04);
+  b.box(0xf9cc87,x+hx-wt*.5,y+gh*.5,z,wt,gh,d-wt*2+.04);
+  const segW=(w-dw)*.5;
+  b.box(0xf9cc87,x-hx+segW*.5,y+gh*.5,z+hz-wt*.5,segW,gh,wt);
+  b.box(0xf9cc87,x+hx-segW*.5,y+gh*.5,z+hz-wt*.5,segW,gh,wt);
+  b.box(0xf9cc87,x,y+dh+(gh-dh)*.5,z+hz-wt*.5,dw+.04,gh-dh,wt);
+  // Open wooden doorframe surrounding the hollow entrance (animated door sits here!)
+  b.box(wood,x-dw*.5-.08,y+dh*.5+.12,z+hz+.02,.18,dh+.08,.48);
+  b.box(wood,x+dw*.5+.08,y+dh*.5+.12,z+hz+.02,.18,dh+.08,.48);
+  b.box(wood,x,y+dh+.22,z+hz+.02,dw+.36,.20,.50);
+  // Corner timber posts, 1F timber belt, windows & striped harbor awning
   for(const side of [-1,1]){
-    b.box(wood,x+side*w*.48,y+h/2,z+w*.42,.24,h,.21);
-    b.box(tile,x+side*w*.275,y+h+1.32,z,w*.69,.4,w*1.05,[0,0,-side*.60]);
-    b.box(0x942c25,x+side*w*.55,y+h-.04,z,.3,.5,w*1.09);
-    b.face(ivory,[x-w*.5,y+h,z+side*w*.42],[x+w*.5,y+h,z+side*w*.42],[x,y+h+2.7,z+side*w*.42]);
+    b.box(wood,x+side*w*.48,y+gh*.5,z+hz,.24,gh,.21);
+    const a=x+side*w*.30,c=y+1.94,dz=z+hz+.03;
+    b.box(ivory,a,c,dz,1.42,1.76,.20);
+    b.box(navy,a,c,dz+.12,1.08,1.42,.14);
+    b.box(tile,a,c,dz+.24,.13,1.44,.11);
+    b.box(wood,a,c-.84,dz+.15,1.52,.16,.42);
+    b.box(0x266784,x+side*w*.504,c,z,.13,1.53,1.72);
   }
-  b.box(brass,x,y+h+2.65,z,.48,.42,w*1.08);
-  b.box(wood,x,y+1.46,z+w*.426,1.56,2.88,.26);
-  b.rock(gold,x+.45,y+1.44,z+w*.46,.11,.11,.11);
-  for(let i=0;i<stories;i++){
-    b.box(wood,x,y+3.45+i*3.55,z,w+.15,.28,w*.89);
-    for(const side of [-1,1]){
-      const a=x+side*w*.28,c=y+1.94+i*3.55,d=z+w*.43;
-      b.box(ivory,a,c,d,1.56,1.94,.22);
-      b.box(navy,a,c,d+.14,1.2,1.55,.15);
-      b.box(tile,a,c,d+.27,.14,1.58,.12);
-      b.box(wood,a,c-.93,d+.17,1.68,.17,.46);
-      b.box(0x266784,x+side*w*.504,c,z,.13,1.53,1.72);
-    }
-  }
-  for(let i=-3;i<=3;i++)b.box(i%2?ivory:tile,x+i*.71,y+3.12,z+w*.42+1,.72,.2,2,[.31,0,0]);
-  b.box(0xf4bc7d,x+1.68,y+h+2.2,z-1,1.12,3.69,1.18);
-  b.box(wood,x+1.68,y+h+4,z-1,1.42,.45,1.49);
+  b.box(wood,x,y+3.45,z,w+.15,.28,w*.89);
+  for(let i=-3;i<=3;i++)b.box(i%2?ivory:tile,x+i*.71,y+3.12,z+hz+1,.72,.2,2,[.31,0,0]);
+  if(houseOut) houseOut.push({kind:'cottage',x,y,z,w,d,stories,tile});
 }
 
-function lighthouse(b,x,y,z,h){
-  b.post(navy,x,y+.75,z,6.8,3,6.6,16);
-  for(let i=0;i<6;i++){
-    b.post(i%2?red:ivory,x,y+(i+.5)*h/6+1.8,z,5.72-i*.44,h/6+.03,5.28-i*.44,16);
-    b.box(navy,x,y+(i+.5)*h/6+1.8,z+5.41-i*.44,1.46,2.36,.35);
+function lighthouse(Batch,root,b,x,y,z,h,cutawayOut){
+  // Grounded navy stone plinth (floor surface at y + 0.35)
+  b.post(navy,x,y-.65,z,6.8,2.0,6.6,16);
+  // Hollow 1F octagonal ivory-and-crimson base room (y + 0.35 .. y + 4.95, doorway on +Z!)
+  const wallH=4.6, rOut=5.62, ap=rOut*Math.cos(Math.PI/8)-.26;
+  const segLen=rOut*Math.sin(Math.PI/8)*2+.22;
+  for(let k=1;k<8;k++){
+    const ang=k*Math.PI/4;
+    b.box(k%2?ivory:0xf2e4c6,x+Math.sin(ang)*ap,y+.35+wallH*.5,z+Math.cos(ang)*ap,segLen,wallH,.54,[0,ang,0]);
+  }
+  const dw=2.1, dh=3.05, jw=(segLen-dw)*.5;
+  b.box(ivory,x-dw*.5-jw*.5,y+.35+wallH*.5,z+ap,jw,wallH,.54);
+  b.box(ivory,x+dw*.5+jw*.5,y+.35+wallH*.5,z+ap,jw,wallH,.54);
+  b.box(ivory,x,y+.35+dh+(wallH-dh)*.5,z+ap,dw+.08,wallH-dh,.54);
+  // Timber doorframe
+  b.box(wood,x-dw*.5-.10,y+.35+dh*.5,z+ap+.06,.22,dh+.08,.62);
+  b.box(wood,x+dw*.5+.10,y+.35+dh*.5,z+ap+.06,.22,dh+.08,.62);
+  b.box(wood,x,y+.35+dh+.12,z+ap+.06,dw+.42,.24,.64);
+
+  // Upper lighthouse tower & glowing lantern gallery in 1 cutaway mesh!
+  const up=new Batch();
+  for(let i=1;i<6;i++){
+    up.post(i%2?red:ivory,x,y+(i+.5)*h/6+1.8,z,5.72-i*.44,h/6+.03,5.28-i*.44,16);
+    up.box(navy,x,y+(i+.5)*h/6+1.8,z+5.41-i*.44,1.46,2.36,.35);
   }
   const cy=y+h+2;
-  b.post(navy,x,cy,z,3.52,1.56,5.64,16);
-  b.post(gold,x,cy+.84,z,5.66,.36,5.66,16);
-  b.post(0xffcf50,x,cy+3,z,2.57,5,2.57);
-  b.post(0xfff3bb,x,cy+3,z,2.61,2,2.61);
+  up.post(navy,x,cy,z,3.52,1.56,5.64,16);
+  up.post(gold,x,cy+.84,z,5.66,.36,5.66,16);
+  up.post(0xffcf50,x,cy+3,z,2.57,5,2.57);
+  up.post(0xfff3bb,x,cy+3,z,2.61,2,2.61);
   for(let i=0;i<14;i++){
     const a=i*TAU/14;
-    b.post(navy,x+2.8*cos(a),cy+3,z+2.8*sin(a),.16,5);
-    b.post(navy,x+5.23*cos(a),cy+1.76,z+5.23*sin(a),.08,1.65);
+    up.post(navy,x+2.8*cos(a),cy+3,z+2.8*sin(a),.16,5);
+    up.post(navy,x+5.23*cos(a),cy+1.76,z+5.23*sin(a),.08,1.65);
   }
-  b.ring(navy,x,cy+2.5,z,5.23,.14,[Math.PI/2,0,0]);
-  b.post(red,x,cy+7.1,z,4.2,3.6,.33,16);
-  b.post(gold,x,cy+9.68,z,.24,3.2);
-  b.rock(gold,x,cy+11.3,z,.63,.72,.63);
+  up.ring(navy,x,cy+2.5,z,5.23,.14,[Math.PI/2,0,0]);
+  up.post(red,x,cy+7.1,z,4.2,3.6,.33,16);
+  up.post(gold,x,cy+9.68,z,.24,3.2);
+  up.rock(gold,x,cy+11.3,z,.63,.72,.63);
+  const upMesh=up.mesh(root,'Lighthouse Upper Cutaway');
+  if(cutawayOut) cutawayOut.push(upMesh);
+  return upMesh;
 }
 
-function windmill(Batch,root,b,x,y,z,rotors){
-  b.post(ivory,x,y+7,z,5.27,16,3.15,12);
-  b.post(red,x,y+17,z,4.49,5.9,.22);
-  b.post(wood,x,y+14.5,z,4.62,.42);
-  b.box(wood,x,y+1.85,z+5.16,2.09,3.89,.32);
+function windmill(Batch,root,b,x,y,z,rotors,cutawayOut){
+  // Grounded stone plinth & hollow 1F octagonal millhouse base (y + 0.25 .. y + 4.75, doorway on +Z!)
+  b.post(0xc6b49a,x,y-.65,z,5.4,1.8,5.2,12);
+  const wallH=4.5, rOut=5.12, ap=rOut*Math.cos(Math.PI/8)-.24;
+  const segLen=rOut*Math.sin(Math.PI/8)*2+.20;
+  for(let k=1;k<8;k++){
+    const ang=k*Math.PI/4;
+    b.box(ivory,x+Math.sin(ang)*ap,y+.25+wallH*.5,z+Math.cos(ang)*ap,segLen,wallH,.50,[0,ang,0]);
+  }
+  const dw=2.05, dh=3.0, jw=(segLen-dw)*.5;
+  b.box(ivory,x-dw*.5-jw*.5,y+.25+wallH*.5,z+ap,jw,wallH,.50);
+  b.box(ivory,x+dw*.5+jw*.5,y+.25+wallH*.5,z+ap,jw,wallH,.50);
+  b.box(ivory,x,y+.25+dh+(wallH-dh)*.5,z+ap,dw+.08,wallH-dh,.50);
+  b.box(wood,x-dw*.5-.10,y+.25+dh*.5,z+ap+.05,.22,dh+.08,.58);
+  b.box(wood,x+dw*.5+.10,y+.25+dh*.5,z+ap+.05,.22,dh+.08,.58);
+  b.box(wood,x,y+.25+dh+.12,z+ap+.05,dw+.42,.22,.60);
+
+  // Upper windmill tower & conical red cap in 1 cutaway mesh!
+  const up=new Batch();
+  up.post(ivory,x,y+9.6,z,4.82,10.8,3.15,12);
+  up.post(red,x,y+17,z,4.49,5.9,.22);
+  up.post(wood,x,y+14.5,z,4.62,.42);
+  const upMesh=up.mesh(root,'Windmill Upper Cutaway');
+  if(cutawayOut) cutawayOut.push(upMesh);
+
   const fan=new Batch();
   for(let j=0;j<4;j++){
     const a=j*TAU/4;
@@ -483,6 +532,83 @@ function windmill(Batch,root,b,x,y,z,rotors){
   const blades=fan.mesh(root,'Windmill Blades');
   blades.position.set(x,y+12.69,z+4.22);
   rotors.push(blades);
+  return upMesh;
+}
+
+export function buildPirateCottageCutawayMeshes(T,Batch,root,cottages){
+  // 1 InstancedMesh for ALL 20 cottage gabled roofs + chimneys (1 DC!)
+  const rb=new Batch();
+  const w=1.0;
+  for(const side of [-1,1]){
+    rb.box(0xffffff,side*w*.275,1.32,0,w*.69,.4,w*1.05,[0,0,-side*.60]);
+    rb.box(0x942c25,side*w*.55,-.04,0,.3,.5,w*1.09);
+    rb.face(ivory,[-w*.5,0,side*w*.42],[w*.5,0,side*w*.42],[0,2.7,side*w*.42]);
+  }
+  rb.box(brass,0,2.65,0,.48,.42,w*1.08);
+  rb.box(0xf4bc7d,.21,2.2,-.12,.14,3.69,.15);
+  rb.box(wood,.21,4.0,-.12,.18,.45,.18);
+  const roofGeo=new T.BufferGeometry();
+  roofGeo.setAttribute('position',new T.Float32BufferAttribute(rb.xyz,3));
+  roofGeo.setAttribute('color',new T.Float32BufferAttribute(rb.rgb,3));
+  roofGeo.setIndex(rb.indices);
+  const roofMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  const roofIM=new T.InstancedMesh(roofGeo,roofMat,Math.max(1,cottages.length));
+  roofIM.name='PirateCottageRoofsIM';
+  roofIM.frustumCulled=false;
+
+  // 1 InstancedMesh for ALL upper stories (2F/3F) across multi-story cottages (1 DC!)
+  const ub=new Batch();
+  ub.box(0xf9cc87,0,3.55*.5,0,1.0,3.55,.84);
+  ub.box(wood,0,3.45,0,1.02,.28,.89);
+  for(const side of [-1,1]){
+    ub.box(wood,side*.48,3.55*.5,.42,.03,3.55,.03);
+    ub.box(ivory,side*.28,1.94,.43,.19,1.94,.03);
+    ub.box(navy,side*.28,1.94,.45,.15,1.55,.02);
+    ub.box(wood,side*.28,1.01,.45,.21,.17,.06);
+    ub.box(0x266784,side*.504,1.94,0,.02,1.53,.21);
+  }
+  const upperGeo=new T.BufferGeometry();
+  upperGeo.setAttribute('position',new T.Float32BufferAttribute(ub.xyz,3));
+  upperGeo.setAttribute('color',new T.Float32BufferAttribute(ub.rgb,3));
+  upperGeo.setIndex(ub.indices);
+  let upperTotal=0;
+  for(const c of cottages) upperTotal+=Math.max(0,(c.stories||1)-1);
+  const upperIM=new T.InstancedMesh(upperGeo,roofMat,Math.max(1,upperTotal));
+  upperIM.name='PirateCottageUppersIM';
+  upperIM.frustumCulled=false;
+
+  const m=new T.Matrix4(), p=new T.Vector3(), q=new T.Quaternion(), s=new T.Vector3();
+  const col=new T.Color();
+  let uIdx=0;
+  for(let i=0;i<cottages.length;i++){
+    const c=cottages[i];
+    const h=c.stories*3.55;
+    p.set(c.worldX,c.y+h,c.worldZ);
+    s.set(c.w,1,c.w);
+    m.compose(p,q,s);
+    roofIM.setMatrixAt(i,m);
+    // Warm-blended tile color tint
+    col.setHex(c.tile).lerp(new T.Color(0xffffff),0.32);
+    roofIM.setColorAt(i,col);
+    c.cutawayTargets=[{type:'instanced',mesh:roofIM,index:i,matrix:m.clone()}];
+    for(let st=1;st<c.stories;st++){
+      p.set(c.worldX,c.y+st*3.55,c.worldZ);
+      s.set(c.w,1,c.w);
+      m.compose(p,q,s);
+      upperIM.setMatrixAt(uIdx,m);
+      c.cutawayTargets.push({type:'instanced',mesh:upperIM,index:uIdx,matrix:m.clone()});
+      uIdx++;
+    }
+  }
+  if(upperTotal===0){
+    p.set(0,-50,0); s.set(0.0001,0.0001,0.0001); m.compose(p,q,s);
+    upperIM.setMatrixAt(0,m);
+  }
+  roofIM.instanceMatrix.needsUpdate=true;
+  if(roofIM.instanceColor) roofIM.instanceColor.needsUpdate=true;
+  upperIM.instanceMatrix.needsUpdate=true;
+  root.add(roofIM,upperIM);
+  return {roofIM,upperIM};
 }
 
 function skull(b,x,y,z,r) {
@@ -500,14 +626,19 @@ function skull(b,x,y,z,r) {
 }
 
 // The same height function feeds physics, the triangulated beaches and props.
-export function buildIsland({Batch,root,isle,height,random,solids,rotors}){
+export function buildIsland({Batch,root,isle,height,random,solids,rotors,housesOut}){
   const b=new Batch(),{x:X,z:Z,r,type}=isle;
   const yAt=(x,z)=>height(isle,x,z);
   const shades=[];
   const solid=(x,z,w,h)=>{
-    solids.push({x:X+x,z:Z+z,r:w,top:yAt(x,z)+h});
+    solids.push({x:X+x,z:Z+z,r:w,minY:yAt(x,z)-2,top:yAt(x,z)+h});
     const offset=Math.min(h*.23,w*.85);
     const span=w<.55?3.1:w*1.45+1;
+    shades.push({x:x+offset,z:z-offset*.6,r2:span*span});
+  };
+  const addShadeOnly=(x,z,w,h)=>{
+    const offset=Math.min(h*.23,w*.85);
+    const span=w*1.45+1;
     shades.push({x:x+offset,z:z-offset*.6,r2:span*span});
   };
   const lava=type==='lava';
@@ -533,17 +664,50 @@ export function buildIsland({Batch,root,isle,height,random,solids,rotors}){
     cliff(x,z,10+random()*8,(i===2?48:11+random()*28)*(type==='port'?1:.77));
   }
   if(type==='port'){
-    lighthouse(b,-34,yAt(-34,28),28,30);
-    solid(-34,28,5.8,40);
-    for(const [x,z] of [[31,3],[-47,-8]]){
-      windmill(Batch,root,b,x,yAt(x,z),z,rotors);
-      solid(x,z,4.9,17);
-    }
+    const lhY=yAt(-34,28);
+    const lhCut=[];
+    lighthouse(Batch,root,b,-34,lhY,28,30,lhCut);
+    addShadeOnly(-34,28,5.8,40);
+    if(housesOut) housesOut.push({
+      kind:'lighthouse',name:'Windchime Lighthouse',
+      worldX:X-34,worldZ:Z+28,y:lhY,radius:5.62,wallHeight:4.6,roofHeight:36,
+      floorOffsetY:.36,cutawayTargets:[{type:'meshes',list:lhCut}]
+    });
+    const wmNames=['East Harbor Windmill','West Harbor Windmill'];
+    [[31,3],[-47,-8]].forEach(([x,z],wi)=>{
+      const wy=yAt(x,z);
+      const wmCut=[];
+      windmill(Batch,root,b,x,wy,z,rotors,wmCut);
+      addShadeOnly(x,z,4.9,17);
+      if(housesOut) housesOut.push({
+        kind:'windmill',name:wmNames[wi]||'Harbor Windmill',
+        worldX:X+x,worldZ:Z+z,y:wy,radius:5.12,wallHeight:4.5,roofHeight:15.5,
+        floorOffsetY:.26,cutawayTargets:[{type:'meshes',list:wmCut}]
+      });
+    });
     const rows=[[-14,28],[0,27],[13,25],[-18,12],[-5,11],[8,8],[21,10],
       [41,21],[51,8],[-49,13],[-31,4],[-24,-9],[-9,-7],[5,-9],[18,-10],[43,-7]];
+    const portNames=[
+      'Anchorage Tavern','Captain Quarters','Harbor Chandler','Quartermaster Cottage',
+      'Sea Chart House','Tidewater Inn','Rum Barrel Lodge','Compass Cottage',
+      'Eastern Lookhouse','West Dock Cabin','Sailmaker Loft','Crow Nest Cottage',
+      'Mariner Hearth','Bellwether Cabin','Shipwright House','Cliffside Cottage'
+    ];
+    const cottageBaseY=(cx,cz,cw)=>{
+      const hw=cw*.52, hd=cw*.44;
+      return Math.max(yAt(cx,cz),yAt(cx-hw,cz-hd),yAt(cx+hw,cz-hd),yAt(cx-hw,cz+hd),yAt(cx+hw,cz+hd))+.16;
+    };
     rows.forEach(([x,z],i)=>{
-      cottage(b,x,yAt(x,z),z,8.1,i%3+1,[0xd33929,0x0a7d97,0xf27c1d,0x21549b,0xb92736][i%5]);
-      solid(x,z,4.4,4.1*(i%3+1)+2);
+      const cy=cottageBaseY(x,z,8.1), st=i%3+1, tile=[0xd33929,0x0a7d97,0xf27c1d,0x21549b,0xb92736][i%5];
+      const rec=[];
+      cottage(b,x,cy,z,8.1,st,tile,rec);
+      addShadeOnly(x,z,4.4,4.1*st+2);
+      if(housesOut&&rec[0]){
+        housesOut.push({
+          ...rec[0],name:portNames[i]||`Windchime Cottage ${i+1}`,
+          worldX:X+x,worldZ:Z+z
+        });
+      }
     });
     for(const [x,z] of [[-20,43],[37,39],[-34,7]]){
       for(let i=0;i<11;i++){
@@ -624,15 +788,37 @@ export function buildIsland({Batch,root,isle,height,random,solids,rotors}){
       const x=sin(j*2.4)*12,z=8+cos(j*2.4)*3;
       b.rock(j%2?0xd2f8ff:0x95ebff,x,yAt(x,z)+.75,z,3.45,1.79,4.2);
     }
-    for(const x of [-47,-27,25,44]){
-      cottage(b,x,yAt(x,24),24,8.5,1,0x1274b4);
-      solid(x,24,4,7);
-    }
+    const fallNames=['West Falls Cabin','Cascade Cottage','Rainbow Cove Cabin','East Falls Lodge'];
+    [-47,-27,25,44].forEach((x,fi)=>{
+      const hw=4.4, hd=3.7;
+      const cy=Math.max(yAt(x,24),yAt(x-hw,24-hd),yAt(x+hw,24-hd),yAt(x-hw,24+hd),yAt(x+hw,24+hd))+.16;
+      const rec=[];
+      cottage(b,x,cy,24,8.5,1,0x1274b4,rec);
+      addShadeOnly(x,24,4,7);
+      if(housesOut&&rec[0]){
+        housesOut.push({
+          ...rec[0],name:fallNames[fi]||`Rainbow Falls Cottage ${fi+1}`,
+          worldX:X+x,worldZ:Z+24
+        });
+      }
+    });
   }
+  const clearOfBuildings=(px,pz)=>{
+    if(!housesOut) return true;
+    for(const h of housesOut){
+      const hx=h.worldX-X, hz=h.worldZ-Z;
+      const rad=h.radius?h.radius+3.5:(h.w*.65+2.5);
+      if(hypot(px-hx,pz-hz)<rad) return false;
+      // Keep front doorway approach (+Z) clear of stray boulders & palms!
+      const doorZ=hz+(h.radius?h.radius:h.d*.5)+2.2;
+      if(hypot(px-hx,pz-doorZ)<3.8) return false;
+    }
+    return true;
+  };
   for(let i=0;i<54;i++){
     const a=random()*TAU,d=r*(.59+random()*.32);
     const x=sin(a)*d,z=cos(a)*d,y=yAt(x,z);
-    if(y<.15||(Math.abs(x)<11&&z>0)||(type==='port'&&z>30&&x>-22&&x<33))continue;
+    if(y<.15||(Math.abs(x)<11&&z>0)||(type==='port'&&z>30&&x>-22&&x<33)||!clearOfBuildings(x,z))continue;
     if(i%3===0&&!lava){
       palm(b,x,y-.22,z,6+random()*9,a);
       solid(x,z,.45,7);

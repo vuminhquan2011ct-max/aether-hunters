@@ -170,6 +170,7 @@ function createRoomHelper(ctx, isUpstairs) {
       y: 0,
       prompt,
       toast,
+      ...(opts.rest ? { rest: opts.rest } : {}),
       ...(opts.heal ? { heal: opts.heal } : {}),
       ...(opts.screenRole ? { screenRole: opts.screenRole } : {}),
       ...(opts.discoBoost ? { discoBoost: true } : {}),
@@ -188,7 +189,7 @@ function createRoomHelper(ctx, isUpstairs) {
     const wx = (x, z) => cx + c * x + sn * z;
     const wz = (x, z) => cz + c * z - sn * x;
     return {
-      cx, cz, yaw,
+      cx, cz, yaw, wx, wz,
       part(x, y, z, sx, sy, sz, hex, style = 'matte', tilt = 0, pitch = 0) {
         b(wx(x, z), y, wz(x, z), sx, sy, sz, hex, style, yaw + tilt, pitch);
       },
@@ -654,6 +655,10 @@ function buildSofaSet(F, z, facing = 1, seatHex = null, trimHex = null) {
   const fHex = seatHex ?? 0x3b6378;
   const tHex = trimHex ?? WALNUT;
   F.block(0, z, 3.3, 1.0, 1.08);
+  const seatZ = z + facing * 0.12;
+  F.station(0, z + facing, '[E] Sit on sofa', 'Relaxing on the sofa', {
+    rest: { kind: 'seat', x: F.wx(0, seatZ), z: F.wz(0, seatZ), height: 0.58, yaw: F.yaw + (facing < 0 ? Math.PI : 0) },
+  });
   F.part(0, 0.24, z, 3.2, 0.26, 0.94, tHex, 'wood');
   F.part(0, 0.46, z, 3.04, 0.24, 0.88, fHex, 'fabric');
   F.part(0, 0.76, z - facing * 0.36, 3.12, 0.58, 0.22, fHex, 'fabric');
