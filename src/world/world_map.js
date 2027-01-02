@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WORLD_GLB_NPC_ROSTER } from './world_glb_npcs.js';
 
 /* ============================================================================
  * AETHER HUNTERS — Expanded 6-Biome Open World (1,200m+ Realm),
@@ -1984,9 +1985,47 @@ export function createWorldMapUI(ctx = {}) {
 
   const SIZE = 640;
   let isMapOpen = false;
-  let hoveredItem = null; // { kind: 'wp'|'boss'|'relic'|'realm', data, mx, my }
+  let hoveredItem = null; // { kind: 'wp'|'boss'|'relic'|'realm'|'wnpc', data, mx, my }
   const getRelics = () => ctx.getRelics?.() ?? [];
   const getRealmPortals = () => ctx.getRealmPortals?.() ?? [];
+  // Overworld featured hero NPCs only, mapped neatly into the 640x640 world canvas
+  const FEATURED_WORLD_NPCS = (Array.isArray(WORLD_GLB_NPC_ROSTER) ? WORLD_GLB_NPC_ROSTER : [])
+    .filter((n) => n && n.zone === 'overworld' && !String(n.id || '').startsWith('pack_'))
+    .map((n) => {
+      const wx = Number.isFinite(n.x) ? n.x : 0;
+      const wz = Number.isFinite(n.z) ? n.z : 0;
+      let mapX = wx;
+      let mapZ = wz;
+      let region = 'Sakura Village';
+      let waypointId = 'wp_village';
+      if (wx < -720 && wz > 0) {
+        // Place Aether Metropolis featured NPCs cleanly around the AETHER map crest
+        mapX = clamp(-520 + (wx - METROPOLIS.x) * 0.42, -670, -450);
+        mapZ = clamp(METROPOLIS.z + (wz - METROPOLIS.z) * 0.42, 220, 360);
+        region = 'Aether Metropolis';
+        waypointId = 'wp_metro';
+      } else if (wx < -720) {
+        // Place Cyberpunk District featured NPC neatly near the western Neon Sector edge
+        mapX = -652;
+        mapZ = clamp(wz, -640, 640);
+        region = 'Cyberpunk District';
+        waypointId = 'wp_metro';
+      } else if (Math.hypot(wx - PORT_CITY.x, wz - PORT_CITY.z) < 90) {
+        region = 'Starlight Port';
+        waypointId = 'wp_port';
+      }
+      return {
+        id: n.id,
+        name: n.name,
+        title: n.title || '',
+        x: wx,
+        z: wz,
+        mapX,
+        mapZ,
+        region,
+        waypointId,
+      };
+    });
   const REALM_SHORT_LABELS = {
     snow: 'SNOW',
     egypt: 'EGYPT',
@@ -2079,6 +2118,7 @@ body.on-sea .wm-sea-foot{display:flex}
           <span>◆ Waypoint / ☠ Boss: fast travel</span>
           ${ctx.getRealmPortals ? '<span><b>⛩ Realms</b>: fast travel</span>' : ''}
           ${ctx.getRelics ? '<span><b>✦ Star Seals</b>: track</span>' : ''}
+          ${FEATURED_WORLD_NPCS.length ? '<span><b style="color:#7ef8e8">● NPCs</b>: notable characters</span>' : ''}
           <span>M / Esc: close</span>
         </div>
         <div class="wm-foot wm-sea-foot"><b>Select an island to chart course</b><span>Click again to clear</span><span>M / Esc to close</span></div>
@@ -2129,7 +2169,9 @@ body.on-sea .wm-sea-foot{display:flex}
       btn.innerHTML = isWide && isDoor
         ? `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span><span class="wm-realm-sub">· Door [E]</span>`
         : `<span class="wm-realm-icon" style="color:${accent};text-shadow:0 0 8px ${accent}88">${icon}</span><span style="color:${rp.secCss || '#f4fcff'}">${lbl}</span>`;
-      btn.title = isDoor
+      btn.title = rp.id === 'celestia'
+        ? 'Celestia · Open the door [E] or climb the parkour course to its right [Space]'
+        : isDoor
         ? `Teleport to ${rp.portalTitle || rp.shortName} (${rp.name}) — Press [E] to open the door!`
         : `Teleport to ${rp.portalTitle || rp.shortName} (${rp.name})`;
       btn.addEventListener('click', () => {
@@ -2428,6 +2470,14 @@ body.on-sea .wm-sea-foot{display:flex}
     for (const rp of getRealmPortals()) consider('realm', rp, 22);
     for (const arena of BOSS_ARENAS) consider('boss', arena, 21);
     for (const relic of getRelics()) consider('relic', relic, 18);
+    for (const npc of FEATURED_WORLD_NPCS) {
+      const [nx, ny] = worldToMapPx(npc.mapX, npc.mapZ, SIZE);
+      const distance = Math.hypot(mx - nx, my - ny);
+      if (distance <= 11 && distance < nearest) {
+        hit = { kind: 'wnpc', data: npc, mx: nx, my: ny };
+        nearest = distance;
+      }
+    }
     return hit;
   }
 
@@ -2472,7 +2522,9 @@ body.on-sea .wm-sea-foot{display:flex}
       const rp = hoveredItem.data;
       const isDoor = rp.id === 'celestia' || !!rp.requiresDoorOpen;
       const ico = isDoor ? '🚪' : '⛩';
-      const cta = isDoor
+      const cta = rp.id === 'celestia'
+        ? '⚡ Travel to Celestia · Door [E] or parkour [Space] →'
+        : isDoor
         ? '⚡ Click to Teleport to the Door (Press [E] to open)!'
         : '⚡ Click to Teleport to the Realm Portal!';
       tooltip.innerHTML = `
@@ -2481,6 +2533,17 @@ body.on-sea .wm-sea-foot{display:flex}
         ${rp.subtitle ? `<div style="color:#c8d8f5;font-size:10.5px;margin-top:2px">${rp.subtitle}</div>` : ''}
         <div style="color:#ffd77a;margin-top:4px;font-weight:700">${cta}</div>
       `;
+    } else if (hoveredItem.kind === 'wnpc') {
+      const npc = hoveredItem.data;
+      tooltip.innerHTML = `
+        <div style="font-weight:800;color:#7ef8e8"></div>
+        <div style="color:#ffd77a;font-size:11px;font-weight:600"></div>
+        <div style="color:#c8d8f5;font-size:10.5px;margin-top:2px"></div>
+        <div style="color:#9eeeff;font-size:10.5px;margin-top:3px">⚡ Click to fast travel nearby</div>
+      `;
+      tooltip.children[0].textContent = '● ' + npc.name;
+      tooltip.children[1].textContent = npc.title;
+      tooltip.children[2].textContent = `${npc.region} · (${Math.round(npc.x)}m, ${Math.round(npc.z)}m)`;
     } else if (hoveredItem.kind === 'wp') {
       const wp = hoveredItem.data;
       const b = BIOMES[wp.biome];
@@ -2552,6 +2615,14 @@ body.on-sea .wm-sea-foot{display:flex}
     } else if (hit.kind === 'realm') {
       if (typeof ctx.onFastTravelRealmPortal === 'function') ctx.onFastTravelRealmPortal(hit.data.id);
       toggle(false);
+    } else if (hit.kind === 'wnpc') {
+      if (typeof ctx.onFastTravelWorldNpc === 'function') {
+        ctx.onFastTravelWorldNpc(hit.data.id);
+        toggle(false);
+      } else {
+        const wp = WAYPOINTS.find((w) => w.id === hit.data.waypointId);
+        if (wp) fastTravelTo(wp);
+      }
     } else if (hit.kind === 'wp') {
       fastTravelTo(hit.data);
     } else if (hit.kind === 'boss') {
@@ -2880,6 +2951,34 @@ body.on-sea .wm-sea-foot{display:flex}
       const [x, y] = worldToMapPx(relic.x, relic.z, SIZE);
       const hovered = hoveredItem?.kind === 'relic' && hoveredItem.data.id === relic.id;
       drawRelicSeal(g, x, y, relic, hovered, pulse);
+    }
+
+    // 5B. Featured Overworld Hero NPC Pins (subtle teal-gold dots)
+    for (let i = 0; i < FEATURED_WORLD_NPCS.length; i++) {
+      const npc = FEATURED_WORLD_NPCS[i];
+      const [nx, ny] = worldToMapPx(npc.mapX, npc.mapZ, SIZE);
+      const isHov = hoveredItem && hoveredItem.kind === 'wnpc' && hoveredItem.data.id === npc.id;
+      g.save();
+      g.translate(nx, ny);
+      if (isHov) {
+        g.strokeStyle = 'rgba(255,226,138,0.88)';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.arc(0, 0, 8.2, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.fillStyle = isHov ? '#fff2b8' : '#6af2df';
+      g.strokeStyle = isHov ? '#ffd77a' : 'rgba(255,215,122,0.92)';
+      g.lineWidth = isHov ? 2.0 : 1.5;
+      g.beginPath();
+      g.arc(0, 0, isHov ? 5.2 : 4.0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#0d1530';
+      g.beginPath();
+      g.arc(0, 0, isHov ? 1.6 : 1.2, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
     }
 
     if (routeBox) {

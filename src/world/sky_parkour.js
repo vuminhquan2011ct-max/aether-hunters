@@ -1,8 +1,8 @@
 // Course coordinates are metres. Positive d points towards the city (-Z in Three).
 export const ROUTES = [
-  { id:'dawn', name:'Đồi Đón Gió', level:'Vừa', count:144, section:8, seed:147 },
-  { id:'dusk', name:'Dốc Hoàng Hôn', level:'Khó', count:216, section:9, seed:793 },
-  { id:'moon', name:'Đỉnh Nguyệt Thực', level:'Cực khó', count:300, section:10, seed:320 }
+  { id:'dawn', name:'Windward Hills', level:'Medium', count:144, section:8, seed:147 },
+  { id:'dusk', name:'Sunset Ascent', level:'Hard', count:216, section:9, seed:793 },
+  { id:'moon', name:'Eclipse Peak', level:'Extreme', count:300, section:10, seed:320 }
 ];
 export const STEP = 1 / 120;
 export const SPEED = 8.8;

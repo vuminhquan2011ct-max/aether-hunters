@@ -1,4 +1,5 @@
 import { PATHS } from './adventure.js';
+import { MISSIONS, BELL, journalProgress } from './story_journal.js';
 
 export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave: saves, storySys, toast, startGame, clearActions, openOptions, openMap, busy, fieldGuide, openHunterBoard}) {
   const $ = id => document.getElementById(id);
@@ -9,7 +10,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   const dist = s => Math.hypot(s.x-P.pos.x, s.z-P.pos.z, s.y-P.pos.y);
   const current = () => a.sites.find(s => s.id === a.tracked);
   const active = () => trials.getActive();
-  const target = () => active()?.target ?? fieldGuide?.target() ?? current();
+  const target = () => active()?.target ?? (storySys.isTrackingBell() ? storySys.getObjectiveMarker() : null) ?? fieldGuide?.target() ?? current();
   const following = id => !fieldGuide?.target() && id === a.tracked;
   const heroName = () => $('heroHudName')?.textContent || 'Kaito';
   const nearby = () => a.sites.find(s => dist(s) <= 5 && !a.claimed.has(s.id));
@@ -48,6 +49,52 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   const icon = name => `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="${glyphs[name]}"/></svg>`;
   const action = (id,label,off=false) => `<button class="gold-action" data-act="${id}" ${off?'disabled':''}>${label}</button>`;
 
+  let reading = null;
+  function storyView() {
+    const state = storySys.getState();
+    const { index, tasks } = journalProgress(state);
+    const unlocked = index > 0;
+    const side = reading === 'bell';
+    const n = side ? -1 : Math.min(reading ?? index, MISSIONS.length - 1);
+    const mission = side ? BELL : MISSIONS[n];
+    const done = side ? state.bell === 'done' : n < index;
+    const selected = side ? state.followBell : !state.followBell;
+    const stage = side ? 'SIDE QUEST' : 'QUEST ' + number(n+1);
+    const status = done ? 'Completed' : side && state.bell === 'idle' ? (unlocked ? 'Available' : 'Locked') : selected ? 'Tracking' : 'In Progress';
+    const rows = MISSIONS.map((m,i) => `
+      <button data-act="read-${i}" aria-pressed="${i===n}" ${i>index?'disabled':''}>
+        <i>${i<index?'✓':number(i+1)}</i>${i<=index?m.title:'Locked'}</button>`).join('');
+    const clue = side ? (unlocked ? BELL[state.bell] : 'Meet Ayaka at Sakura Shrine to unlock this quest.') : mission.hint;
+    const lines = !side && index===n ? tasks.map(([name,amount,goal]) =>
+      `<li class="${amount>=goal?'checked':''}">${amount>=goal?'✓':'◇'} ${name} <b>${Math.min(amount,goal)} / ${goal}</b></li>`).join('') : '';
+    const ending = !side && n===MISSIONS.length-1 && done;
+    const summary = ending ? 'The Darkstar Shard shattered. Kaito struck the bell rim with the back of his blade. After seven long years, his friend in the sky finally heard the village answer back.' : mission.story;
+    const button = side && state.bell==='idle' ? 'Accept Quest' : 'Track';
+    return `<div class="chronicle">
+      <div class="chapter-list"><small>THE SECOND BELL · ${index}/${MISSIONS.length}</small>
+        <div class="chapter-meter"><i style="width:${index/MISSIONS.length*100}%"></i></div>
+        ${rows}
+        <button data-act="read-bell" aria-pressed="${side}"><i>${state.bell==='done'?'✓':'✧'}</i>${BELL.title}</button>
+      </div>
+      <section class="story-page">
+        <div class="story-illustration"><canvas width="512" height="600" aria-hidden="true"></canvas>
+          <div><small>${stage} · ${status}</small><h3>${mission.title}</h3></div></div>
+        <div class="story-copy"><p>${summary}</p>
+          ${side || !done ? `<p class="story-clue">${clue}</p>` : ''}
+          ${lines ? `<ul>${lines}</ul>` : ''}
+          <strong>${done?'✓ Claimed':'Reward'} · ${mission.reward}</strong>
+          <div class="atlas-actions">
+            ${!done && (!selected || (side && state.bell==='idle')) ? action(side?'follow-bell':'follow-main',button,side&&!unlocked):''}
+            ${side && state.followBell ? action('follow-main',index===MISSIONS.length?'Untrack':'Track Main Story'):''}
+            ${!done && selected ? action('resume-story','Continue Playing'):''}
+            ${n===0 ? '<button data-act="replay">Replay Prologue</button>':''}
+            <button data-act="map">Map <kbd>M</kbd></button>
+          </div>
+        </div>
+      </section>
+    </div>`;
+  }
+
   function sealsView() {
     const s = selected, taken = a.claimed.has(s.id), locked = a.locked(s.id);
     const list = a.sites.map((item, i) =>
@@ -70,7 +117,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
           </div>
         </div>
       </section></div>
-      <div class="story-line"></div>`;
+      <button class="story-line" data-act="story"></button>`;
   }
 
   function talentsView() {
@@ -94,39 +141,48 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
       <p>Chop trees with your sword for wood. Hunt monsters and awaken seals for crystals.</p></section></div>`;
   }
 
-  const tabs = {seals:'Seals',talents:'Talents',bag:'Inventory',keys:'Controls'};
+  const tabs = {story:'Story',seals:'Seals',talents:'Talents',bag:'Bag',keys:'Controls'};
   function render(focusId) {
     const confirm = page==='restart';
     atlas.classList.toggle('compact',!G.run);
     let content;
     if (confirm) {
-      content = `<p>Your current save will be overwritten when you reach the first checkpoint of your new journey.</p>
-        <div class="atlas-actions"><button data-act="close">Back</button>${action('new','Start Fresh')}</div>`;
+      content = `<p>Starting a new journey will overwrite your previous save once you reach the first checkpoint.</p>
+        <div class="atlas-actions"><button data-act="close">Go Back</button>${action('new','Start Over')}</div>`;
     } else if (page==='keys') {
       content = $('controlsTemplate').innerHTML;
-    } else content = page==='seals'?sealsView():page==='talents'?talentsView():bagView();
+    } else content = page==='story'?storyView():page==='seals'?sealsView():page==='talents'?talentsView():bagView();
     const nav = Object.entries(tabs).map(([id,name])=>`<button data-act="${id}" aria-pressed="${page===id}">${name}${id==='talents'&&a.points?' · '+a.points:''}</button>`).join('');
     atlas.innerHTML = `<div class="atlas-shell">
       <header><div><small>${G.run?(a.claimed.size===6?'STARBEARER':'<span data-hero></span> · LV. '+P.lvl):'AETHER HUNTERS'}</small>
-      <h2 id="atlasTitle">${G.run?'Astral Journal':confirm?'New Journey?':'Controls'}</h2></div>
+      <h2 id="atlasTitle">${G.run?'Astral Journal':confirm?'Start a New Journey?':'Controls'}</h2></div>
       ${G.run?`<span class="seal-total">${icon('star')} ${a.claimed.size} / 6 Seals</span>`:''}
       <button aria-label="Close" class="close-atlas" data-act="close">×</button></header>
       ${G.run?`<nav>${nav}</nav>`:''}
       <div class="atlas-main">${content}</div>
       ${G.run?`<footer><span id="saveStatus" role="status"></span><button data-act="save">Save Now</button>
-      ${active()?'<button data-act="cancel">Cancel Trial</button>':''}<button data-act="close">Resume <kbd>Esc</kbd></button></footer>`:''}
+      ${active()?'<button data-act="cancel">Cancel Trial</button>':''}<button data-act="close">Close <kbd>Esc</kbd></button></footer>`:''}
     </div>`;
     for(const node of atlas.querySelectorAll('[data-hero]'))node.textContent=heroName();
     if ($('saveStatus')) $('saveStatus').textContent=saves.status();
+    const art=atlas.querySelector('.story-illustration canvas');
+    if(art) {
+      const {index}=journalProgress(storySys.getState());
+      const mission=reading==='bell'?BELL:MISSIONS[Math.min(reading??index,MISSIONS.length-1)];
+      storySys.renderPortrait(mission.cast, 'determined');
+      art.getContext('2d').drawImage(storySys.getPortraitCanvas(),0,0);
+    }
     const story=atlas.querySelector('.story-line');
     if(story) {
       const goal=storySys.getObjectiveMarker();
-      story.textContent=goal?'Main Story · '+goal.chapterTitle+' — '+goal.label:'Main Story Complete';
+      story.textContent=goal?'Story · '+goal.chapterTitle+' — '+goal.label+'  ›':'✓ Main Story Completed · View Journal ›';
     }
     if(focusId) atlas.querySelector('[data-act="'+focusId+'"]:not(:disabled)')?.focus({preventScroll:true});
   }
-  function open(tab='seals', fromGuide=false) {
+  function open(tab, fromGuide=false) {
     if (busy() || P.dead || atlas.open) return;
+    tab ??= active() || justEarned || nearby() ? 'seals' : 'story';
+    reading = storySys.getState().followBell ? 'bell' : null;
     selected = a.sites.find(s=>s.id===active()?.id) ?? (fromGuide ? current() : nearby() ?? justEarned) ?? current() ?? selected;
     justEarned = null;
     page=tab;
@@ -180,6 +236,18 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     if(key==='close'){close();return;}
     if(key==='new'){close();startGame(false);return;}
     if(key==='map'){close();openMap();return;}
+    if(key==='resume-story'){close();return;}
+    if(key==='replay'){close();storySys.replayOpening();return;}
+    if(key.startsWith('read-')) reading=key==='read-bell'?'bell':Number(key.slice(5));
+    if(key==='follow-main'||key==='follow-bell') {
+      const side=key==='follow-bell';
+      if(storySys.trackBell(side)) {
+        saves.save();
+        close();
+        toast(side?'✧ The Bell Above the Clouds · Follow the golden star':'✦ Switched back to Main Story');
+      }
+      return;
+    }
     if(key==='save'){
       const ok=saves.save();
       $('saveStatus').textContent=ok?saves.status():'Unable to save · '+saves.status();
@@ -210,7 +278,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   if(preview) {
     $('startBtn').textContent='Continue Journey';
     $('savePreview').hidden=$('freshStart').hidden=false;
-    $('savePreview').textContent='Lv. '+preview.level+'　·　Chapter '+preview.chapter+'　·　'+preview.seals+'/6 Seals';
+    $('savePreview').textContent='Lv. '+preview.level+'　·　'+(preview.chapter===6?'Epilogue':'Chapter '+preview.chapter)+'　·　'+preview.seals+'/6 Seals';
   }
   $('startBtn').onclick=()=>{if(!busy()&&!atlas.open)startGame(!!preview);};
   $('freshStart').onclick=()=>open('restart');
@@ -221,7 +289,8 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
   prompt.onclick=interact;
   guide.onclick=()=>{
     const t=target();
-    if(t?.contractId)openHunterBoard();
+    if(t?.side)open('story');
+    else if(t?.contractId)openHunterBoard();
     else if(t?.route)openMap();
     else open('seals',true);
   };
@@ -262,7 +331,7 @@ export function createAdventureUI({P, G, CAM, adventure: a, trials, journeySave:
     }
     const diff=Math.round(t.y-P.pos.y);
     const elevation=!trial&&Math.abs(diff)>5?(diff>0?' ↑ ':' ↓ ')+Math.abs(diff)+' m':'';
-    guide.lastElementChild.textContent=(trial?.text??t.name)+' · '+Math.round(dist(t))+' m'+elevation;
+    guide.lastElementChild.textContent=(trial?.text??t.name??t.label)+' · '+Math.round(dist(t))+' m'+elevation;
   }
   return {open,update,isOpen:()=>atlas.open,track,interact,drink,target,reward};
 }

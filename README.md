@@ -6,6 +6,19 @@ Bạn vào vai kiếm sĩ Kaito, theo đuổi cốt truyện của Làng Anh Đ�
 
 Trong thư mục game, chạy `node play.mjs` để mở game (mặc định là [localhost:4400](http://localhost:4400/)). Để chơi không tự tải lại khi sửa mã, chạy `node play.mjs --no-watch`. Không mở trực tiếp tệp HTML bằng giao thức file: vì trình duyệt sẽ chặn mô-đun 3D.
 
+## Leo lên đảo Celestia trong thế giới mở
+
+Nhấn **M** và chọn **CELESTIA** để đến chân cửa ở **(42, 56)**. Từ đây có hai đường lên đảo.
+
+- **Parkour** — Rẽ phải lên cầu thang viền vàng. Dùng **WASD** lấy đà và nhấn **Space** một lần để nhảy theo mũi tên qua thùng gỗ, container, nóc xe và đèn. Cứ 10 lần nhảy có một bệ nghỉ màu xanh ngọc. Nếu rơi quá 6 m, bạn sẽ quay lại mốc vừa qua. Sau bệ 100, đi thẳng lên đảo phía nam.
+- **Dịch chuyển** — Đi thẳng lên cầu thang đá, nhấn **E** để mở cửa rồi bước qua như cũ. Bạn sẽ tới quảng trường trên đảo trung tâm.
+
+![Cửa Celestia và lối parkour bên phải](./docs/celestia-parkour.jpg)
+
+**Bám mép bằng hai tay** — Hướng nhân vật về phía bệ cao hơn và nhảy bằng **Space**. Nếu hụt một chút, nhân vật tự cất kiếm, bám mép bằng cả hai tay, kéo người lên rồi đặt chân lên bệ. Bạn không cần nhấn thêm phím. Nếu mép quá xa hoặc bạn chỉ chạm vào góc hẹp, nhân vật vẫn rơi.
+
+![Bật nhảy, bám mép, kéo người và đặt chân lên thùng](./docs/celestia-ledge.jpg)
+
 ## Sky Parkour · Thành phố trên mây
 
 Chọn **Sky Parkour** trên màn hình chính hoặc **Expand → Sky Parkour** khi đang đi bộ. Thế giới RPG tạm dừng trong lúc bạn điều khiển cáo phi công. Mỗi đường leo có mốc và kỷ lục riêng trong trình duyệt.
@@ -211,6 +224,8 @@ Game dùng [meadow.glb](./models/grass/meadow.glb), được tách từ hai tệ
 Chạy `node scripts/test_training_arena.mjs` để kiểm tra 19 tầng, năm cổng, hồi sinh và bản lưu. Khi máy chủ game đang chạy, dùng `node scripts/test_training_arena_browser.mjs` để kiểm tra phím E, mô hình và các nút chọn boss trên Chrome với `playwright-core`.
 
 Chạy `node scripts/test_realm_portals.mjs` để kiểm tra tám cổng, địa hình, lái tàu, bơi, cập bờ và nhận thưởng trên sáu đảo.
+
+Chạy `node scripts/test_celestia_ascent.mjs` để kiểm tra 100 bệ trên đường lên Celestia, tư thế nhảy, vị trí tay chân khi bám mép ở 30, 60 và 120 FPS và tính năng quay lại mốc khi rơi.
 
 Với Node.js 22.15+ hoặc 24+, chạy `node test-watch.mjs --once`, `node scripts/test_adventure.mjs`, `node scripts/test_star_trials.mjs` và `node scripts/test_adventure_save.mjs`. Các bài kiểm tra dùng thư viện có sẵn trong dự án.
 

@@ -13,6 +13,8 @@
 //    2,000 live 3D player-centered floating star-petals & golden sky-motes + full collisions & clean dispose.
 // GLSL Safety: pure multiplication only, every custom uniform explicitly declared.
 
+import { createCelestiaAscent } from './celestia_ascent.js';
+
 export const CELESTIA_REALM_DEF = {
   id: 'celestia',
   name: 'Aetheria Floating Sky Isles',
@@ -1906,7 +1908,7 @@ export function createCelestiaRealm(ctx = {}) {
     stepFootY: stepFootRelY,
     bannerHeader: '✦ HORIZON DOORWAY · OPEN WITH [E] ✦',
     bannerTitle: '✦ SKY REALM DOOR ✦',
-    bannerSub: 'Aetheria Floating Sky Isles',
+    bannerSub: 'Door [E]   ·   Parkour [Space] →',
   });
   const portalGroup = owDoorBuild.group;
   portalGroup.position.set(owX, owY, owZ);
@@ -2179,8 +2181,8 @@ export function createCelestiaRealm(ctx = {}) {
       for (let s = 0; s < segs; s++) {
         const next = (s + 1) % segs;
         // Outward-facing underside winding
-        uIdx.push(rowA + s, rowB + next, rowA + next);
-        uIdx.push(rowA + s, rowB + s, rowB + next);
+        uIdx.push(rowA + s, rowA + next, rowB + next);
+        uIdx.push(rowA + s, rowB + next, rowB + s);
       }
     }
     const underGeo = new THREE.BufferGeometry();
@@ -3247,6 +3249,7 @@ export function createCelestiaRealm(ctx = {}) {
   function collideOverworld(pos, rad = 0.45) {
     if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return false;
     const r = Number.isFinite(rad) ? Math.max(0.1, rad) : 0.45;
+    if (ascent.collide(pos, r)) return true;
     const lx = pos.x - owX;
     const lz = pos.z - owZ;
     if (Math.abs(lx) > 10.5 || Math.abs(lz) > 9.0) return false;
@@ -3340,6 +3343,7 @@ export function createCelestiaRealm(ctx = {}) {
   function update(dt, t, playerPos, isActiveRealm = false) {
     const safeDt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0.016;
     const safeT = Number.isFinite(t) ? t : 0;
+    islandDetails.visible = isActiveRealm || playerPos?.y > fY - 42;
 
     // Gentle auto-close when player walks > 24m away from the respective doorway
     if (!isActiveRealm) {
@@ -3368,11 +3372,11 @@ export function createCelestiaRealm(ctx = {}) {
     retDoorT = smootherstep01(retDoorRaw);
     applyDoorVisuals(retDoorBuild, retDoorT);
 
+    starlightBridgeMat.uniforms.uTime.value = safeT;
     if (isActiveRealm) {
       // Update Sky World shaders
       skyDomeMat.uniforms.uTime.value = safeT;
       cloudSeaMat.uniforms.uTime.value = safeT;
-      starlightBridgeMat.uniforms.uTime.value = safeT;
       celestialWaterMat.uniforms.uTime.value = safeT;
       waterfallMat.uniforms.uTime.value = safeT;
       retDoorBuild.mirrorMat.uniforms.uTime.value = safeT;
@@ -3533,6 +3537,76 @@ export function createCelestiaRealm(ctx = {}) {
     ? portalBox.max.x - portalBox.min.x
     : 21.0;
 
+  // The same seven islands are visible from below. Only the dome, cloud sea
+  // and close-up effects belong exclusively to the sky realm. Translate the
+  // landscape and player by the same amount when switching coordinate systems.
+  const ascent = createCelestiaAscent({
+    THREE, door: overworldPos, groundY,
+    dockY: fY + islandSurfaceH(southIsl, 0, southIsl.cz + southIsl.r - 13) + 0.05,
+  });
+  ascent.group.position.set(-owX, -owY, -owZ);
+  portalGroup.add(ascent.group);
+  const skyX = ascent.dock.x;
+  const skyZ = ascent.dock.z - (southIsl.cz + southIsl.r - 6);
+  const landscape = new THREE.Group();
+  landscape.name = 'celestia_archipelago';
+  const islandDetails = new THREE.Group();
+  landscape.add(islandsTopMesh, islandsUnderMesh, underCrystalMesh, islandDetails);
+  islandDetails.add(bridgesDeckMesh, bridgesTrimMesh,
+    southOverlookMesh, centralArchMarbleMesh, centralArchGoldMesh, eastPagodaMesh, westCrystalsMesh,
+    northAmphitheaterMesh, neGrottoMesh, nwTowerMesh, celestialTreeTrunksIM, celestialTreeCanopiesIM);
+
+  // The ground fog ends before the island on short view distances. Retain
+  // the rock colours at altitude without extending the terrain draw distance.
+  const fogScale = { value: 1 };
+  for (const mat of [islandTopMat, islandRockMat, crystalGlowMat]) {
+    const original = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+    mat.onBeforeCompile = (shader, renderer) => {
+      original.call(mat, shader, renderer);
+      shader.uniforms.islandFogScale = fogScale;
+      shader.vertexShader = 'uniform float islandFogScale;\n' + shader.vertexShader.replace(
+        '#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= islandFogScale;\n#endif');
+    };
+    mat.customProgramCacheKey = () => key + '_islandFog';
+  }
+  function enter() {
+    fogScale.value = 1;
+    islandDetails.visible = true;
+    landscape.position.set(0, 0, 0);
+    realmGroup.add(landscape);
+  }
+  function leave() {
+    fogScale.value = 0.33;
+    islandDetails.visible = false;
+    landscape.position.set(skyX - owX, fY - owY, skyZ - owZ);
+    portalGroup.add(landscape);
+  }
+  leave();
+
+  function islandFloorAt(x, z, feet) {
+    if (!(feet >= fY - 4)) return null;
+    const lx = x - skyX, lz = z - skyZ;
+    // No cloud floor outside. A missed jump over open air is still a fall.
+    for (const island of ISLANDS) {
+      const dx = lx - island.cx, dz = lz - island.cz;
+      if (dx * dx + dz * dz > (island.r - 4) ** 2) continue;
+      const y = fY + localWorldFloorH(lx, lz);
+      return feet >= y - 0.3 ? y : null;
+    }
+    return null;
+  }
+  function skyFloorAt(x, z, feet) {
+    return ascent.floorAt(x, z, feet) ?? islandFloorAt(x, z, feet);
+  }
+  function islandArrival(pos) {
+    const y = islandFloorAt(pos.x, pos.z, pos.y);
+    if (y == null || Math.abs(pos.y - y) > 0.12 || ascent.supportAt(pos.x, pos.z, pos.y)) return null;
+    return { x: cX + pos.x - skyX, z: cZ + pos.z - skyZ };
+  }
+  function nearIslands(x, z) {
+    return (x - skyX) ** 2 + (z - skyZ) ** 2 < (realmRadius + 220) ** 2;
+  }
+
   function countRenderables(root) {
     let meshes = 0;
     let instanced = 0;
@@ -3581,6 +3655,7 @@ export function createCelestiaRealm(ctx = {}) {
   }
 
   function dispose() {
+    ascent.dispose();
     if (portalGroup.parent) portalGroup.parent.remove(portalGroup);
     if (realmGroup.parent) realmGroup.parent.remove(realmGroup);
 
@@ -3594,8 +3669,8 @@ export function createCelestiaRealm(ctx = {}) {
   }
 
   // Run initial tick for both overworld & active sky-world so every InstancedMesh matrix starts crisp & finite!
-  update(0.016, 0, overworldPos, false);
   update(0.016, 0, spawnPos, true);
+  update(0.016, 0, overworldPos, false);
 
   return {
     def: CELESTIA_REALM_DEF,
@@ -3605,6 +3680,12 @@ export function createCelestiaRealm(ctx = {}) {
     approachPos,
     spawnPos,
     returnPos,
+    ascent,
+    skyFloorAt,
+    islandArrival,
+    nearIslands,
+    enter,
+    leave,
     floorAt,
     overworldFloorAt,
     collide,

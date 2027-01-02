@@ -77,7 +77,7 @@ export function createAdventureSave({
       message = 'Unable to save · Check browser storage';
       return false;
     }
-    lastStep = story.step;
+    lastStep = storySys.checkpointStep;
     delay = 10;
     message = 'Saved at ' + new Date(data.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     return true;
@@ -111,7 +111,7 @@ export function createAdventureSave({
     // These use the same preflight checks as valid(), and expect P/G ready.
     restoreExtra(extra);
     storySys.restore(story);
-    lastStep = story.step;
+    lastStep = storySys.checkpointStep;
     delay = 10;
     message = 'Journey loaded';
     return true;

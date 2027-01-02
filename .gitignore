@@ -2,6 +2,7 @@
 node_modules/
 dist/
 build/
+web-build/
 _site/
 qa-screenshots/*.png
 *.log
@@ -26,6 +27,9 @@ models/*
 !models/monsters/crimson_witch.glb
 !models/monsters/abyssal_minotaur.glb
 !models/npcs/
+!models/npcs/*.glb
+!models/npcs/pack/
+!models/npcs/pack/*.glb
 !models/trees/
 !models/vehicles/
 !models/vehicles/amg_gt3.glb

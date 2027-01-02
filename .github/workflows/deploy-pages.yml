@@ -39,18 +39,18 @@ jobs:
       - name: Stage production bundle and runtime assets into _site
         run: |
           rm -rf _site
-          mkdir -p _site/build _site/src
+          mkdir -p _site/web-build _site/src
 
           # Copy production single-bundle HTML as index.html (zero redirect hop) and direct filename
-          cp build/index.html _site/index.html
-          cp build/anime_open_world_rpg.html _site/anime_open_world_rpg.html
-          cp build/app.*.js build/app.*.css _site/build/
+          cp web-build/index.html _site/index.html
+          cp web-build/anime_open_world_rpg.html _site/anime_open_world_rpg.html
+          cp web-build/app.*.js web-build/app.*.css _site/web-build/
 
-          # Copy runtime 3D models
+          # Copy runtime 3D models (including models/npcs/ and models/npcs/pack/)
           cp -a models _site/models
 
           # Copy ONLY runtime static files under src/ (WebP art, Draco decoder, non-JS/CSS/TS assets)
-          # Excludes 108 unbundled ES modules (already in build/app.*.js), unbundled CSS, and dead 2.78 MB starfall.png
+          # Excludes unbundled ES modules (already in web-build/app.*.js), unbundled CSS, and dead 2.78 MB starfall.png
           if [ -d src/art ]; then
             mkdir -p _site/src/art
             cp -a src/art/. _site/src/art/
@@ -73,11 +73,14 @@ jobs:
           test -f _site/index.html
           test -f _site/anime_open_world_rpg.html
           test -f _site/.nojekyll
-          test -d _site/build
+          test -d _site/web-build
           test -f _site/src/art/starfall.webp
           test ! -f _site/src/art/starfall.png
           test -d _site/models
-          ls -lh _site/index.html _site/build/ _site/src/art/
+          test -d _site/models/npcs
+          test -d _site/models/npcs/pack
+          test "$(find _site/models/npcs -type f -name '*.glb' | wc -l)" -ge 30
+          ls -lh _site/index.html _site/web-build/ _site/src/art/
           du -sh _site
           find _site -type f | wc -l
 

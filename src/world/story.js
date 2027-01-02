@@ -12,6 +12,8 @@
  *  - 5-Chapter Emotional Anime Storyline + Prologue + Grand Lantern Finale + Villager Lore
  */
 
+import { MISSIONS, BELL, createSkyBell } from './story_journal.js';
+
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -62,56 +64,21 @@ function sanitizeGeo(geo) {
 
 /* ===== CHAPTER METADATA ===== */
 export const STORY_CHAPTERS = [
-  {
-    id: 0,
-    code: 'PROLOGUE',
-    title: 'DREAM BENEATH THE SAKURA',
-    sub: 'Seven years after the Night of Falling Stars · Sakura Village awakens'
-  },
-  {
-    id: 1,
-    code: 'CHAPTER I',
-    title: 'THE SHRINE MAIDEN’S PLEA',
-    sub: 'Purify the tainted shrine grounds & gather Sakura Wood'
-  },
-  {
-    id: 2,
-    code: 'CHAPTER II',
-    title: 'FORGE FLAME & BLADE OF MEMORIES',
-    sub: 'The Skyplume Blade awakens & Sora’s Alchemical Arts'
-  },
-  {
-    id: 3,
-    code: 'CHAPTER III',
-    title: 'SWORN BROTHER OF THE SHADOW WOODS',
-    sub: 'The truth of the Darkstar Shard & the silver swordsman joins you'
-  },
-  {
-    id: 4,
-    code: 'CHAPTER IV',
-    title: 'SECRET OF THE DRAGON’S HEART',
-    sub: 'A twilight vow & half an Aether soul'
-  },
-  {
-    id: 5,
-    code: 'CHAPTER V · CLIMAX',
-    title: 'WINGS ACROSS THE SAKURA SKY',
-    sub: 'The battle to free the Celestial Dragon from the Darkstar chains'
-  },
-  {
-    id: 6,
-    code: 'EPILOGUE',
-    title: 'SAKURA DRAGON KNIGHT',
-    sub: 'A radiant dawn over a peaceful village'
-  }
-];
+  ['PROLOGUE', 'The Second Bell', 'Sakura Village · Seven years after the falling star'],
+  ['CHAPTER I', 'Embers Beneath the Ash', 'Follow the golden star to Ayaka · Press E to talk'],
+  ['CHAPTER II', 'Words Etched in Steel', 'Bring timber to Master Renji’s forge'],
+  ['CHAPTER III', 'A Warm Supper Waiting', 'Find Haku at the Shadow Woods outpost'],
+  ['CHAPTER IV', 'Two Heartbeats', 'Return to the village and speak with Elder Genkei'],
+  ['CHAPTER V', 'Answering the Sky', 'Shatter the Darkstar Shard to save Aether the Dragon'],
+  ['EPILOGUE', 'The One Who Returned', 'Sakura Village · The first evening free of the curse']
+].map(([code, title, sub], id) => ({ id, code, title, sub }));
 
 /* ===== CHARACTER CAST & PORTRAIT PROFILES ===== */
 export const PORTRAIT_CAST = {
   kaito: {
     id: 'kaito',
     name: 'KAITO',
-    badge: 'Dragon-Sealed Swordsman',
+    badge: 'Dragon-Marked Swordsman',
     gender: 'm',
     aura: ['#42d8ff', '#ff7aa8'],
     skin: '#ffe6d6',
@@ -130,8 +97,8 @@ export const PORTRAIT_CAST = {
   },
   ayaka: {
     id: 'ayaka',
-    name: 'SHRINE MAIDEN AYAKA',
-    badge: 'Sakura Shrine Maiden',
+    name: 'AYAKA',
+    badge: 'Shrine Maiden of Sakura Shrine',
     gender: 'f',
     aura: ['#ff9ec7', '#ffd77a'],
     skin: '#ffece2',
@@ -150,7 +117,7 @@ export const PORTRAIT_CAST = {
   },
   renji: {
     id: 'renji',
-    name: 'MASTER BLACKSMITH RENJI',
+    name: 'RENJI',
     badge: 'Master Blacksmith',
     gender: 'b',
     aura: ['#ff8538', '#ffd76a'],
@@ -170,8 +137,8 @@ export const PORTRAIT_CAST = {
   },
   sora: {
     id: 'sora',
-    name: 'ALCHEMIST SORA',
-    badge: 'Alchemist & Merchant',
+    name: 'SORA',
+    badge: 'Village Apothecary',
     gender: 'f',
     aura: ['#52f2b8', '#ff9ec7'],
     skin: '#ffede0',
@@ -190,8 +157,8 @@ export const PORTRAIT_CAST = {
   },
   haku: {
     id: 'haku',
-    name: 'SWORDSMAN HAKU',
-    badge: 'Silver Swordsman · Order of Dragon Knights',
+    name: 'HAKU',
+    badge: 'Silver Swordsman',
     gender: 'm',
     aura: ['#8e7cff', '#70eeff'],
     skin: '#fbe4d8',
@@ -210,7 +177,7 @@ export const PORTRAIT_CAST = {
   },
   elder: {
     id: 'elder',
-    name: 'VILLAGE ELDER GENKEI',
+    name: 'GENKEI',
     badge: 'Elder of Sakura Village',
     gender: 'e',
     aura: ['#ffd77a', '#7ce8ff'],
@@ -230,7 +197,7 @@ export const PORTRAIT_CAST = {
   },
   takeshi: {
     id: 'takeshi',
-    name: 'CAPTAIN TAKESHI',
+    name: 'TAKESHI',
     badge: 'Patrol Captain',
     gender: 'm',
     aura: ['#ff7658', '#ffd77a'],
@@ -250,8 +217,8 @@ export const PORTRAIT_CAST = {
   },
   mei: {
     id: 'mei',
-    name: 'TEA MASTER MEI',
-    badge: 'Sakura Teahouse',
+    name: 'MEI',
+    badge: 'Teahouse Keeper',
     gender: 'f',
     aura: ['#ffa8cc', '#ffe298'],
     skin: '#ffece0',
@@ -270,7 +237,7 @@ export const PORTRAIT_CAST = {
   },
   hana: {
     id: 'hana',
-    name: 'FLOWER GIRL HANA',
+    name: 'HANA',
     badge: 'Village Florist',
     gender: 'f',
     aura: ['#ffb8dc', '#c8a8ff'],
@@ -290,8 +257,8 @@ export const PORTRAIT_CAST = {
   },
   ken: {
     id: 'ken',
-    name: 'FISHERMAN KEN',
-    badge: 'Lakeside Keeper',
+    name: 'KEN',
+    badge: 'Lakeside Angler',
     gender: 'm',
     aura: ['#58d8ff', '#a6f4dc'],
     skin: '#f0caa8',
@@ -310,8 +277,8 @@ export const PORTRAIT_CAST = {
   },
   haru: {
     id: 'haru',
-    name: 'YOUNG HARU',
-    badge: 'Sakura Village Kid',
+    name: 'HARU',
+    badge: 'Village Boy',
     gender: 'c',
     aura: ['#ffe066', '#7ce8ff'],
     skin: '#ffe8d6',
@@ -330,8 +297,8 @@ export const PORTRAIT_CAST = {
   },
   daiki: {
     id: 'daiki',
-    name: 'WOODCUTTER DAIKI',
-    badge: 'Forest Woodsman',
+    name: 'DAIKI',
+    badge: 'Woodcutter',
     gender: 'b',
     aura: ['#84d86e', '#ffd278'],
     skin: '#eec2a2',
@@ -350,8 +317,8 @@ export const PORTRAIT_CAST = {
   },
   guildmaster: {
     id: 'guildmaster',
-    name: 'GUILDMASTER AUREL',
-    badge: 'Starlight Merchant Guild',
+    name: 'AUREL',
+    badge: 'Merchant Guildmaster',
     gender: 'b',
     aura: ['#6fd8ff', '#f0c76a'],
     skin: '#f0ccb2',
@@ -370,7 +337,7 @@ export const PORTRAIT_CAST = {
   },
   portmerchant: {
     id: 'portmerchant',
-    name: 'MERCHANT LYRA',
+    name: 'LYRA',
     badge: 'Starlight Port Trader',
     gender: 'f',
     aura: ['#3fb4a8', '#f0c76a'],
@@ -5100,6 +5067,12 @@ function createCinemaDOM(portraitCanvas, handlers) {
     #awStoryTracker.aw-st-compact .aw-st-toggle {
       display: inline-flex;
     }
+    .aw-st-log {
+      margin-top: 5px; padding: 2px 0; color: #ffe3a6; font: 600 11px 'Segoe UI',sans-serif;
+      cursor: pointer; border: none; background: none;
+    }
+    .aw-st-log:hover { text-decoration: underline; }
+    #awStoryTracker.aw-st-compact .aw-st-log { display: none; }
 
     @media (max-width: 760px) {
       .aw-dialogue-wrap { grid-template-columns: 136px 1fr; gap: 10px; }
@@ -5114,7 +5087,7 @@ function createCinemaDOM(portraitCanvas, handlers) {
     <div class="aw-cinema-vignette"></div>
     <div class="aw-dlg-floor"></div>
     <div class="aw-lb-bar aw-lb-top">
-      <div class="aw-cinema-tag" id="awCinemaTag">CHRONICLES OF THE SAKURA BLOSSOM</div>
+      <div class="aw-cinema-tag" id="awCinemaTag">THE SECOND BELL</div>
       <div class="aw-top-controls">
         <button type="button" class="aw-cinema-pill aw-auto-btn" id="awAutoBtn" title="Auto-advance dialogue">▶ AUTO</button>
         <button type="button" class="aw-cinema-pill aw-skip-btn" id="awSkipBtn"><kbd>Tab</kbd> SKIP ⏭</button>
@@ -5148,7 +5121,7 @@ function createCinemaDOM(portraitCanvas, handlers) {
         </div>
         <div class="aw-dlg-footer" id="awDlgFooter">
           <span id="awDlgStats"></span>
-          <span id="awDlgHint">Press <kbd>Space</kbd> / <kbd>E</kbd> or <kbd>Click</kbd> to continue</span>
+          <span id="awDlgHint"><kbd>Space</kbd> / <kbd>E</kbd> · Continue</span>
         </div>
       </div>
     </div>
@@ -5158,14 +5131,19 @@ function createCinemaDOM(portraitCanvas, handlers) {
   const tracker = document.createElement('div');
   tracker.id = 'awStoryTracker';
   tracker.className = 'aw-st-compact';
-  tracker.title = 'Click to expand / collapse Main Story tracker';
+  tracker.title = 'Click to toggle quest details · Press N for Journal';
   tracker.innerHTML = `
-    <div class="aw-st-head"><span>✦ MAIN STORY</span><span class="aw-st-head-r"><span id="awStCode"></span><span aria-hidden="true">▴</span></span></div>
+    <div class="aw-st-head"><span>✦ QUEST</span><span class="aw-st-head-r"><span id="awStCode"></span><span aria-hidden="true">▴</span></span></div>
     <div class="aw-st-ch" id="awStTitle"></div>
     <div class="aw-st-obj-row"><div class="aw-st-obj" id="awStObj"></div><span class="aw-st-toggle" aria-hidden="true">▾</span></div>
+    <button type="button" class="aw-st-log">Open Quest Journal ›</button>
   `;
   ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((evName) => {
     tracker.addEventListener(evName, (e) => { e.stopPropagation(); });
+  });
+  tracker.querySelector('.aw-st-log').addEventListener('click', e => {
+    e.stopPropagation();
+    handlers.openStory?.();
   });
   tracker.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -5238,7 +5216,7 @@ function createCinemaDOM(portraitCanvas, handlers) {
   function setAutoState(on) {
     if (!autoBtn) return;
     autoBtn.classList.toggle('active', !!on);
-    autoBtn.textContent = on ? '⏸ AUTO ON' : '▶ AUTO';
+    autoBtn.textContent = on ? '⏸ PAUSE' : '▶ AUTO';
   }
 
   function setLetterbox(active, canSkip, tagText) {
@@ -5315,8 +5293,8 @@ function createCinemaDOM(portraitCanvas, handlers) {
     }
 
     const hHtml = hintHtml || (choices && choices.length
-      ? 'Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Click</kbd> to choose'
-      : 'Press <kbd>Space</kbd> / <kbd>E</kbd> or <kbd>Click</kbd> to continue');
+      ? 'Press a number key or click to choose'
+      : '<kbd>Space</kbd> / <kbd>E</kbd> · Continue');
     if (hHtml !== lastHintHtml) {
       lastHintHtml = hHtml;
       hintEl.innerHTML = hHtml;
@@ -5415,185 +5393,185 @@ function getSideDialogue(npcId, chapter, state) {
     case 'takeshi':
       if (done) {
         return [
-          { speaker: 'takeshi', expr: 'smile', text: 'Sir Dragon Knight Kaito! The skies above Sakura Village are clear blue again—last night, our patrol squad got our first peaceful sleep in seven years!' },
-          { speaker: 'kaito', expr: 'smile', text: 'That is all thanks to you and your guards holding the village gates through it all, Takeshi. Just call me Kaito like before!' }
+          { speaker: 'takeshi', expr: 'smile', text: `Last night, for the first time in seven years, the entire watch slept straight through till dawn.` },
+          { speaker: 'kaito', expr: 'smile', text: `Thank you for keeping the village gates safe for everyone, Takeshi.` }
         ];
       }
       if (chapter >= 4) {
         return [
-          { speaker: 'takeshi', expr: 'determined', text: 'Kaito! Village Elder Genkei just ordered the guards to escort the villagers near Sakura Shrine. No matter what happens in the skies above, my spear stands ready behind you!' }
+          { speaker: 'takeshi', expr: 'determined', text: `Elder Genkei ordered everyone to shelter at the shrine. Leave the village gate to me!` }
         ];
       }
       if (chapter === 3) {
         return [
-          { speaker: 'takeshi', expr: 'serious', text: 'The northern trail leads straight to the Shadow Woods Outpost. Packs of Shadow Wolves have been prowling thick lately—stay sharp while searching for Swordsman Haku!' }
+          { speaker: 'takeshi', expr: 'serious', text: `Haku is still holding the outpost. Watch out for wolves along the trail.` }
         ];
       }
       return [
-        { speaker: 'takeshi', expr: 'serious', text: 'Greetings! I am Takeshi, Patrol Captain of Sakura Village. Lately, dark miasma seeping from the Shadow Woods has turned the slimes out in the meadows unusually aggressive.' },
-        { speaker: 'takeshi', expr: 'smile', text: 'From the way you hold that sword, you are no ordinary traveler. If you can spare a hand, please help Shrine Maiden Ayaka!' }
+        { speaker: 'takeshi', expr: 'serious', text: `I’m Takeshi, captain of the patrol. The Slimes out in the meadows have turned awfully fierce lately.` },
+        { speaker: 'takeshi', expr: 'smile', text: `If you can swing a blade, head up to the shrine and lend Ayaka a hand.` }
       ];
 
     case 'mei':
       if (done) {
         return [
-          { speaker: 'mei', expr: 'smile', text: 'Welcome back, hero of Sakura Village! Today I made tri-color hanami dango and steeped our sweetest spring sakura tea for you and Haku!' },
-          { speaker: 'kaito', expr: 'smile', text: 'This tea smells wonderful! Thank you, Mei—nowhere in the whole world feels as warm as this little teahouse beneath the blossoms.' }
+          { speaker: 'mei', expr: 'smile', text: `Kaito, tea’s on the house today. Come sit and share a cup with us.` },
+          { speaker: 'kaito', expr: 'smile', text: `This smells wonderful. Thank you, Mei!` }
         ];
       }
       if (chapter >= 3) {
         return [
-          { speaker: 'mei', expr: 'sad', text: 'Whenever the dragon roars above the clouds, the lanterns along my eaves tremble softly... Sora told me you are searching for a way to end this calamity. Have a warm cup of tea to keep your strength up!' }
+          { speaker: 'mei', expr: 'sad', text: `Every time the dragon roars, the tea trembles in the pot. I’ve kept a hot cup steeping just for you.` }
         ];
       }
       return [
-        { speaker: 'mei', expr: 'smile', text: 'Welcome to Sakura Teahouse! Sit beneath the crimson parasol with a warm cup of spring tea, and every ounce of road weariness will melt away.' },
-        { speaker: 'mei', expr: 'neutral', text: 'Sora’s alchemy counter is right beside my veranda. She may scatter glowing flasks all over the desk, but her elixirs are unmatched in the entire valley!' }
+        { speaker: 'mei', expr: 'smile', text: `Come rest beneath the cherry blossoms. A warm cup of tea will bring your strength back.` },
+        { speaker: 'mei', expr: 'neutral', text: `Sora set up her apothecary stall right on the veranda. Just ask her if you need supplies.` }
       ];
 
     case 'hana':
       if (done) {
         return [
-          { speaker: 'hana', expr: 'smile', text: 'Look, Kaito! This morning, every withered branch on the Sacred Sakura Tree burst into full bloom like pink rain!' },
-          { speaker: 'hana', expr: 'smile', text: 'The old tales say cherry blossoms bloom brightest when the protector’s heart and the sky become one. It feels just like a fairy tale!' }
+          { speaker: 'hana', expr: 'smile', text: `Kaito, every single bare branch burst into bloom this morning!` },
+          { speaker: 'hana', expr: 'smile', text: `My grandmother always said the cherry trees remember the name of everyone who ever stood beneath them.` }
         ];
       }
       if (chapter >= 4) {
         return [
-          { speaker: 'hana', expr: 'sad', text: 'This twilight glow makes the falling petals look like shining tears... Please come back safely, Kaito!' }
+          { speaker: 'hana', expr: 'sad', text: `The petals look so crimson tonight… I just hope everyone is still here come morning.` }
         ];
       }
       return [
-        { speaker: 'hana', expr: 'smile', text: 'I am weaving sakura garlands with Ayaka to offer at the shrine. She always wears a gentle smile, yet I know she stays up every night praying beneath the Sacred Sakura Tree...' }
+        { speaker: 'hana', expr: 'smile', text: `I’m weaving blossom garlands with Ayaka. You’ll find her up at the shrine.` }
       ];
 
     case 'ken':
       if (done) {
         return [
-          { speaker: 'ken', expr: 'smile', text: 'Haha! The lake is smooth as a jade mirror today, reflecting the Celestial Dragon’s silver-azure wings gliding through white clouds. A once-in-a-millennium sight!' }
+          { speaker: 'ken', expr: 'smile', text: `The lake is smooth as glass today—and the fish are finally biting again!` }
         ];
       }
       if (chapter >= 3) {
         return [
-          { speaker: 'ken', expr: 'serious', text: 'The river flowing down from the Shadow Woods carries an eerie violet sheen today. I have fished this pier for forty years and never seen the Aether current stir like this.' }
+          { speaker: 'ken', expr: 'serious', text: `The stream rushing down from Shadow Woods has turned ink-black. What on earth is happening up there?` }
         ];
       }
       return [
-        { speaker: 'ken', expr: 'smile', text: 'Shhh... easy now, young traveler—golden koi are rising to nibble the reflections of falling blossoms! Whenever your legs grow tired, dive in for a refreshing swim!' }
+        { speaker: 'ken', expr: 'smile', text: `Easy there, friend. The koi in this pond spook at the slightest sound.` }
       ];
 
     case 'haru':
       if (done) {
         return [
-          { speaker: 'haru', expr: 'surprised', text: 'Whoa!! Kaito is a real-life Sakura Dragon Knight!! When you leaped up and shattered that black crystal on the Dragon’s chest, it was cooler than any legend!' },
-          { speaker: 'haru', expr: 'determined', text: 'When I grow up, I’ll forge a sword at Uncle Renji’s smithy and become Kaito and Haku’s number-one apprentice!' }
+          { speaker: 'haru', expr: 'surprised', text: `Big brother Kaito, are you really a Dragon Knight?!` },
+          { speaker: 'haru', expr: 'determined', text: `When I grow up, I’m gonna ask Master Renji to forge me a sword too!` }
         ];
       }
       if (chapter >= 3 && state.companionUnlocked) {
         return [
-          { speaker: 'haru', expr: 'surprised', text: 'Whoa! The silver-haired swordsman walking with you looks awesome! With the two of you fighting side by side, those forest monsters won’t stand a chance!' }
+          { speaker: 'haru', expr: 'surprised', text: `That silver-haired swordsman traveling with you looks so cool!` }
         ];
       }
       return [
-        { speaker: 'haru', expr: 'smile', text: 'Hey, Kaito! Your scarf looks so cool flying in the wind! Uncle Renji says a knight in our village once rode the wind higher than the shrine roof!' }
+        { speaker: 'haru', expr: 'smile', text: `Hey, Kaito! Can I borrow that scarf of yours someday?` }
       ];
 
     case 'daiki':
       if (done) {
         return [
-          { speaker: 'daiki', expr: 'smile', text: 'The miasma has cleared from the forest! When I took my axe to the woods this morning, birds were singing down every trail and the pine and sakura timber smelled fresh with sap!' }
+          { speaker: 'daiki', expr: 'smile', text: `The dark mist has cleared from the forest. Tomorrow I’ll haul fresh timber to mend the village gate.` }
         ];
       }
       if (chapter === 1) {
         return [
-          { speaker: 'daiki', expr: 'smile', text: 'Looking for Sakura Wood to help Shrine Maiden Ayaka? Step just outside the village edge and swing your sword cleanly at the large trunks—you’ll gather sturdy timber in no time!' }
+          { speaker: 'daiki', expr: 'smile', text: `Need timber? Step up close to a tree trunk and press J or Left Click to chop it down.` }
         ];
       }
       return [
-        { speaker: 'daiki', expr: 'neutral', text: 'Timber from Sakura Blossom Vale is supple and steeped in Aether essence. Bring it to Renji’s forge or trade it with Sora for elixirs—it’s worth its weight in gold!' }
+        { speaker: 'daiki', expr: 'neutral', text: `The trees around the village burn hot and clean. Master Renji swears by them for his furnace.` }
       ];
 
     case 'ayaka':
       if (done) {
         return [
-          { speaker: 'ayaka', expr: 'smile', text: 'Every sakura petal drifting past the shrine eaves today carries the peaceful warmth you returned to the sky, Kaito.' },
-          { speaker: 'ayaka', expr: 'smile', text: 'Even if your travels take you to the farthest horizons, the lantern beneath the Sacred Sakura Tree will forever burn bright awaiting your return.' }
+          { speaker: 'ayaka', expr: 'smile', text: `Do you hear that? The shrine bell is singing in the breeze again.` },
+          { speaker: 'ayaka', expr: 'smile', text: `No matter how far your road takes you, someone will always be waiting for you here.` }
         ];
       }
       if (chapter === 1) {
         return [
-          { speaker: 'ayaka', expr: 'serious', text: `Please be careful, Kaito. Once you purify 3 Aether Slimes (${Math.min(3, state.slimeKills)}/3) and gather 2 Sakura Wood (${Math.min(2, state.woodGathered)}/2), we can rekindle the sacred flames at Master Renji’s forge.` }
+          { speaker: 'ayaka', expr: 'serious', text: `You’ve cleared ${Math.min(3,state.slimeKills)}/3 Slimes and gathered ${Math.min(2,state.woodGathered)}/2 Wood. Once you’re done, bring the timber to Master Renji’s forge.` }
         ];
       }
       if (chapter >= 4) {
         return [
-          { speaker: 'ayaka', expr: 'sad', text: 'Your kind heart has never changed in seven years... I will pray beneath the Sacred Sakura Tree so blossom light shields both you and the Celestial Dragon!' }
+          { speaker: 'ayaka', expr: 'sad', text: `You still put everyone else ahead of yourself. Please stay safe, Kaito.` }
         ];
       }
       return [
-        { speaker: 'ayaka', expr: 'smile', text: 'The breeze around you feels far warmer and steadier than when you first awoke. May the Sacred Sakura Tree always guide your blade.' }
+        { speaker: 'ayaka', expr: 'smile', text: `Every time you draw near, the crack along the shrine bell begins to glow.` }
       ];
 
     case 'renji':
       if (done) {
         return [
-          { speaker: 'renji', expr: 'smile', text: 'Hahaha! Look at the Skyplume Blade shining in your hands! In all my years swinging a hammer, old Renji could not ask for a prouder sight!' }
+          { speaker: 'renji', expr: 'smile', text: `Skywing is still humming! Never in all my years have I heard steel sing like that!` }
         ];
       }
       if (state.bladeReforged) {
         return [
-          { speaker: 'renji', expr: 'determined', text: 'That nebula steel is awake now, kid! Don’t shame the Dragon Knight’s blade—cleave straight through fierce monsters and dark crystal without flinching!' }
+          { speaker: 'renji', expr: 'determined', text: `Take good care of that blade. Someone has waited a long, long time to hear its ring.` }
         ];
       }
       return [
-        { speaker: 'renji', expr: 'serious', text: 'The forge fire’s running weak without spirit timber. Once I have dry Aether-infused Sakura Wood, my hammer will strike at full power again!' }
+        { speaker: 'renji', expr: 'serious', text: `My furnace is dying down to embers. Fetch me two logs of good timber, lad.` }
       ];
 
     case 'haku':
       if (done) {
         return [
-          { speaker: 'haku', expr: 'smile', text: 'Seven years walking alone in the dark woods have finally come to an end. As long as you raise your blade to explore these lands, my silver odachi stays right by your side, brother!' }
+          { speaker: 'haku', expr: 'smile', text: `Seven years of waiting—finally over. Next time you head out, you’d better invite me along.` }
         ];
       }
       if (state.companionUnlocked) {
         return [
-          { speaker: 'haku', expr: 'determined', text: 'Don’t hold back, Kaito. Push forward—any monster foolish enough to close in will be cut down by my silver blade right alongside yours!' }
+          { speaker: 'haku', expr: 'determined', text: `Keep pushing forward. I’ve got your back!` }
         ];
       }
       return [
-        { speaker: 'haku', expr: 'serious', text: 'Tonight’s forest wind reeks of scorched Darkstar Shard... Keep a firm grip on your hilt.' }
+        { speaker: 'haku', expr: 'serious', text: `The forest wind smells of ash tonight. Stay close to the trail.` }
       ];
 
     case 'elder':
       if (done) {
         return [
-          { speaker: 'elder', expr: 'smile', text: 'Sakura Dragon Knight Kaito... From this day on, our village chronicle shall engrave your name not in the sorrow of the Night of Falling Stars, but in a radiant ballad of salvation!' }
+          { speaker: 'elder', expr: 'smile', text: `Dragon Knight of Sakura Village, the road home will always stand open for you.` }
         ];
       }
       if (chapter === 5) {
         return [
-          { speaker: 'elder', expr: 'determined', text: 'Celestial Dragon Aether awaits you in the sky above! Wield the Skyplume Blade and free your sworn companion from the Darkstar Shard, Kaito!' }
+          { speaker: 'elder', expr: 'determined', text: `Aether is waiting for you in the plaza. Listen closely to that heartbeat.` }
         ];
       }
       return [
-        { speaker: 'elder', expr: 'neutral', text: 'This small village has weathered countless storms through the unbreakable bond between its people, the sakura groves, and the Aether sky.' }
+        { speaker: 'elder', expr: 'neutral', text: `This village has weathered many storms. Sooner or later, someone always hears the bell.` }
       ];
 
     case 'guildmaster':
       return [
-        { speaker: 'guildmaster', expr: 'smile', text: 'Welcome to Starlight Port! I am Aurel, Guildmaster of the merchant guild bridging trade between Sakura Village and the southern islands.' },
-        { speaker: 'guildmaster', expr: 'determined', text: 'The crystal tower in the plaza serves as a lighthouse guiding ships home. If you need rare goods, stop by Lyra’s stall beside the fountain.' }
+        { speaker: 'guildmaster', expr: 'smile', text: `Welcome to Starlight Port. I’m Aurel, Guildmaster of the Merchant Guild.` },
+        { speaker: 'guildmaster', expr: 'determined', text: `Just keep your eyes on the crystal spire at the plaza center and you’ll find the docks.` }
       ];
 
     case 'portmerchant':
       return [
-        { speaker: 'portmerchant', expr: 'smile', text: 'Fresh cargo just reached the harbor! Sea pearls, fine silk, and even distilled elixirs from Sora—take a look and see what catches your eye!' },
-        { speaker: 'portmerchant', expr: 'neutral', text: 'This port shines brightest after dusk, when street lanterns ignite and the piers shimmer across the water. Be sure to stay and see it once!' }
+        { speaker: 'portmerchant', expr: 'smile', text: `Fresh cargo just rolled into the harbor this morning! Care to see some sea pearls?` },
+        { speaker: 'portmerchant', expr: 'neutral', text: `Stick around until nightfall—the entire waterfront lights up like a river of stars.` }
       ];
 
     default:
       return [
-        { speaker: npcId, expr: 'smile', text: 'May your journey beneath the sakura skies always shine with starlight!' }
+        { speaker: npcId, expr: 'smile', text: `May the winds keep you safe on your journey.` }
       ];
   }
 }
@@ -5735,6 +5713,9 @@ export function createStorySystem(ctx = {}) {
   /* ===== STORY PROGRESSION STATE ===== */
   const state = {
     started: false,
+    vow: 'home',
+    bell: 'idle',
+    followBell: false,
     chapter: 0,
     step: 'prologue', // prologue | meet_ayaka | purify_gather | meet_renji | meet_sora | meet_haku | hunt_corrupted | meet_elder | boss_fight | finale_playing | completed
     slimeKills: 0,
@@ -5753,6 +5734,21 @@ export function createStorySystem(ctx = {}) {
   const audio = createCinemaAudio();
   const portraits = createPortraitArtist();
   const beacon = createStoryBeacon(THREE, scene, groundY);
+  const celestia = ctx.realmPortals?.realms?.find(r => r.def.id === 'celestia');
+  const bellPoint = celestia && { x: celestia.spawnPos.x, z: celestia.spawnPos.z - 14 };
+  if (bellPoint) bellPoint.y = celestia.floorAt(bellPoint.x, bellPoint.z);
+  let bellModel = null;
+  const onIsland = () => !!celestia && ctx.realmPortals.getActiveRealm()?.id === 'celestia';
+  const notices = [];
+  let noticeDelay = 0;
+
+  function completeMission(step) {
+    const mission = step === 'bell' ? BELL : MISSIONS.find(m => m.step === step);
+    if (mission.xp) grantXp(mission.xp);
+    const message = '✓ Completed · ' + mission.title + ' · ' + mission.reward;
+    notifyLog(message);
+    notices.push(message);
+  }
 
   // Active sequence / dialogue / camera director runtime
   const seq = {
@@ -5760,7 +5756,7 @@ export function createStorySystem(ctx = {}) {
     cinemaCamera: false,
     canSkip: false,
     shopMode: false,
-    tagText: 'CHRONICLES OF THE SAKURA BLOSSOM',
+    tagText: 'THE SECOND BELL',
     focusNpcId: null,
     beats: [],
     beatIdx: 0,
@@ -5800,6 +5796,7 @@ export function createStorySystem(ctx = {}) {
   const _vObj = new THREE.Vector3();
 
   const dom = createCinemaDOM(portraits.canvas, {
+    openStory: ctx.openStory,
     onUserGesture: (ev) => audio.unlock(ev),
     onToggleAuto: () => {
       seq.autoPlay = !seq.autoPlay;
@@ -5838,6 +5835,7 @@ export function createStorySystem(ctx = {}) {
       sys.setQuestMarker('ayaka', '?');
       sys.setQuestMarker('elder', '?');
     }
+    if (state.bell === 'return') sys.setQuestMarker('ayaka', '!');
   }
 
   function setDialogueNpcFocus(npcId) {
@@ -6054,10 +6052,10 @@ export function createStorySystem(ctx = {}) {
       isShop: false,
       footerStats: `<span style="color:#d3bc8e">✦ ${chMeta.code}</span>`,
       hintHtml: choices
-        ? 'Press <kbd>1</kbd> <kbd>2</kbd> or <kbd>Click</kbd> to reply'
+        ? 'Press <kbd>1</kbd> / <kbd>2</kbd> or click a response'
         : (seq.canSkip
-          ? 'Press <kbd>Space</kbd>/<kbd>E</kbd> to continue · <kbd>Tab</kbd> to skip'
-          : 'Press <kbd>Space</kbd> / <kbd>E</kbd> or <kbd>Click</kbd> to continue')
+          ? '<kbd>Space</kbd> / <kbd>E</kbd> Continue · <kbd>Tab</kbd> Skip'
+          : '<kbd>Space</kbd> / <kbd>E</kbd> · Continue')
     });
   }
 
@@ -6202,31 +6200,31 @@ export function createStorySystem(ctx = {}) {
   const SHOP_ITEMS = [
     {
       id: 'potion',
-      title: 'Pure Aether Elixir',
-      desc: 'Instantly restores 100% HP & Stamina',
+      title: `Elixir of Renewal`,
+      desc: `Fully restores HP and Stamina`,
       crystals: 1,
       wood: 2,
       maxLv: 999
     },
     {
       id: 'atk',
-      title: 'Aether Blade Tempering (+5 ATK)',
-      desc: 'Permanently boosts sword strike damage',
+      title: `Blade Tempering (+5 ATK)`,
+      desc: `Permanently increases Attack Power`,
       crystals: 1,
       wood: 3,
       maxLv: 6
     },
     {
       id: 'hp',
-      title: 'Sakura Vitality Blessing (+25 Max HP)',
-      desc: 'Permanently raises Max HP & restores health',
+      title: `Sakura Blessing (+25 HP)`,
+      desc: `Increases Max HP and restores health`,
       crystals: 1,
       wood: 3,
       maxLv: 6
     }
   ];
 
-  let shopStatusMsg = 'Welcome to my Alchemy Counter, Kaito! You can use Aether Crystals or Sakura Wood to brew elixirs and bless your gear!';
+  let shopStatusMsg = `Welcome, Kaito. I can trade wood or Aether Crystals for elixirs and blessings.`;
   let shopStatusExpr = 'smile';
 
   function canAffordItem(item) {
@@ -6244,7 +6242,7 @@ export function createStorySystem(ctx = {}) {
     const curLv = itemId === 'atk' ? state.shopUpgrades.atk : itemId === 'hp' ? state.shopUpgrades.hp : state.shopUpgrades.potions;
     if (curLv >= item.maxLv && !opts.free) {
       shopStatusExpr = 'surprised';
-      shopStatusMsg = 'Whoa! This blessing has already reached its maximum rank, Kaito!';
+      shopStatusMsg = `This blessing has already reached its maximum rank.`;
       if (seq.shopMode) renderSoraShopUI();
       return { ok: false, reason: 'max_level' };
     }
@@ -6252,7 +6250,7 @@ export function createStorySystem(ctx = {}) {
     let payMode = opts.free ? 'free' : canAffordItem(item);
     if (!payMode) {
       shopStatusExpr = 'sad';
-      shopStatusMsg = `Not enough materials... You need ${item.crystals} Aether Crystal (or ${item.wood} Sakura Wood). Hunt monsters or chop trees outside the village!`;
+      shopStatusMsg = `You need ${item.crystals} Aether Crystal or ${item.wood} Wood. Hunt monsters or chop timber around the village.`;
       if (seq.shopMode) renderSoraShopUI();
       return { ok: false, reason: 'insufficient_resources' };
     }
@@ -6266,27 +6264,27 @@ export function createStorySystem(ctx = {}) {
       P.hp = P.maxHp;
       P.st = 100;
       emitBurst(P.pos.x, P.pos.y + 1.1, P.pos.z, 42, 0x52f2c2, 7.5, 2.8);
-      notifyToast('RESTORED 100% HP & STAMINA!');
-      notifyLog('Alchemist Sora: Restored full HP (' + P.maxHp + ') & Stamina');
+      notifyToast('HP and Stamina fully restored!');
+      notifyLog('Sora fully restored your HP (' + P.maxHp + ') and Stamina');
       shopStatusExpr = 'smile';
-      shopStatusMsg = 'That sakura elixir kicked in right away! You already look full of energy again!';
+      shopStatusMsg = `Good as new—and full of strength!`;
     } else if (itemId === 'atk') {
       state.shopUpgrades.atk++;
       P.atkBonus = (P.atkBonus || 0) + 5;
       emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 48, 0x68e8ff, 8.5, 3.0);
-      notifyToast('BLADE TEMPERED: +5 ATK! (Total +' + P.atkBonus + ')');
-      notifyLog('Blade tempering +5 ATK (Total +' + P.atkBonus + ' ATK)');
+      notifyToast('Blade Tempered · +5 ATK (Total +' + P.atkBonus + ')');
+      notifyLog('Blade Tempered +5 ATK (Total +' + P.atkBonus + ' ATK)');
       shopStatusExpr = 'determined';
-      shopStatusMsg = `Amazing! Aether essence has infused your blade—your bonus attack is now +${P.atkBonus}!`;
+      shopStatusMsg = `The edge gleams sharper already. Your bonus Attack is now +${P.atkBonus}.`;
     } else if (itemId === 'hp') {
       state.shopUpgrades.hp++;
       P.maxHp += 25;
       P.hp = Math.min(P.maxHp, P.hp + 25);
       emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 48, 0xff9ec7, 8.5, 3.0);
-      notifyToast('VITALITY BLESSING: +25 MAX HP! (' + P.maxHp + ' HP)');
-      notifyLog('Sakura Blessing: Max HP increased to ' + P.maxHp);
+      notifyToast('Sakura Blessing · +25 Max HP! (' + P.maxHp + ' HP)');
+      notifyLog('Sakura Blessing · Max HP increased to ' + P.maxHp);
       shopStatusExpr = 'smile';
-      shopStatusMsg = `Sakura light is embracing you! Your maximum vitality has grown to ${P.maxHp} HP!`;
+      shopStatusMsg = `Your Max HP has risen to ${P.maxHp}.`;
     }
 
     if (seq.shopMode) renderSoraShopUI();
@@ -6302,10 +6300,10 @@ export function createStorySystem(ctx = {}) {
       const lv = it.id === 'atk' ? state.shopUpgrades.atk : it.id === 'hp' ? state.shopUpgrades.hp : 0;
       const maxed = lv >= it.maxLv;
       const afford = canAffordItem(it);
-      const lvTag = it.id === 'potion' ? '' : ` [ Rank ${lv}/${it.maxLv} ]`;
+      const lvTag = it.id === 'potion' ? '' : ` [ Lv. ${lv}/${it.maxLv} ]`;
       const costText = maxed
-        ? 'MAXED'
-        : `${it.crystals} Crystal  or  ${it.wood} Wood`;
+        ? 'Maxed'
+        : `${it.crystals} Crystal or ${it.wood} Wood`;
       return {
         label: `${it.title}${lvTag}`,
         costText,
@@ -6313,7 +6311,7 @@ export function createStorySystem(ctx = {}) {
       };
     });
     choices.push({
-      label: 'Leave Alchemy Counter & continue journey',
+      label: 'Leave Apothecary',
       costText: 'Esc / 4',
       disabled: false
     });
@@ -6321,15 +6319,15 @@ export function createStorySystem(ctx = {}) {
     dom.renderDialogue({
       speakerId: 'sora',
       speaker: PORTRAIT_CAST.sora.name,
-      badge: 'Alchemy & Aether Blessings',
+      badge: 'Elixirs & Blessings',
       auraColor: PORTRAIT_CAST.sora.aura[0],
       auraSecondary: PORTRAIT_CAST.sora.aura[1],
       visibleText: shopStatusMsg,
       isDone: true,
       choices,
       isShop: true,
-      footerStats: `<span style="color:#90ecff">◆ Crystals: <b>${cr}</b></span> &nbsp;·&nbsp; <span style="color:#f3cb6c">🪵 Wood: <b>${wd}</b></span> &nbsp;·&nbsp; <span style="color:#ece5d8">⚔ +${P.atkBonus || 0} ATK · ♥ ${P.maxHp} HP</span>`,
-      hintHtml: 'Press <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> to brew · <kbd>4</kbd>/<kbd>Esc</kbd> to close'
+      footerStats: `<span style="color:#90ecff">◆ Crystals <b>${cr}</b></span> &nbsp;·&nbsp; <span style="color:#f3cb6c">🪵 Wood <b>${wd}</b></span> &nbsp;·&nbsp; <span style="color:#ece5d8">⚔ +${P.atkBonus || 0} ATK · ♥ ${P.maxHp} HP</span>`,
+      hintHtml: 'Choose <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · Close <kbd>4</kbd>/<kbd>Esc</kbd>'
     });
   }
 
@@ -6350,11 +6348,11 @@ export function createStorySystem(ctx = {}) {
     seq.canSkip = true;
     seq.openedAtMs = nowMs();
     shopStatusExpr = 'smile';
-    shopStatusMsg = 'Hey Kaito! Today would you like a Healing Elixir, blade tempering, or a Sakura Vitality Blessing?';
+    shopStatusMsg = `Would you like to temper your blade, receive a blessing, or drink an elixir today?`;
 
     stagePlayerNearNPC('sora', 2.35);
     setDialogueNpcFocus('sora');
-    dom.setLetterbox(true, false, 'SORA’S ALCHEMY & BLESSING COUNTER');
+    dom.setLetterbox(true, false, 'SORA’S APOTHECARY');
     applyBeatShot({ speaker: 'sora', shot: 'ots' });
     renderSoraShopUI();
     syncQuestMarkers();
@@ -6385,12 +6383,14 @@ export function createStorySystem(ctx = {}) {
 
   /* ===== 5-CHAPTER CINEMATIC STORY SCRIPTS & TRANSITIONS ===== */
 
-  // 0. PROLOGUE — DREAM BENEATH THE SAKURA (Triggers automatically on Start!)
+  // A journal replay shares the script but never restages the player,
+  // advances a checkpoint or changes the promise in the original save.
   function startPrologue(force = false) {
     if (state.started && !force) return false;
     state.started = true;
     state.chapter = 0;
     state.step = 'prologue';
+    state.vow = 'home';
 
     // Stage Kaito near the Sanctuary entrance looking toward Sacred Sakura & Torii Gate
     if (P && P.pos) {
@@ -6402,17 +6402,21 @@ export function createStorySystem(ctx = {}) {
     facePlayerToward(ayakaPos.x, ayakaPos.z);
 
     announceChapter(0);
+    return playOpening(false);
+  }
 
+  function playOpening(replay) {
+    if (seq.active || P.dead) return false;
     startSequence({
-      cinemaCamera: true,
+      cinemaCamera: !replay,
       canSkip: true,
-      focusNpcId: 'ayaka',
-      tagText: 'PROLOGUE — DREAM BENEATH THE SAKURA',
+      focusNpcId: replay ? null : 'ayaka',
+      tagText: replay ? 'MEMORY  ·  THE SECOND BELL' : 'PROLOGUE  ·  THE SECOND BELL',
       beats: [
         {
           speaker: 'ayaka',
           expr: 'serious',
-          text: 'Seven years since that fateful Night of Falling Stars... Sakura petals still drift across the sanctuary on the spring breeze, yet the Aether ley lines nourishing our village are quietly fading.',
+          text: 'In Sakura Village, every traveler keeps a promise. When you reach the foot of the hill, ring the bell once—and if an answer rings back, you know someone is still waiting.',
           shot: () => ({
             cut: true,
             dur: 6.2,
@@ -6427,7 +6431,7 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'ayaka',
           expr: 'sad',
-          text: 'High above the clouds, Celestial Dragon Aether—the guardian deity who once warmed these lands—now roars in endless agony, shaking the ancient seals night after night.',
+          text: 'Seven years ago, on the night the star fell, one last bell echoed down from the sky. I pulled the rope until my palms bled… but the village bell had cracked.',
           shot: () => {
             const dPos = getCelestialDragonPos(new THREE.Vector3());
             return {
@@ -6446,9 +6450,9 @@ export function createStorySystem(ctx = {}) {
           speaker: 'kaito',
           expr: 'surprised',
           onEnter: () => {
-            emitBurst(P.pos.x, P.pos.y + 1.15, P.pos.z, 32, 0x68eeff, 5.5, 2.4);
+            if (!replay) emitBurst(P.pos.x, P.pos.y + 1.15, P.pos.z, 32, 0x68eeff, 5.5, 2.4);
           },
-          text: '(Where... am I? Every memory before this moment is lost in white mist... All that remains is the Dragon Seal glowing warmly on my palm and this strange sword at my hip.)',
+          text: 'Something is pulsing inside my palm… One beat. Then silence. Why do I feel like crying?',
           shot: () => ({
             cut: true,
             dur: 5.4,
@@ -6463,36 +6467,32 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'ayaka',
           expr: 'smile',
-          text: 'You have finally awakened, bearer of the Dragon Seal? The Sacred Sakura Tree just chimed softly... as if this village had waited seven seasons of falling petals for you to open your eyes.',
+          text: 'Kaito? You’re awake! Do you still remember me? That night, right before you collapsed, you made me promise something…',
           shot: () => buildTwoShot('ayaka', 'wide'),
           choices: [
             {
-              label: 'Even without my memories, I promise to help you protect this village.',
+              label: '“Never leave anyone in the village behind.”',
               reply: {
                 speaker: 'ayaka',
                 expr: 'smile',
-                text: 'Thank you, Kaito! That steady gaze puts my heart at ease. Whenever you are ready, step through the Torii gate and meet me beneath the Sacred Sakura Tree!',
+                text: 'You still remember the way home. Pass through the vermilion torii gate and meet me beneath the shrine’s cherry tree.',
                 shot: 'closeup'
               }
             },
             {
-              label: 'The Dragon Seal on my hand is resonating... Tell me what is happening here!',
+              label: '“If you hear a call, answer it.”',
+              onPick: () => { if (!replay) state.vow = 'answer'; },
               reply: {
                 speaker: 'ayaka',
                 expr: 'determined',
-                text: 'Just as I thought—the Dragon Seal is guiding you! Come meet me at Sakura Shrine just beyond that crimson Torii gate; every clue begins there.',
+                text: 'That’s the exact voice you had that night. Come through the vermilion torii gate to Sakura Shrine—someone is still waiting for our answer.',
                 shot: 'closeup'
               }
             }
           ]
         }
       ],
-      onComplete: () => {
-        enterChapter1();
-      },
-      onSkip: () => {
-        enterChapter1();
-      }
+      onComplete: replay ? null : enterChapter1
     });
     return true;
   }
@@ -6510,41 +6510,41 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'ayaka',
-      tagText: 'CHAPTER I — THE SHRINE MAIDEN’S PLEA',
+      tagText: 'CHAPTER I  ·  EMBERS BENEATH THE ASH',
       beats: [
         {
           speaker: 'ayaka',
           expr: 'sad',
-          text: 'Kaito, look at the ancient roots around the shrine... Dark mist seeping from the Shadow Woods has corrupted the Aether spirits, driving the meadow slimes into a frenzy around our sacred grounds.',
+          text: 'Look at the shrine roots, Kaito. Every time Aether cries out above, dark mist spills down into the valley. The Slimes out in the meadows have started attacking travelers.',
           shot: 'ots'
         },
         {
           speaker: 'ayaka',
           expr: 'serious',
-          text: 'Moreover, the ancient blade at your side seems to slumber beneath a dim seal. Only the sacred flames at Master Renji’s Forge can awaken its true form.',
+          text: 'I’ll hold the barrier here. Help me clear the road, then carry timber to Master Renji’s forge. He says there is still a way to make the bell sing again.',
           shot: 'closeup'
         },
         {
           speaker: 'kaito',
           expr: 'determined',
-          text: 'Understood! I’ll head beyond the village border to purify the Aether Slimes and chop Aether-rich Sakura Wood to stoke the forge fire!',
+          text: 'Three Slimes and two logs of timber. I’ll get the forge burning again before nightfall.',
           shot: 'wide',
           choices: [
             {
-              label: 'Focus on holding the shrine barrier—I’ll be back with everything soon!',
+              label: 'Show me how to gather timber.',
               reply: {
                 speaker: 'ayaka',
                 expr: 'smile',
-                text: 'Please take care! Once you gather 2 Sakura Wood and purify 3 Aether Slimes, bring the timber straight to Master Renji’s Forge on the west side of the village!',
+                text: 'Stand close to a tree trunk and press J or Left Click to chop it. Once you have two logs, follow the golden star to Master Renji.',
                 shot: 'closeup'
               }
             },
             {
-              label: 'This blade is itching to be tested anyway. Count on me, Ayaka!',
+              label: 'What happened to the small bell I used to carry?',
               reply: {
                 speaker: 'ayaka',
                 expr: 'smile',
-                text: 'May the spring sakura breeze watch over every swing of your sword! Master Renji at the west forge will be stunned when he lays eyes on that blade.',
+                text: 'It fell onto the floating isle of Celestia. I noted the path in your Story journal. Handle things in the village first, then go whenever you’re ready.',
                 shot: 'closeup'
               }
             }
@@ -6557,13 +6557,15 @@ export function createStorySystem(ctx = {}) {
   }
 
   function startChapter1Objectives() {
+    if (state.step !== 'meet_ayaka') return;
+    completeMission('meet_ayaka');
     state.chapter = 1;
     state.step = 'purify_gather';
     // Spawn a few Slimes outside the village perimeter so action feels immediate and lively
     if (typeof ctx.spawnMon === 'function') {
       for (let i = 0; i < 4; i++) ctx.spawnMon(true, 0);
     }
-    notifyToast('QUEST: PURIFY 3 SLIMES & GATHER 2 SAKURA WOOD');
+    notifyToast('New Quest · Defeat 3 Slimes & Gather 2 Wood');
     checkChapter1Completion();
     syncQuestMarkers();
     updateHUDTracker();
@@ -6572,6 +6574,7 @@ export function createStorySystem(ctx = {}) {
   function checkChapter1Completion() {
     if (state.chapter !== 1 || state.step !== 'purify_gather') return false;
     if (state.slimeKills >= 3 && state.woodGathered >= 2) {
+      completeMission('purify_gather');
       enterChapter2();
       return true;
     }
@@ -6583,7 +6586,6 @@ export function createStorySystem(ctx = {}) {
     state.chapter = 2;
     state.step = 'meet_renji';
     emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 45, 0xffd77a, 8, 3);
-    notifyToast('CHAPTER I COMPLETE! VISIT MASTER RENJI AT THE FORGE');
     announceChapter(2);
   }
 
@@ -6595,15 +6597,13 @@ export function createStorySystem(ctx = {}) {
     P.maxHp += 20;
     P.hp = P.maxHp;
     P.joyT = 2.4;
-    grantXp(90);
+    completeMission('meet_renji');
     const rPos = getNPCPos('renji', _vB);
     emitBurst(rPos.x, rPos.y + 1.15, rPos.z, 75, 0xff9436, 11, 3.4);
     emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 55, 0x68eeff, 9, 3.0);
     shakeCam(0.55);
     audio.anvil();
     dom.flashScreen('#fff2cc', 0.82, 130);
-    notifyToast('SKYPLUME BLADE AWAKENED: +8 ATK · +20 MAX HP!');
-    notifyLog('Master Blacksmith Renji awakened the Skyplume Blade: +8 Base ATK & +20 Max HP!');
   }
 
   function playChapter2RenjiScene() {
@@ -6612,30 +6612,30 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'renji',
-      tagText: 'CHAPTER II — FORGE FLAME & BLADE OF MEMORIES',
+      tagText: 'CHAPTER II  ·  WORDS ETCHED IN STEEL',
       beats: [
         {
           speaker: 'renji',
           expr: 'smile',
-          text: 'Whoa! That’s prime Aether-infused Sakura Wood, kid! With sacred timber feeding the bellows, old Renji’s forge burns just as fierce as it did in my youth!',
+          text: 'Dry timber—just what I needed! Give the bellows a pump, lad. There she goes—the fire’s roaring!',
           shot: 'ots'
         },
         {
           speaker: 'renji',
           expr: 'surprised',
-          text: 'Hold on... Hand me that sword at your hip for a closer look! Those dragon-scale veins etched deep into nebula steel... There’s no mistaking it!!',
+          text: 'Hold on… let me see the hilt of that sword. Those twin notches… When you were a boy, you insisted on carving your own mark into the steel.',
           shot: 'closeup'
         },
         {
           speaker: 'renji',
           expr: 'serious',
-          text: 'This is the « Skyplume Blade »—my life’s masterpiece, forged by my own hands for the legendary Dragon Knight seven years ago! You... are you really that boy from back then, Kaito?!',
+          text: 'Skywing. I forged this blade from the very same bronze as the village bell. On the night the star fell, you raised it against a piece of the sky itself.',
           shot: 'ots'
         },
         {
           speaker: 'kaito',
           expr: 'surprised',
-          text: 'Dragon Knight?! My memories are still a blur... yet the moment I stepped near your hearth, this sword began humming as if greeting an old friend!',
+          text: 'I remember that hammer rhythm… Two strikes in a row, then a pause. Someone used to tap back from the other side of the forge…',
           shot: 'wide'
         },
         {
@@ -6644,20 +6644,19 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             grantRenjiReforgeReward();
           },
-          text: 'HAHAHA! Lay it on the anvil! Thousand-degree sakura flame—shatter this mist of slumber and return the Skyplume Blade’s radiance!! (CLANG — +8 ATK & +20 Max HP!)',
+          text: 'Listen close! One… two! The flame has awakened Skywing! And beneath the rust, two crooked words you carved yourself still shine: “Come Home.”',
           shot: 'closeup'
         },
         {
           speaker: 'renji',
           expr: 'serious',
-          text: 'The blade’s first awakening is done! Now head over to the Teahouse & Alchemy Counter on the east side of the village and talk to Sora—she just received an urgent report from the Shadow Woods border!',
+          text: 'Sora over at the teahouse has been keeping a letter for whoever carries this blade. She brings it with her every single morning.',
           shot: 'ots'
         }
       ],
       onComplete: () => {
         grantRenjiReforgeReward();
         state.step = 'meet_sora';
-        notifyToast('NEXT: MEET ALCHEMIST SORA AT SAKURA TEAHOUSE');
         syncQuestMarkers();
         updateHUDTracker();
       },
@@ -6675,7 +6674,7 @@ export function createStorySystem(ctx = {}) {
       state.soraUnlocked = true;
       // Welcome pouch of 2 Aether Crystals so Kaito can craft right away!
       G.crystals = (G.crystals || 0) + 2;
-      notifyLog('Sora gifted a starter pouch: +2 Aether Crystals! (Alchemy Counter unlocked)');
+      completeMission('meet_sora');
     }
     state.chapter = 3;
     state.step = 'meet_haku';
@@ -6692,12 +6691,12 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'sora',
-      tagText: 'ALCHEMICAL ARTS & SHADOW WOODS DISPATCH',
+      tagText: 'CHAPTER II  ·  THE UNSENT LETTER',
       beats: [
         {
           speaker: 'sora',
           expr: 'surprised',
-          text: 'Whoa! That azure aura shining off your sword... Uncle Renji really awakened the Skyplume Blade! Nice to meet you, Kaito—I’m Sora, the village alchemist!',
+          text: 'At last I can place this in your own hands. It’s from Haku, the swordsman guarding the Shadow Woods outpost. He’s left it waiting for seven blossom seasons.',
           shot: 'ots'
         },
         {
@@ -6706,32 +6705,32 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 30, 0x52f2c2, 6, 2.4);
           },
-          text: 'From now on, whenever you need Pure Aether Elixirs, blade tempering, or a Vitality Blessing, just stop by my counter! Here—take 2 Aether Crystals as a welcome gift!',
+          text: '“The day you read this, come to the outpost. I’m still keeping your share of supper warm.” The last line is smudged with rain.',
           shot: 'closeup'
         },
         {
           speaker: 'sora',
           expr: 'serious',
-          text: 'Wait—we have an emergency, Kaito! Scouts just reported that at the Shadow Woods Outpost to the north, a lone silver-haired swordsman is holding back a whole pack of corrupted beasts!',
+          text: 'Take these two Aether Crystals with you. Word just came from the outpost that corrupted beasts are pouring down the trail—and Haku is still up there alone.',
           shot: 'ots',
           choices: [
             {
-              label: 'Thanks, Sora! I’ll head straight to Shadow Woods Outpost to back him up!',
+              label: 'I’m heading to the outpost right now.',
               onPick: () => { wantShop = false; },
               reply: {
                 speaker: 'sora',
                 expr: 'determined',
-                text: 'Safe travels! The golden guiding star is already pointing straight toward Shadow Woods Outpost!',
+                text: 'Just follow the golden star. Oh—and Kaito? Tell him to wrap his next letter in oiled paper!',
                 shot: 'closeup'
               }
             },
             {
-              label: 'Let me check your Alchemy Counter first to gear up before heading into the woods!',
+              label: 'Let me prepare some potions first.',
               onPick: () => { wantShop = true; },
               reply: {
                 speaker: 'sora',
                 expr: 'smile',
-                text: 'You got it! Preparing well before a big fight is the hallmark of a true master!',
+                text: 'Of course. Bring me Aether Crystals or Wood, and I’ll get you ready for the woods.',
                 shot: 'closeup'
               }
             }
@@ -6753,8 +6752,7 @@ export function createStorySystem(ctx = {}) {
       }
       const hPos = getNPCPos('haku', _vB);
       emitBurst(hPos.x, hPos.y + 1.2, hPos.z, 55, 0x9e8cff, 9, 3.0);
-      notifyToast('COMPANION HAKU HAS JOINED YOUR PARTY!');
-      notifyLog('✦ Swordsman Haku joined your party, fighting alongside Kaito!');
+      completeMission('meet_haku');
     }
     state.chapter = 3;
     state.step = 'hunt_corrupted';
@@ -6774,7 +6772,7 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'haku',
-      tagText: 'CHAPTER III — SWORN BROTHER OF THE SHADOW WOODS',
+      tagText: 'CHAPTER III  ·  A WARM SUPPER WAITING',
       beats: [
         {
           speaker: 'haku',
@@ -6785,54 +6783,54 @@ export function createStorySystem(ctx = {}) {
             shakeCam(0.32);
             dom.flashScreen('#e6ebff', 0.65, 90);
           },
-          text: 'Halt! Moving silently through woods thick with corruption... Who goes there?!',
+          text: 'Halt! Past that tree line belongs to the corrupted beasts.',
           shot: 'wide'
         },
         {
           speaker: 'haku',
           expr: 'surprised',
-          text: 'Wait... That Skyplume Blade, and the Dragon Seal shining on your right hand... Kaito?! Is that really you, Kaito?! You survived that fateful night?!',
+          text: '…Kaito? You’re seven years late. Supper went cold a long time ago.',
           shot: 'closeup'
         },
         {
           speaker: 'kaito',
           expr: 'surprised',
-          text: 'You know my name?! The instant I saw your silver odachi, a flash of memory surfaced—a comrade standing back-to-back with me amidst a sea of fire...',
+          text: 'Haku… My hand found the grip on its own. We used to fight back to back like this, didn’t we?',
           shot: 'ots'
         },
         {
           speaker: 'haku',
           expr: 'sad',
-          text: 'I am Haku—your sworn brother in the Order of Dragon Knights seven years ago! Listen closely, Kaito: the whole world thinks Celestial Dragon Aether went mad to destroy Sakura Village, but the truth is the exact opposite!',
+          text: 'Yeah. On the night of the falling star, we carved a path so the villagers could escape. Then a Darkstar Shard pierced straight into Aether’s chest.',
           shot: 'closeup'
         },
         {
           speaker: 'haku',
           expr: 'determined',
-          text: 'On the Night of Falling Stars, a « Darkstar Shard » from a void rift pierced deep into the Celestial Dragon’s chest! For seven long years, it has forced itself to soar high above the clouds solely to contain the dark venom, keeping the taint from falling upon the village it loves!',
+          text: 'The dragon climbed high into the clouds so the corruption wouldn’t rain down on the village. Every night, it cries out once and waits—just like a traveler at the foot of the hill.',
           shot: 'ots'
         },
         {
           speaker: 'kaito',
           expr: 'determined',
-          text: 'So those heart-rending roars every night were never wrath... they were cries for help from a guardian enduring the agony alone! Haku, help me save the Celestial Dragon!',
+          text: 'So the call I’ve been hearing was Aether. Haku, help me bring our friend home.',
           shot: 'wide',
           choices: [
             {
-              label: 'Welcome back, brother! Let’s clear out the corrupted beasts around this outpost first!',
+              label: 'Watch my back, just like old times.',
               reply: {
                 speaker: 'haku',
                 expr: 'smile',
-                text: 'Heh, still the same fiery spirit after all these years! From this moment on, my silver blade guards your back—let’s charge in!',
+                text: 'Count on it. Let’s clear the three beasts blocking the road, then report to Elder Genkei.',
                 shot: 'closeup'
               }
             },
             {
-              label: 'Twin blades of the Order of Dragon Knights reunited! Let nothing break our line!',
+              label: 'This time, I’ll watch your back.',
               reply: {
                 speaker: 'haku',
                 expr: 'determined',
-                text: 'Roger! Cut down 3 Darkstar-crazed beasts along the forest edge to carve a path back to Village Elder Genkei!',
+                text: 'Deal. Let’s clear three of these monsters first—Elder Genkei is waiting for us.',
                 shot: 'closeup'
               }
             }
@@ -6847,6 +6845,7 @@ export function createStorySystem(ctx = {}) {
   function checkChapter3Completion() {
     if (state.chapter !== 3 || state.step !== 'hunt_corrupted') return false;
     if (state.forestKills >= 3) {
+      completeMission('hunt_corrupted');
       enterChapter4();
       return true;
     }
@@ -6858,7 +6857,6 @@ export function createStorySystem(ctx = {}) {
     state.chapter = 4;
     state.step = 'meet_elder';
     emitBurst(P.pos.x, P.pos.y + 1.2, P.pos.z, 48, 0x9ef2ff, 8.5, 2.8);
-    notifyToast('BEASTS REPELLED! RETURN TO VILLAGE ELDER GENKEI');
     announceChapter(4);
   }
 
@@ -6868,8 +6866,7 @@ export function createStorySystem(ctx = {}) {
       P.maxHp += 20;
       P.hp = P.maxHp;
       P.st = 100;
-      grantXp(130);
-      notifyLog('Village Elder Genkei’s Ancient Blessing: +20 Max HP & full recovery!');
+      completeMission('meet_elder');
     }
     enterChapter5BossClimax();
   }
@@ -6883,18 +6880,18 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'elder',
-      tagText: 'CHAPTER IV — SECRET OF THE DRAGON’S HEART',
+      tagText: 'CHAPTER IV  ·  TWO HEARTBEATS',
       beats: [
         {
           speaker: 'elder',
           expr: 'sad',
-          text: 'The amber sunset painting these rooftops crimson... it mirrors that evening seven years ago, when you stood alone before the Torii gate to shield our villagers from a falling torrent of Darkstar meteors.',
+          text: 'Kaito, place your hand upon this table. Do you recognize the scorch mark shaped like a dragon’s wing?',
           shot: 'wide'
         },
         {
           speaker: 'elder',
           expr: 'serious',
-          text: 'Kaito... It is time you learned the whole truth. That night, your chest was shattered and your breath faded beneath the blood-stained sakura tree. No mortal medicine could save you.',
+          text: 'That night, they laid you right here. I searched your wrist for a pulse for a full watch. There was not a single beat left.',
           shot: 'closeup'
         },
         {
@@ -6904,13 +6901,13 @@ export function createStorySystem(ctx = {}) {
             emitBurst(P.pos.x, P.pos.y + 1.15, P.pos.z, 45, 0xffd77a, 6.5, 2.6);
             dom.flashScreen('#ffe8b8', 0.55, 110);
           },
-          text: 'At that very moment, though gravely wounded by the Darkstar Shard itself, Celestial Dragon Aether descended to your side... It tore its own « Heart of Aether » in half and placed one half into your right palm to keep its sworn friend alive!',
+          text: 'Then Aether descended from the storm. It divided its own heart in two and pressed half into your palm. The wood burst into flame—and you drew breath again.',
           shot: 'ots'
         },
         {
           speaker: 'kaito',
           expr: 'sad',
-          text: 'Half of the Celestial Dragon’s heart... has been beating inside me for seven years?! No wonder my chest ached whenever I looked up at the sky, as though we shared the very same wound...',
+          text: 'All these seven years… every time my palm ached, was that Aether crying out in pain?',
           shot: () => ({
             cut: true,
             dur: 5.5,
@@ -6925,24 +6922,24 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'elder',
           expr: 'determined',
-          text: 'Yes! Your two lives beat as one. Were any ordinary swordsman to shatter the Darkstar Shard, the dragon’s spirit would perish too—only your « Skyplume Blade », resonating with its other half, can sever the curse and restore its freedom intact!',
+          text: 'Yes. Skywing can hear that shared heartbeat. Use it to shatter the Darkstar Shard when Aether swoops low—and I will keep your two heartbeats from drifting apart.',
           shot: 'closeup',
           choices: [
             {
-              label: 'Seven years ago it gave me life... Today I will give back the sky to the Celestial Dragon!',
+              label: 'I know how to answer now.',
               reply: {
                 speaker: 'elder',
                 expr: 'smile',
-                text: 'Go forth, Dragon Knight Kaito! Step into Sanctuary Plaza and raise the Dragon Seal—Celestial Dragon Aether is waiting for you to set it free!',
+                text: 'Go to the plaza, Kaito. The whole village has thrown open its gates to welcome you both home.',
                 shot: 'wide'
               }
             },
             {
-              label: 'I remember everything now! Haku, come with me to the plaza to greet the Celestial Dragon!',
+              label: 'Haku, walk to the plaza with me.',
               reply: {
                 speaker: 'haku',
                 expr: 'determined',
-                text: 'Time to write the final chapter we started seven years ago, Kaito! Let’s move!',
+                text: 'Right behind you. This time, all three of us come home together.',
                 shot: 'ots'
               }
             }
@@ -6986,7 +6983,7 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: null,
-      tagText: 'CHAPTER V — WINGS ACROSS THE SAKURA SKY',
+      tagText: 'CHAPTER V  ·  ANSWERING THE SKY',
       beats: [
         {
           speaker: 'kaito',
@@ -6996,7 +6993,7 @@ export function createStorySystem(ctx = {}) {
             dom.flashScreen('#bef8ff', 0.72, 120);
             emitBurst(P.pos.x, P.pos.y + 1.5, P.pos.z, 65, 0x62f2ff, 11, 3.6);
           },
-          text: 'O sworn friend above the nine heavens—Celestial Dragon Aether! The pulse within my palm still remembers your name! Descend to me!!',
+          text: 'Aether! I hear you now! This time, it’s my turn to answer!',
           shot: () => {
             const dPos = spawnedDragon && spawnedDragon.pos
               ? spawnedDragon.pos.clone()
@@ -7016,7 +7013,7 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'ayaka',
           expr: 'surprised',
-          text: 'Look to the sky! Massive cerulean wings are tearing right through the clouds! The Darkstar Shard embedded in its chest is crackling with violent violet lightning!',
+          text: 'It’s diving down! The Darkstar Shard in its chest flares bright every time it draws breath!',
           shot: () => {
             const dPos = getCelestialDragonPos(new THREE.Vector3());
             return {
@@ -7034,7 +7031,7 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'haku',
           expr: 'determined',
-          text: 'Kaito! When it swoops low or lands after unleashing its Aether breath, strike with all your might using the Skyplume Blade to shatter the Darkstar chains! I’ll cover your flank!',
+          text: 'Dodge the flame breath and strike when it swoops low! Aim straight for the curse—I’ve got you covered!',
           shot: () => ({
             cut: true,
             dur: 4.5,
@@ -7049,7 +7046,7 @@ export function createStorySystem(ctx = {}) {
       ],
       onComplete: () => {
         if (P) P.inv = 2.2;
-        notifyToast('FINAL BATTLE: PURIFY CELESTIAL DRAGON AETHER!');
+        notifyToast('Final Battle · Rescue Aether the Dragon!');
         syncQuestMarkers();
         updateHUDTracker();
       },
@@ -7071,15 +7068,13 @@ export function createStorySystem(ctx = {}) {
     P.st = 100;
     P.atkBonus = (P.atkBonus || 0) + 15;
     P.joyT = 4.5;
-    grantXp(300);
+    completeMission('boss_fight');
 
     syncHeroTitle();
 
     audio.victory();
     emitBurst(P.pos.x, P.pos.y + 1.5, P.pos.z, 95, 0xffd77a, 13, 4.0);
     emitBurst(P.pos.x, P.pos.y + 1.8, P.pos.z, 85, 0xff9ec7, 11, 3.5);
-    notifyToast('NEW TITLE: « SAKURA DRAGON KNIGHT » (+50 HP · +15 ATK)!');
-    notifyLog('✦ Unlocked legendary title « Sakura Dragon Knight »: +50 Max HP & +15 ATK!');
   }
 
   function syncHeroTitle() {
@@ -7093,7 +7088,7 @@ export function createStorySystem(ctx = {}) {
       const span = document.createElement('span');
       span.className = 'aw-hero-title';
       span.style.cssText = 'font-size:11px;color:#ffb8d8;letter-spacing:.08em;font-weight:700';
-      span.textContent = '· Sakura Dragon Knight';
+      span.textContent = '· Dragon Knight';
       nameDiv.appendChild(span);
     }
   }
@@ -7127,7 +7122,7 @@ export function createStorySystem(ctx = {}) {
       cinemaCamera: true,
       canSkip: true,
       focusNpcId: 'ayaka',
-      tagText: 'EPILOGUE — SAKURA DRAGON KNIGHT',
+      tagText: 'EPILOGUE  ·  THE ONE WHO RETURNED',
       beats: [
         {
           speaker: 'ayaka',
@@ -7136,7 +7131,7 @@ export function createStorySystem(ctx = {}) {
             emitBurst(0, groundY(0, -10.5) + 4.5, -10.5, 80, 0xffb2d6, 10, 3.2);
             emitBurst(-9.8, groundY(-9.8, -13.2) + 5.0, -13.2, 80, 0x72f4ff, 10, 3.2);
           },
-          text: 'The Darkstar Shard has dissolved into a thousand motes of light! Look... Celestial Dragon Aether’s eyes shine with gentle jade clarity once again!',
+          text: 'The Darkstar Shard shattered! Kaito, look… Aether is bowing before the village gate!',
           shot: () => ({
             cut: true,
             dur: 6.5,
@@ -7151,25 +7146,25 @@ export function createStorySystem(ctx = {}) {
         {
           speaker: 'elder',
           expr: 'smile',
-          text: 'The Celestial Dragon bows its head in farewell before spreading its wings into the clear sky... The seven-year vow between human and dragon is fulfilled at last!',
+          text: 'Do you hear it? A single chime ringing down from the clouds. Now it is our turn.',
           shot: () => buildTwoShot('elder', 'wide')
         },
         {
           speaker: 'renji',
           expr: 'smile',
-          text: 'HAHAHA! Sakura Village is saved! Tonight, Sora, Mei’s teahouse, and old Renji are lighting every lantern in town for a grand feast until dawn!',
+          text: 'Kaito! Strike the bell’s rim with the spine of your blade! Right where the crack was—I welded it whole again!',
           shot: () => buildTwoShot('renji', 'ots')
         },
         {
           speaker: 'sora',
           expr: 'smile',
-          text: 'My seven-color alchemy fireworks are ready to launch too! Sora’s Alchemy Counter will always be open to fuel every new adventure you set out on, Kaito!',
+          text: 'It’s ringing! The whole village can hear it! Oh, if only I could bottle this sound inside a vial…',
           shot: () => buildTwoShot('sora', 'closeup')
         },
         {
           speaker: 'haku',
           expr: 'smile',
-          text: 'Beyond Starstone Peak stretches a vast world full of uncharted realms. Come on, brother—our new legend has only just begun!',
+          text: 'Hey—this time I cooked enough supper for three. Though one serving had to go in the biggest cauldron in the village.',
           shot: () => buildTwoShot('haku', 'ots')
         },
         {
@@ -7178,7 +7173,7 @@ export function createStorySystem(ctx = {}) {
           onEnter: () => {
             grantFinaleTitleReward();
           },
-          text: 'Thank you, Ayaka, Haku, Renji, Sora, Elder Genkei, and everyone... Wherever cherry blossoms bloom beneath an open sky, that will forever be the home my blade protects!',
+          text: state.vow === 'answer' ? 'Can you hear me, Aether? No matter how far you soar from here, just call out once—and I will always answer.' : 'I once promised never to leave anyone behind. Today, at long last, the whole village is home.',
           shot: () => ({
             cut: true,
             dur: 6.8,
@@ -7233,12 +7228,66 @@ export function createStorySystem(ctx = {}) {
     return bestId;
   }
 
+  // The bell is a parallel errand. Changing the tracked destination never
+  // rolls back the main quest or loses the item carried back from Celestia.
+  function trackBell(follow) {
+    if (!celestia || !state.started || seq.active || state.step === 'meet_ayaka' || state.bell === 'done') return false;
+    if (follow && state.bell === 'idle') state.bell = 'search';
+    state.followBell = !!follow;
+    updateHUDTracker();
+    return true;
+  }
+
+  function takeBell() {
+    if (seq.active || P.dead || !P.grounded || !onIsland() || state.bell !== 'search' ||
+        P.pos.distanceTo(bellPoint) > 3.4) return false;
+    state.bell = 'return';
+    state.followBell = true;
+    bellModel?.dispose();
+    bellModel = null;
+    emitBurst(bellPoint.x, bellPoint.y + 1, bellPoint.z, 45, 0xffda87);
+    syncQuestMarkers();
+    startSequence({
+      cinemaCamera: false, tagText: 'SIDE QUEST  ·  THE BELL ABOVE THE CLOUDS',
+      beats: [
+        { speaker: 'kaito', expr: 'surprised', text: 'The silk ribbon has faded… and that’s my clumsy knot. I tied it left-handed because my right hand was holding onto Aether’s claw.' },
+        { speaker: 'kaito', expr: 'smile', text: 'It still rings clear. I’ll head back through the portal and bring it to Ayaka at Sakura Shrine.' }
+      ]
+    });
+    return true;
+  }
+
+  function returnBell() {
+    stagePlayerNearNPC('ayaka', 2.4);
+    startSequence({
+      focusNpcId: 'ayaka', tagText: 'SIDE QUEST  ·  A GIFT FOR THE VILLAGE',
+      beats: [
+        { speaker: 'ayaka', expr: 'surprised', shot: 'closeup', text: 'You really found it! When you were little, you’d stand on tiptoe and still never quite reach the shrine bell’s rope.' },
+        { speaker: 'kaito', expr: 'smile', shot: 'ots', text: 'Then let’s hang this one on the lowest branch. Next time, even the smallest child in the village will be able to answer.' },
+        { speaker: 'ayaka', expr: 'smile', shot: 'wide', text: 'Let me tie it on. And if the wind ever carries it off again, we’re both climbing up to Celestia together.' }
+      ],
+      onComplete: () => {
+        if (state.bell !== 'return') return;
+        state.bell = 'done';
+        state.followBell = false;
+        G.crystals = (G.crystals || 0) + 3;
+        completeMission('bell');
+        emitBurst(P.pos.x, P.pos.y + 1, P.pos.z, 56, 0xffc3cb);
+      }
+    });
+  }
+
   function interactWithNPC(rawId) {
+    if (seq.active || P.dead) return false;
     const id = normalizeCastId(rawId);
 
     // Story Chapter Trigger Priority
     if (state.chapter === 1 && state.step === 'meet_ayaka' && id === 'ayaka') {
       playChapter1AyakaScene();
+      return true;
+    }
+    if (id === 'ayaka' && state.bell === 'return') {
+      returnBell();
       return true;
     }
     if (state.chapter === 2 && state.step === 'meet_renji' && id === 'renji') {
@@ -7269,12 +7318,12 @@ export function createStorySystem(ctx = {}) {
         cinemaCamera: true,
         canSkip: true,
         focusNpcId: 'sora',
-        tagText: 'SAKURA TEAHOUSE & ALCHEMY COUNTER',
+        tagText: 'TEAHOUSE  ·  SORA’S APOTHECARY',
         beats: [
           {
             speaker: 'sora',
             expr: 'smile',
-            text: 'Hey Kaito! I’m brewing a fresh batch of sakura elixirs right now! I heard Ayaka and Master Blacksmith Renji have been eager to see you—stop back by once you’re done to unlock my Alchemy Counter!',
+            text: 'Kaito, I’m brewing potions right now. Go see Ayaka at the shrine and visit Master Renji’s forge—once your blade awakens, I have something waiting for you.',
             shot: 'ots'
           }
         ]
@@ -7323,31 +7372,30 @@ export function createStorySystem(ctx = {}) {
     const nm = String(name || '').toLowerCase();
     const isSlime = kind === 0 || nm.includes('slime');
     if (state.chapter === 1) {
-      if (isSlime) {
+      if (isSlime && state.slimeKills < 3) {
         state.slimeKills++;
         if (state.step === 'purify_gather') {
-          notifyLog(`Purified Aether Slimes: ${Math.min(3, state.slimeKills)}/3`);
+          notifyLog(`Slimes defeated ${Math.min(3, state.slimeKills)}/3`);
           checkChapter1Completion();
         }
       }
     } else if (state.chapter === 3 && state.step === 'hunt_corrupted') {
       state.forestKills++;
-      notifyLog(`Defeated corrupted monsters with Haku: ${Math.min(3, state.forestKills)}/3`);
+      notifyLog(`Monsters defeated with Haku ${Math.min(3, state.forestKills)}/3`);
       checkChapter3Completion();
     }
     updateHUDTracker();
   }
 
   function onWoodChopped(amount = 1, total) {
-    const gain = Math.max(1, Number(amount) || 1);
+    const gain = Math.floor(Number(amount));
+    if (!Number.isFinite(gain) || gain <= 0) return;
     if (state.chapter === 1) {
-      state.woodGathered += gain;
+      state.woodGathered = Math.min(2, state.woodGathered + gain);
       if (state.step === 'purify_gather') {
-        notifyLog(`Gathered Sakura Wood: ${Math.min(2, state.woodGathered)}/2`);
+        notifyLog(`Wood gathered ${Math.min(2, state.woodGathered)}/2`);
         checkChapter1Completion();
       }
-    } else if (typeof total === 'number' && state.woodGathered === 0) {
-      state.woodGathered = total;
     }
     updateHUDTracker();
   }
@@ -7365,7 +7413,35 @@ export function createStorySystem(ctx = {}) {
   }
 
   /* ===== OBJECTIVE MARKER & LIVE HUD STORY TRACKER ===== */
+  let treeTarget = null, treeRefresh = 0;
+  function nearestTimber() {
+    if (!treeTarget?.felled && !treeTarget?.chopped && treeRefresh > 0) return treeTarget;
+    treeRefresh = 0.6;
+    treeTarget = null;
+    let nearest = Infinity;
+    for (const chunk of ctx.chunks?.values() || []) {
+      for (const tree of chunk.userData.treeList || []) {
+        if (tree.felled || tree.chopped) continue;
+        const d = (tree.wx - P.pos.x) ** 2 + (tree.wz - P.pos.z) ** 2;
+        if (d < nearest) { nearest = d; treeTarget = tree; }
+      }
+    }
+    return treeTarget;
+  }
+
   function getObjectiveMarker() {
+    if (celestia && (state.followBell || (onIsland() && ['search','return'].includes(state.bell)))) {
+      const island = onIsland();
+      const carrying = state.bell === 'return';
+      const point = island ? (carrying ? celestia.returnPos : bellPoint)
+        : carrying ? getNPCPos('ayaka', _vObj) : celestia.overworldPos;
+      const label = island
+        ? (carrying ? 'E · Open Gate to Village' : 'E · Pick Up Golden Bell')
+        : (carrying ? 'E · Deliver Bell to Ayaka' : 'Celestia · Use Portal or Sky Parkour');
+      return { x: point.x, y: point.y, z: point.z, label, active: true, side: true,
+        npcId: !island && carrying ? 'ayaka' : null, chapter: state.chapter,
+        chapterCode: 'SIDE QUEST', chapterTitle: BELL.title };
+    }
     if (!state.started && state.chapter === 0) {
       const p = getNPCPos('ayaka', _vObj);
       return {
@@ -7374,7 +7450,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 1,
         chapterCode: STORY_CHAPTERS[1].code,
         chapterTitle: STORY_CHAPTERS[1].title,
-        label: 'Meet Shrine Maiden Ayaka at Sakura Shrine',
+        label: 'E · Meet Ayaka at Sakura Shrine',
         active: true
       };
     }
@@ -7387,7 +7463,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 0,
         chapterCode: STORY_CHAPTERS[0].code,
         chapterTitle: STORY_CHAPTERS[0].title,
-        label: 'Playing cinematic Prologue...',
+        label: 'Watching Prologue…',
         active: true
       };
     }
@@ -7401,13 +7477,18 @@ export function createStorySystem(ctx = {}) {
           chapter: 1,
           chapterCode: STORY_CHAPTERS[1].code,
           chapterTitle: STORY_CHAPTERS[1].title,
-          label: 'Meet Shrine Maiden Ayaka at Sakura Shrine',
+          label: 'E · Meet Ayaka at Sakura Shrine',
           active: true
         };
       }
-      // Point toward nearest active Slime or outside Torii orchard
+      // Use the same live entries the sword can hit. Once the last slime
+      // is gone the guiding star should point at timber instead of a corpse.
       let tx = 0, tz = -28;
-      if (Array.isArray(ctx.mons)) {
+      const tree = state.slimeKills >= 3 && nearestTimber();
+      if (tree) {
+        tx = tree.wx;
+        tz = tree.wz;
+      } else if (Array.isArray(ctx.mons)) {
         let bd = Infinity;
         for (const m of ctx.mons) {
           if (m && m.active && m.dying <= 0 && m.k === 0) {
@@ -7422,7 +7503,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 1,
         chapterCode: STORY_CHAPTERS[1].code,
         chapterTitle: STORY_CHAPTERS[1].title,
-        label: `Purify Slimes (${Math.min(3, state.slimeKills)}/3) & Gather Wood (${Math.min(2, state.woodGathered)}/2)`,
+        label: tree ? 'J · Chop Tree for Wood' : `Defeat Slimes (${Math.min(3, state.slimeKills)}/3) · Gather Wood (${Math.min(2, state.woodGathered)}/2)`,
         active: true
       };
     }
@@ -7437,8 +7518,8 @@ export function createStorySystem(ctx = {}) {
         chapterCode: STORY_CHAPTERS[2].code,
         chapterTitle: STORY_CHAPTERS[2].title,
         label: targetNpc === 'renji'
-          ? 'Bring Sakura Wood to Master Blacksmith Renji at the Forge'
-          : 'Meet Alchemist Sora at Sakura Teahouse',
+          ? 'E · Meet Renji at the Forge'
+          : 'E · Meet Sora at the Teahouse',
         active: true
       };
     }
@@ -7452,7 +7533,7 @@ export function createStorySystem(ctx = {}) {
           chapter: 3,
           chapterCode: STORY_CHAPTERS[3].code,
           chapterTitle: STORY_CHAPTERS[3].title,
-          label: 'Find Swordsman Haku at Shadow Woods Outpost',
+          label: 'E · Meet Haku at the Outpost',
           active: true
         };
       }
@@ -7472,7 +7553,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 3,
         chapterCode: STORY_CHAPTERS[3].code,
         chapterTitle: STORY_CHAPTERS[3].title,
-        label: `Defeat corrupted forest beasts with Haku (${Math.min(3, state.forestKills)}/3)`,
+        label: `Defeat Monsters with Haku (${Math.min(3, state.forestKills)}/3)`,
         active: true
       };
     }
@@ -7485,7 +7566,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 4,
         chapterCode: STORY_CHAPTERS[4].code,
         chapterTitle: STORY_CHAPTERS[4].title,
-        label: 'Return to Village Elder’s Hall to meet Elder Genkei',
+        label: 'E · Meet Elder Genkei',
         active: true
       };
     }
@@ -7498,7 +7579,7 @@ export function createStorySystem(ctx = {}) {
         chapter: 5,
         chapterCode: STORY_CHAPTERS[5].code,
         chapterTitle: STORY_CHAPTERS[5].title,
-        label: 'Purify the Darkstar Shard on Celestial Dragon Aether!',
+        label: 'Shatter Aether’s Darkstar Shard',
         active: true
       };
     }
@@ -7517,19 +7598,19 @@ export function createStorySystem(ctx = {}) {
       dom.updateTracker(
         true,
         'COMPLETE',
-        '« SAKURA DRAGON KNIGHT »',
-        '✔ Celestial Dragon Aether Freed<br><span style="color:#9ef2ff">Explore freely with Haku &amp; visit Sora’s Alchemy Counter</span>'
+        'Dragon Knight',
+        '✓ Aether Saved · 8/8<br><span style="color:#9ef2ff">Press N to open Journal</span>'
       );
       return;
     }
     const dist = Math.round(Math.hypot(obj.x - P.pos.x, obj.z - P.pos.z));
     let html = `★ ${obj.label} <span class="aw-st-dist">· ${dist}m</span>`;
-    if (state.chapter === 1 && state.step === 'purify_gather') {
+    if (!obj.side && state.chapter === 1 && state.step === 'purify_gather') {
       const sDone = state.slimeKills >= 3 ? '✔' : '○';
       const wDone = state.woodGathered >= 2 ? '✔' : '○';
-      html = `${sDone} Purify Aether Slimes: <b>${Math.min(3, state.slimeKills)}/3</b><br>${wDone} Chop Sakura Wood: <b>${Math.min(2, state.woodGathered)}/2</b> <span class="aw-st-dist">· ${dist}m</span>`;
-    } else if (state.chapter === 3 && state.step === 'hunt_corrupted') {
-      html = `⚔ Defeat corrupted beasts: <b>${Math.min(3, state.forestKills)}/3</b> <span class="aw-st-dist">· ${dist}m</span><br><span style="color:#b8e8ff;font-size:11.5px">Companion: Swordsman Haku assisting</span>`;
+      html = `${sDone} Defeat Slimes <b>${Math.min(3, state.slimeKills)}/3</b><br>${wDone} Gather Wood <b>${Math.min(2, state.woodGathered)}/2</b> <span class="aw-st-dist">· ${dist}m</span>`;
+    } else if (!obj.side && state.chapter === 3 && state.step === 'hunt_corrupted') {
+      html = `⚔ Defeat Monsters with Haku <b>${Math.min(3, state.forestKills)}/3</b> <span class="aw-st-dist">· ${dist} m</span>`;
     }
     dom.updateTracker(true, obj.chapterCode, `« ${obj.chapterTitle} »`, html);
   }
@@ -7545,6 +7626,11 @@ export function createStorySystem(ctx = {}) {
   const isCount = n => Number.isSafeInteger(n) && n >= 0;
 
   function canRestore(data) {
+    if (data?.vow !== undefined && !['home','answer'].includes(data.vow)) return false;
+    if (data?.bell !== undefined && !['idle','search','return','done'].includes(data.bell)) return false;
+    if (data?.followBell !== undefined && typeof data.followBell !== 'boolean') return false;
+    if (data?.followBell && !['search','return'].includes(data.bell)) return false;
+    if (data?.step === 'meet_ayaka' && data.bell && data.bell !== 'idle') return false;
     if (!data || data.started !== true || !Number.isInteger(data.chapter) ||
         !checkpointSteps[data.chapter]?.includes(data.step)) return false;
     if (!counters.every(k => isCount(data[k])) || !flags.every(k => typeof data[k] === 'boolean')) return false;
@@ -7565,7 +7651,8 @@ export function createStorySystem(ctx = {}) {
   // Whitelist keys in both directions; never retain references to save data.
   function copyProgress(source) {
     const { started, chapter, step, shopUpgrades: { potions, atk, hp } } = source;
-    const copy = { started, chapter, step, shopUpgrades: { potions, atk, hp } };
+    const copy = { started, chapter, step, shopUpgrades: { potions, atk, hp },
+      vow: source.vow ?? 'home', bell: source.bell ?? 'idle', followBell: source.followBell ?? false };
     for (const key of counters) copy[key] = source[key];
     for (const key of flags) copy[key] = source[key];
     return copy;
@@ -7686,13 +7773,39 @@ export function createStorySystem(ctx = {}) {
   /* ===== FRAME UPDATE LOOP ===== */
   let trackerTimer = 0;
 
+  let checkSpawnIn = 0;
   function update(dt = 1 / 60, real = 1 / 60, t = 0) {
     const rdt = clamp(Number.isFinite(real) ? real : (Number.isFinite(dt) ? dt : 1 / 60), 0.001, 0.1);
     const time = Number.isFinite(t) ? t : 0;
 
     // 1. Update 3D Golden Story Beacon
+    treeRefresh -= rdt;
+    if (G.run && !seq.active && !P.dead && dt > 0) {
+      // The overworld mob pool is cleared on entering a realm. Replenish
+      // missing slimes when returning to the village during the first hunt.
+      checkSpawnIn -= dt;
+      if (checkSpawnIn <= 0 && state.step === 'purify_gather' && state.slimeKills < 3 &&
+          ctx.mons && Math.hypot(P.pos.x, P.pos.z) < 85 && !ctx.realmPortals?.isInRealm()) {
+        checkSpawnIn = 3;
+        const remaining = 3 - state.slimeKills;
+        const live = ctx.mons.filter(m => m.active && !m.dying && m.k === 0).length;
+        for (let i = live; i < remaining; i++) ctx.spawnMon?.(true, 0);
+      }
+      noticeDelay -= dt;
+      if (notices.length && noticeDelay <= 0) {
+        notifyToast(notices.shift());
+        noticeDelay = 2.8;
+      }
+    }
+    if (G.run && state.bell === 'search' && onIsland()) {
+      bellModel ??= createSkyBell(THREE, scene, bellPoint);
+      bellModel.update(time);
+    } else if (bellModel) {
+      bellModel.dispose();
+      bellModel = null;
+    }
     const obj = getObjectiveMarker();
-    const hideBeacon = !G.run || !obj || seq.active;
+    const hideBeacon = !G.run || !obj || seq.active || (onIsland() && !obj.side);
     beacon.update(rdt, time, obj, P.pos, hideBeacon);
 
     // 2. Periodic HUD Tracker refresh
@@ -7837,7 +7950,13 @@ export function createStorySystem(ctx = {}) {
     PORTRAIT_CAST,
     beaconGroup: beacon.group,
     startPrologue,
-    get checkpointStep() { return state.step; },
+    replayOpening: () => playOpening(true),
+    trackBell,
+    isTrackingBell: () => state.followBell,
+    takeBell,
+    get checkpointStep() {
+      return [state.step, state.bell, state.followBell, state.slimeKills, state.woodGathered, state.forestKills].join('/');
+    },
     snapshot,
     canRestore,
     restore,
@@ -7865,6 +7984,7 @@ export function createStorySystem(ctx = {}) {
         window.removeEventListener('keydown', onKeyDown, { capture: true });
       }
       beacon.dispose();
+      bellModel?.dispose();
       dom.dispose();
       portraits.dispose();
       audio.dispose();

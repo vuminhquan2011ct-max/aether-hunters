@@ -61,7 +61,7 @@ body.aw-fast :is(#hud *,#gear,#awStoryTracker,#fpsBadge,#awExpLauncher,#journeyH
 #quest.q-collapsed:hover{background:rgba(18,26,46,.76)}
 #quest.q-collapsed .q-detail{display:none}
 #quest:not(.q-collapsed) .q-summary{display:none}
-body:has(#awStoryTracker:not(.aw-st-compact)) #quest{top:248px}
+body:has(#awStoryTracker:not(.aw-st-compact)) #quest{top:272px}
 .q-summary{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.03em;color:var(--gi-ivory);white-space:nowrap;overflow:hidden}
 .q-summary-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q-caret{color:var(--gi-gold);font-size:9.5px;opacity:.88;flex-shrink:0}
@@ -182,9 +182,27 @@ body.aw-domain-view .aw-npc-tag{visibility:hidden}
 @media(max-height:490px){#liftPanel{width:min(560px,94vw);padding:14px}#liftPanel h2{font-size:17px}#liftReadout{margin:8px 0;min-height:44px;padding:5px 9px}#liftPanel button{min-height:34px}#liftPanel footer{margin-top:8px}}
 #doorPrompt:hover{border-color:#fff2cc;background:rgba(28,36,58,.92)}
 #doorPrompt kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border:1px solid var(--gi-gold);border-radius:4px;background:linear-gradient(180deg,#f7ebd0,#dcc084);color:#151a2a;font-size:11px;font-weight:800;text-shadow:none}
-body.aw-cinema-mode #doorPrompt,body.aw-cinema-mode #fpsBadge,body.aw-cinema-mode #flyBadge,body.aw-cinema-mode #glideBadge,body.aw-cinema-mode #swordToggleBtn,body.aw-cinema-mode #formToggleBtn,body.aw-cinema-mode #target,body.aw-cinema-mode #skillsExtra,body.aw-cinema-mode #actionToggleBtn,body.aw-cinema-mode #actionDrawer{opacity:0!important;pointer-events:none!important}
-body.aw-skill-cinema #hud,body.aw-skill-cinema #gear,body.aw-skill-cinema #fpsBadge,body.aw-skill-cinema #awStoryTracker,body.aw-skill-cinema #swordToggleBtn,body.aw-skill-cinema #formToggleBtn,body.aw-skill-cinema #target,body.aw-skill-cinema #skillsExtra,body.aw-skill-cinema #actionToggleBtn,body.aw-skill-cinema #actionDrawer{opacity:0!important;pointer-events:none!important;transition:opacity .12s ease-out!important}
-body.aw-hero-cast #formToggleBtn,body.aw-hero-cast #swordToggleBtn,body.aw-hero-cast #target,body.aw-hero-cast #bossBar,body.aw-hero-cast #genshinComboHud,body.aw-hero-cast #genshinReactionToast,body.aw-hero-cast #combo,body.aw-hero-cast #doorPrompt,body.aw-hero-cast #swimBadge,body.aw-hero-cast #flyBadge,body.aw-hero-cast #glideBadge,body.aw-hero-cast #counterBadge,body.aw-hero-cast #actionDrawer{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#wnpcTagLayer{position:fixed;inset:0;pointer-events:none;z-index:14;overflow:hidden;font-family:'Segoe UI',Tahoma,sans-serif}
+.wnpc-tag{position:absolute;left:0;top:0;display:none;flex-direction:column;align-items:center;pointer-events:none;white-space:nowrap;will-change:transform,opacity}
+.wnpc-plate{display:flex;flex-direction:column;align-items:center;padding:3px 11px 4px;border-radius:12px;background:rgba(12,18,38,.78);border:1.2px solid rgba(232,212,162,.62);box-shadow:0 3px 10px rgba(4,8,22,.64),inset 0 0 0 1px rgba(110,244,230,.16);backdrop-filter:blur(5px)}
+.wnpc-name{font-size:12px;font-weight:800;letter-spacing:.05em;color:#ffe6a8;text-shadow:0 1.5px 2px rgba(6,10,24,.95)}
+.wnpc-sub{font-size:9.8px;font-weight:600;letter-spacing:.06em;color:#c2e8f8;text-shadow:0 1px 2px rgba(0,0,0,.92)}
+#wnpcDlg{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);z-index:26;width:min(620px,90vw);padding:13px 18px 11px;border-radius:14px;border:1.5px solid rgba(232,212,162,.76);background:linear-gradient(160deg,rgba(14,22,44,.92),rgba(9,14,30,.95));backdrop-filter:blur(10px);box-shadow:0 14px 36px rgba(4,8,22,.72),0 0 22px rgba(96,232,226,.16),inset 0 0 0 1px rgba(255,244,210,.12);color:#f5f1e6;font-family:'Segoe UI',Tahoma,sans-serif;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+#wnpcDlg.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.wnpc-dlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;border-bottom:1px solid rgba(232,212,162,.24);padding-bottom:6px}
+.wnpc-dlg-id{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#wnpcDlgName{font-size:15px;font-weight:800;letter-spacing:.05em;color:#ffe6a8;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#wnpcDlgRole{font-size:10.5px;font-weight:700;letter-spacing:.07em;padding:2px 9px;border-radius:10px;background:rgba(94,242,223,.14);border:1px solid rgba(114,244,232,.42);color:#9ef6ec}
+#wnpcDlgStep{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#b8cae8;white-space:nowrap}
+#wnpcDlgQuote{font-size:13.5px;line-height:1.52;color:#f4f0e4;text-shadow:0 1px 2px rgba(0,0,0,.78);margin:0 0 9px}
+.wnpc-dlg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:#b8cbe8;letter-spacing:.04em}
+.wnpc-dlg-foot kbd{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-right:3px;border:1px solid var(--gi-gold);border-radius:4px;background:linear-gradient(180deg,#f7ebd0,#dcc084);color:#151a2a;font-size:10.5px;font-weight:800}
+.wnpc-dlg-btns{display:flex;align-items:center;gap:6px}
+.wnpc-dlg-btn{appearance:none;cursor:pointer;padding:3px 10px;border-radius:6px;border:1px solid rgba(232,212,162,.48);background:rgba(255,255,255,.07);color:#f5efd8;font-size:11px;font-weight:700;transition:background .14s,border-color .14s}
+.wnpc-dlg-btn:hover{background:rgba(232,212,162,.22);border-color:#fff0c4}
+body.aw-cinema-mode #doorPrompt,body.aw-cinema-mode #wnpcTagLayer,body.aw-cinema-mode #wnpcDlg,body.aw-cinema-mode #fpsBadge,body.aw-cinema-mode #flyBadge,body.aw-cinema-mode #glideBadge,body.aw-cinema-mode #swordToggleBtn,body.aw-cinema-mode #formToggleBtn,body.aw-cinema-mode #target,body.aw-cinema-mode #skillsExtra,body.aw-cinema-mode #actionToggleBtn,body.aw-cinema-mode #actionDrawer{opacity:0!important;pointer-events:none!important}
+body.aw-skill-cinema #hud,body.aw-skill-cinema #wnpcTagLayer,body.aw-skill-cinema #wnpcDlg,body.aw-skill-cinema #gear,body.aw-skill-cinema #fpsBadge,body.aw-skill-cinema #awStoryTracker,body.aw-skill-cinema #swordToggleBtn,body.aw-skill-cinema #formToggleBtn,body.aw-skill-cinema #target,body.aw-skill-cinema #skillsExtra,body.aw-skill-cinema #actionToggleBtn,body.aw-skill-cinema #actionDrawer{opacity:0!important;pointer-events:none!important;transition:opacity .12s ease-out!important}
+body.aw-hero-cast #formToggleBtn,body.aw-hero-cast #swordToggleBtn,body.aw-hero-cast #target,body.aw-hero-cast #bossBar,body.aw-hero-cast #genshinComboHud,body.aw-hero-cast #genshinReactionToast,body.aw-hero-cast #combo,body.aw-hero-cast #doorPrompt,body.aw-hero-cast #wnpcTagLayer,body.aw-hero-cast #wnpcDlg,body.aw-hero-cast #swimBadge,body.aw-hero-cast #flyBadge,body.aw-hero-cast #glideBadge,body.aw-hero-cast #counterBadge,body.aw-hero-cast #actionDrawer{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 body.hud-clean #skillsExtra,body.aw-hud-zen #skillsExtra{opacity:0!important;pointer-events:none!important}
 body.aw-hud-zen #quest,body.aw-hud-zen #awStoryTracker,body.aw-hud-zen #guide,body.aw-hud-zen #explorePill,body.aw-hud-zen #fpsBadge,body.aw-hud-zen #log{display:none!important;opacity:0!important;pointer-events:none!important}
 #counterBadge{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);padding:4px 14px;border:1px solid rgba(232,212,162,.88);border-radius:14px;background:rgba(18,24,42,.86);backdrop-filter:blur(6px);color:#fff2c6;font-size:11px;font-weight:700;letter-spacing:.12em;text-shadow:0 1px 2px #000,0 0 10px rgba(110,244,255,.55);box-shadow:0 4px 14px rgba(6,10,24,.48),0 0 14px rgba(232,212,162,.34);opacity:0;transition:opacity .16s;white-space:nowrap;pointer-events:none}
@@ -374,7 +392,22 @@ body.at-helm #doorPrompt{bottom:89px}
 <div id='bossBar'><div id='bossHead'><div id='bossTitleWrap'><span id='bossName'></span><span id='bossSub'></span></div><span id='bossHpText'></span></div><div id='bossTrack'><i id='bossFill'></i></div></div>
 <div id='target'><div id='tName'></div><div class='bar'><i id='tFill'></i></div></div>
 <div id='counterBadge'>✦ PERFECT DODGE · COUNTER x2.2 READY</div>
+<div id='wnpcTagLayer' aria-hidden='true'></div>
 <div id='doorPrompt'><kbd>E</kbd><span id='doorPromptTxt'>Open Door</span></div>
+<div id='wnpcDlg' role='dialog' aria-live='polite' aria-hidden='true'>
+  <div class='wnpc-dlg-head'>
+    <div class='wnpc-dlg-id'><span id='wnpcDlgName'></span><span id='wnpcDlgRole'></span></div>
+    <span id='wnpcDlgStep'></span>
+  </div>
+  <p id='wnpcDlgQuote'></p>
+  <div class='wnpc-dlg-foot'>
+    <span><kbd>E</kbd> Next · <kbd>Esc</kbd> Close</span>
+    <div class='wnpc-dlg-btns'>
+      <button type='button' class='wnpc-dlg-btn' id='wnpcDlgNextBtn'>Next</button>
+      <button type='button' class='wnpc-dlg-btn' id='wnpcDlgCloseBtn'>Close</button>
+    </div>
+  </div>
+</div>
 <div id='swimBadge'>✦ SWIMMING · Shift: Fast Swim · Space: Surface</div>
 <div id='flyBadge'>✦ FLYING · 0m · Space: Ascend · Ctrl/X: Descend · Shift: Boost · F: Land</div>
 <div id='glideBadge'>✦ GLIDING · Space: Fold Wings · Left Click: Plunge Attack</div>
@@ -411,7 +444,7 @@ body.at-helm #doorPrompt{bottom:89px}
     <path fill="currentColor" d="M140 1l5 25 18 6-18 5-5 24-5-24-18-5 18-6zM33 31l4 3-4 3-4-3zM247 31l4 3-4 3-4-3z"/>
   </svg>
   <h1>AETHER<br><span>HUNTERS</span></h1>
-  <h2>ASTRAL MARK</h2>
+  <h2>THE SECOND BELL</h2>
   <div id="savePreview" hidden></div>
   <button class="title-play" id="startBtn">Start Journey</button>
   <button type="button" id="openCharSelectTitle" title="Choose 3D Character">
@@ -429,7 +462,7 @@ body.at-helm #doorPrompt{bottom:89px}
 </div>
 <button type="button" id="parkourNow">
   <svg viewBox="0 0 72 56" aria-hidden="true"><path d="M36 4l3 10 9 3-9 3-3 10-3-10-9-3 9-3zM32 32C19 30 12 16 2 17l10 13 13 5-15-1 10 8 10 1-6 3 12 7 12-7-6-3 10-1 10-8-15 1 13-5 10-13c-10-1-17 13-30 15l-4 8z"/></svg>
-  <span><strong>Sky Parkour</strong><small>Thành phố trên mây</small></span>
+  <span><strong>Sky Parkour</strong><small>Skybound City</small></span>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
 </button>
 <button type="button" id="weaveNow">
@@ -439,7 +472,7 @@ body.at-helm #doorPrompt{bottom:89px}
 </button>
 </div>
 <dialog id="starweave" aria-labelledby="swName"></dialog>
-<dialog id="skyParkour" lang="vi" aria-label="Sky Parkour · Thành phố trên mây"></dialog>
+<dialog id="skyParkour" lang="en" aria-label="Sky Parkour · Floating Sky City"></dialog>
 <dialog id="atlas" aria-labelledby="atlasTitle"></dialog>
 <dialog id="liftPanel" aria-labelledby="liftName">
   <header><div><small>ELEVATOR &nbsp; / &nbsp; SELECT FLOOR</small><h2 id="liftName"></h2></div>
@@ -633,6 +666,7 @@ import { createSkyParkour } from './src/world/sky_parkour_ui.js';
 import { createStarwing } from './src/world/starwing.js';
 import { buildAnimeVillage, isInsideVillage, VILLAGE_SPOTS } from './src/world/village.js';
 import { createNPCSystem } from './src/world/npcs.js';
+import { createWorldGlbNpcs } from './src/world/world_glb_npcs.js';
 import { createStorySystem } from './src/world/story.js';
 import { BIOMES, BOSS_ARENAS, WAYPOINTS, expandedZoneAt, expandedHeightAt, expandedGroundY, expandedTerrainColor, isInsideArena, buildExpandedLandmarks, createWorldMapUI, PORT_CITY, METROPOLIS, isInsideMetropolis, sampleMeadowPathWeight } from './src/world/world_map.js';
 import { buildPortCity } from './src/world/city_port.js';
@@ -2030,7 +2064,7 @@ function collideTrees(p,rad){
   if(bossPortals?.isInArena()){bossPortals.collide(p,rad);return;}
   if(realmPortals?.isInRealm()){realmPortals.collide(p,rad);return;}
   const altAboveBase=p.y-baseGroundY(p.x,p.z);
-  if(altAboveBase<=11.5)realmPortals?.collideOverworld?.(p,rad);
+  if(altAboveBase<=11.5||p===P.pos)realmPortals?.collideOverworld?.(p,rad);
   if(altAboveBase<=5.5){
     for(let i=0;i<STATIC_COLS.length;i+=3){
       const dx=p.x-STATIC_COLS[i],dz=p.z-STATIC_COLS[i+1],m=rad+STATIC_COLS[i+2],d2=dx*dx+dz*dz;
@@ -2400,7 +2434,7 @@ function syncWorldTrees(pos,force){
   treePool.sync(chunks,pos,force,camera,S.preset===0);
   treePoolDirty=false;
 }
-let npcSys=null,storySys=null,bossPortals=null,realmPortals=null,bossSys=null,forestMonsters=null,worldMapUI=null,genshinGameplay=null;
+let npcSys=null,worldGlbNpcs=null,storySys=null,bossPortals=null,realmPortals=null,bossSys=null,forestMonsters=null,worldMapUI=null,genshinGameplay=null;
 let economy=null,commerceUI=null,supercar=null,streetRacing=null,bountyContracts=null,shadowGauntlet=null,trainingArena=null,igrisSkills=null,photoMode=null;
 const isIgrisActive=()=>currentCharEntry?.legendModule==='igris';
 let _appliedEcoMaxHpBonus=0,_wasInGauntlet=false,_wasInTraining=false;
@@ -2714,7 +2748,7 @@ function updateWorldCulling(px,pz,force=false){
       let vis=false;
       if(!inSubZone&&r.overworldPos){
         const rdx=px-r.overworldPos.x,rdz=pz-r.overworldPos.z;
-        vis=(rdx*rdx+rdz*rdz<PORTAL_D2);
+        vis=rdx*rdx+rdz*rdz<PORTAL_D2||!!r.nearIslands?.(px,pz);
       }
       if(r.portalGroup.visible!==vis)r.portalGroup.visible=vis;
     }
@@ -4646,10 +4680,15 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.code==='KeyE'&&G.run&&!UI.open&&!P.dead){
     e.preventDefault();
-    if(e.repeat||journey.interact())return;
+    if(e.repeat||storySys?.takeBell()||journey.interact())return;
+    if(_wnpcDlg.open&&_wnpcDlg.npc){
+      openWorldNpcDialogue(_wnpcDlg.npc);
+      return;
+    }
     if(!P.flying&&interactDoor())return;
     if(tryGenshinInteract())return;
-    if(storySys)storySys.interactNearest();
+    if(storySys&&storySys.interactNearest())return;
+    if(!P.flying&&tryWorldNpcInteract())return;
     return;
   }
   if(e.code==='KeyC'){CAM.view=(CAM.view+1)%VIEWS.length;CAM.pitch=VIEWS[CAM.view][0];CAM.distT=VIEWS[CAM.view][1];}
@@ -6845,17 +6884,26 @@ function updateCombat(dt,worldDt=dt){
 }
 
 /* ===== SMOOTH LOCOMOTION, ANIMATION BLENDING, PERFECT DODGE & SWIMMING CONTROLLER ===== */
+function portPierFloorAt(x,z){
+  if(!PORT_CITY||!Number.isFinite(x)||!Number.isFinite(z))return null;
+  if(portCity?.floorAt){const py=portCity.floorAt(x,z);if(Number.isFinite(py))return py;}
+  const plx=x-PORT_CITY.x,plz=z-PORT_CITY.z;
+  if(plz>=29.5&&plz<=61.0&&((plz<=57.4&&Math.abs(plx)<=2.35)||(plz>57.4&&Math.abs(plx)<=4.35)))return PORT_CITY.y+0.36;
+  if(plz>=25.5&&plz<29.5&&Math.abs(plx)<=10.5)return PORT_CITY.y+0.12;
+  return null;
+}
 function walkableFloor(x,z,terrain){
   if(trainingArena?.isActive?.()&&trainingArena.ARENA_POS&&Math.hypot(x-trainingArena.ARENA_POS.x,z-trainingArena.ARENA_POS.z)<=(trainingArena.ARENA_RADIUS||44)+12)return trainingArena.ARENA_POS.y;
   if(shadowGauntlet?.isActive?.()&&shadowGauntlet.ARENA_POS&&Math.hypot(x-shadowGauntlet.ARENA_POS.x,z-shadowGauntlet.ARENA_POS.z)<=46)return shadowGauntlet.ARENA_POS.y;
   const bossArenaY=bossPortals?.floorAt(x,z);
   if(bossArenaY!=null)return bossArenaY;
-  const realmY=realmPortals?.floorAt(x,z);
+  const realmY=realmPortals?.floorAt(x,z,P.pos.y);
   if(realmY!=null)return realmY;
   const city=cyberCity?.floorAt(x,z);
+  const portPier=portPierFloorAt(x,z);
   const house=villageSys?.floorHeightAt?.(x,z,P.pos.y);
   const lobby=metroCity?.floorAt(x,z,P.flying?undefined:P.pos.y);
-  return shrines.floorAt(x,z,Math.max(terrain,city??-Infinity,house??-Infinity,lobby??-Infinity));
+  return shrines.floorAt(x,z,Math.max(terrain,city??-Infinity,portPier??-Infinity,house??-Infinity,lobby??-Infinity));
 }
 function playerIndoors(){
   return metroCity?.isIndoor(P.pos)||villageSys?.houseAt?.(P.pos.x,P.pos.z,P.pos.y)>=0;
@@ -6954,6 +7002,7 @@ function detectFootstepSurface(pos,ws){
 loco=createLocomotionController({
   THREE,P,hero,AP,
   WATER_Y,heightAt:locoHeightAt,groundY:locoGroundY,collideTrees,updateTerrain,
+  findLedge:(pos,face,launchY)=>realmPortals?.findLedge(pos,face,launchY),
   getWaterY:()=>realmPortals?.getActiveRealm()?.waterY,
   constrainCamera(eye,focus,dt){
     if(realmPortals?.pirateRealm.sailing){realmPortals.pirateRealm.camera(eye,focus,camera.aspect);return;}
@@ -7185,6 +7234,7 @@ forestMonsters=createForestMonsterSystem({
   hurtPlayer,burst,spawnDmg,addShake,addHitStop,addXp,spawnDrop,skillFX,logMsg,toast,
   onMonsterKill:(id,name)=>{
     economy?.addCoins?.(32,'forest_monster_kill');
+    storySys?.onMonsterKill(id,name);
     bountyContracts?.reportEvent('slay_monsters',{id,name,count:1});
     bountyContracts?.reportEvent('slay_elite',{id,name,count:1});
     updateQuest();
@@ -8020,7 +8070,7 @@ if(doorPromptEl){
   doorPromptEl.addEventListener('click',e=>{
     e.stopPropagation();
     if(G.run&&!UI.open&&!P.dead&&!P.flying&&!isStoryBusy()&&!isMapOpen()){
-      if(!interactDoor())tryGenshinInteract();
+      if(!interactDoor()&&!tryGenshinInteract())tryWorldNpcInteract();
     }
   });
 }
@@ -8273,7 +8323,7 @@ function drawMini(){
     mg.restore();
   }
   const marker=journey.target();
-  if(marker&&!marker.away&&!marker.ready){
+  if(marker&&!marker.side&&!marker.away&&!marker.ready){
     const [x,y]=mp(marker.x,marker.z),scale=Math.min(1,71/Math.max(1,Math.hypot(x-85,y-85)));
     if(marker.route){
       mg.save();mg.strokeStyle='#6affea';mg.lineWidth=2;
@@ -8432,7 +8482,12 @@ function updateHUD(real){
     const gpText=gpPrompt?(typeof gpPrompt==='string'?gpPrompt:gpPrompt.text):null;
     const trPrompt=hideDoor?null:trainingArena?.getInteractPrompt(P.pos);
     const sgPrompt=!hideDoor?(shadowGauntlet?.getInteractPrompt?.(P.pos)||((shadowGauntlet?.isActive?.()?shadowGauntlet.isNearReturnPortal?.(P.pos):shadowGauntlet?.isNearPortal?.(P.pos))?(shadowGauntlet.isActive()?'Leave Shadow Gauntlet':'Enter Shadow Gauntlet'):null)):null;
-    const rawPrompt=hideDoor?null:(trPrompt||sgPrompt||realmPortals?.getInteractPrompt(P.pos)||bossPortals?.getInteractPrompt(P.pos)||metroCity?.getInteractPrompt(P.pos)||villageSys?.getInteractPrompt?.(P.pos,P.face)||gpText);
+    const highPrompt=hideDoor?null:(trPrompt||sgPrompt||realmPortals?.getInteractPrompt(P.pos)||bossPortals?.getInteractPrompt(P.pos)||metroCity?.getInteractPrompt(P.pos)||villageSys?.getInteractPrompt?.(P.pos,P.face)||gpText);
+    const storyNpcNear=!hideDoor&&!highPrompt&&!!(npcSys?.group?.visible&&npcSys.getNearestInteractable?.(P.pos,3.5));
+    const wnpcNear=(!hideDoor&&!highPrompt&&!storyNpcNear&&!_wnpcDlg.open&&worldGlbNpcs)
+      ?worldGlbNpcs.getNearestInteractable(P.pos,getActiveWorldNpcZone(),3.8):null;
+    const wnpcPrompt=wnpcNear?(wnpcNear.npc?.title?('Talk to '+wnpcNear.npc.name+' · '+wnpcNear.npc.title):(wnpcNear.prompt||('Talk to '+(wnpcNear.npc?.name||'Traveler')))):null;
+    const rawPrompt=highPrompt||wnpcPrompt;
     const showDoor=!!rawPrompt;
     if(showDoor){
       const rawTrim=rawPrompt.trim();
@@ -8564,6 +8619,12 @@ function startGame(resume=false){
   if(resume&&!journeySave.restore()){
     G.run=false;$('savePreview').textContent='Could not load save data. Please choose New Journey.';return;
   }
+  if(resume){
+    const skyRealm=realmPortals.getRealmDef('celestia');
+    if(Math.hypot(P.pos.x-skyRealm.centerX,P.pos.z-skyRealm.centerZ)<=skyRealm.radius){
+      realmPortals.enterRealm('celestia',P.pos);
+    }
+  }
   clearActions();
   document.body.classList.remove('at-title');
   $('hud').style.display='block';$('startScreen').classList.add('hidden');
@@ -8574,7 +8635,7 @@ function startGame(resume=false){
   _startRenderSkipFrames=2;
   // Start the forest download during shader warmup, never on the title screen.
   treeLib.startLoading().catch(()=>{}); // treeLib.ready handles the fallback above.
-  for(let i=0;i<8;i++)spawnMon(i<4);
+  if(!realmPortals.isInRealm())for(let i=0;i<8;i++)spawnMon(i<4);
   updateQuest();drawMini();
   if(!resume){
     if(params.has('lvl')||params.has('test'))addXp(2500);
@@ -8824,6 +8885,8 @@ function frame(frameMs=performance.now()){
   // The painted title, the journal, and the 3D Character Studio cover gameplay. Do not keep rendering
   // several million hidden triangles per frame while reading, choosing a save, or previewing characters.
   if(!G.run||journey.isOpen()||isCharSelectOpen()||skyParkour.isOpen()||starweave.isOpen()||bountyContracts?.isOpen()||commerceUI?.isOpen()){
+    if(_wnpcTagsVisible)hideWorldNpcNameplates();
+    if(_wnpcDlg.open)closeWorldNpcDialogue();
     if(commerceUI?.isOpen())commerceUI.update(raw);
     resetFrameDt();return;
   }
@@ -8833,6 +8896,8 @@ function frame(frameMs=performance.now()){
     resetFrameDt();return;
   }
   if(isMapOpen()){
+    if(_wnpcTagsVisible)hideWorldNpcNameplates();
+    if(_wnpcDlg.open)closeWorldNpcDialogue();
     resetFrameDt();
     worldMapUI.render(P.pos,P.face,bossSys.getBossMarkers(),creatureSys.dragons,storySys.getObjectiveMarker());
     return;
@@ -8914,6 +8979,9 @@ function frame(frameMs=performance.now()){
   cullDragonsAndShadows();
   treeChopper.updateFallingTrees(worldDt,worldClockT,P.pos);
   if(npcSys)npcSys.update(worldDt,worldClockT,P.pos,mons,damageMon);
+  const activeWorldNpcZone=getActiveWorldNpcZone();
+  const inSubZoneForNpcs=!!(bossPortals?.isInArena()||realmPortals?.isInRealm()||shadowGauntlet?.isActive?.()||trainingArena?.isActive?.());
+  if(worldGlbNpcs)worldGlbNpcs.update(worldAnimDt,worldClockT,P.pos,camera,activeWorldNpcZone,inSubZoneForNpcs,!!G.run);
   if(storySys){
     storySys.update(worldDt,photoFrozen?0:real,t);
     if(storySys.beaconGroup&&storySys.beaconGroup.visible){
@@ -8932,7 +9000,13 @@ function frame(frameMs=performance.now()){
   const _hbFrame=getHeroBuffState();
   P.honoredOneT=_hbFrame.honoredOneT;P.ssjT=_hbFrame.ssjT;P.kaiokenT=_hbFrame.kaiokenT;
   P.gokuMode=_hbFrame.gokuMode;P.honoredOne=_hbFrame.honoredOne;
-  loco.animateHero(animDt,t);hero.root.rotation.z=damp(hero.root.rotation.z,P.dead?1.4:0,8,animDt);updateVRMEyeSaccades(animDt,t);loco.syncVRM(animDt,t);if(activeAvatar&&activeAvatar.kind==='glb'){if(activeAvatar.updateGLB)activeAvatar.updateGLB(animDt,t,P,AP);else if(activeAvatar.update)activeAvatar.update(animDt,t,P,AP);}const heroRenderPos=(loco&&loco.getVisPos)?loco.getVisPos():P.pos;
+  loco.animateHero(animDt,t);hero.root.rotation.z=damp(hero.root.rotation.z,P.dead?1.4:0,8,animDt);updateVRMEyeSaccades(animDt,t);loco.syncVRM(animDt,t);
+  if(activeAvatar?.kind==='glb'){
+    if(activeAvatar.updateGLB)activeAvatar.updateGLB(animDt,t,P,AP);
+    else activeAvatar.update?.(animDt,t,P,AP);
+    if(P.climbing&&hero.vrmWrap.visible)loco.syncClimbGLB(activeAvatar.hb);
+  }
+  const heroRenderPos=loco.getVisPos();
   if(_commercePropT>0&&worldAnimDt>0){
     _commercePropT-=worldAnimDt;
     if(_commercePropT<=0){
@@ -9039,6 +9113,8 @@ function frame(frameMs=performance.now()){
   updateInspection();
   if(photoFrozen){photoMode.update(real,keys);}
   else if(!cutsceneActive&&!drivingCar){loco.updateCamera(real);}
+  updateWorldNpcDialogue(activeWorldNpcZone);
+  updateWorldNpcNameplates(activeWorldNpcZone);
   updateHeroAnimeLights(animDt,heroRenderPos,sky.material.uniforms.night.value);
   updateContact(heroRenderPos,locoGroundY,SUN_OFF,sky.material.uniforms.night.value,
     S.shadow>0&&hero.root.visible&&!P.swimming&&!drivingCar&&!sea.sailing&&!P.flying&&!P.gliding,
@@ -9128,6 +9204,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&bountyContracts?.isOpen?.()){e.preventDefault();bountyContracts.closeBoard();return;}
   if(e.code==='Escape'&&$('awExpDrawer')?.classList?.contains('open')){e.preventDefault();closeExpansionMenu();return;}
   if(e.code==='Escape'&&isMapOpen()){e.preventDefault();worldMapUI.toggle(false);return;}
+  if(e.code==='Escape'&&_wnpcDlg.open){e.preventDefault();closeWorldNpcDialogue();return;}
   if(e.code==='Escape'&&kaitoActions?.isOpen?.()){e.preventDefault();kaitoActions.closePanel();return;}
   if(e.code==='Escape'||(G.run&&e.code==='Tab')){e.preventDefault();if(!e.repeat)tog();}
 });
@@ -9180,13 +9257,234 @@ storySys=createStorySystem({
   getNpcSys:()=>npcSys,
   villageSys,
   spots:villageSys.spots||VILLAGE_SPOTS,
-  mons,creatureSys,hero,
+  mons,creatureSys,hero,realmPortals,chunks,
+  openStory:()=>journey.open('story'),
   setTimeOfDay:h=>{S.time=h;applyTime(h,false);if(UI.open&&refs.time)refs.time();},
   applyTime,
   spawnDragonNearPlayer:v=>creatureSys.spawnDragonNearPlayer(v),
   spawnMon,updateTerrain,
   burst,spawnDmg,addShake,addXp,toast,logMsg
 });
+/* ===== WORLD GLB NPCS, POOLED FLOATING NAMEPLATES & ENGLISH DIALOGUE BANNER ===== */
+function getActiveWorldNpcZone(){
+  if(trainingArena?.isActive?.())return 'training';
+  const ar=realmPortals?.getActiveRealm?.();
+  if(ar&&ar.id)return ar.id;
+  if(typeof ar==='string'&&ar)return ar;
+  if(bossPortals?.isInArena?.()||shadowGauntlet?.isActive?.())return 'boss';
+  return 'overworld';
+}
+function worldNpcFloorY(x,z,zone){
+  if(!Number.isFinite(x)||!Number.isFinite(z))return 1.5;
+  if(zone==='training'){
+    const ty=trainingArena?.floorAt?.(x,z);
+    return Number.isFinite(ty)?ty:(trainingArena?.ARENA_POS?.y??120.0);
+  }
+  if(zone==='forest'||zone==='meadow'||zone==='snow'||zone==='egypt'||zone==='rice'||zone==='celestia'||zone==='pirate'){
+    const ry=realmPortals?.floorAt?.(x,z);
+    if(Number.isFinite(ry))return ry;
+    return groundY(x,z);
+  }
+  if(cyberCity?.ready&&cyberCity.floorAt){
+    const cy=cyberCity.floorAt(x,z);
+    if(Number.isFinite(cy))return cy;
+  }
+  if(metroCity?.floorAt&&METROPOLIS&&Math.hypot(x-METROPOLIS.x,z-METROPOLIS.z)<520){
+    const my=metroCity.floorAt(x,z,baseGroundY(x,z)+0.9);
+    if(Number.isFinite(my))return my;
+  }
+  const portPierY=portPierFloorAt(x,z);
+  if(Number.isFinite(portPierY))return portPierY;
+  if(PORT_CITY){
+    const plx=x-PORT_CITY.x,plz=z-PORT_CITY.z;
+    if(plx*plx+plz*plz<=(PORT_CITY.r+2)*(PORT_CITY.r+2)&&plz<26.5){
+      const bg=baseGroundY(x,z);
+      return Number.isFinite(bg)?Math.max(bg,PORT_CITY.y+0.08):PORT_CITY.y+0.08;
+    }
+  }
+  if(villageSys?.floorHeightAt){
+    const vy=villageSys.floorHeightAt(x,z,baseGroundY(x,z)+0.9);
+    if(Number.isFinite(vy))return vy;
+  }
+  return groundY(x,z);
+}
+try{
+  worldGlbNpcs=createWorldGlbNpcs({
+    THREE,scene,GLTFLoader:BgQueuedGLTFLoader,renderer,
+    groundY,getFloorY:worldNpcFloorY,
+    cyberCity,realmPortals,trainingArena,
+    hudShowToast:toast
+  });
+}catch(err){
+  console.warn('[world_glb_npcs] init failed:',err);
+}
+const _wnpcTagLayer=$('wnpcTagLayer');
+const _wnpcTagPool=[];
+const _wnpcProj=new THREE.Vector3();
+let _wnpcVW=typeof window!=='undefined'?(window.innerWidth||1280):1280;
+let _wnpcVH=typeof window!=='undefined'?(window.innerHeight||720):720;
+let _wnpcTagsVisible=false;
+if(typeof window!=='undefined'){
+  addEventListener('resize',()=>{_wnpcVW=window.innerWidth||1280;_wnpcVH=window.innerHeight||720;});
+}
+if(_wnpcTagLayer){
+  for(let i=0;i<8;i++){
+    const el=document.createElement('div');
+    el.className='wnpc-tag';
+    const plate=document.createElement('div');
+    plate.className='wnpc-plate';
+    const nameEl=document.createElement('div');
+    nameEl.className='wnpc-name';
+    const titleEl=document.createElement('div');
+    titleEl.className='wnpc-sub';
+    plate.appendChild(nameEl);
+    plate.appendChild(titleEl);
+    el.appendChild(plate);
+    _wnpcTagLayer.appendChild(el);
+    _wnpcTagPool.push({el,nameEl,titleEl,vis:false,nameTxt:'',titleTxt:'',tx:-9999,ty:-9999,op:''});
+  }
+}
+const _wnpcDlgEl=$('wnpcDlg');
+const _wnpcDlgName=$('wnpcDlgName');
+const _wnpcDlgRole=$('wnpcDlgRole');
+const _wnpcDlgStep=$('wnpcDlgStep');
+const _wnpcDlgQuote=$('wnpcDlgQuote');
+const _wnpcDlg={open:false,npc:null,zone:'overworld'};
+function getWorldNpcWorldPos(npc){
+  if(!npc)return null;
+  if(npc.group&&npc.group.position&&Number.isFinite(npc.group.position.x)&&Number.isFinite(npc.group.position.z)){
+    return {x:npc.group.position.x,y:npc.group.position.y,z:npc.group.position.z};
+  }
+  if(npc.pos&&Number.isFinite(npc.pos.x)&&Number.isFinite(npc.pos.z)){
+    const zZone=npc.zone||'overworld';
+    return {x:npc.pos.x,y:Number.isFinite(npc.pos.y)?npc.pos.y:worldNpcFloorY(npc.pos.x,npc.pos.z,zZone),z:npc.pos.z};
+  }
+  if(Number.isFinite(npc.x)&&Number.isFinite(npc.z)){
+    const zZone=npc.zone||'overworld';
+    return {x:npc.x,y:Number.isFinite(npc.y)?npc.y:worldNpcFloorY(npc.x,npc.z,zZone),z:npc.z};
+  }
+  return null;
+}
+function closeWorldNpcDialogue(){
+  if(!_wnpcDlg.open)return;
+  _wnpcDlg.open=false;
+  _wnpcDlg.npc=null;
+  if(_wnpcDlgEl){
+    _wnpcDlgEl.classList.remove('show');
+    _wnpcDlgEl.setAttribute('aria-hidden','true');
+  }
+  doorPromptCache.t=0;
+}
+function openWorldNpcDialogue(npc){
+  if(!worldGlbNpcs||!npc)return false;
+  const res=worldGlbNpcs.interactWith(npc);
+  if(!res)return false;
+  _wnpcDlg.open=true;
+  _wnpcDlg.npc=npc;
+  _wnpcDlg.zone=npc.zone||getActiveWorldNpcZone();
+  if(_wnpcDlgName)_wnpcDlgName.textContent=res.name||npc.name||'Traveler';
+  if(_wnpcDlgRole){
+    const role=res.title||npc.title||'';
+    _wnpcDlgRole.textContent=role;
+    _wnpcDlgRole.style.display=role?'':'none';
+  }
+  if(_wnpcDlgStep){
+    const total=Math.max(1,Number(res.total)||1);
+    const idx=Math.min(total,Math.max(1,(Number(res.index)||0)+1));
+    _wnpcDlgStep.textContent=idx+' / '+total;
+  }
+  if(_wnpcDlgQuote)_wnpcDlgQuote.textContent='\u201C'+(res.line||'')+'\u201D';
+  if(_wnpcDlgEl){
+    _wnpcDlgEl.classList.add('show');
+    _wnpcDlgEl.setAttribute('aria-hidden','false');
+  }
+  doorPromptCache.t=0;
+  return true;
+}
+function tryWorldNpcInteract(){
+  if(!worldGlbNpcs||!G.run||UI.open||P.dead||isStoryBusy())return false;
+  const near=worldGlbNpcs.getNearestInteractable(P.pos,getActiveWorldNpcZone(),3.8);
+  if(!near||!near.npc)return false;
+  return openWorldNpcDialogue(near.npc);
+}
+function updateWorldNpcDialogue(activeZone){
+  if(!_wnpcDlg.open)return;
+  if(!G.run||UI.open||P.dead||isStoryBusy()||isMapOpen()||photoMode?.isActive?.()||!_wnpcDlg.npc){
+    closeWorldNpcDialogue();
+    return;
+  }
+  const targetZone=_wnpcDlg.npc.zone||_wnpcDlg.zone;
+  if(targetZone&&activeZone!==targetZone){
+    closeWorldNpcDialogue();
+    return;
+  }
+  const pos=getWorldNpcWorldPos(_wnpcDlg.npc);
+  if(!pos||Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z)>8.0){
+    closeWorldNpcDialogue();
+  }
+}
+if(_wnpcDlgEl){
+  const stopDlg=e=>e.stopPropagation();
+  _wnpcDlgEl.addEventListener('mousedown',stopDlg);
+  _wnpcDlgEl.addEventListener('mouseup',stopDlg);
+  $('wnpcDlgNextBtn')?.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(_wnpcDlg.open&&_wnpcDlg.npc)openWorldNpcDialogue(_wnpcDlg.npc);
+  });
+  $('wnpcDlgCloseBtn')?.addEventListener('click',e=>{
+    e.stopPropagation();
+    closeWorldNpcDialogue();
+  });
+}
+function hideWorldNpcNameplates(){
+  for(let i=0;i<_wnpcTagPool.length;i++){
+    const p=_wnpcTagPool[i];
+    if(p.vis){p.vis=false;p.el.style.display='none';}
+  }
+  _wnpcTagsVisible=false;
+}
+function updateWorldNpcNameplates(activeZone){
+  if(!_wnpcTagPool.length)return;
+  const hide=!worldGlbNpcs||!G.run||UI.open||P.dead||isStoryBusy()||isMapOpen()||journey.isOpen()||isCharSelectOpen()||!!photoMode?.isActive?.()||!!commerceUI?.isOpen?.()||!!bountyContracts?.isOpen?.()||_wnpcDlg.open;
+  if(hide){
+    if(_wnpcTagsVisible)hideWorldNpcNameplates();
+    return;
+  }
+  const targets=worldGlbNpcs.getNameplateTargets(P.pos,activeZone,20);
+  if(!targets||!targets.length){
+    if(_wnpcTagsVisible)hideWorldNpcNameplates();
+    return;
+  }
+  camera.updateMatrixWorld();
+  let used=0;
+  for(let i=0;i<targets.length&&used<_wnpcTagPool.length;i++){
+    const t=targets[i];
+    if(!t||!t.npc)continue;
+    _wnpcProj.set(t.worldX,t.worldY,t.worldZ).project(camera);
+    if(_wnpcProj.z<-1||_wnpcProj.z>1)continue;
+    const sx=Math.round((_wnpcProj.x*0.5+0.5)*_wnpcVW);
+    const sy=Math.round((-_wnpcProj.y*0.5+0.5)*_wnpcVH);
+    if(sx<-140||sx>_wnpcVW+140||sy<-60||sy>_wnpcVH+40)continue;
+    const p=_wnpcTagPool[used++];
+    const nm=t.npc.name||'';
+    const sub=t.npc.title||'';
+    if(nm!==p.nameTxt){p.nameTxt=nm;p.nameEl.textContent=nm;}
+    if(sub!==p.titleTxt){p.titleTxt=sub;p.titleEl.textContent=sub;p.titleEl.style.display=sub?'':'none';}
+    if(!p.vis){p.vis=true;p.el.style.display='flex';}
+    if(sx!==p.tx||sy!==p.ty){
+      p.tx=sx;p.ty=sy;
+      p.el.style.transform='translate3d('+sx+'px,'+sy+'px,0) translate(-50%,-100%)';
+    }
+    const alpha=t.dist<=15?1:clamp(1-(t.dist-15)/5,0,1);
+    const opStr=alpha>=0.99?'1':alpha.toFixed(2);
+    if(opStr!==p.op){p.op=opStr;p.el.style.opacity=opStr;}
+  }
+  for(let i=used;i<_wnpcTagPool.length;i++){
+    const p=_wnpcTagPool[i];
+    if(p.vis){p.vis=false;p.el.style.display='none';}
+  }
+  _wnpcTagsVisible=used>0;
+}
 const journeySave=createAdventureSave({
   P,G,CAM,storySys,bossSys,groundY:locoGroundY,loco,updateTerrain,metroCity,
   checkpoint:()=>sea.active?sea.approachPos:(trainingArena?.isActive?.()&&trainingArena.PORTAL_POS?{x:trainingArena.PORTAL_POS.x,z:trainingArena.PORTAL_POS.z+4}:(shadowGauntlet?.isActive?.()&&shadowGauntlet.PORTAL_POS?{x:shadowGauntlet.PORTAL_POS.x,z:shadowGauntlet.PORTAL_POS.z+4}:null)),
@@ -9639,7 +9937,77 @@ window.__aw=Object.assign(window.__aw||{},{
     };
   },
   handGripSys,
-  getHandGripStats:()=>handGripSys?.getStats?.()||null
+  getHandGripStats:()=>handGripSys?.getStats?.()||null,
+  worldGlbNpcs,
+  worldNpcStats:()=>worldGlbNpcs?.getStats?.()||null,
+  tpWorldNpc:(id)=>{
+    if(!worldGlbNpcs||!id)return null;
+    const entry=worldGlbNpcs.getNpc?.(id)||worldGlbNpcs.npcs?.find?.(n=>n&&n.id===String(id).trim());
+    if(!entry)return null;
+    closeWorldNpcDialogue();
+    const targetZone=entry.zone||'overworld';
+    if(supercar?.isDriving?.())supercar.exitCar(P.pos);
+    if(streetRacing?.isActive?.())streetRacing.abortCircuit();
+    if(P.flying&&loco?.toggleFlight)loco.toggleFlight(false);
+    if(P.gliding&&loco?.startGlide)loco.startGlide(false);
+    if(targetZone==='training'){
+      if(shadowGauntlet?.isActive?.())exitShadowGauntlet();
+      if(bossPortals?.isInArena())bossPortals.exitArena({keepPosition:true,silent:true});
+      if(realmPortals?.isInRealm())realmPortals.exitRealm({keepPosition:true,silent:true});
+      if(!trainingArena?.isActive?.())enterTrainingArena();
+    }else if(targetZone!=='overworld'&&targetZone!=='boss'){
+      if(trainingArena?.isActive?.())exitTrainingArena();
+      if(shadowGauntlet?.isActive?.())exitShadowGauntlet();
+      if(bossPortals?.isInArena())bossPortals.exitArena({keepPosition:true,silent:true});
+      if(realmPortals?.getActiveRealm?.()?.id!==targetZone)realmPortals?.enterRealm?.(targetZone);
+      if(targetZone==='pirate'&&sea?.sailing)sea.walkDeck?.();
+    }else{
+      if(trainingArena?.isActive?.())exitTrainingArena();
+      if(shadowGauntlet?.isActive?.())exitShadowGauntlet();
+      if(bossPortals?.isInArena())bossPortals.exitArena({keepPosition:true,silent:true});
+      if(realmPortals?.isInRealm())realmPortals.exitRealm({keepPosition:true,silent:true});
+      if(entry.cyberOffset)cyberCity?.ensureLoaded?.({force:true});
+    }
+    worldGlbNpcs.ensureLoaded?.(entry.id);
+    if(entry.cyberOffset&&cyberCity?.ready)worldGlbNpcs.update?.(0,worldClockT,P.pos,camera,targetZone,targetZone!=='overworld',true);
+    const nPos=getWorldNpcWorldPos(entry)||{x:entry.x||0,y:worldNpcFloorY(entry.x||0,entry.z||0,targetZone),z:entry.z||0};
+    const nx=nPos.x,nz=nPos.z;
+    const ny=Number.isFinite(nPos.y)?nPos.y:worldNpcFloorY(nx,nz,targetZone);
+    const npcYaw=Number.isFinite(entry.rotY)?entry.rotY:0;
+    let px=nx+Math.sin(npcYaw)*3.2,pz=nz+Math.cos(npcYaw)*3.2;
+    if(targetZone==='overworld'&&portPierFloorAt(nx,nz)!=null&&portPierFloorAt(px,pz)==null){
+      px=PORT_CITY.x;
+      pz=Math.min(nz-2.4,PORT_CITY.z+58.0);
+    }
+    let py=worldNpcFloorY(px,pz,targetZone);
+    const dryFloor=(realmPortals?.getActiveRealm?.()?.waterY??WATER_Y)+0.2;
+    if(py<dryFloor){
+      for(let a=0;a<8;a++){
+        const ang=npcYaw+a*(Math.PI/4);
+        const cx=nx+Math.sin(ang)*2.8,cz=nz+Math.cos(ang)*2.8;
+        const cy=worldNpcFloorY(cx,cz,targetZone);
+        if(cy>=dryFloor){px=cx;pz=cz;py=cy;break;}
+      }
+    }
+    P.pos.set(px,py,pz);P.vel.set(0,0,0);P.vy=0;
+    P.swimming=false;P.wading=false;
+    P.face=P.faceT=Math.atan2(nx-px,nz-pz);
+    if(targetZone==='overworld'){
+      realmPortals?.syncExternalTeleport?.(P.pos);
+      treePoolDirty=true;
+      updateTerrain(px,pz,true);
+      syncWorldTrees(P.pos,true);
+    }
+    updateWorldCulling(px,pz,true);
+    CAM.yaw=P.face+Math.PI;
+    CAM.pitch=0.22;
+    CAM.distT=Math.min(CAM.distT||4.8,4.8);
+    CAM.look.set(px,py+1.22,pz);
+    if(loco?.reset)loco.reset();
+    worldGlbNpcs.update?.(0.016,worldClockT,P.pos,camera,targetZone,targetZone!=='overworld',true);
+    doorPromptCache.t=0;
+    return {id:entry.id,name:entry.name,title:entry.title,zone:targetZone,npcPos:{x:nx,y:ny,z:nz},playerPos:{x:P.pos.x,y:P.pos.y,z:P.pos.z}};
+  }
 });
 window.__aetherBootStage?.('Finalizing...',90);
 const _initialCharEntry=CHARACTER_ROSTER.find(c=>c.id===S.charId)||CHARACTER_ROSTER[0];

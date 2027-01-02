@@ -2,11 +2,11 @@
 /**
  * Aether Hunters — Single-Bundle Production Compiler (Wave 54)
  *
- * Reads `anime_open_world_rpg.html` (source of truth, untouched) and compiles `build/`:
- *   - `build/app.<hash>.js`          : single minified ES2022 bundle (three + addons + three-vrm + all src/ + inline game module)
- *   - `build/app.<hash>.css`         : single minified CSS bundle with rewritten relative asset URLs
- *   - `build/index.html`             : production HTML referencing the 2 content-hashed bundles
- *   - `build/anime_open_world_rpg.html` : identical production HTML for direct-filename links
+ * Reads `anime_open_world_rpg.html` (source of truth, untouched) and compiles `web-build/`:
+ *   - `web-build/app.<hash>.js`          : single minified ES2022 bundle (three + addons + three-vrm + all src/ + inline game module)
+ *   - `web-build/app.<hash>.css`         : single minified CSS bundle with rewritten relative asset URLs
+ *   - `web-build/index.html`             : production HTML referencing the 2 content-hashed bundles
+ *   - `web-build/anime_open_world_rpg.html` : identical production HTML for direct-filename links
  *
  * Collapses 112 HTTP requests (~11.5 MB raw) into 3 HTTP requests (~800 KB–1.2 MB gzipped).
  */
@@ -21,7 +21,8 @@ import * as esbuild from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_HTML = path.join(ROOT, 'anime_open_world_rpg.html');
-const BUILD_DIR = path.join(ROOT, 'build');
+const OUT_DIR_NAME = 'web-build';
+const BUILD_DIR = path.join(ROOT, OUT_DIR_NAME);
 const SRC_DIR = path.join(ROOT, 'src');
 
 function sha256Short(buf, len = 8) {
@@ -74,11 +75,11 @@ function createImportMapPlugin(importsMap) {
 
 /**
  * Preserves original per-file `import.meta.url` resolution when files from `src/**`
- * are bundled into `build/app.<hash>.js`.
+ * are bundled into `web-build/app.<hash>.js`.
  *
  * Example: in `src/world/realm_snow.js`, `new URL('../../models/' + file, import.meta.url)`
  * expects `import.meta.url` to point to `<siteRoot>/src/world/realm_snow.js`.
- * When bundled into `<siteRoot>/build/app.<hash>.js`, replacing `import.meta.url` with
+ * When bundled into `<siteRoot>/web-build/app.<hash>.js`, replacing `import.meta.url` with
  * `(new URL('../src/world/realm_snow.js', import.meta.url).href)` keeps every subpath
  * (GitHub Pages `/aether-hunters/`, localhost `/`, Render `/`) 100% identical!
  */
@@ -131,7 +132,7 @@ function rewriteCssUrls(cssText, cssAbsPath, verifiedAssets) {
         throw new Error(`CSS url(${raw}) in ${path.relative(ROOT, cssAbsPath)} points to missing file: ${repoRel}`);
       }
 
-      const buildRel = path.posix.relative('build', repoRel);
+      const buildRel = path.posix.relative(OUT_DIR_NAME, repoRel);
       const encoded = buildRel.split('/').map(encodeURIComponent).join('/');
       verifiedAssets.add(repoRel);
       return `url('${encoded}${suffix}')`;
@@ -264,7 +265,7 @@ async function buildProduction() {
     if (!replacedFirstCss) {
       prodHtml = prodHtml.replace(
         link.tag,
-        () => `<link rel="stylesheet" href="./build/${cssFileName}">`
+        () => `<link rel="stylesheet" href="./${OUT_DIR_NAME}/${cssFileName}">`
       );
       replacedFirstCss = true;
     } else {
@@ -276,7 +277,7 @@ async function buildProduction() {
   // Replace inline module script with bundled ESM script
   prodHtml = prodHtml.replace(
     inlineModuleTag,
-    () => `<script type="module" src="./build/${jsFileName}"></script>`
+    () => `<script type="module" src="./${OUT_DIR_NAME}/${jsFileName}"></script>`
   );
 
   // Safety net: ensure production HTML never references dead 2.78 MB starfall.png or blocks on image preload
@@ -291,11 +292,17 @@ async function buildProduction() {
 
   const htmlBytes = Buffer.from(prodHtml, 'utf8');
 
-  // 7. Write clean build/ output
-  if (fs.existsSync(BUILD_DIR)) {
-    fs.rmSync(BUILD_DIR, { recursive: true, force: true });
-  }
+  // 7. Write clean web-build/ output (clean stale files safely without deleting the output dir itself)
   fs.mkdirSync(BUILD_DIR, { recursive: true });
+  const keepFiles = new Set([jsFileName, cssFileName, 'index.html', 'anime_open_world_rpg.html']);
+  for (const entry of fs.readdirSync(BUILD_DIR, { withFileTypes: true })) {
+    if (keepFiles.has(entry.name)) continue;
+    try {
+      fs.rmSync(path.join(BUILD_DIR, entry.name), { recursive: true, force: true });
+    } catch {
+      // Ignore stubborn/locked stale entries rather than crashing with EPERM/EBUSY
+    }
+  }
 
   const jsOutPath = path.join(BUILD_DIR, jsFileName);
   const cssOutPath = path.join(BUILD_DIR, cssFileName);
@@ -311,23 +318,23 @@ async function buildProduction() {
   execFileSync(process.execPath, ['--check', jsOutPath], { stdio: 'pipe' });
 
   for (const relPosix of rewrittenImportMetaFiles) {
-    const resolvedUrl = new URL(`../${relPosix}`, `https://example.invalid/aether/build/${jsFileName}`);
+    const resolvedUrl = new URL(`../${relPosix}`, `https://example.invalid/aether/${OUT_DIR_NAME}/${jsFileName}`);
     if (resolvedUrl.pathname !== `/aether/${relPosix}`) {
       throw new Error(`Post-build check failed: import.meta.url shim for ${relPosix} resolved to ${resolvedUrl.pathname}`);
     }
   }
 
   if (/<script\s+type=(['"])importmap\1/i.test(prodHtml)) {
-    throw new Error('Post-build check failed: build/index.html still contains importmap');
+    throw new Error(`Post-build check failed: ${OUT_DIR_NAME}/index.html still contains importmap`);
   }
   if (/<link\b[^>]*href=(['"])\.\/src\/[^'"]+\.css\1/i.test(prodHtml)) {
-    throw new Error('Post-build check failed: build/index.html still links unbundled ./src/*.css');
+    throw new Error(`Post-build check failed: ${OUT_DIR_NAME}/index.html still links unbundled ./src/*.css`);
   }
   if (/<script\b[^>]*src=(['"])\.\/src\/[^'"]+\.js\1/i.test(prodHtml)) {
-    throw new Error('Post-build check failed: build/index.html still links unbundled ./src/*.js');
+    throw new Error(`Post-build check failed: ${OUT_DIR_NAME}/index.html still links unbundled ./src/*.js`);
   }
-  if (!prodHtml.includes(`./build/${jsFileName}`) || !prodHtml.includes(`./build/${cssFileName}`)) {
-    throw new Error('Post-build check failed: build/index.html missing bundled JS/CSS references');
+  if (!prodHtml.includes(`./${OUT_DIR_NAME}/${jsFileName}`) || !prodHtml.includes(`./${OUT_DIR_NAME}/${cssFileName}`)) {
+    throw new Error(`Post-build check failed: ${OUT_DIR_NAME}/index.html missing bundled JS/CSS references`);
   }
 
   // 9. Report build metrics
@@ -338,17 +345,17 @@ async function buildProduction() {
   const totalGz = htmlGz + jsGz + cssGz;
 
   console.log(`\n=== AETHER HUNTERS PRODUCTION BUILD (${Date.now() - t0}ms) ===`);
-  console.log(`  Bundled JS modules : ${bundledModuleCount} -> 1 file (build/${jsFileName})`);
-  console.log(`  Bundled CSS files  : ${cssLinks.length} -> 1 file (build/${cssFileName})`);
+  console.log(`  Bundled JS modules : ${bundledModuleCount} -> 1 file (${OUT_DIR_NAME}/${jsFileName})`);
+  console.log(`  Bundled CSS files  : ${cssLinks.length} -> 1 file (${OUT_DIR_NAME}/${cssFileName})`);
   if (rewrittenImportMetaFiles.length) {
     console.log(`  import.meta.url    : shimmed in ${rewrittenImportMetaFiles.length} module(s): ${rewrittenImportMetaFiles.join(', ')}`);
   }
   if (verifiedCssAssets.size) {
     console.log(`  Verified CSS assets: ${[...verifiedCssAssets].join(', ')}`);
   }
-  console.log(`  build/index.html   : ${fmtBytes(htmlBytes.length)} raw | ${fmtBytes(htmlGz)} gzip`);
-  console.log(`  build/${jsFileName}: ${fmtBytes(jsBytes.length)} raw | ${fmtBytes(jsGz)} gzip`);
-  console.log(`  build/${cssFileName}: ${fmtBytes(cssBytes.length)} raw | ${fmtBytes(cssGz)} gzip`);
+  console.log(`  ${OUT_DIR_NAME}/index.html   : ${fmtBytes(htmlBytes.length)} raw | ${fmtBytes(htmlGz)} gzip`);
+  console.log(`  ${OUT_DIR_NAME}/${jsFileName}: ${fmtBytes(jsBytes.length)} raw | ${fmtBytes(jsGz)} gzip`);
+  console.log(`  ${OUT_DIR_NAME}/${cssFileName}: ${fmtBytes(cssBytes.length)} raw | ${fmtBytes(cssGz)} gzip`);
   console.log(`  3-Request Total    : ${fmtBytes(totalRaw)} raw | ${fmtBytes(totalGz)} gzip`);
   if (hasStarfallWebp) {
     const webpSize = fs.statSync(path.join(ROOT, 'src', 'art', 'starfall.webp')).size;

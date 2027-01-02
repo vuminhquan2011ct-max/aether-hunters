@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const VERSION = '1.0.0';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(dir, 'anime_open_world_rpg.html');
-const buildRoot = path.resolve(dir, 'build');
+const buildRoot = path.resolve(dir, 'web-build');
 const prodHtmlFile = path.join(buildRoot, 'index.html');
 const srcRoot = path.resolve(dir, 'src');
 const modelsRoot = path.resolve(dir, 'models');
@@ -334,7 +334,7 @@ async function serveStaticFile(req, res, rootDir, rel, kind, isHead, urlPath) {
   let cacheControl;
   if (isProd) {
     if (isBuild) {
-      const isHashedBundle = /^\/build\/app\.[a-f0-9]{8,}\.(?:js|css)$/i.test(urlPath);
+      const isHashedBundle = /^\/web-build\/app\.[a-f0-9]{8,}\.(?:js|css)$/i.test(urlPath);
       cacheControl = isHashedBundle
         ? 'public, max-age=31536000, immutable'
         : (ext === '.html' ? 'no-cache' : 'public, max-age=3600');
@@ -481,8 +481,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (p.startsWith('/build/')) {
-      await serveStaticFile(req, res, buildRoot, p.slice(7), 'build', isHead, p);
+    if (p.startsWith('/web-build/')) {
+      await serveStaticFile(req, res, buildRoot, p.slice('/web-build/'.length), 'build', isHead, p);
       return;
     }
 
@@ -547,7 +547,7 @@ server.on('listening', () => {
   if (isProd) {
     const displayHost = listenHost || '0.0.0.0';
     const hasBuildBundle = fs.existsSync(prodHtmlFile);
-    console.log(`[aether-hunters] Production server v${VERSION} listening on http://${displayHost}:${boundPort} (${hasBuildBundle ? 'bundled build/' : 'source fallback'})`);
+    console.log(`[aether-hunters] Production server v${VERSION} listening on http://${displayHost}:${boundPort} (${hasBuildBundle ? 'bundled web-build/' : 'source fallback'})`);
     console.log(`[aether-hunters] Health endpoint: http://${displayHost}:${boundPort}/healthz`);
     return;
   }

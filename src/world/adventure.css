@@ -238,7 +238,38 @@ body:has(#awChapterCard.show) #toast{top:calc(clamp(56px,10.2vh,96px) + 143px)}
 .seal-copy{padding:16px 22px 19px}
 #atlas .seal-copy small{color:var(--tint)}
 .seal-loot{font-size:13px;margin-top:14px;color:#ffda98}
-.story-line{border-left:2px solid #eed089;padding:2px 12px;margin-top:16px;font-size:13px}
+#atlas .story-line{border-left:2px solid #eed089;padding:2px 12px;margin-top:16px;font-size:13px;text-align:left}
+.chronicle{display:grid;grid-template-columns:31% 1fr;gap:22px}
+.chapter-meter{height:3px;background:#ffffff21;margin:10px 0 12px}
+.chapter-meter i{display:block;height:100%;background:#f5d492}
+#atlas .chapter-list button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:8px 9px;font-size:13px;line-height:1.3}
+#atlas .chapter-list button[aria-pressed=true]{background:linear-gradient(110deg,#f7e8c9,#e5be7f);color:#1c2941}
+#atlas .chapter-list button:last-child{border-top:1px solid var(--line);margin-top:7px}
+.chapter-list button i{width:22px;flex-shrink:0;font:normal 14px Georgia,serif;text-align:center}
+.story-page{align-self:start;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#0913266b}
+.story-illustration{background:radial-gradient(circle at 80% 40%,#c8b3a5,transparent 37%),linear-gradient(125deg,#0c192e,#3d546b);height:136px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.story-illustration canvas{position:absolute;height:178%;width:auto;top:-30%;right:0;mask-image:linear-gradient(90deg,transparent,#000 21%)}
+.story-illustration>div{position:absolute;inset:0;padding:20px 36% 12px 22px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,#0b152bb8,transparent 80%),linear-gradient(0deg,#0812239c,transparent 46%)}
+#atlas .story-illustration h3{font-size:clamp(22px,2.3vw,32px);margin:3px 0 6px;text-shadow:0 2px 4px #0008}
+#atlas .chronicle small{font-size:10px;line-height:1.5;letter-spacing:.09em}
+.story-copy{padding:16px 22px 20px}
+#atlas .story-copy .story-clue{color:#f5f0df;padding-left:12px;border-left:2px solid var(--gold);margin:12px 0}
+.story-copy ul{list-style:none;margin:8px 0;padding:0;font-size:14px;line-height:1.75}
+.story-copy li b{float:right}
+.story-copy li.checked{color:#9fead9}
+.story-copy strong{display:block;color:var(--gold);font-size:13px;line-height:1.6;margin-top:12px}
+.story-copy .atlas-actions{margin-top:14px}
+@media(max-width:740px){
+  .chronicle{display:flex;flex-direction:column;gap:14px}
+  .chapter-list{display:flex;overflow-x:auto;gap:6px;padding-bottom:5px}
+  .chapter-list small,.chapter-meter{display:none!important}
+  #atlas .chapter-list button{width:auto;flex:none;border:1px solid var(--line);padding:6px}
+  #atlas .chapter-list button:last-child{margin-top:0}
+  .story-copy{padding:14px}
+  .story-illustration{height:106px}
+  .story-illustration>div{padding:10px 37% 6px 14px}
+  .story-illustration canvas{right:-6%}
+}
 .atlas-intro{margin-bottom:20px}
 .path-grid,.bag-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .bag-grid{grid-template-columns:1fr 1fr}

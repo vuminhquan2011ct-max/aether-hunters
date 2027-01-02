@@ -21,11 +21,11 @@ const pad2 = n => String(n).padStart(2,'0');
 const clock = t => pad2(Math.floor(t/60))+':'+pad2(Math.floor(t%60));
 const countStars = mask => mask.toString(2).split('1').length-1;
 const hints = {
-  crack:'Bệ nứt sắp vỡ · Nhảy tiếp ngay!',
-  drift:'Bệ tím trượt ngang · Canh lúc bệ tới gần',
-  spring:'Bệ bật · Giữ tiến và nhảy để vượt khoảng xa',
-  sweep:'Tránh thanh đỏ · Tâm bệ xanh an toàn',
-  beam:'Cầu hẹp · Chỉnh hướng khi đang bay'
+  crack:'Cracked pad crumbling · Keep jumping!',
+  drift:'Shifting purple pad · Time your leap as it nears',
+  spring:'Launch pad · Hold forward and jump to cross far gaps',
+  sweep:'Dodge the red sweeper · Center of the blue pad is safe',
+  beam:'Narrow beam · Adjust your trajectory mid-air'
 };
 
 function effects() {
@@ -70,30 +70,30 @@ export function createSkyParkour({dialog, clearActions=()=>{}, standalone=false}
   const pressed=(...codes)=>codes.some(c=>keys.has(c))?1:0;
 
   dialog.innerHTML=`
-    <canvas class="pk-world" aria-label="Đường leo 3D"></canvas>
+    <canvas class="pk-world" aria-label="3D Sky Course"></canvas>
     <section class="pk-select">
       <div class="pk-list">
         <div class="pk-overline"><span></span> SKY PARKOUR <span></span></div>
-        <h1 id="pk-title">Thành phố<br><em>trên mây</em></h1>
+        <h1 id="pk-title">City Above<br><em>the Clouds</em></h1>
         <div class="pk-courses"></div>
         <div class="pk-meta"></div>
         <div class="pk-actions">
           <button class="pk-primary" data-do="start"></button>
-          <button class="pk-circle" data-do="reset" title="Chơi lại từ đầu" aria-label="Chơi lại từ đầu">${icon('retry')}</button>
+          <button class="pk-circle" data-do="reset" title="Restart from the beginning" aria-label="Restart from the beginning">${icon('retry')}</button>
         </div>
       </div>
     </section>
     <div class="pk-tools">
-      <button class="pk-circle" data-do="sound" aria-label="Tắt âm thanh">${icon('sound')}</button>
-      <button class="pk-back" data-do="leave" ${standalone?'hidden':''}>${icon('back')} Quay lại</button>
-      <button class="pk-circle" data-do="pause" aria-label="Tạm dừng" title="Tạm dừng (Esc)">${icon('pause')}</button>
+      <button class="pk-circle" data-do="sound" aria-label="Mute audio">${icon('sound')}</button>
+      <button class="pk-back" data-do="leave" ${standalone?'hidden':''}>${icon('back')} Back</button>
+      <button class="pk-circle" data-do="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button>
     </div>
     <div class="pk-hud" hidden>
       <div class="pk-status">
         <div class="pk-name"></div>
         <div class="pk-info"><span>${icon('peak')} <b class="pk-alt"></b></span>
           <span>${icon('time')} <b class="pk-clock"></b></span>
-          <span title="Số lần trở lại mốc">${icon('fall')} <b class="pk-falls"></b></span>
+          <span title="Checkpoint resets">${icon('fall')} <b class="pk-falls"></b></span>
         </div>
       </div>
       <div class="pk-track">
@@ -102,15 +102,15 @@ export function createSkyParkour({dialog, clearActions=()=>{}, standalone=false}
       </div>
       <div class="pk-notice" role="status"></div>
       <div class="pk-hint"></div>
-      <div class="pk-keys"><span><kbd>WASD</kbd> Di chuyển</span><span><kbd>Space</kbd> Nhảy</span><span>Kéo chuột để nhìn</span><span><kbd>T</kbd> Nhìn thẳng</span><span><kbd>R</kbd> Về mốc</span></div>
+      <div class="pk-keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span>Drag mouse to look</span><span><kbd>T</kbd> Recenter view</span><span><kbd>R</kbd> Checkpoint</span></div>
       <div class="pk-touch">
         <div class="pk-stick"><i></i></div>
-        <button class="pk-circle" data-do="center" aria-label="Nhìn thẳng">${icon('retry')}</button>
-        <button class="pk-jump" aria-label="Nhảy">${icon('jump')}</button>
+        <button class="pk-circle" data-do="center" aria-label="Recenter view">${icon('retry')}</button>
+        <button class="pk-jump" aria-label="Jump">${icon('jump')}</button>
       </div>
     </div>
     <div class="pk-shade" hidden><section class="pk-panel"></section></div>
-    <div class="pk-storage" hidden>Không thể lưu vào trình duyệt. Tiến độ chỉ giữ trong phiên này.</div>`;
+    <div class="pk-storage" hidden>Unable to save to browser storage. Progress will only last for this session.</div>`;
   const canvas=$('canvas'), hud=$('.pk-hud'), list=$('.pk-courses'), panel=$('.pk-panel');
   const btn=name=>$('[data-do="'+name+'"]');
   const line=$('.pk-line'), thumb=$('.pk-stick i');
@@ -150,12 +150,12 @@ export function createSkyParkour({dialog, clearActions=()=>{}, standalone=false}
     list.innerHTML=courses.map(({route:r},n)=>`
       <button data-route="${n}" aria-pressed="${n===i}">
         <i>${icon(r.id)}</i>
-        <span><strong>${r.name}</strong><small>${r.level} · ${r.count} lần nhảy</small></span>
+        <span><strong>${r.name}</strong><small>${r.level} · ${r.count} jumps</small></span>
         <b>${records[n].best?'★':records[n].gate?Math.floor(records[n].gate*100/r.count)+'%':pad2(n+1)}</b>
       </button>`).join('');
-    $('.pk-meta').innerHTML=`<span>${icon('peak')} ${Math.round(end.y)} m</span><span>${(distance/1000).toFixed(2).replace('.',',')} km</span>
-      <span>${rec.best ? icon('time')+' '+clock(rec.best) : icon('flag')+' Mỗi '+route.section+' bệ'}</span>`;
-    btn('start').innerHTML=(rec.gate===route.count?'Vào thành phố':rec.gate?'Tiếp tục từ bệ '+rec.gate:'Bắt đầu leo')+icon('go');
+    $('.pk-meta').innerHTML=`<span>${icon('peak')} ${Math.round(end.y)} m</span><span>${(distance/1000).toFixed(2)} km</span>
+      <span>${rec.best ? icon('time')+' '+clock(rec.best) : icon('flag')+' Every '+route.section+' pads'}</span>`;
+    btn('start').innerHTML=(rec.gate===route.count?'Enter the City':rec.gate?'Resume from Pad '+rec.gate:'Start Climb')+icon('go');
     btn('reset').hidden=!(rec.gate||rec.seconds||rec.falls);
   }
   function message(text,seconds=1.75){notice=text;until=time+seconds;}
@@ -169,29 +169,29 @@ export function createSkyParkour({dialog, clearActions=()=>{}, standalone=false}
     if(mode!=='play')return;
     save();switchMode('pause');
     const {gate,seconds,falls}=run.progress;
-    const buttons=[['resume','Chơi tiếp'],['retry',run.won?'Về cổng thành':'Về mốc gần nhất'],['select','Chọn đường leo']];
-    if(!standalone) buttons.push(['leave','Trở về Aether Hunters']);
-    showPanel('Tạm dừng',`${run.won?'Thành phố trên mây':'Mốc '+gate+' / '+run.course.end.i} · ${clock(seconds)} · ${falls} lần thử lại`,buttons);
+    const buttons=[['resume','Resume'],['retry',run.won?'Return to City Gate':'Last Checkpoint'],['select','Choose Course']];
+    if(!standalone) buttons.push(['leave','Return to Aether Hunters']);
+    showPanel('Paused',`${run.won?'City Above the Clouds':'Checkpoint '+gate+' / '+run.course.end.i} · ${clock(seconds)} · ${falls} ${falls===1?'retry':'retries'}`,buttons);
   }
   function onEvent(event) {
     if(!muted)sound.play(event);
     if(event==='gate'||event==='finish'||event==='star') {
       save();
       stage.celebrate(run.p,event==='finish');
-      if(event==='gate') message((canSave?'Đã lưu mốc ':'Đã tới mốc ')+run.step);
-      if(event==='star') message(run.stars===31?'Đã tìm đủ 5 sao!':'Sao thành phố  ·  '+countStars(run.stars)+' / 5');
+      if(event==='gate') message((canSave?'Checkpoint saved: ':'Checkpoint reached: ')+run.step);
+      if(event==='star') message(run.stars===31?'All 5 Stars Found!':'City Star  ·  '+countStars(run.stars)+' / 5');
       if(event==='finish') {
         switchMode('finish');
         const {seconds,falls}=run.progress;
-        showPanel('Chạm tới mây!',`Bạn đã vượt ${run.step} bệ trong ${clock(seconds)} với ${falls} lần thử lại. Thành phố còn 5 ngôi sao để bạn khám phá.`,
-          [['resume','Khám phá thành phố'],['select','Chọn đường khác']]);
+        showPanel('Above the Clouds!',`You cleared ${run.step} pads in ${clock(seconds)} with ${falls} ${falls===1?'retry':'retries'}. Five hidden stars await across the sky city.`,
+          [['resume','Explore the City'],['select','Choose Another Course']]);
       }
     }
     if(['retry','hit','fall'].includes(event)) {
       yaw=pitch=0;
       stage.reset();
       save();
-      message((event==='hit'?'Chạm thanh quét!  ·  ':'')+(run.won?'Cổng thành':'Về mốc '+run.step),1.15);
+      message((event==='hit'?'Sweeper Hit!  ·  ':'')+(run.won?'City Gate':'Checkpoint '+run.step),1.15);
     }
   }
   function start(fresh=false) {
@@ -206,17 +206,17 @@ export function createSkyParkour({dialog, clearActions=()=>{}, standalone=false}
   }
   function updateHud(){
     const {p,course,step}=run, {route,pads,end}=course, {seconds,falls,gate}=run.progress;
-    write('name',run.won?'Thành phố trên mây':route.name);
+    write('name',run.won?'City Above the Clouds':route.name);
     write('alt',Math.max(0,Math.round(p.y))+' m');
     write('clock',clock(seconds));write('falls',String(falls));
-    write('step',run.won?'★ '+countStars(run.stars)+' / 5':'Bệ '+step+' / '+end.i);
-    write('next',run.won?'Đã về đích':'Mốc '+(gate+route.section));
+    write('step',run.won?'★ '+countStars(run.stars)+' / 5':'Pad '+step+' / '+end.i);
+    write('next',run.won?'Summit Cleared':'Checkpoint '+(gate+route.section));
     line.style.setProperty('--amount',(step/end.i*100)+'%');
     write('notice',time<until?notice:'');
     const here=pads[step].kind,next=pads[step+1]?.kind;
-    const upcoming=next==='crack'?'Bệ đỏ sẽ vỡ sau khi đáp xuống':hints[next];
-    const hint=run.won ? (run.stars===31?'Đã thu thập đủ sao thành phố':'Tìm 5 ngôi sao vàng quanh quảng trường')
-      : hints[here] || upcoming || (step<2?'Vừa tiến vừa nhảy · Thả hướng để hãm đà':'');
+    const upcoming=next==='crack'?'Red pad will crumble after landing':hints[next];
+    const hint=run.won ? (run.stars===31?'All sky city stars collected':'Find all 5 golden stars around the plaza')
+      : hints[here] || upcoming || (step<2?'Move forward while jumping · Release keys to brake':'');
     write('hint',hint);
   }
   function frame(now) {
@@ -262,13 +262,13 @@ export function createSkyParkour({dialog, clearActions=()=>{}, standalone=false}
       case 'sound':
         muted=!muted;if(!muted){sound.enable();sound.play('star');}
         btn('sound').innerHTML=icon(muted?'mute':'sound');
-        btn('sound').setAttribute('aria-label',muted?'Bật âm thanh':'Tắt âm thanh');
+        btn('sound').setAttribute('aria-label',muted?'Unmute audio':'Mute audio');
         break;
       case 'start': start();break;
       case 'reset':
         switchMode('reset');
-        showPanel('Leo lại từ đầu?','Mốc hiện tại sẽ bị xóa. Bạn vẫn giữ kỷ lục và các sao đã tìm thấy.',
-          [['fresh','Leo lại từ đầu'],['select','Hủy']]);break;
+        showPanel('Restart Climb?','Your current checkpoint will be cleared. Best times and collected stars are kept.',
+          [['fresh','Restart Climb'],['select','Cancel']]);break;
       case 'fresh':start(true);break;
       case 'pause':pause();break;
       case 'resume':switchMode('play');break;

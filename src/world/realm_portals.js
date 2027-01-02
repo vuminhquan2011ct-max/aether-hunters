@@ -261,6 +261,8 @@ export function createRealmPortalSystem(ctx = {}) {
 
   let activeRealmId = null;
   let portalCooldown = 0;
+  let lastRoof = null;
+  let checkpoint = null;
 
   function hasDoor(r) {
     return Boolean(r && r.def && r.def.requiresDoorOpen === true);
@@ -364,7 +366,7 @@ export function createRealmPortalSystem(ctx = {}) {
     return r.def.atmosphere;
   }
 
-  function floorAt(x, z) {
+  function floorAt(x, z, feetY) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
     if (activeRealmId) {
       const r = realmMap.get(activeRealmId);
@@ -386,6 +388,10 @@ export function createRealmPortalSystem(ctx = {}) {
         }
       }
       return null;
+    }
+    if (Number.isFinite(feetY)) {
+      const skyY = celestiaRealm.skyFloorAt(x, z, feetY);
+      if (skyY != null) return skyY;
     }
     // Overworld portal terraces, steps & Ocean Portal marble sea-dais/pier
     for (let i = 0; i < realms.length; i++) {
@@ -428,6 +434,7 @@ export function createRealmPortalSystem(ctx = {}) {
 
   function collideOverworld(pos, rad = 0.45) {
     if (activeRealmId || !pos) return false;
+    if (pos === P?.pos && P.climbing) return false;
     let hit = false;
     for (let i = 0; i < realms.length; i++) {
       const r = realms[i];
@@ -442,6 +449,7 @@ export function createRealmPortalSystem(ctx = {}) {
   }
 
   function resetPlayerPose(tx, ty, tz, faceAng, camPitch) {
+    lastRoof = checkpoint = null;
     if (P) {
       if (P.pos && P.pos.set) P.pos.set(tx, ty, tz);
       else if (P.pos) { P.pos.x = tx; P.pos.y = ty; P.pos.z = tz; }
@@ -495,7 +503,9 @@ export function createRealmPortalSystem(ctx = {}) {
       burst(r.overworldPos.x, r.overworldPos.y + 6.0, r.overworldPos.z, 32, r.def.secondary, 6.2, 2.2);
     }
     if (toast) {
-      if (hasDoor(r) && !isRealmDoorOpen(r, 'overworld')) {
+      if (r === celestiaRealm) {
+        toast('✦ CELESTIA · Door [E] ahead · Parkour [Space] to the right →');
+      } else if (hasDoor(r) && !isRealmDoorOpen(r, 'overworld')) {
         toast(`✦ ${r.def.portalTitle} — Press [E] to open the door!`);
       } else {
         toast(`✦ ${r.def.portalTitle} — Press [E] or step into the portal!`);
@@ -506,7 +516,7 @@ export function createRealmPortalSystem(ctx = {}) {
     return r;
   }
 
-  function enterRealm(realmId) {
+  function enterRealm(realmId, arrival = null) {
     const r = realmMap.get(realmId);
     if (!r) return null;
     if (activeRealmId) exitRealm({ keepPosition: true, silent: true });
@@ -521,7 +531,7 @@ export function createRealmPortalSystem(ctx = {}) {
       if (item.portalGroup) item.portalGroup.visible = false;
     }
 
-    const sp = r.spawnPos || {
+    const sp = arrival || r.spawnPos || {
       x: d.centerX + (d.spawnOffset ? d.spawnOffset[0] : 0),
       y: d.floorY,
       z: d.centerZ + (d.spawnOffset ? d.spawnOffset[1] : 34),
@@ -533,20 +543,28 @@ export function createRealmPortalSystem(ctx = {}) {
     const sy = Number.isFinite(sampledFloor) ? sampledFloor : (Number.isFinite(sp.y) ? sp.y : d.floorY);
     const face = Number.isFinite(sp.face) ? sp.face : Math.PI;
 
-    resetPlayerPose(sx, sy, sz, face, 0.16);
+    if (arrival) {
+      // Already standing on the island. Keep the camera, heading and stride.
+      lastRoof = checkpoint = null;
+      P.pos.set(sx, sy, sz);
+      CAM?.look?.set(sx, sy + 1.45, sz);
+      loco?.reset?.();
+    } else {
+      resetPlayerPose(sx, sy, sz, face, 0.16);
+    }
     r.enter?.();
 
     portalCooldown = 2.0;
     syncExitButton();
 
-    triggerDimensionalFlash(
+    if (!arrival) triggerDimensionalFlash(
       '✦ ENTERING NEW REALM ✦',
       d.name,
       d.subtitle,
       d.hexCss
     );
     if (burst) burst(sx, sy + 1.5, sz, 56, d.color, 8.6, 2.8);
-    if (addShake) addShake(0.32);
+    if (!arrival && addShake) addShake(0.32);
     if (toast) toast(`✦ ${d.shortName.toUpperCase()} · ${d.name}`);
     if (logMsg) logMsg(`Entered ${d.shortName}: ${d.name}`);
     if (onEnterRealm) onEnterRealm(d.id, d);
@@ -721,12 +739,49 @@ export function createRealmPortalSystem(ctx = {}) {
     return false;
   }
 
+  function updateAscent(pos) {
+    if (!P || !pos || P.dead || P.flying || P.gliding || P.plunging || P.skyUlt > 0) {
+      lastRoof = checkpoint = null;
+      return;
+    }
+    const { ascent } = celestiaRealm;
+    if (P.grounded) {
+      const arrival = celestiaRealm.islandArrival(pos);
+      if (arrival) {
+        enterRealm('celestia', arrival);
+        return;
+      }
+      const roof = ascent.supportAt(pos.x, pos.z, pos.y);
+      if (!roof || Math.abs(pos.y - roof.y) > 0.12) {
+        lastRoof = checkpoint = null;
+        return;
+      }
+      if (roof.checkpoint && roof !== checkpoint) {
+        checkpoint = roof;
+        toast?.(roof === ascent.dock ? '✦ Celestia · Walk onto the island' :
+          roof.i ? '✦ Checkpoint · ' + roof.i + ' / ' + ascent.dock.i : '✦ Parkour · Jump with [Space] and follow the arrows');
+      }
+      lastRoof = roof;
+    } else if (lastRoof && checkpoint && pos.y < lastRoof.y - 6) {
+      // Recover only a local missed jump, never an external teleport.
+      if (P.vy < 0 && Math.hypot(pos.x - lastRoof.x, pos.z - lastRoof.z) < 18) {
+        const s = checkpoint;
+        resetPlayerPose(s.x, s.y, s.z, s.yaw, 0.28);
+        lastRoof = checkpoint = s;
+        toast?.('✦ Back at checkpoint · ' + s.i + ' / ' + ascent.dock.i);
+      } else {
+        lastRoof = checkpoint = null;
+      }
+    }
+  }
+
   function update(dt, t, playerPos) {
     const safeDt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
     const safeT = Number.isFinite(t) ? t : 0;
     if (portalCooldown > 0) portalCooldown = Math.max(0, portalCooldown - safeDt);
 
     if (playerPos) syncExternalTeleport(playerPos);
+    if (!activeRealmId && safeDt > 0) updateAscent(playerPos);
     syncExitButton();
 
     if (activeRealmId) {
@@ -858,6 +913,7 @@ export function createRealmPortalSystem(ctx = {}) {
     getActiveRealm,
     getAtmosphereOverride,
     floorAt,
+    findLedge: (pos, face, launchY) => activeRealmId ? null : celestiaRealm.ascent.findLedge(pos, face, launchY),
     isNearOverworldPortal,
     collide,
     collideOverworld,

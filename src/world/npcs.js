@@ -4523,7 +4523,7 @@ function createNPCFloatingUI(npcs, onPromptClick) {
       const pKey = isShop ? (nearestNpc.id + ':s') : nearestNpc.id;
       if (pKey !== lastPromptKey) {
         lastPromptKey = pKey;
-        const verb = isShop ? 'Talk & Alchemy with' : 'Talk to';
+        const verb = isShop ? 'Apothecary Stall of' : 'Talk to';
         promptTxt.innerHTML = `${verb} <b>${nearestNpc.name}</b>`;
       }
       if (!lastPromptVis) {
@@ -7076,7 +7076,15 @@ export function createNPCSystem(ctx = {}) {
       );
       setNPCMicroDetails(npc, !pPos || distSq <= (fast ? 12 * 12 : MICRO_DETAIL_DIST_SQ) || isTalking);
 
-      // 4. Throttle distant NPC bone animation (>45m at 15Hz, accumulating animDt so patrol speed stays exact!)
+      // Quest markers and interaction distances use the live NPC position.
+      // Advance patrols every tick even when the distant rig skips a pose.
+      const patrolling = npc.patrolPath && !isForced && !(isActiveComp && pPos && !isTalking);
+      if (patrolling && safeDt > 0) {
+        updatePatrollingVillager(npc, safeDt, time, distP, isTalking);
+        npc.root.position.copy(npc.pos);
+        npc.root.rotation.y = npc.rotY;
+      }
+      // 4. Throttle distant NPC bone animation (>45m at 15Hz).
       const farThrottle = !!(pPos && distSq > FULL_ANIM_DIST_SQ && !isTalking && !isActiveComp && !isForced && !npc.wasCulled);
       const midIdleThrottle = !farThrottle && !!(pPos && fast && distSq > 14 * 14 && !npc.patrolPath && npc.speed <= 0.01 && !isTalking && !isActiveComp && !isForced && !npc.wasCulled);
       const animDt = safeDt + npc.lodDt;
@@ -7093,9 +7101,7 @@ export function createNPCSystem(ctx = {}) {
       if (animDt > 0 && !isForced) {
         if (isActiveComp && pPos && !isTalking) {
           updateCompanionHaku(npc, animDt, time, pPos, mons, damageMonFn);
-        } else if (npc.patrolPath) {
-          updatePatrollingVillager(npc, animDt, time, distP, isTalking);
-        } else {
+        } else if (!patrolling) {
           npc.speed = damp(npc.speed, 0, 10, animDt);
           const hdx = npc.pos.x - npc.homePos.x;
           const hdz = npc.pos.z - npc.homePos.z;
